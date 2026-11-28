@@ -20,8 +20,8 @@ the installed STL; that implementation has not been executed here.
 | `RoundedHypotWide(uint64_t,uint64_t)` | Canonical `kicad_math::math_util::rounded_hypot_wide`; both squares, unsigned-128 modular sum, 64 descending candidate bits, exact floor-root test and unsigned-64 modular increment. Corpus includes full-u64 inputs. | Native evidence is the selected Linux branch only; MSVC STL branch uncertified. |
 | `rescale<int>` | `rescale_i32`; signed product, sign XOR, signed denominator/2 truncation before adjustment, division toward zero, low-32-bit quotient. Amplification, negatives, halfways, odd divisors, extrema and narrowing retained. | Other compiler/platform conversion contracts uncertified. |
 | `rescale<int64_t>` | `rescale_i64_int128`; exact checked signed-128 product/adjustment/division, low-64-bit signed result. | MSVC `_mul128`/`_div128`/SEH and no-int128 fallback bodies deliberately unported. |
-| `kimathLogDebug` | Typed `Unported` with this unit as owner, transported through the native/shim boundary. | Actual wx level query, printf ABI/formatting and conditional warning side effects. No native log-hook execution claimed. |
-| `kimathLogOverflow` | Typed `Unported` with this unit as owner; no asserted success. | Actual wx string conversion/formatting and build-dependent assertion effects. No native assertion execution claimed. |
+| `kimathLogDebug` | `kimath_log_debug`: `IsLevelEnabled( wxLOG_Debug, "" )`, the format's `wxString( const char* )` conversion, `wxVLogWarning`'s second query at `wxLOG_Warning`, `wxString::FormatV` (glibc `%lld`/`%f`/`%%`) and the record to `wxLog::OnLog` (level 2, line 48, `kimathLogDebug`, component `""`). Missing or mistyped varargs are `UndefinedFormat`, only once formatting is reached. | The wx host itself (`KimathLog`): production `PinnedLog` defers at `wxLog::IsLevelEnabled`. Format grammar limited to `%%`, `%lld`, `%f` and printable ASCII, the only conversions a validated variadic call is built for. Reachable only from the unported MSVC rescale branch. |
+| `kimathLogOverflow` | `kimath_log_overflow`: `wxString typeName( aTypeName )` (C string, C locale: empty on a byte above 0x7F), `wxString::Format( "\n\nOverflow converting value %f to %s.", v, typeName )` with glibc `%f` (ties to even, `-0.000000`, `inf`/`-inf`, `nan`/`-nan` by sign), then `wxFAIL_MSG`: the `wxOnAssert` call (line 58, `kimathLogOverflow`, `"\"Assert failure\""`, message). Returns when the handler does. | The wx assertion host: production `PinnedLog` defers at `wxOnAssert`; `RecordingLog` records and returns, as the reference process does. |
 
 ## Integer-domain audit
 
@@ -71,33 +71,37 @@ its other path. Its unsigned final multiplication and signed narrowing require
 a separate profile audit and native tests. It is not exposed under an int128
 name or silently routed through the present implementation.
 
-## Host boundary and continuation contract
+## Logging bodies and their wx host
 
-The portable crate has no I/O, state, wx types, global log level, assertion handler
-or unsafe variadic ABI. `LogArgument` is only typed transport for a future host;
-it does not implement printf parsing or claim all C vararg types are supported.
-Both public logging entrypoints currently return `MathUtilError::Unported` with
-the exact source symbol. The oracle adapter makes the same explicit deferral
-without calling wx; those controls prove transport only, not logging parity.
+Both logging functions are ported in source order onto a `KimathLog` host trait with three
+calls: `is_level_enabled( level, component )` (`wxLog::IsLevelEnabled`), `log( record )`
+(`wxLog::OnLog` with the formatted message and the `wxLogRecordInfo` source fields) and
+`on_assert( call )` (`wxOnAssert`, made only when `wxTheAssertHandler` is set; a host with no
+handler returns without effect). The portable crate keeps no global state: callers pass the
+host. The reference build compiles util.cpp with `wxDEBUG_LEVEL` 1 (wx's default, also under
+`NDEBUG`), so `wxFAIL_MSG` is active; `wxLOG_COMPONENT` is wx's exported empty string.
 
-A future host bridge must do these steps, preserving order and effects:
+- `PinnedLog` (`PINNED_LOG`) is the production host. No unit ports the wx log and assertion
+  host, so each body defers at its first wx call, naming this unit: `wxLog::IsLevelEnabled`
+  for `kimathLogDebug`, `wxOnAssert` for `kimathLogOverflow`.
+- `RecordingLog` records each call and returns, as wx 3.2.4 does in the reference process:
+  with no `wxApp`, `wxDefaultAssertHandler` prints the message and returns `false`, so
+  `wxTrapInAssert` stays false and the caller continues; the initial log level is `wxLOG_Max`
+  (no `wxIMPLEMENT_APP` lowers it). The level query models the global level and
+  `wxLog::EnableLogging`.
 
-1. For debug, query `wxLog::IsLevelEnabled(wxLOG_Debug,
-   wxString::FromAscii(wxLOG_COMPONENT))` on the host. If disabled, return only
-   after that actual query, without formatting/emitting anything. If enabled,
-   convert typed arguments to validated C ABI arguments and call the equivalent
-   of `wxVLogWarning` with the original ASCII format and arguments. Despite its
-   name, this routine emits a **warning** when the debug gate is enabled.
-2. For overflow, construct the type name with `wxString(aTypeName)` and preserve
-   `wxString::Format("\n\nOverflow converting value %f to %s.", value, typeName)`.
-   Invoke `wxFAIL_MSG` under the actual assertion build/host policy, including
-   handlers that continue or abort. Debug/release policy, locale, nonfinite input
-   formatting, character conversion and embedded-NUL handling need native coverage.
-3. A caller must propagate `Unported` until the host is available. If an actual
-   host assertion returns, header `KiCheckedCast` and `KiROUND` must then execute
-   their clamp/return continuations. If the future MSVC overflow logger returns,
-   `rescale<int64_t>` must then return 0. Those callers/branches are not implemented
-   by pretending that the present deferral succeeded.
+The oracle calls the real functions. `port/oracle/kimath_log.h` wraps the process's assertion
+handler for one request, records each `wxOnAssert` call from util.cpp and calls the wrapped
+handler; other assertions pass through unrecorded. For `log_debug` the adapter sets the level
+and `EnableLogging` for the call and installs a recording log target that forwards to the
+previous one. The variadic call is built from typed arguments over the closed grammar; a call
+that would format with a missing or mistyped argument is undefined and refused, and with the
+message disabled the arguments are never read and the call is made.
+
+Continuations: `KiROUND` and `KiCheckedCast<long long, int>` return their clamp after the
+logging call returns, and every accepted caller takes the host (`_with` entry points; see
+`port/findings/math-util-logging-callers.md`). The MSVC `rescale<int64_t>` branch that would
+call `kimathLogDebug` and return 0 remains unported.
 
 No util.h helper body was co-ported: `UnsignedAbs`, `RoundedHypot`, `ct_sqrt`,
 `isqrt`, `KiROUND`, `KiCheckedCast`, generic rescale, sign and equals remain with

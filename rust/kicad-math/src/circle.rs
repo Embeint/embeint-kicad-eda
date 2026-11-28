@@ -19,8 +19,7 @@
 //! `SEG::Square` (through `SEG::ApproxParallel`), `SEG::Center` and `SEG::IntersectLines` are
 //! the seg.h bodies of [`crate::seg_header`]. `CalcArcMid` is the trigo.cpp port
 //! ([`crate::trigo`]) and `RotatePoint( VECTOR2I&, const EDA_ANGLE& )` the trigo.h port
-//! ([`crate::trigo_header`]). A `KiROUND` overflow keeps the math util unit's
-//! `kimathLogOverflow` deferral.
+//! ([`crate::trigo_header`]).
 //!
 //! Signed overflow, `std::abs` of the minimum and out-of-range floating-to-integer conversions
 //! are undefined in the C++ and are refused with [`CircleError::Undefined`] at the first such

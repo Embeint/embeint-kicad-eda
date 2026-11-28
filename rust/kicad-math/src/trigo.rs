@@ -36,7 +36,8 @@
 //!
 //! Signed overflow and the negation or `std::abs` of the minimum are undefined in the C++ and
 //! are refused with [`TrigoError::Undefined`] at the first such operation. A `KiROUND`
-//! overflow keeps the math util unit's `kimathLogOverflow` deferral.
+//! overflow calls the math util unit's `kimathLogOverflow` with the wx host the `_with` entry
+//! points take; the other entry points use the production host, which defers there.
 use crate::eda_angle::{self, EdaAngle, GeometryError, ANGLE_0, ANGLE_180, ANGLE_270};
 use crate::eda_angle::{ANGLE_360, ANGLE_90};
 use crate::fp;

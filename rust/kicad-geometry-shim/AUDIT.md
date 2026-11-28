@@ -144,3 +144,7 @@ deferred 3,433, with zero failures/unprocessed and all controls/wasm passed.
 The original subset has 14,649 compared / 3,401 deferred (2,216 removed).
 Raw compressed evidence is under `validation/2026-11-25-8d5db2ee29/`.
 The draft PR links final-head evidence.
+
+## Math util logging wiring
+
+1,096 former `kimathLogOverflow` deferrals (tenths, snapped, round, pow round) compare: 22,151 of 22,199 (48 `GRID_GEOMETRY::Area` remain). The shim now runs with the recording util.cpp logging host by default (`src/kimath_log.rs` of `kicad-math-util-shim`, `--kimath-log=deferred` for the production host), as the oracle adapter, registered through `kimath_log::Logged`, reports the `wxOnAssert` calls its requests make. A reply whose request logged gains `kimath_log`, the calls in order. The unit test `logging_cases_continue_or_defer_with_the_selected_host` replays the corpus with both hosts. Earlier counts in this file are historical. Local GCC 13.3 diagnostic run; hosted CI is the reference. See `port/findings/math-util-logging-callers.md`.

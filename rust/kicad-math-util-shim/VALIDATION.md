@@ -77,6 +77,36 @@ Rust 1.96.1; the same full scoped command passes under Rust 1.99.1, used for the
 accepted matrix implementation. No matrix source was changed to address this
 tool-version difference. Combined current-head native CI remains pending.
 
-The unit stays partial even if every arithmetic comparison succeeds. wx logging,
-MSVC/fallback profiles and downstream vector/header wiring remain unqualified.
-There is no golden. See AUDIT.md for the per-symbol evidence/gap table.
+## Logging bodies and caller wiring
+
+Base: accepted `origin/rust@a8c7c72535`. Local diagnostic run in WSL with the extracted Ubuntu
+GCC 13.3 toolchain (`13.3.0-6ubuntu2~24.04.1`), the host's wx 3.2.9 and glibc 2.43, the hosted
+`GLIBC_TUNABLES` and `fma` bound to the locked glibc 2.39 libm. Hosted CI (GCC 13.3, glibc 2.39,
+wx 3.2.4) is the reference; these counts are diagnostic.
+
+- This unit: 11,605 cases, 11,605 compared (10,656 arithmetic, 949 logging), 0 deferred, 0
+  failures; CTest `oracle-math-util-inputs` and `test_math_util_inputs.py` on both programs:
+  453 refusals, 0 host deferrals, 453 continuations. The oracle's and Rust's replies to the
+  logging cases are byte-identical.
+- Callers, `kimathLogOverflow` deferrals before and after: trigo.h
+  (`libs.kimath.include.application.ui.p001`) 109 -> 0, 4,693 of 4,693 compared; EDA_ANGLE
+  header (`libs.kimath.include.geometry.application.ui.p001`) 1,096 -> 0, 22,151 of 22,199
+  compared (48 `GRID_GEOMETRY::Area` remain); util/BOX2 (`libs.kimath.include.math.application.ui.p001`)
+  1,447 -> 0, 16,060 of 16,074 (8 new continuation cases; 14 other-owner deferrals remain);
+  VECTOR2 (`libs.kimath.include.math.application.ui.p002`) 40 -> 0, 11,799 of 12,230 (22 new;
+  431 other-owner deferrals remain); CIRCLE 6 -> 0, 4,883 of 4,978 (95 other remain); ELLIPSE
+  100 -> 0, 2,224 of 2,224; trigo.cpp 56 -> 0, 5,953 of 5,987 (34 other remain). Every caller
+  has zero failures. 2,854 deferrals in all now compare, with their logged calls.
+- Controls: trigo.h 397 and trigo.cpp 260 (18 that were "after Rust deferral" now refuse
+  identically), CIRCLE 84, ELLIPSE 249, shape headers 484, seg 1,887, distribute 679, util/BOX2
+  19, geometry 7 + 6: all agree on both programs. Every generator's `--check` passes.
+- Shim tests replay each caller corpus with both hosts: replies without logged calls are
+  identical, and each reply with calls defers at this unit's `wxOnAssert` under the production
+  host.
+- `cargo +1.85 check --locked --workspace --all-targets`, workspace clippy with warnings denied,
+  `cargo test` of every affected crate and `kicad-math` for wasm32 pass.
+
+The unit stays partial: the production wx host defers (no unit ports it), and the MSVC and
+no-int128 `rescale<int64_t>` profiles remain unported. There is no golden. See AUDIT.md for the
+per-symbol evidence/gap table and `port/findings/math-util-logging-callers.md` for the orders
+the caller comparison exposed.

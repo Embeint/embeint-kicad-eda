@@ -17,8 +17,8 @@
 //! wrappers call unchanged.
 //!
 //! The wrappers only forward a vector's components to the trigo.cpp pointer overloads, so their
-//! results, refusals ([`TrigoError::Undefined`]) and the `KiROUND` `kimathLogOverflow` deferral
-//! are those of the callee. The `double` conversions are each one product and one quotient with a
+//! results, refusals ([`TrigoError::Undefined`]) and the `KiROUND` `kimathLogOverflow` calls
+//! (made through the host the `_with` wrappers take) are those of the callee. The `double` conversions are each one product and one quotient with a
 //! constant, evaluated in source order with the reference NaN rules ([`fp`]); a constant is never
 //! a NaN, so which operand GCC makes the destination does not change the result.
 //!

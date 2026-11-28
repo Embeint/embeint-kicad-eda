@@ -130,3 +130,7 @@ test-only cardinal `RotatePoint` and forwarding callees are removed. Local diagn
 against a GCC 13.3 oracle build: 4,978 cases, 4,877 compared, 101 deferred (39 `wxOnAssert`, 56
 distinct-NaN `Resize`, 6 `kimathLogOverflow`), 0 failures; all 84 controls refused identically.
 See `port/findings/trigo-header-port.md`.
+
+## Math util logging wiring
+
+6 former `kimathLogOverflow` deferrals compare: 4,883 of 4,978 (39 `wxOnAssert` and 56 vector NaN deferrals remain). The callee seam carries the host (`Callees::log`); the oracle's guards run under `kimath_log::PAUSE`, so only the real call's logging is reported. The shim now runs with the recording util.cpp logging host by default (`src/kimath_log.rs` of `kicad-math-util-shim`, `--kimath-log=deferred` for the production host), as the oracle adapter, registered through `kimath_log::Logged`, reports the `wxOnAssert` calls its requests make. A reply whose request logged gains `kimath_log`, the calls in order. The unit test `logging_cases_continue_or_defer_with_the_selected_host` replays the corpus with both hosts. Earlier counts in this file are historical. Local GCC 13.3 diagnostic run; hosted CI is the reference. See `port/findings/math-util-logging-callers.md`.
