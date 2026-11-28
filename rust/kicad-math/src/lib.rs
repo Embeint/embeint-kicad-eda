@@ -73,6 +73,7 @@ pub mod ellipse;
 mod fp;
 pub mod geometry_headers;
 mod hypot;
+pub mod line_source;
 pub mod math_util;
 pub mod mirror;
 pub mod poisson_disk;
