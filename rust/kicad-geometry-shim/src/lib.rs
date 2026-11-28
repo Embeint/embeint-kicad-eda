@@ -406,7 +406,10 @@ mod tests {
                 counts[1] += 1;
             }
         }
-        assert_eq!(counts, [21055, 1144]);
+        // 48 equal-priority grid cases deferred at GRID_GEOMETRY::Area until grid_geometry.cpp
+        // was ported; they and 300 Area continuation cases now succeed. The 1096 remaining
+        // deferrals are kimathLogOverflow (math util).
+        assert_eq!(counts, [21403, 1096]);
     }
     #[test]
     fn undefined_controls_keep_real_refusals_and_earlier_dependencies_distinct(
