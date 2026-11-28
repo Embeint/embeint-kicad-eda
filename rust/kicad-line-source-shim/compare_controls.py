@@ -54,7 +54,7 @@ def main():
                 assert oracle == rust, (control['request']['case'], oracle, rust)
     ops = {}
     for c in controls:
-        key = str(c['request']['input']['op']) + (' (after Rust deferral)' if 'rust_unported' in c else '')
+        key = str(c['request']['input'].get('op')) + (' (after Rust deferral)' if 'rust_unported' in c else '')
         ops[key] = ops.get(key, 0) + 1
     print(f'{len(controls)} controls checked on {len(programs)} program(s):',
           dict(sorted(ops.items())))
