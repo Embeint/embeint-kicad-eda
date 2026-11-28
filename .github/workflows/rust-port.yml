@@ -79,6 +79,18 @@ jobs:
             --example nonfinite_parity --target wasm32-unknown-unknown --release -j8
           node rust/kicad-resistors/wasm-test.mjs \
             rust/target/wasm32-unknown-unknown/release/examples/nonfinite_parity.wasm
+      - name: Execute math util WebAssembly parity
+        run: |
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-math-util-shim -j8
+          python -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
+            port/oracle/fixtures/math-util-controls.jsonl > "$RUNNER_TEMP/math-util-controls.jsonl"
+          cat port/cases/libs.kimath.src.math.util.application.ui.p001.jsonl "$RUNNER_TEMP/math-util-controls.jsonl" \
+            | rust/target/debug/kicad-math-util-shim > "$RUNNER_TEMP/math-util-native.jsonl"
+          export KICAD_MATH_UTIL_WASM_REFERENCE="$RUNNER_TEMP/math-util-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-math-util-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j8
+          node rust/kicad-math-util-shim/wasm-test.mjs \
+            rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
       - name: Test evidence policy and staged gate
         run: |
           python -m unittest discover -s rust/kicad-difftest/tests -p test_policy.py -v
