@@ -47,7 +47,12 @@ jobs:
           python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/bezier-curves-stage"
           bash port/oracle/build.sh "$RUNNER_TEMP/bezier-curves-stage" "$PWD/port/oracle" "$RUNNER_TEMP/bezier-curves-native"
       - name: Check the bound NaN-order sites of the compiled reference
-        run: python3 rust/kicad-bezier-curves-shim/check_sites.py "$RUNNER_TEMP/bezier-curves-native/oracle-build/kicad-oracle"
+        run: |
+          oracle="$RUNNER_TEMP/bezier-curves-native/oracle-build/kicad-oracle"
+          python3 rust/kicad-bezier-curves-shim/check_sites.py "$oracle"
+          # Mutated copies: changed provenance and operand order must fail, renamed registers and
+          # moved addresses must still match.
+          python3 rust/kicad-bezier-curves-shim/check_sites.py --self-test "$oracle"
       - name: Compare every public case and separate undefined-domain controls
         run: |
           out="$RUNNER_TEMP/bezier-curves-native"

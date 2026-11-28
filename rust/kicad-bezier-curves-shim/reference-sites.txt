@@ -1,591 +1,1081 @@
 == BEZIER_POLY::eval(double)
-endbr64
-movsd D(%rip),%xmm1
-mov D(%rsi),%rcx
-mov %rdi,%rax
-mov D(%rsi),%rdx
-subsd %xmm0,%xmm1
-sub %rcx,%rdx
-movapd %xmm1,%xmm2
-mulsd %xmm1,%xmm2
-cmp $D,%rdx
-je A <>
-cmp $D,%rdx
-je A <>
-cmpq $D,D(%rip)
-je A <>
-sub $D,%rsp
-xor %r8d,%r8d
-lea D(%rip),%rcx
-mov $D,%esi
-mov %rdi,D(%rsp)
-lea D(%rip),%rdx
-lea D(%rip),%rdi
-call A <>
-cmpb $D,D(%rip)
-mov D(%rsp),%rax
-je A <>
-movb $D,D(%rip)
-int3
-pxor %xmm0,%xmm0
-movups %xmm0,(%rax)
-add $D,%rsp
-ret
-nopl D(%rax)
-movsd D(%rip),%xmm6
-movapd %xmm0,%xmm3
-movapd %xmm0,%xmm4
-movapd %xmm2,%xmm5
-mulsd %xmm0,%xmm3
-movupd D(%rcx),%xmm7
-mulsd %xmm6,%xmm0
-mulsd %xmm1,%xmm5
-mulsd %xmm3,%xmm4
-mulsd %xmm6,%xmm3
-movupd (%rcx),%xmm6
-mulsd %xmm2,%xmm0
-movapd %xmm4,%xmm2
-mulsd %xmm1,%xmm3
-movapd %xmm5,%xmm1
-unpcklpd %xmm2,%xmm2
-unpcklpd %xmm1,%xmm1
-unpcklpd %xmm0,%xmm0
-mulpd %xmm6,%xmm1
-mulpd %xmm7,%xmm0
-unpcklpd %xmm3,%xmm3
-addpd %xmm1,%xmm0
-movupd D(%rcx),%xmm1
-mulpd %xmm3,%xmm1
-addpd %xmm1,%xmm0
-movupd D(%rcx),%xmm1
-mulpd %xmm2,%xmm1
-addpd %xmm1,%xmm0
-movups %xmm0,(%rdi)
-ret
-nopl D(%rax,%rax,1)
-addsd %xmm1,%xmm1
-movapd %xmm0,%xmm3
-movupd D(%rcx),%xmm7
-unpcklpd %xmm2,%xmm2
-mulsd %xmm0,%xmm3
-mulsd %xmm0,%xmm1
-movupd (%rcx),%xmm0
-mulpd %xmm2,%xmm0
-movapd %xmm3,%xmm2
-unpcklpd %xmm2,%xmm2
-unpcklpd %xmm1,%xmm1
-mulpd %xmm7,%xmm1
-addpd %xmm1,%xmm0
-movupd D(%rcx),%xmm1
-mulpd %xmm2,%xmm1
-addpd %xmm1,%xmm0
-movups %xmm0,(%rdi)
-ret
-xchg %ax,%ax
-pxor %xmm0,%xmm0
-movups %xmm0,(%rdi)
-ret
+paths 4
+n1 = sub(ld8(arg.this+0x10@m0), ld8(arg.this+0x8@m0))
+n2 = cmp64(n1, 0x30)
+n3 = fsub(0x3ff0000000000000, arg.t)
+n4 = fmul(n3, n3)
+n5 = fmul(ld8(ld8(arg.this+0x8@m0)@m0), n4)
+n6 = fadd(n3, n3)
+n7 = fmul(n6, arg.t)
+n8 = fmul(n7, ld8(ld8(arg.this+0x8@m0)+0x10@m0))
+n9 = fadd(n5, n8)
+n10 = fmul(arg.t, arg.t)
+n11 = fmul(ld8(ld8(arg.this+0x8@m0)+0x20@m0), n10)
+n12 = fadd(n9, n11)
+n13 = fmul(ld8(ld8(arg.this+0x8@m0)+0x8@m0), n4)
+n14 = fmul(n7, ld8(ld8(arg.this+0x8@m0)+0x18@m0))
+n15 = fadd(n13, n14)
+n16 = fmul(ld8(ld8(arg.this+0x8@m0)+0x28@m0), n10)
+n17 = fadd(n15, n16)
+n18 = cmp64(n1, 0x40)
+n19 = cmp64(ld8(wxTheAssertHandler@m0), 0x0)
+n20 = call wxOnAssert(char const*, int, char const*, char const*, char const*)("bezier_curves.cpp", 0xcd, "eval", "false", 0x0, @m0)
+n21 = cmp8(ld1(wxTrapInAssert@m1), 0x0)
+n22 = cond(e, n21)
+n23 = when(n22)
+n24 = cond(ne, n21)
+n25 = when(n24)
+n26 = fmul(arg.t, 0x4008000000000000)
+n27 = fmul(n26, n4)
+n28 = fmul(n27, ld8(ld8(arg.this+0x8@m0)+0x10@m0))
+n29 = fmul(n4, n3)
+n30 = fmul(n29, ld8(ld8(arg.this+0x8@m0)@m0))
+n31 = fadd(n28, n30)
+n32 = fmul(n10, 0x4008000000000000)
+n33 = fmul(n32, n3)
+n34 = fmul(ld8(ld8(arg.this+0x8@m0)+0x20@m0), n33)
+n35 = fadd(n31, n34)
+n36 = fmul(arg.t, n10)
+n37 = fmul(ld8(ld8(arg.this+0x8@m0)+0x30@m0), n36)
+n38 = fadd(n35, n37)
+n39 = fmul(n27, ld8(ld8(arg.this+0x8@m0)+0x18@m0))
+n40 = fmul(n29, ld8(ld8(arg.this+0x8@m0)+0x8@m0))
+n41 = fadd(n39, n40)
+n42 = fmul(ld8(ld8(arg.this+0x8@m0)+0x28@m0), n33)
+n43 = fadd(n41, n42)
+n44 = fmul(ld8(ld8(arg.this+0x8@m0)+0x38@m0), n36)
+n45 = fadd(n43, n44)
+-- path 1
+if e n2
+store16 [arg.ret] = n12, n17
+ret arg.ret
+-- path 2
+if ne n2
+if ne n18
+if ne n19
+n20 called
+when n23:
+  if e n21
+when n25:
+  if ne n21
+  store1 [wxTrapInAssert] = 0x0
+  trap
+joined
+store16 [arg.ret] = 0x0, 0x0
+ret arg.ret
+-- path 3
+if ne n2
+if ne n18
+if e n19
+store16 [arg.ret] = 0x0, 0x0
+ret arg.ret
+-- path 4
+if ne n2
+if e n18
+store16 [arg.ret] = n38, n45
+ret arg.ret
 == BEZIER_POLY::subdivide(double, BEZIER_POLY&, BEZIER_POLY&)
-endbr64
-push %r12
-mov %rdx,%r12
-movapd %xmm0,%xmm1
-push %rbp
-unpcklpd %xmm1,%xmm1
-mov %rsi,%rbp
-push %rbx
-sub $D,%rsp
-mov D(%rdi),%rdx
-mov %fs:D,%rax
-mov %rax,D(%rsp)
-xor %eax,%eax
-mov D(%rdi),%rax
-sub %rdx,%rax
-cmp $D,%rax
-je A <>
-cmp $D,%rax
-je A <>
-cmpq $D,D(%rip)
-je A <>
-xor %r8d,%r8d
-lea D(%rip),%rcx
-lea D(%rip),%rdx
-mov $D,%esi
-lea D(%rip),%rdi
-call A <>
-cmpb $D,D(%rip)
-jne A <>
-xchg %ax,%ax
-mov D(%rsp),%rax
-sub %fs:D,%rax
-jne A <>
-add $D,%rsp
-pop %rbx
-pop %rbp
-pop %r12
+paths 1
+n1 = sub(ld8(arg.this+0x10@m0), ld8(arg.this+0x8@m0))
+n2 = cmp64(n1, 0x30)
+n3 = cond(ne, n2)
+n4 = when(n3)
+n5 = cmp64(n1, 0x40)
+n6 = cond(ne, n5)
+n7 = when(n6)
+n8 = cmp64(ld8(wxTheAssertHandler@m0), 0x0)
+n9 = cond(ne, n8)
+n10 = when(n9)
+n11 = call wxOnAssert(char const*, int, char const*, char const*, char const*)("bezier_curves.cpp", 0x141, "subdivide", "false", 0x0, @m0)
+n12 = cmp8(ld1(wxTrapInAssert@m1), 0x0)
+n13 = cond(e, n12)
+n14 = when(n13)
+n15 = cond(ne, n12)
+n16 = when(n15)
+n17 = cond(e, n8)
+n18 = when(n17)
+n19 = cond(e, n5)
+n20 = when(n19)
+n21 = fsub(ld8(ld8(arg.this+0x8@m0)+0x10@m0), ld8(ld8(arg.this+0x8@m0)@m0))
+n22 = fmul(n21, arg.t)
+n23 = fadd(n22, ld8(ld8(arg.this+0x8@m0)@m0))
+n24 = fsub(ld8(ld8(arg.this+0x8@m0)+0x18@m0), ld8(ld8(arg.this+0x8@m0)+0x8@m0))
+n25 = fmul(n24, arg.t)
+n26 = fadd(n25, ld8(ld8(arg.this+0x8@m0)+0x8@m0))
+n27 = fsub(ld8(ld8(arg.this+0x8@m0)+0x20@m0), ld8(ld8(arg.this+0x8@m0)+0x10@m0))
+n28 = fmul(n27, arg.t)
+n29 = fadd(n28, ld8(ld8(arg.this+0x8@m0)+0x10@m0))
+n30 = fsub(n29, n23)
+n31 = fmul(n30, arg.t)
+n32 = fadd(n31, n23)
+n33 = fsub(ld8(ld8(arg.this+0x8@m0)+0x28@m0), ld8(ld8(arg.this+0x8@m0)+0x18@m0))
+n34 = fmul(n33, arg.t)
+n35 = fadd(n34, ld8(ld8(arg.this+0x8@m0)+0x18@m0))
+n36 = fsub(n35, n26)
+n37 = fmul(n36, arg.t)
+n38 = fadd(n37, n26)
+n39 = fsub(ld8(ld8(arg.this+0x8@m0)+0x30@m0), ld8(ld8(arg.this+0x8@m0)+0x20@m0))
+n40 = fmul(n39, arg.t)
+n41 = fadd(n40, ld8(ld8(arg.this+0x8@m0)+0x20@m0))
+n42 = fsub(n41, n29)
+n43 = fmul(n42, arg.t)
+n44 = fadd(n43, n29)
+n45 = fsub(n44, n32)
+n46 = fmul(arg.t, n45)
+n47 = fadd(n46, n32)
+n48 = fsub(ld8(ld8(arg.this+0x8@m0)+0x38@m0), ld8(ld8(arg.this+0x8@m0)+0x28@m0))
+n49 = fmul(n48, arg.t)
+n50 = fadd(n49, ld8(ld8(arg.this+0x8@m0)+0x28@m0))
+n51 = fsub(n50, n35)
+n52 = fmul(n51, arg.t)
+n53 = fadd(n52, n35)
+n54 = fsub(n53, n38)
+n55 = fmul(arg.t, n54)
+n56 = fadd(n55, n38)
+n57 = cond(e, n2)
+n58 = when(n57)
+n59 = fsub(ld8(ld8(arg.this+0x8@m0)+0x10@m1), ld8(ld8(arg.this+0x8@m0)@m0))
+n60 = fmul(n59, arg.t)
+n61 = fadd(n60, ld8(ld8(arg.this+0x8@m0)@m0))
+n62 = fsub(ld8(ld8(arg.this+0x8@m0)+0x18@m1), ld8(ld8(arg.this+0x8@m0)+0x8@m1))
+n63 = fmul(n62, arg.t)
+n64 = fadd(n63, ld8(ld8(arg.this+0x8@m0)+0x8@m1))
+n65 = call BEZIER_POLY::eval(double)(arg.this, arg.t, @m2)
+n66 = out(n65, 0x0, 0x0)
+n67 = out(n65, 0x0, 0x8)
+n68 = fsub(ld8(ld8(arg.this+0x8@m3)+0x20@m4), ld8(ld8(arg.this+0x8@m3)+0x10@m5))
+n69 = fmul(n68, arg.t)
+n70 = fadd(n69, ld8(ld8(arg.this+0x8@m3)+0x10@m5))
+n71 = fsub(ld8(ld8(arg.this+0x8@m3)+0x28@m4), ld8(ld8(arg.this+0x8@m3)+0x18@m5))
+n72 = fmul(n71, arg.t)
+n73 = fadd(n72, ld8(ld8(arg.this+0x8@m3)+0x18@m5))
+-- path 1
+when n4:
+  if ne n2
+  when n7:
+    if ne n5
+    when n10:
+      if ne n8
+      n11 called
+      when n14:
+        if e n12
+      when n16:
+        if ne n12
+        store1 [wxTrapInAssert] = 0x0
+        trap
+      joined
+    when n18:
+      if e n8
+    joined
+  when n20:
+    if e n5
+    store16 [ld8(arg.left+0x8@m0)] = ld8(ld8(arg.this+0x8@m0)@m0), ld8(ld8(arg.this+0x8@m0)+0x8@m0)
+    store16 [ld8(arg.left+0x8@m0)+0x10] = n23, n26
+    store16 [ld8(arg.left+0x8@m0)+0x20] = n32, n38
+    store16 [ld8(arg.left+0x8@m0)+0x30] = n47, n56
+    store16 [ld8(arg.right+0x8@m4)+0x20] = n41, n50
+    store16 [ld8(arg.right+0x8@m4)+0x30] = ld8(ld8(arg.this+0x8@m0)+0x30@m4), ld8(ld8(arg.this+0x8@m0)+0x38@m4)
+    store16 [ld8(arg.right+0x8@m4)+0x10] = n44, n53
+    store16 [ld8(arg.right+0x8@m4)] = n47, n56
+  joined
+when n58:
+  if e n2
+  store16 [ld8(arg.left+0x8@m0)] = ld8(ld8(arg.this+0x8@m0)@m0), ld8(ld8(arg.this+0x8@m0)+0x8@m0)
+  store16 [ld8(arg.left+0x8@m0)+0x10] = n61, n64
+  n65 called
+  store16 [ld8(arg.left+0x8@m3)+0x20] = n66, n67
+  store16 [ld8(arg.right+0x8@m3)+0x20] = ld8(ld8(arg.this+0x8@m3)+0x20@m4), ld8(ld8(arg.this+0x8@m3)+0x28@m4)
+  store16 [ld8(arg.right+0x8@m3)+0x10] = n70, n73
+  store16 [ld8(arg.right+0x8@m3)] = ld8(ld8(arg.left+0x8@m3)+0x20@m6), ld8(ld8(arg.left+0x8@m3)+0x28@m6)
+joined
 ret
-nopl (%rax)
-movupd D(%rdx),%xmm5
-movupd D(%rdx),%xmm0
-movupd (%rdx),%xmm6
-mov D(%rsi),%rax
-movapd %xmm5,%xmm3
-movapd %xmm0,%xmm4
-subpd %xmm0,%xmm3
-subpd %xmm6,%xmm4
-mulpd %xmm1,%xmm3
-mulpd %xmm1,%xmm4
-addpd %xmm0,%xmm3
-movupd D(%rdx),%xmm0
-movups %xmm6,(%rax)
-addpd %xmm6,%xmm4
-subpd %xmm5,%xmm0
-movapd %xmm3,%xmm2
-subpd %xmm4,%xmm2
-movups %xmm4,D(%rax)
-mulpd %xmm1,%xmm0
-mulpd %xmm1,%xmm2
-addpd %xmm5,%xmm0
-addpd %xmm4,%xmm2
-movapd %xmm0,%xmm5
-subpd %xmm3,%xmm5
-movups %xmm2,D(%rax)
-mulpd %xmm1,%xmm5
-addpd %xmm3,%xmm5
-movapd %xmm5,%xmm3
-subpd %xmm2,%xmm3
-mulpd %xmm3,%xmm1
-addpd %xmm2,%xmm1
-movups %xmm1,D(%rax)
-mov D(%r12),%rax
-movupd D(%rdx),%xmm7
-movups %xmm0,D(%rax)
-movups %xmm7,D(%rax)
-movups %xmm5,D(%rax)
-movups %xmm1,(%rax)
-jmp A <>
-movupd (%rdx),%xmm2
-mov D(%rsi),%rax
-mov %rdi,%rbx
-lea D(%rsp),%rdi
-movsd (%rdx),%xmm4
-mov %rbx,%rsi
-movaps %xmm1,(%rsp)
-movups %xmm2,(%rax)
-movapd %xmm2,%xmm3
-movsd D(%rdx),%xmm2
-movsd D(%rdx),%xmm5
-subsd %xmm3,%xmm2
-movsd D(%rdx),%xmm3
-subsd %xmm5,%xmm3
-unpcklpd %xmm3,%xmm2
-movapd %xmm4,%xmm3
-mulpd %xmm1,%xmm2
-unpcklpd %xmm5,%xmm3
-addpd %xmm3,%xmm2
-movups %xmm2,D(%rax)
-call A <>
-mov D(%rbp),%rdx
-mov D(%rbx),%rcx
-movapd D(%rsp),%xmm7
-mov D(%r12),%rax
-movapd (%rsp),%xmm1
-movups %xmm7,D(%rdx)
-movupd D(%rcx),%xmm0
-movups %xmm0,D(%rax)
-movupd D(%rcx),%xmm2
-subpd %xmm2,%xmm0
-mulpd %xmm1,%xmm0
-addpd %xmm2,%xmm0
-movups %xmm0,D(%rax)
-movupd D(%rdx),%xmm7
-movups %xmm7,(%rax)
-jmp A <>
-nopl (%rax)
-movb $D,D(%rip)
-int3
-jmp A <>
-call A <>
 == BEZIER_POLY::thirdControlPointDeviation()
-endbr64
-mov D(%rdi),%rax
-movsd D(%rip),%xmm7
-movsd D(%rax),%xmm5
-movsd D(%rax),%xmm6
-movsd D(%rax),%xmm2
-movsd (%rax),%xmm4
-movapd %xmm5,%xmm3
-subsd %xmm6,%xmm3
-movapd %xmm2,%xmm0
-subsd %xmm4,%xmm0
-movapd %xmm3,%xmm1
-mulsd %xmm0,%xmm0
-mulsd %xmm3,%xmm1
-addsd %xmm0,%xmm1
-pxor %xmm0,%xmm0
-comisd %xmm1,%xmm7
-jbe A <>
-ret
-xchg %ax,%ax
-movapd %xmm4,%xmm0
-sqrtsd %xmm1,%xmm1
-mulsd %xmm5,%xmm4
-subsd %xmm2,%xmm0
-mulsd %xmm6,%xmm2
-divsd %xmm1,%xmm3
-subsd %xmm4,%xmm2
-divsd %xmm1,%xmm0
-mulsd D(%rax),%xmm3
-divsd %xmm1,%xmm2
-mulsd D(%rax),%xmm0
-addsd %xmm3,%xmm0
-addsd %xmm2,%xmm0
-andpd D(%rip),%xmm0
-ret
+paths 2
+n1 = fsub(ld8(ld8(arg.this+0x8@m0)+0x18@m0), ld8(ld8(arg.this+0x8@m0)+0x8@m0))
+n2 = fmul(n1, n1)
+n3 = fsub(ld8(ld8(arg.this+0x8@m0)+0x10@m0), ld8(ld8(arg.this+0x8@m0)@m0))
+n4 = fmul(n3, n3)
+n5 = fadd(n2, n4)
+n6 = comisd(0x3eb0c6f7a0b5ed8d, n5)
+n7 = fsub(ld8(ld8(arg.this+0x8@m0)@m0), ld8(ld8(arg.this+0x8@m0)+0x10@m0))
+n8 = fsqrt(n5)
+n9 = fdiv(n7, n8)
+n10 = fmul(n9, ld8(ld8(arg.this+0x8@m0)+0x28@m0))
+n11 = fdiv(n1, n8)
+n12 = fmul(n11, ld8(ld8(arg.this+0x8@m0)+0x20@m0))
+n13 = fadd(n10, n12)
+n14 = fmul(ld8(ld8(arg.this+0x8@m0)+0x10@m0), ld8(ld8(arg.this+0x8@m0)+0x8@m0))
+n15 = fmul(ld8(ld8(arg.this+0x8@m0)@m0), ld8(ld8(arg.this+0x8@m0)+0x18@m0))
+n16 = fsub(n14, n15)
+n17 = fdiv(n16, n8)
+n18 = fadd(n13, n17)
+n19 = band(n18, 0x7fffffffffffffff)
+-- path 1
+if a n6
+ret 0x0
+-- path 2
+if be n6
+ret n19
 == void TransformEllipseToBeziers<double>(ELLIPSE<double> const&, std::vector<BEZIER<double>, std::allocator<BEZIER<double> > >&)
-endbr64
-push %r15
-pxor %xmm1,%xmm1
-push %r14
-push %r13
-mov %rsi,%r13
-push %r12
-push %rbp
-push %rbx
-mov %rdi,%rbx
-sub $D,%rsp
-movsd D(%rdi),%xmm5
-movsd D(%rdi),%xmm0
-mov %fs:D,%rax
-mov %rax,D(%rsp)
-xor %eax,%eax
-subsd %xmm5,%xmm0
-comisd %xmm0,%xmm1
-movapd %xmm0,%xmm2
-xorpd D(%rip),%xmm2
-jb A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-subsd D(%rip),%xmm2
-mulsd D(%rip),%xmm2
-movq D(%rip),%xmm1
-movsd D(%rip),%xmm3
-movapd %xmm2,%xmm0
-divsd D(%rip),%xmm0
-andpd %xmm1,%xmm0
-movapd %xmm0,%xmm4
-andpd %xmm1,%xmm4
-ucomisd %xmm4,%xmm3
-jbe A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-cvttsd2si %xmm0,%rax
-pxor %xmm4,%xmm4
-movapd %xmm0,%xmm6
-movsd D(%rip),%xmm3
-andnpd %xmm0,%xmm1
-cvtsi2sd %rax,%xmm4
-cmpnlesd %xmm4,%xmm6
-andpd %xmm3,%xmm6
-addsd %xmm6,%xmm4
-orpd %xmm1,%xmm4
-movapd %xmm4,%xmm0
-cvttsd2si %xmm0,%r14d
-pxor %xmm0,%xmm0
-lea D(%rsp),%rdi
-movsd %xmm5,D(%rsp)
-lea D(%rsp),%rsi
-cvtsi2sd %r14d,%xmm0
-mov %r14d,D(%rsp)
-divsd %xmm0,%xmm2
-movapd %xmm2,%xmm0
-movsd %xmm2,D(%rsp)
-call A <>
-movsd D(%rsp),%xmm0
-mulsd D(%rip),%xmm0
-call A <>
-movsd D(%rip),%xmm1
-movsd D(%rsp),%xmm3
-movsd D(%rsp),%xmm6
-mulsd %xmm0,%xmm1
-movapd %xmm3,%xmm2
-movapd %xmm6,%xmm4
-unpcklpd %xmm3,%xmm4
-mulsd %xmm1,%xmm2
-addsd %xmm6,%xmm2
-mulsd %xmm1,%xmm6
-subsd %xmm6,%xmm3
-unpcklpd %xmm3,%xmm2
-test %r14d,%r14d
-jle A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-lea D(%rsp),%rax
-movsd D(%rip),%xmm3
-xor %r15d,%r15d
-movsd D(%rsp),%xmm5
-mov %rax,D(%rsp)
-lea D(%rsp),%rax
-lea D(%rsp),%r12
-mov %rax,D(%rsp)
-lea D(%rsp),%rax
-lea D(%rsp),%r14
-mov %rax,D(%rsp)
-lea D(%rsp),%rax
-mov %rax,D(%rsp)
-lea D(%rsp),%rax
-mov %rax,D(%rsp)
-lea D(%rsp),%rax
-mov %rax,D(%rsp)
-lea D(%rsp),%rax
-mov %rax,D(%rsp)
-movsd %xmm1,D(%rsp)
-movaps %xmm4,D(%rsp)
-movaps %xmm2,D(%rsp)
-movsd %xmm3,D(%rsp)
-jmp A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-nopl D(%rax)
-movups %xmm6,D(%rbp)
-add $D,%rbp
-add $D,%r15d
-movups %xmm7,D(%rbp)
-movups %xmm5,D(%rbp)
-movups %xmm0,D(%rbp)
-mov %rbp,D(%r13)
-cmp %r15d,D(%rsp)
-je A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-movsd D(%rbx),%xmm5
-pxor %xmm0,%xmm0
-mov D(%rsp),%rsi
-mov %r12,%rdx
-mov %r14,%rdi
-mulsd D(%rip),%xmm5
-cvtsi2sd %r15d,%xmm0
-movq D(%rip),%xmm2
-mulsd D(%rsp),%xmm0
-movaps %xmm2,D(%rsp)
-movq %xmm0,%rbp
-subsd %xmm5,%xmm0
-divsd D(%rip),%xmm0
-xorpd D(%rip),%xmm0
-movsd %xmm0,D(%rsp)
-call A <>
-movupd D(%rbx),%xmm0
-mov %r12,%rdx
-mov %r14,%rdi
-mulpd D(%rsp),%xmm0
-mov D(%rsp),%rsi
-movaps %xmm0,D(%rsp)
-movsd D(%rbx),%xmm0
-xorpd D(%rip),%xmm0
-movsd %xmm0,D(%rsp)
-call A <>
-movsd D(%rip),%xmm5
-mulsd D(%rbx),%xmm5
-movq %rbp,%xmm0
-movupd (%rbx),%xmm6
-mov D(%rsp),%rsi
-mov %r12,%rdx
-addpd D(%rsp),%xmm6
-mov D(%rsp),%rdi
-movsd D(%rsp),%xmm1
-movsd D(%rsp),%xmm3
-subsd %xmm5,%xmm0
-movaps %xmm6,D(%rsp)
-divsd D(%rip),%xmm0
-xorpd D(%rip),%xmm0
-movaps %xmm6,D(%rsp)
-movsd %xmm1,D(%rsp)
-movsd %xmm3,D(%rsp)
-movsd %xmm0,D(%rsp)
-call A <>
-movupd D(%rbx),%xmm0
-mov D(%rsp),%rsi
-mov %r12,%rdx
-mulpd D(%rsp),%xmm0
-mov D(%rsp),%rdi
-movaps %xmm0,D(%rsp)
-movsd D(%rbx),%xmm0
-xorpd D(%rip),%xmm0
-movsd %xmm0,D(%rsp)
-call A <>
-movsd D(%rip),%xmm5
-mulsd D(%rbx),%xmm5
-movq %rbp,%xmm0
-movupd (%rbx),%xmm7
-mov D(%rsp),%rsi
-mov %r12,%rdx
-addpd D(%rsp),%xmm7
-mov D(%rsp),%rdi
-movapd D(%rsp),%xmm4
-subsd %xmm5,%xmm0
-divsd D(%rip),%xmm0
-xorpd D(%rip),%xmm0
-movaps %xmm7,D(%rsp)
-movaps %xmm7,D(%rsp)
-movaps %xmm4,D(%rsp)
-movsd %xmm0,D(%rsp)
-call A <>
-movupd D(%rbx),%xmm0
-mov D(%rsp),%rsi
-mov %r12,%rdx
-mulpd D(%rsp),%xmm0
-mov D(%rsp),%rdi
-movaps %xmm0,D(%rsp)
-movsd D(%rbx),%xmm0
-xorpd D(%rip),%xmm0
-movsd %xmm0,D(%rsp)
-call A <>
-movupd (%rbx),%xmm5
-movq %rbp,%xmm0
-mov %r12,%rdi
-movsd D(%rip),%xmm8
-mulsd D(%rbx),%xmm8
-addpd D(%rsp),%xmm5
-mov D(%rsp),%rbp
-movapd D(%rsp),%xmm2
-mov D(%rsp),%rdx
-mov %rbp,%rsi
-movaps %xmm5,D(%rsp)
-subsd %xmm8,%xmm0
-divsd D(%rip),%xmm0
-xorpd D(%rip),%xmm0
-movaps %xmm5,D(%rsp)
-movaps %xmm2,D(%rsp)
-movsd %xmm0,D(%rsp)
-call A <>
-movupd D(%rbx),%xmm0
-mov %rbp,%rsi
-mov %r12,%rdi
-mulpd D(%rsp),%xmm0
-mov D(%rsp),%rdx
-movaps %xmm0,D(%rsp)
-movsd D(%rbx),%xmm0
-xorpd D(%rip),%xmm0
-movsd %xmm0,D(%rsp)
-call A <>
-movupd (%rbx),%xmm0
-mov D(%r13),%rbp
-addpd D(%rsp),%xmm0
-mov D(%r13),%rsi
-movapd D(%rsp),%xmm5
-movapd D(%rsp),%xmm7
-cmp %rsi,%rbp
-movapd D(%rsp),%xmm6
-movaps %xmm0,D(%rsp)
-jne A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-mov D(%r13),%r10
-mov %rbp,%rdx
-movabs $D,%rax
-sub %r10,%rdx
-mov %rdx,%r9
-sar $D,%r9
-cmp %rax,%r9
-je A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-cmp %r10,%rbp
-je A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-lea (%r9,%r9,1),%rax
-cmp %r9,%rax
-jb A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-test %rax,%rax
-jne A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-movups %xmm6,(%rdx)
-xor %r9d,%r9d
-xor %r11d,%r11d
-movups %xmm7,D(%rdx)
-movups %xmm5,D(%rdx)
-movups %xmm0,D(%rdx)
-lea D(%rbp),%rdi
-mov %r11,%rdx
-mov %r10,%rax
-xor %ecx,%ecx
-sub %r10,%rdi
-shr $D,%rdi
-add $D,%rdi
-nopl (%rax)
-movupd (%rax),%xmm4
-add $D,%rcx
-add $D,%rdx
-add $D,%rax
-movupd D(%rax),%xmm2
-movupd D(%rax),%xmm1
-movupd D(%rax),%xmm3
-movups %xmm4,D(%rdx)
-movups %xmm2,D(%rdx)
-movups %xmm1,D(%rdx)
-movups %xmm3,D(%rdx)
-cmp %rdi,%rcx
-jb A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-sub %r10,%rbp
-lea D(%r11,%rbp,1),%rbp
-test %r10,%r10
-je A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-sub %r10,%rsi
-mov %r10,%rdi
-mov %r9,D(%rsp)
-mov %r11,D(%rsp)
-call A <>
-mov D(%rsp),%r9
-mov D(%rsp),%r11
-mov %r11,D(%r13)
-add $D,%r15d
-mov %rbp,D(%r13)
-mov %r9,D(%r13)
-cmp %r15d,D(%rsp)
-jne A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-nopl D(%rax,%rax,1)
-mov D(%rsp),%rax
-sub %fs:D,%rax
-jne A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-add $D,%rsp
-pop %rbx
-pop %rbp
-pop %r12
-pop %r13
-pop %r14
-pop %r15
+paths 5
+n1 = fsub(ld8(arg.ellipse+0x30@m0), ld8(arg.ellipse+0x28@m0))
+n2 = comisd(0x0, n1)
+n3 = cond(ae, n2)
+n4 = when(n3)
+n5 = bxor(n1, 0x8000000000000000)
+n6 = fsub(n5, 0x4076800000000000)
+n7 = select(n4, n6, n5)
+n8 = fmul(n7, 0x3f91df46a2529d39)
+n9 = fdiv(n8, 0x3ff921fb54442d18)
+n10 = band(n9, 0x7fffffffffffffff)
+n11 = band(n10, 0x7fffffffffffffff)
+n12 = ucomisd(0x4330000000000000, n11)
+n13 = cond(be, n12)
+n14 = when(n13)
+n15 = cvtt64(n10)
+n16 = cvt64(n15)
+n17 = fcmpnle(n10, n16)
+n18 = band(n17, 0x3ff0000000000000)
+n19 = fadd(n16, n18)
+n20 = bandn(0x7fffffffffffffff, n10)
+n21 = bor(n19, n20)
+n22 = select(n14, n10, n21)
+n23 = cvtt32(n22)
+n24 = cvt32(n23)
+n25 = fdiv(n8, n24)
+n26 = call sincos(n25)
+n27 = fmul(n25, 0x3fd0000000000000)
+n28 = call tan(n27)
+n29 = test32(n23)
+n30 = cond(le, n29)
+n31 = when(n30)
+n32 = cond(g, n29)
+n33 = when(n32)
+n34 = cvt32(0x0)
+n35 = fmul(n34, n25)
+n36 = fmul(ld8(arg.ellipse+0x28@m0), 0x3f91df46a2529d39)
+n37 = fsub(n35, n36)
+n38 = fdiv(n37, 0x3f91df46a2529d39)
+n39 = bxor(n38, 0x8000000000000000)
+n40 = call RotatePoint(double*, double*, EDA_ANGLE const&)(0x3ff0000000000000, 0x0, n39)
+n41 = out(n40, 0x0, 0x0)
+n42 = fmul(ld8(arg.ellipse+0x10@m3), n41)
+n43 = out(n40, 0x1, 0x0)
+n44 = fmul(ld8(arg.ellipse+0x18@m3), n43)
+n45 = bxor(ld8(arg.ellipse+0x20@m3), 0x8000000000000000)
+n46 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n42, n44, n45)
+n47 = ret(n28)
+n48 = fmul(0x3ff5555555555555, n47)
+n49 = fmul(0x3f91df46a2529d39, ld8(arg.ellipse+0x28@m4))
+n50 = fsub(n35, n49)
+n51 = fdiv(n50, 0x3f91df46a2529d39)
+n52 = bxor(n51, 0x8000000000000000)
+n53 = call RotatePoint(double*, double*, EDA_ANGLE const&)(0x3ff0000000000000, n48, n52)
+n54 = out(n53, 0x0, 0x0)
+n55 = fmul(ld8(arg.ellipse+0x10@m5), n54)
+n56 = out(n53, 0x1, 0x0)
+n57 = fmul(ld8(arg.ellipse+0x18@m5), n56)
+n58 = bxor(ld8(arg.ellipse+0x20@m5), 0x8000000000000000)
+n59 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n55, n57, n58)
+n60 = out(n26, 0x0, 0x0)
+n61 = fmul(n60, n48)
+n62 = out(n26, 0x1, 0x0)
+n63 = fadd(n61, n62)
+n64 = fmul(n62, n48)
+n65 = fsub(n60, n64)
+n66 = fmul(0x3f91df46a2529d39, ld8(arg.ellipse+0x28@m6))
+n67 = fsub(n35, n66)
+n68 = fdiv(n67, 0x3f91df46a2529d39)
+n69 = bxor(n68, 0x8000000000000000)
+n70 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n63, n65, n69)
+n71 = out(n70, 0x0, 0x0)
+n72 = fmul(ld8(arg.ellipse+0x10@m7), n71)
+n73 = out(n70, 0x1, 0x0)
+n74 = fmul(ld8(arg.ellipse+0x18@m7), n73)
+n75 = bxor(ld8(arg.ellipse+0x20@m7), 0x8000000000000000)
+n76 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n72, n74, n75)
+n77 = fmul(0x3f91df46a2529d39, ld8(arg.ellipse+0x28@m8))
+n78 = fsub(n35, n77)
+n79 = fdiv(n78, 0x3f91df46a2529d39)
+n80 = bxor(n79, 0x8000000000000000)
+n81 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n62, n60, n80)
+n82 = out(n81, 0x0, 0x0)
+n83 = fmul(ld8(arg.ellipse+0x10@m9), n82)
+n84 = out(n81, 0x1, 0x0)
+n85 = fmul(ld8(arg.ellipse+0x18@m9), n84)
+n86 = bxor(ld8(arg.ellipse+0x20@m9), 0x8000000000000000)
+n87 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n83, n85, n86)
+n88 = when()
+n89 = cmp64(ld8(arg.out+0x8@m10), ld8(arg.out+0x10@m10))
+n90 = cond(e, n89)
+n91 = sub(ld8(arg.out+0x8@m10), ld8(arg.out@m10))
+n92 = sar64(n91, 0x6)
+n93 = cmp64(n92, 0x1ffffffffffffff)
+n94 = cond(ne, n93)
+n95 = cmp32(n23, 0x1)
+n96 = cond(e, n95)
+n97 = when(n90, n94, n96)
+n98 = cmp64(ld8(arg.out+0x8@m10), ld8(arg.out@m10))
+n99 = cond(ne, n98)
+n100 = add(n92, n92)
+n101 = cmp64(n100, n92)
+n102 = cond(ae, n101)
+n103 = test64(n100)
+n104 = cond(e, n103)
+n105 = when(n99, n102, n104)
+n106 = out(n46, 0x0, 0x0)
+n107 = fadd(ld8(arg.ellipse@m4), n106)
+n108 = out(n46, 0x1, 0x0)
+n109 = fadd(ld8(arg.ellipse+0x8@m4), n108)
+n110 = out(n59, 0x0, 0x0)
+n111 = fadd(ld8(arg.ellipse@m6), n110)
+n112 = out(n59, 0x1, 0x0)
+n113 = fadd(ld8(arg.ellipse+0x8@m6), n112)
+n114 = out(n76, 0x0, 0x0)
+n115 = fadd(ld8(arg.ellipse@m8), n114)
+n116 = out(n76, 0x1, 0x0)
+n117 = fadd(ld8(arg.ellipse+0x8@m8), n116)
+n118 = out(n87, 0x0, 0x0)
+n119 = fadd(ld8(arg.ellipse@m10), n118)
+n120 = out(n87, 0x1, 0x0)
+n121 = fadd(ld8(arg.ellipse+0x8@m10), n120)
+n122 = when(n99)
+n123 = cmp64(n92+0x1, 0x1ffffffffffffff)
+n124 = select(a, n123, 0x1ffffffffffffff, n92+0x1)
+n125 = shl64(n124, 0x6)
+n126 = select(n88, 0x7fffffffffffffc0, n125)
+n127 = cmp64(n100, 0x1ffffffffffffff)
+n128 = select(a, n127, 0x1ffffffffffffff, n100)
+n129 = shl64(n128, 0x6)
+n130 = select(n88, n126, n129)
+n131 = call operator new(unsigned long)(n130, @m10)
+n132 = ret(n131)
+n133 = add(n91, n132)
+n134 = select(n105, 0x0, n132)
+n135 = shr64(n91-0x40, 0x6)
+n136 = cmp64(0x1, n135+0x1)
+n137 = cond(b, n136)
+n138 = cmp64(0x2, n135+0x1)
+n139 = cond(ae, n138)
+n140 = when(n137, n139)
+n141 = cond(ae, n136)
+n142 = when(n141)
+n143 = cond(e, n98)
+n144 = when(n143)
+n145 = test64(ld8(arg.out@m10))
+n146 = cond(e, n145)
+n147 = when(n146)
+n148 = cond(ne, n145)
+n149 = when(n148)
+n150 = select(n105, ld8(arg.out+0x10@m10), ld8(arg.out+0x10@m11))
+n151 = select(n88, n150, ld8(arg.out+0x10@m11))
+n152 = sub(n151, ld8(arg.out@m10))
+n153 = call operator delete(void*, unsigned long)(ld8(arg.out@m10), n152, @m26)
+n154 = select(n88, n134, n132)
+n155 = add(n91, n134)
+n156 = select(n88, n155+0x40, n132+0x40)
+n157 = add(n130, n132)
+n158 = select(n105, 0x0, n157)
+n159 = select(n88, n158, n157)
+n160 = cmp64(ld8(arg.out+0x8@m40), ld8(arg.out+0x10@m40))
+n161 = cond(e, n160)
+n162 = sub(ld8(arg.out+0x8@m40), ld8(arg.out@m40))
+n163 = sar64(n162, 0x6)
+n164 = cmp64(n163, 0x1ffffffffffffff)
+n165 = cond(ne, n164)
+n166 = cmp64(ld8(arg.out+0x8@m40), ld8(arg.out@m40))
+n167 = cond(e, n166)
+n168 = cmp32(n23, 0x2)
+n169 = cond(e, n168)
+n170 = when(n161, n165, n167, n169)
+n171 = cond(ne, n95)
+n172 = when(n90, n94, n171)
+n173 = cond(ne, n89)
+n174 = when(n173, n171)
+n175 = cvt32(0x1)
+n176 = fmul(n175, n25)
+n177 = fmul(ld8(arg.ellipse+0x28@m32), 0x3f91df46a2529d39)
+n178 = fsub(n176, n177)
+n179 = fdiv(n178, 0x3f91df46a2529d39)
+n180 = bxor(n179, 0x8000000000000000)
+n181 = call RotatePoint(double*, double*, EDA_ANGLE const&)(0x3ff0000000000000, 0x0, n180)
+n182 = out(n181, 0x0, 0x0)
+n183 = fmul(ld8(arg.ellipse+0x10@m33), n182)
+n184 = out(n181, 0x1, 0x0)
+n185 = fmul(ld8(arg.ellipse+0x18@m33), n184)
+n186 = bxor(ld8(arg.ellipse+0x20@m33), 0x8000000000000000)
+n187 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n183, n185, n186)
+n188 = fmul(0x3f91df46a2529d39, ld8(arg.ellipse+0x28@m34))
+n189 = fsub(n176, n188)
+n190 = fdiv(n189, 0x3f91df46a2529d39)
+n191 = bxor(n190, 0x8000000000000000)
+n192 = call RotatePoint(double*, double*, EDA_ANGLE const&)(0x3ff0000000000000, n48, n191)
+n193 = out(n192, 0x0, 0x0)
+n194 = fmul(ld8(arg.ellipse+0x10@m35), n193)
+n195 = out(n192, 0x1, 0x0)
+n196 = fmul(ld8(arg.ellipse+0x18@m35), n195)
+n197 = bxor(ld8(arg.ellipse+0x20@m35), 0x8000000000000000)
+n198 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n194, n196, n197)
+n199 = fmul(0x3f91df46a2529d39, ld8(arg.ellipse+0x28@m36))
+n200 = fsub(n176, n199)
+n201 = fdiv(n200, 0x3f91df46a2529d39)
+n202 = bxor(n201, 0x8000000000000000)
+n203 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n63, n65, n202)
+n204 = out(n203, 0x0, 0x0)
+n205 = fmul(ld8(arg.ellipse+0x10@m37), n204)
+n206 = out(n203, 0x1, 0x0)
+n207 = fmul(ld8(arg.ellipse+0x18@m37), n206)
+n208 = bxor(ld8(arg.ellipse+0x20@m37), 0x8000000000000000)
+n209 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n205, n207, n208)
+n210 = fmul(0x3f91df46a2529d39, ld8(arg.ellipse+0x28@m38))
+n211 = fsub(n176, n210)
+n212 = fdiv(n211, 0x3f91df46a2529d39)
+n213 = bxor(n212, 0x8000000000000000)
+n214 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n62, n60, n213)
+n215 = out(n214, 0x0, 0x0)
+n216 = fmul(ld8(arg.ellipse+0x10@m39), n215)
+n217 = out(n214, 0x1, 0x0)
+n218 = fmul(ld8(arg.ellipse+0x18@m39), n217)
+n219 = bxor(ld8(arg.ellipse+0x20@m39), 0x8000000000000000)
+n220 = call RotatePoint(double*, double*, EDA_ANGLE const&)(n216, n218, n219)
+n221 = add(n163, n163)
+n222 = cmp64(n221, 0x1ffffffffffffff)
+n223 = select(a, n222, 0x1ffffffffffffff, n221)
+n224 = shl64(n223, 0x6)
+n225 = select(n88, 0x7fffffffffffffc0, n224)
+n226 = cmp64(n163+0x1, 0x1ffffffffffffff)
+n227 = select(a, n226, 0x1ffffffffffffff, n163+0x1)
+n228 = shl64(n227, 0x6)
+n229 = select(n88, n225, n228)
+n230 = call operator new(unsigned long)(n229, @m40)
+n231 = out(n187, 0x0, 0x0)
+n232 = fadd(ld8(arg.ellipse@m34), n231)
+n233 = out(n187, 0x1, 0x0)
+n234 = fadd(ld8(arg.ellipse+0x8@m34), n233)
+n235 = ret(n230)
+n236 = add(n162, n235)
+n237 = out(n198, 0x0, 0x0)
+n238 = fadd(ld8(arg.ellipse@m36), n237)
+n239 = out(n198, 0x1, 0x0)
+n240 = fadd(ld8(arg.ellipse+0x8@m36), n239)
+n241 = out(n209, 0x0, 0x0)
+n242 = fadd(ld8(arg.ellipse@m38), n241)
+n243 = out(n209, 0x1, 0x0)
+n244 = fadd(ld8(arg.ellipse+0x8@m38), n243)
+n245 = out(n220, 0x0, 0x0)
+n246 = fadd(ld8(arg.ellipse@m40), n245)
+n247 = out(n220, 0x1, 0x0)
+n248 = fadd(ld8(arg.ellipse+0x8@m40), n247)
+n249 = test64(ld8(arg.out@m40))
+n250 = cond(ne, n249)
+n251 = when(n250)
+n252 = sub(ld8(arg.out+0x10@m41), ld8(arg.out@m40))
+n253 = call operator delete(void*, unsigned long)(ld8(arg.out@m40), n252, @m45)
+n254 = cond(e, n249)
+n255 = when(n254)
+n256 = add(n235, n229)
+n257 = when(n173, n96)
+n258 = cond(ne, n160)
+n259 = when(n258, n169)
+n260 = cond(e, n93)
+n261 = when(n90, n260)
+n262 = cond(e, n164)
+n263 = when(n161, n262)
+n264 = call std::__throw_length_error(char const*)("vector::_M_realloc_insert")
+n265 = cond(ne, n168)
+n266 = when(n258, n265)
+n267 = when(n161, n165, n167, n265)
+n268 = cond(ne, n166)
+n269 = when(n268)
+n270 = cmp64(n221, n163)
+n271 = cond(ae, n270)
+n272 = test64(n221)
+n273 = cond(e, n272)
+n274 = when(n268, n271, n273)
+-- path 1
+n26 called
+n28 called
+when n31:
+  if le n29
+when n33:
+  if g n29
+  n40 called
+  n46 called
+  n53 called
+  n59 called
+  n70 called
+  n76 called
+  n81 called
+  n87 called
+  when n88:
+    when n88:
+      when n97:
+        if e n89
+        if ne n93
+        when n88:
+          when n105:
+            if ne n98
+            if ae n101
+            if e n103
+            store16 [n91] = n107, n109
+            store16 [n91+0x10] = n111, n113
+            store16 [n91+0x20] = n115, n117
+            store16 [n91+0x30] = n119, n121
+          when n122:
+            n131 called
+            store16 [n133] = n107, n109
+            store16 [n133+0x10] = n111, n113
+            store16 [n133+0x20] = n115, n117
+            store16 [n133+0x30] = n119, n121
+            if ne n98
+          joined
+          store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+          store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+          store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+          store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+          when n140:
+            if b n136
+            store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+            store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+            store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+            store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+            if ae n138
+          when n142:
+            if ae n136
+          joined
+        when n144:
+          n131 called
+          store16 [n133] = n107, n109
+          store16 [n133+0x10] = n111, n113
+          store16 [n133+0x20] = n115, n117
+          store16 [n133+0x30] = n119, n121
+          if e n98
+        joined
+        when n147:
+          if e n145
+        when n149:
+          if ne n145
+          n153 called
+        joined
+        store8 [arg.out] = n154
+        store8 [arg.out+0x8] = n156
+        store8 [arg.out+0x10] = n159
+        if e n95
+      when n170:
+        when n172:
+          if e n89
+          if ne n93
+          when n88:
+            when n105:
+              if ne n98
+              if ae n101
+              if e n103
+              store16 [n91] = n107, n109
+              store16 [n91+0x10] = n111, n113
+              store16 [n91+0x20] = n115, n117
+              store16 [n91+0x30] = n119, n121
+            when n122:
+              n131 called
+              store16 [n133] = n107, n109
+              store16 [n133+0x10] = n111, n113
+              store16 [n133+0x20] = n115, n117
+              store16 [n133+0x30] = n119, n121
+              if ne n98
+            joined
+            store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+            store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+            store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+            store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+            when n140:
+              if b n136
+              store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+              store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+              store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+              store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+              if ae n138
+            when n142:
+              if ae n136
+            joined
+          when n144:
+            n131 called
+            store16 [n133] = n107, n109
+            store16 [n133+0x10] = n111, n113
+            store16 [n133+0x20] = n115, n117
+            store16 [n133+0x30] = n119, n121
+            if e n98
+          joined
+          when n147:
+            if e n145
+          when n149:
+            if ne n145
+            n153 called
+          joined
+          store8 [arg.out] = n154
+          store8 [arg.out+0x8] = n156
+          store8 [arg.out+0x10] = n159
+          if ne n95
+        when n174:
+          if ne n89
+          store16 [ld8(arg.out+0x8@m10)] = n107, n109
+          store16 [ld8(arg.out+0x8@m10)+0x10] = n111, n113
+          store16 [ld8(arg.out+0x8@m10)+0x20] = n115, n117
+          store16 [ld8(arg.out+0x8@m10)+0x30] = n119, n121
+          store8 [arg.out+0x8] = ld8(arg.out+0x8@m10)+0x40
+          if ne n95
+        joined
+        n181 called
+        n187 called
+        n192 called
+        n198 called
+        n203 called
+        n209 called
+        n214 called
+        n220 called
+        if e n160
+        if ne n164
+        n230 called
+        store16 [n236] = n232, n234
+        store16 [n236+0x10] = n238, n240
+        store16 [n236+0x20] = n242, n244
+        store16 [n236+0x30] = n246, n248
+        if e n166
+        when n251:
+          if ne n249
+          n253 called
+        when n255:
+          if e n249
+        joined
+        store8 [arg.out] = n235
+        store8 [arg.out+0x8] = n235+0x40
+        store8 [arg.out+0x10] = n256
+        if e n168
+      joined
+    when n257:
+      if ne n89
+      store16 [ld8(arg.out+0x8@m10)] = n107, n109
+      store16 [ld8(arg.out+0x8@m10)+0x10] = n111, n113
+      store16 [ld8(arg.out+0x8@m10)+0x20] = n115, n117
+      store16 [ld8(arg.out+0x8@m10)+0x30] = n119, n121
+      store8 [arg.out+0x8] = ld8(arg.out+0x8@m10)+0x40
+      if e n95
+    joined
+  when n259:
+    when n172:
+      if e n89
+      if ne n93
+      when n88:
+        when n105:
+          if ne n98
+          if ae n101
+          if e n103
+          store16 [n91] = n107, n109
+          store16 [n91+0x10] = n111, n113
+          store16 [n91+0x20] = n115, n117
+          store16 [n91+0x30] = n119, n121
+        when n122:
+          n131 called
+          store16 [n133] = n107, n109
+          store16 [n133+0x10] = n111, n113
+          store16 [n133+0x20] = n115, n117
+          store16 [n133+0x30] = n119, n121
+          if ne n98
+        joined
+        store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+        store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+        store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+        store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+        when n140:
+          if b n136
+          store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+          store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+          store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+          store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+          if ae n138
+        when n142:
+          if ae n136
+        joined
+      when n144:
+        n131 called
+        store16 [n133] = n107, n109
+        store16 [n133+0x10] = n111, n113
+        store16 [n133+0x20] = n115, n117
+        store16 [n133+0x30] = n119, n121
+        if e n98
+      joined
+      when n147:
+        if e n145
+      when n149:
+        if ne n145
+        n153 called
+      joined
+      store8 [arg.out] = n154
+      store8 [arg.out+0x8] = n156
+      store8 [arg.out+0x10] = n159
+      if ne n95
+    when n174:
+      if ne n89
+      store16 [ld8(arg.out+0x8@m10)] = n107, n109
+      store16 [ld8(arg.out+0x8@m10)+0x10] = n111, n113
+      store16 [ld8(arg.out+0x8@m10)+0x20] = n115, n117
+      store16 [ld8(arg.out+0x8@m10)+0x30] = n119, n121
+      store8 [arg.out+0x8] = ld8(arg.out+0x8@m10)+0x40
+      if ne n95
+    joined
+    n181 called
+    n187 called
+    n192 called
+    n198 called
+    n203 called
+    n209 called
+    n214 called
+    n220 called
+    if ne n160
+    store16 [ld8(arg.out+0x8@m40)] = n232, n234
+    store16 [ld8(arg.out+0x8@m40)+0x10] = n238, n240
+    store16 [ld8(arg.out+0x8@m40)+0x20] = n242, n244
+    store16 [ld8(arg.out+0x8@m40)+0x30] = n246, n248
+    store8 [arg.out+0x8] = ld8(arg.out+0x8@m40)+0x40
+    if e n168
+  joined
+joined
 ret
-nopl D(%rax)
-add $D,%r9
-jb A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-movabs $D,%rax
-cmp %rax,%r9
-cmova %rax,%r9
-shl $D,%r9
-mov %r9,%rdi
-mov %rdx,D(%rsp)
-mov %r10,D(%rsp)
-mov %r9,D(%rsp)
-movaps %xmm0,D(%rsp)
-movaps %xmm5,D(%rsp)
-movaps %xmm6,D(%rsp)
-movaps %xmm7,D(%rsp)
-call A <>
-mov D(%rsp),%r9
-mov D(%r13),%rsi
-movapd D(%rsp),%xmm6
-movapd D(%rsp),%xmm7
-mov %rax,%r11
-mov D(%rsp),%rdx
-mov D(%rsp),%r10
-add %rax,%r9
-movapd D(%rsp),%xmm5
-movapd D(%rsp),%xmm0
-add %rax,%rdx
-movups %xmm6,(%rdx)
-movups %xmm7,D(%rdx)
-movups %xmm5,D(%rdx)
-movups %xmm0,D(%rdx)
-cmp %r10,%rbp
-jne A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-lea D(%rax),%rbp
-jmp A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-nopw D(%rax,%rax,1)
-movabs $D,%r9
-jmp A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-movabs $D,%rcx
-cmp %rcx,%rax
-cmova %rcx,%rax
-shl $D,%rax
-mov %rax,%r9
-jmp A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-mov D(%rsp),%rax
-sub %fs:D,%rax
-jne A <>(ELLIPSE<> const&, std::vector<>, std::allocator<> > >&)+D>
-lea D(%rip),%rdi
-call A <>
-call A <>
+-- path 2
+n26 called
+n28 called
+if g n29
+n40 called
+n46 called
+n53 called
+n59 called
+n70 called
+n76 called
+n81 called
+n87 called
+when n261:
+  if e n89
+  if e n93
+when n263:
+  when n172:
+    if e n89
+    if ne n93
+    when n88:
+      when n105:
+        if ne n98
+        if ae n101
+        if e n103
+        store16 [n91] = n107, n109
+        store16 [n91+0x10] = n111, n113
+        store16 [n91+0x20] = n115, n117
+        store16 [n91+0x30] = n119, n121
+      when n122:
+        n131 called
+        store16 [n133] = n107, n109
+        store16 [n133+0x10] = n111, n113
+        store16 [n133+0x20] = n115, n117
+        store16 [n133+0x30] = n119, n121
+        if ne n98
+      joined
+      store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+      store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+      store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+      store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+      when n140:
+        if b n136
+        store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+        store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+        store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+        store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+        if ae n138
+      when n142:
+        if ae n136
+      joined
+    when n144:
+      n131 called
+      store16 [n133] = n107, n109
+      store16 [n133+0x10] = n111, n113
+      store16 [n133+0x20] = n115, n117
+      store16 [n133+0x30] = n119, n121
+      if e n98
+    joined
+    when n147:
+      if e n145
+    when n149:
+      if ne n145
+      n153 called
+    joined
+    store8 [arg.out] = n154
+    store8 [arg.out+0x8] = n156
+    store8 [arg.out+0x10] = n159
+    if ne n95
+  when n174:
+    if ne n89
+    store16 [ld8(arg.out+0x8@m10)] = n107, n109
+    store16 [ld8(arg.out+0x8@m10)+0x10] = n111, n113
+    store16 [ld8(arg.out+0x8@m10)+0x20] = n115, n117
+    store16 [ld8(arg.out+0x8@m10)+0x30] = n119, n121
+    store8 [arg.out+0x8] = ld8(arg.out+0x8@m10)+0x40
+    if ne n95
+  joined
+  n181 called
+  n187 called
+  n192 called
+  n198 called
+  n203 called
+  n209 called
+  n214 called
+  n220 called
+  if e n160
+  if e n164
+joined
+n264 called
+-- path 3
+n26 called
+n28 called
+if g n29
+n40 called
+n46 called
+n53 called
+n59 called
+n70 called
+n76 called
+n81 called
+n87 called
+if e n89
+if ne n93
+when n105:
+  if ne n98
+  if ae n101
+  if e n103
+  store16 [n91] = n107, n109
+  store16 [n91+0x10] = n111, n113
+  store16 [n91+0x20] = n115, n117
+  store16 [n91+0x30] = n119, n121
+when n122:
+  n131 called
+  store16 [n133] = n107, n109
+  store16 [n133+0x10] = n111, n113
+  store16 [n133+0x20] = n115, n117
+  store16 [n133+0x30] = n119, n121
+  if ne n98
+joined
+store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+if b n136
+store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+if b n138
+bound
+-- path 4
+n26 called
+n28 called
+if g n29
+n40 called
+n46 called
+n53 called
+n59 called
+n70 called
+n76 called
+n81 called
+n87 called
+when n172:
+  if e n89
+  if ne n93
+  when n88:
+    when n105:
+      if ne n98
+      if ae n101
+      if e n103
+      store16 [n91] = n107, n109
+      store16 [n91+0x10] = n111, n113
+      store16 [n91+0x20] = n115, n117
+      store16 [n91+0x30] = n119, n121
+    when n122:
+      n131 called
+      store16 [n133] = n107, n109
+      store16 [n133+0x10] = n111, n113
+      store16 [n133+0x20] = n115, n117
+      store16 [n133+0x30] = n119, n121
+      if ne n98
+    joined
+    store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+    store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+    store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+    store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+    when n140:
+      if b n136
+      store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+      store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+      store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+      store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+      if ae n138
+    when n142:
+      if ae n136
+    joined
+  when n144:
+    n131 called
+    store16 [n133] = n107, n109
+    store16 [n133+0x10] = n111, n113
+    store16 [n133+0x20] = n115, n117
+    store16 [n133+0x30] = n119, n121
+    if e n98
+  joined
+  when n147:
+    if e n145
+  when n149:
+    if ne n145
+    n153 called
+  joined
+  store8 [arg.out] = n154
+  store8 [arg.out+0x8] = n156
+  store8 [arg.out+0x10] = n159
+  if ne n95
+when n174:
+  if ne n89
+  store16 [ld8(arg.out+0x8@m10)] = n107, n109
+  store16 [ld8(arg.out+0x8@m10)+0x10] = n111, n113
+  store16 [ld8(arg.out+0x8@m10)+0x20] = n115, n117
+  store16 [ld8(arg.out+0x8@m10)+0x30] = n119, n121
+  store8 [arg.out+0x8] = ld8(arg.out+0x8@m10)+0x40
+  if ne n95
+joined
+n181 called
+n187 called
+n192 called
+n198 called
+n203 called
+n209 called
+n214 called
+n220 called
+when n266:
+  if ne n160
+  store16 [ld8(arg.out+0x8@m40)] = n232, n234
+  store16 [ld8(arg.out+0x8@m40)+0x10] = n238, n240
+  store16 [ld8(arg.out+0x8@m40)+0x20] = n242, n244
+  store16 [ld8(arg.out+0x8@m40)+0x30] = n246, n248
+  store8 [arg.out+0x8] = ld8(arg.out+0x8@m40)+0x40
+  if ne n168
+when n267:
+  if e n160
+  if ne n164
+  n230 called
+  store16 [n236] = n232, n234
+  store16 [n236+0x10] = n238, n240
+  store16 [n236+0x20] = n242, n244
+  store16 [n236+0x30] = n246, n248
+  if e n166
+  when n251:
+    if ne n249
+    n253 called
+  when n255:
+    if e n249
+  joined
+  store8 [arg.out] = n235
+  store8 [arg.out+0x8] = n235+0x40
+  store8 [arg.out+0x10] = n256
+  if ne n168
+joined
+bound
+-- path 5
+n26 called
+n28 called
+if g n29
+n40 called
+n46 called
+n53 called
+n59 called
+n70 called
+n76 called
+n81 called
+n87 called
+when n172:
+  if e n89
+  if ne n93
+  when n88:
+    when n105:
+      if ne n98
+      if ae n101
+      if e n103
+      store16 [n91] = n107, n109
+      store16 [n91+0x10] = n111, n113
+      store16 [n91+0x20] = n115, n117
+      store16 [n91+0x30] = n119, n121
+    when n122:
+      n131 called
+      store16 [n133] = n107, n109
+      store16 [n133+0x10] = n111, n113
+      store16 [n133+0x20] = n115, n117
+      store16 [n133+0x30] = n119, n121
+      if ne n98
+    joined
+    store16 [n134] = ld8(ld8(arg.out@m10)@m16), ld8(ld8(arg.out@m10)+0x8@m16)
+    store16 [n134+0x10] = ld8(ld8(arg.out@m10)+0x10@m16), ld8(ld8(arg.out@m10)+0x18@m16)
+    store16 [n134+0x20] = ld8(ld8(arg.out@m10)+0x20@m16), ld8(ld8(arg.out@m10)+0x28@m16)
+    store16 [n134+0x30] = ld8(ld8(arg.out@m10)+0x30@m16), ld8(ld8(arg.out@m10)+0x38@m16)
+    when n140:
+      if b n136
+      store16 [n134+0x40] = ld8(ld8(arg.out@m10)+0x40@m20), ld8(ld8(arg.out@m10)+0x48@m20)
+      store16 [n134+0x50] = ld8(ld8(arg.out@m10)+0x50@m20), ld8(ld8(arg.out@m10)+0x58@m20)
+      store16 [n134+0x60] = ld8(ld8(arg.out@m10)+0x60@m20), ld8(ld8(arg.out@m10)+0x68@m20)
+      store16 [n134+0x70] = ld8(ld8(arg.out@m10)+0x70@m20), ld8(ld8(arg.out@m10)+0x78@m20)
+      if ae n138
+    when n142:
+      if ae n136
+    joined
+  when n144:
+    n131 called
+    store16 [n133] = n107, n109
+    store16 [n133+0x10] = n111, n113
+    store16 [n133+0x20] = n115, n117
+    store16 [n133+0x30] = n119, n121
+    if e n98
+  joined
+  when n147:
+    if e n145
+  when n149:
+    if ne n145
+    n153 called
+  joined
+  store8 [arg.out] = n154
+  store8 [arg.out+0x8] = n156
+  store8 [arg.out+0x10] = n159
+  if ne n95
+when n174:
+  if ne n89
+  store16 [ld8(arg.out+0x8@m10)] = n107, n109
+  store16 [ld8(arg.out+0x8@m10)+0x10] = n111, n113
+  store16 [ld8(arg.out+0x8@m10)+0x20] = n115, n117
+  store16 [ld8(arg.out+0x8@m10)+0x30] = n119, n121
+  store8 [arg.out+0x8] = ld8(arg.out+0x8@m10)+0x40
+  if ne n95
+joined
+n181 called
+n187 called
+n192 called
+n198 called
+n203 called
+n209 called
+n214 called
+n220 called
+if e n160
+if ne n164
+when n269:
+  n230 called
+  store16 [n236] = n232, n234
+  store16 [n236+0x10] = n238, n240
+  store16 [n236+0x20] = n242, n244
+  store16 [n236+0x30] = n246, n248
+  if ne n166
+when n274:
+  if ne n166
+  if ae n270
+  if e n272
+  store16 [n162] = n232, n234
+  store16 [n162+0x10] = n238, n240
+  store16 [n162+0x20] = n242, n244
+  store16 [n162+0x30] = n246, n248
+joined
+bound
