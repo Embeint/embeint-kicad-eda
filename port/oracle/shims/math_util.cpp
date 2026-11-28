@@ -8,11 +8,13 @@
 //   wxLog::EnableLogging for the call (both restored afterwards), and a recording log target,
 //   active for the call only, records each record that reaches it (level, formatted message,
 //   source line, function and component), then passes it to the previous target.
-// The variadic call is built from typed arguments ("lld": long long, "f": binary64 bits) over
-// a format in a closed grammar (printable ASCII and newline text, "%%", "%lld", "%f"); other
-// formats cannot be built and are malformed requests. A call that would format with a missing
-// or mistyped argument is undefined and refused before the call; when the level queries
-// disable the message the arguments are never read and the call is made.
+// The variadic call is built from typed arguments ("lld": long long, "f": binary64 bits) and
+// any format string. When both level queries enable the message, wx 3.2.4 passes the format
+// (converted as wxString( const char* ) does) unchanged to glibc's vswprintf; a call C leaves
+// undefined there (an invalid conversion specification, or a vararg that is missing, of
+// another type or, for an unsigned conversion, negative) is refused before the call, with the
+// same rules as the Rust port (rust/kicad-math/src/math_util/printf.rs). When the level
+// queries disable the message the format is never read and the call is made.
 #include "kimath_log.h"
 #include "registry.h"
 #include <math/util.h>
@@ -88,57 +90,6 @@ uint64_t Unsigned( const JSON& aInput, const char* aName )
     return value.get<uint64_t>();
 }
 
-enum class FORMAT_PIECE
-{
-    TEXT,
-    PERCENT,
-    LONG_LONG,
-    DOUBLE
-};
-
-
-/// The closed format grammar: printable ASCII and newline text, "%%", "%lld" and "%f".
-std::vector<FORMAT_PIECE> ParseFormat( const std::string& aFormat )
-{
-    std::vector<FORMAT_PIECE> pieces;
-
-    for( size_t i = 0; i < aFormat.size(); )
-    {
-        const unsigned char c = static_cast<unsigned char>( aFormat[i] );
-
-        if( c != '%' )
-        {
-            if( ( c < 0x20 || c > 0x7e ) && c != '\n' )
-                throw std::invalid_argument( "unsupported format" );
-
-            pieces.push_back( FORMAT_PIECE::TEXT );
-            i++;
-        }
-        else if( aFormat.compare( i, 2, "%%" ) == 0 )
-        {
-            pieces.push_back( FORMAT_PIECE::PERCENT );
-            i += 2;
-        }
-        else if( aFormat.compare( i, 4, "%lld" ) == 0 )
-        {
-            pieces.push_back( FORMAT_PIECE::LONG_LONG );
-            i += 4;
-        }
-        else if( aFormat.compare( i, 2, "%f" ) == 0 )
-        {
-            pieces.push_back( FORMAT_PIECE::DOUBLE );
-            i += 2;
-        }
-        else
-        {
-            throw std::invalid_argument( "unsupported format" );
-        }
-    }
-
-    return pieces;
-}
-
-
 using LOG_ARG = std::variant<long long, double>;
 constexpr size_t MAX_LOG_ARGS = 4;
 
@@ -178,27 +129,417 @@ std::vector<LOG_ARG> LogArgs( const JSON& aInput )
 }
 
 
-/// Every conversion has an argument of its type; excess arguments are ignored, as C specifies.
-bool ArgsMatch( const std::vector<FORMAT_PIECE>& aPieces, const std::vector<LOG_ARG>& aArgs )
+/// The format kimathLogDebug's wxVLogWarning formats: wxString( const char* ) stops at the first
+/// NUL and, in the C locale, yields an empty string when any byte is above 0x7F.
+std::string WxCFormat( const std::string& aFormat )
 {
-    size_t next = 0;
+    const std::string text = aFormat.substr( 0, aFormat.find( '\0' ) );
 
-    for( FORMAT_PIECE piece : aPieces )
+    for( unsigned char c : text )
     {
-        if( piece == FORMAT_PIECE::LONG_LONG || piece == FORMAT_PIECE::DOUBLE )
+        if( c > 0x7f )
+            return std::string();
+    }
+
+    return text;
+}
+
+
+/// A width, precision or position as written (glibc read_int: above INT_MAX the value is lost).
+enum class COUNT
+{
+    ABSENT,
+    VALUE,
+    OVERFLOW,
+    STAR
+};
+
+
+/// What a specification takes: nothing (%%, %m), a long long (signed or unsigned
+/// conversion), a double, or a type the transport never carries.
+enum class TAKES
+{
+    NOTHING,
+    SIGNED_LL,
+    UNSIGNED_LL,
+    DOUBLE,
+    OTHER
+};
+
+
+struct SPEC
+{
+    bool     numbered = false;
+    bool     positionOverflow = false;
+    uint64_t position = 0;
+    bool     percent = false;
+    TAKES    takes = TAKES::NOTHING;
+    bool     quadLength = false; // L or q
+};
+
+
+COUNT ReadInt( const std::string& aText, size_t& aAt, uint64_t& aValue )
+{
+    bool overflow = false;
+    aValue = 0;
+
+    while( aAt < aText.size() && aText[aAt] >= '0' && aText[aAt] <= '9' )
+    {
+        if( !overflow )
         {
-            if( next >= aArgs.size()
-                || std::holds_alternative<long long>( aArgs[next] )
-                           != ( piece == FORMAT_PIECE::LONG_LONG ) )
+            aValue = aValue * 10 + uint64_t( aText[aAt] - '0' );
+            overflow = aValue > uint64_t( INT_MAX );
+        }
+
+        aAt++;
+    }
+
+    return overflow ? COUNT::OVERFLOW : COUNT::VALUE;
+}
+
+
+/// One specification after its '%', read as glibc's __parse_one_specwc reads it and
+/// classified as the Rust port's takes() does. An undefined specification throws.
+SPEC ParseSpec( const std::string& aText, size_t& aAt )
+{
+    const auto at = [&]( size_t aIndex ) -> char
+    {
+        return aIndex < aText.size() ? aText[aIndex] : '\0';
+    };
+    const auto digit = [&]( size_t aIndex )
+    {
+        return at( aIndex ) >= '0' && at( aIndex ) <= '9';
+    };
+    // A count followed by '$' that is not a literal zero.
+    const auto numberedCount = [&]( COUNT aCount, uint64_t aValue )
+    {
+        return !( aCount == COUNT::VALUE && aValue == 0 ) && at( aAt ) == '$';
+    };
+    SPEC     spec;
+    uint64_t n = 0;
+
+    if( digit( aAt ) )
+    {
+        const size_t begin = aAt;
+        const COUNT  count = ReadInt( aText, aAt, n );
+
+        if( numberedCount( count, n ) )
+        {
+            aAt++;
+            spec.numbered = true;
+            spec.positionOverflow = count == COUNT::OVERFLOW;
+            spec.position = n;
+        }
+        else
+        {
+            aAt = begin;
+        }
+    }
+
+    std::string flags;
+
+    for( char c = at( aAt ); c == ' ' || c == '+' || c == '-' || c == '#' || c == '0' || c == '\''
+                             || c == 'I';
+         c = at( aAt ) )
+    {
+        flags += c;
+        aAt++;
+    }
+
+    bool       star = false;
+    const auto starField = [&]()
+    {
+        // '*' or '*m$'; digits not followed by '$' are left for the conversion.
+        aAt++;
+        const size_t begin = aAt;
+        star = true;
+
+        if( digit( aAt ) )
+        {
+            uint64_t    m = 0;
+            const COUNT count = ReadInt( aText, aAt, m );
+
+            if( numberedCount( count, m ) )
             {
-                return false;
+                aAt++;
+                return COUNT::STAR;
+            }
+        }
+
+        aAt = begin;
+        return COUNT::STAR;
+    };
+
+    COUNT width = COUNT::ABSENT;
+
+    if( at( aAt ) == '*' )
+        width = starField();
+    else if( digit( aAt ) )
+        width = ReadInt( aText, aAt, n );
+
+    COUNT precision = COUNT::ABSENT;
+
+    if( at( aAt ) == '.' )
+    {
+        aAt++;
+
+        if( at( aAt ) == '*' )
+            precision = starField();
+        else if( digit( aAt ) )
+            precision = ReadInt( aText, aAt, n );
+        else
+            precision = COUNT::VALUE; // "%.?" is "%.0?"
+    }
+
+    std::string length;
+    bool        badBitWidth = false;
+
+    switch( at( aAt ) )
+    {
+    case 'h':
+    case 'l':
+        length = std::string( 1, at( aAt ) );
+        aAt++;
+
+        if( at( aAt ) == length[0] )
+        {
+            length += at( aAt );
+            aAt++;
+        }
+
+        break;
+
+    case 'L':
+    case 'q':
+    case 'j':
+    case 'z':
+    case 'Z':
+    case 't':
+        length = std::string( 1, at( aAt ) == 'Z' ? 'z' : at( aAt ) );
+        aAt++;
+        break;
+
+    case 'w':
+    {
+        aAt++;
+
+        if( at( aAt ) == 'f' )
+            aAt++;
+
+        uint64_t bits = 0;
+        COUNT    count = COUNT::VALUE;
+
+        if( digit( aAt ) )
+            count = ReadInt( aText, aAt, bits );
+
+        length = "w";
+        badBitWidth = count != COUNT::VALUE
+                      || ( bits != 8 && bits != 16 && bits != 32 && bits != 64 );
+        break;
+    }
+
+    default:
+        break;
+    }
+
+    const char conversion = at( aAt );
+
+    if( conversion != '\0' )
+        aAt++;
+
+    const auto only = [&]( const char* aAllowed )
+    {
+        return flags.find_first_not_of( aAllowed ) == std::string::npos;
+    };
+    const std::invalid_argument undefined( "undefined conversion specification" );
+
+    switch( conversion )
+    {
+    case '%':
+        if( spec.numbered || !flags.empty() || width != COUNT::ABSENT
+            || precision != COUNT::ABSENT || !length.empty() )
+        {
+            throw undefined;
+        }
+
+        spec.percent = true;
+        return spec;
+
+    case 'd':
+    case 'i':
+    case 'u':
+    case 'o':
+    case 'x':
+    case 'X':
+    case 'b':
+    case 'B':
+    {
+        const bool decimal = conversion == 'd' || conversion == 'i' || conversion == 'u';
+
+        if( !only( decimal ? "-+ 0'I" : "-+ 0#" ) || badBitWidth )
+            throw undefined;
+
+        spec.quadLength = length == "L" || length == "q";
+
+        if( star || ( length != "ll" && !spec.quadLength ) )
+            spec.takes = TAKES::OTHER;
+        else if( conversion == 'd' || conversion == 'i' )
+            spec.takes = TAKES::SIGNED_LL;
+        else
+            spec.takes = TAKES::UNSIGNED_LL;
+
+        return spec;
+    }
+
+    case 'f':
+    case 'F':
+    case 'e':
+    case 'E':
+    case 'g':
+    case 'G':
+    case 'a':
+    case 'A':
+    {
+        const bool grouped = conversion == 'f' || conversion == 'F' || conversion == 'g'
+                             || conversion == 'G';
+
+        if( !only( grouped ? "-+ 0#'" : "-+ 0#" ) )
+            throw undefined;
+
+        if( length.empty() || length == "l" )
+            spec.takes = star ? TAKES::OTHER : TAKES::DOUBLE;
+        else if( length == "L" )
+            spec.takes = TAKES::OTHER; // long double
+        else
+            throw undefined;
+
+        return spec;
+    }
+
+    case 'm':
+        if( !only( "-+ #" ) || !length.empty() )
+            throw undefined;
+
+        spec.takes = star ? TAKES::OTHER : TAKES::NOTHING;
+        return spec;
+
+    case 'c':
+    case 's':
+    case 'C':
+    case 'S':
+    case 'p':
+    case 'n':
+        // A character, string, pointer or %n count: never a transported vararg.
+        spec.takes = TAKES::OTHER;
+        return spec;
+
+    default:
+        throw undefined;
+    }
+}
+
+
+/// Refuses a kimathLogDebug format and vararg list whose vswprintf evaluation C leaves
+/// undefined, with the same rules in the same order as the Rust port's parse() and bind():
+/// first any undefined specification, then any undefined binding.
+void CheckFormat( const std::string& aFormat, const std::vector<LOG_ARG>& aArgs )
+{
+    std::vector<SPEC> specs;
+
+    for( size_t at = aFormat.find( '%' ); at != std::string::npos; at = aFormat.find( '%', at ) )
+    {
+        at++;
+        specs.push_back( ParseSpec( aFormat, at ) );
+    }
+
+    const std::invalid_argument undefined( "undefined format arguments" );
+    const auto                  matches = [&]( TAKES aTakes, const LOG_ARG& aArg )
+    {
+        if( aTakes == TAKES::DOUBLE )
+            return std::holds_alternative<double>( aArg );
+
+        const long long* value = std::get_if<long long>( &aArg );
+        return value && ( aTakes == TAKES::SIGNED_LL || *value >= 0 );
+    };
+    bool numbered = false;
+
+    for( const SPEC& spec : specs )
+        numbered = numbered || ( !spec.percent && spec.numbered );
+
+    if( !numbered )
+    {
+        size_t next = 0;
+
+        for( const SPEC& spec : specs )
+        {
+            if( spec.takes == TAKES::NOTHING )
+                continue;
+
+            if( spec.takes == TAKES::OTHER || next >= aArgs.size()
+                || !matches( spec.takes, aArgs[next] ) )
+            {
+                throw undefined;
             }
 
             next++;
         }
+
+        return;
     }
 
-    return true;
+    // Numbered: every conversion but %% numbered, %m excluded, no gaps (POSIX fprintf).
+    // glibc's positional parser gives L and q integers PA_INT on LP64, so the argument is
+    // fetched with va_arg( int ) when the last specification naming it is one of them; a long
+    // long specification of that argument would then read uninitialized storage.
+    std::vector<int>  kinds( aArgs.size(), -1 );
+    std::vector<bool> intFetch( aArgs.size(), false );
+    std::vector<bool> longReader( aArgs.size(), false );
+
+    for( const SPEC& spec : specs )
+    {
+        if( spec.percent )
+            continue;
+
+        if( !spec.numbered || spec.positionOverflow
+            || ( spec.takes != TAKES::SIGNED_LL && spec.takes != TAKES::UNSIGNED_LL
+                 && spec.takes != TAKES::DOUBLE )
+            || spec.position > aArgs.size() )
+        {
+            throw undefined;
+        }
+
+        const size_t index = spec.position - 1;
+        const int    kind = spec.takes == TAKES::DOUBLE ? 1 : 0;
+
+        if( ( kinds[index] != -1 && kinds[index] != kind ) || !matches( spec.takes, aArgs[index] ) )
+            throw undefined;
+
+        kinds[index] = kind;
+        intFetch[index] = kind == 0 && spec.quadLength;
+
+        if( kind == 0 && !spec.quadLength )
+            longReader[index] = true;
+    }
+
+    size_t highest = 0;
+
+    for( size_t i = 0; i < kinds.size(); i++ )
+    {
+        if( kinds[i] != -1 )
+            highest = i + 1;
+    }
+
+    for( size_t i = 0; i < highest; i++ )
+    {
+        if( kinds[i] == -1 )
+            throw undefined;
+    }
+
+    for( size_t i = 0; i < kinds.size(); i++ )
+    {
+        if( intFetch[i] && longReader[i] )
+            throw undefined;
+    }
 }
 
 
@@ -325,8 +666,7 @@ JSON Run( const JSON& aInput )
     if( op == "log_debug" )
     {
         Keys( aInput, { "op", "format", "args", "log_level", "logging" } );
-        const std::string format = Text( aInput, "format" );
-        const std::vector<FORMAT_PIECE> pieces = ParseFormat( format );
+        const std::string          format = Text( aInput, "format" );
         const std::vector<LOG_ARG> args = LogArgs( aInput );
         const int64_t level = Signed( aInput, "log_level", 0, wxLOG_Max );
 
@@ -336,8 +676,8 @@ JSON Run( const JSON& aInput )
         const bool logging = aInput.at( "logging" ).get<bool>();
 
         // Formatting happens only past both level queries (wxLOG_Debug, then wxLOG_Warning).
-        if( logging && level >= wxLOG_Debug && !ArgsMatch( pieces, args ) )
-            throw std::invalid_argument( "undefined format arguments" );
+        if( logging && level >= wxLOG_Debug )
+            CheckFormat( WxCFormat( format ), args );
 
         JSON events = JSON::array();
         {

@@ -7,9 +7,7 @@
     clippy::unreachable
 )]
 
-use kicad_math::math_util::{
-    self, FormatPiece, LogArgument, MathUtilError, RecordingLog, UNIT, WX_LOG_DEBUG, WX_LOG_MAX,
-};
+use kicad_math::math_util::{self, LogArgument, MathUtilError, RecordingLog, UNIT, WX_LOG_MAX};
 
 /// The JSON form of the recorded calls, shared with the caller shims.
 mod kimath_log;
@@ -75,18 +73,8 @@ fn bits(input: &Value, name: &str) -> Result<f64, String> {
         .map(f64::from_bits)
         .map_err(|_| format!("invalid hex: {name}"))
 }
-/// The adapter's closed format grammar: printable ASCII and newline text, `%%`, `%lld`, `%f`.
-fn format_pieces(format: &str) -> Result<Vec<FormatPiece<'_>>, String> {
-    if !format
-        .bytes()
-        .all(|b| (0x20..=0x7e).contains(&b) || b == b'\n')
-    {
-        return Err("unsupported format".into());
-    }
-    math_util::parse_format(format).ok_or_else(|| "unsupported format".into())
-}
 /// `args`: up to four `{"lld": i64}` or `{"f": hex bits}` objects, as the oracle builds them.
-fn log_args(input: &Value) -> Result<Vec<LogArgument<'static>>, String> {
+fn log_args(input: &Value) -> Result<Vec<LogArgument>, String> {
     let list = input
         .get("args")
         .and_then(Value::as_array)
@@ -103,15 +91,6 @@ fn log_args(input: &Value) -> Result<Vec<LogArgument<'static>>, String> {
             _ => Err("invalid args".into()),
         })
         .collect()
-}
-/// Every conversion has an argument of its type; excess arguments are ignored.
-fn args_match(pieces: &[FormatPiece<'_>], args: &[LogArgument<'_>]) -> bool {
-    let mut next = args.iter();
-    pieces.iter().all(|piece| match piece {
-        FormatPiece::LongLong => matches!(next.next(), Some(LogArgument::Signed(_))),
-        FormatPiece::Double => matches!(next.next(), Some(LogArgument::Float(_))),
-        FormatPiece::Literal(_) | FormatPiece::Percent => true,
-    })
 }
 fn run(input: &Value) -> Result<Value, Error> {
     let op = text(input, "op")?;
@@ -138,18 +117,15 @@ fn run(input: &Value) -> Result<Value, Error> {
         }
         "log_debug" => {
             keys(input, &["op", "format", "args", "log_level", "logging"])?;
+            // Any string: the body converts it as wxString( const char* ) does and, only when
+            // both level queries enable the message, refuses an undefined format or vararg.
             let format = text(input, "format")?;
-            let pieces = format_pieces(format)?;
             let args = log_args(input)?;
             let level = signed(input, "log_level", 0, WX_LOG_MAX.into())? as u32;
             let logging = input
                 .get("logging")
                 .and_then(Value::as_bool)
                 .ok_or_else(|| Error::Invalid("expected boolean: logging".into()))?;
-            // Formatting happens only past both level queries; a mismatch is undefined there.
-            if logging && level >= WX_LOG_DEBUG && !args_match(&pieces, &args) {
-                return Err(Error::Invalid("undefined format arguments".into()));
-            }
             let log = RecordingLog::new(level, logging);
             math_util::kimath_log_debug(&log, format, &args)?;
             Ok(json!({"kimath_log": kimath_log::events_json(&log.events())}))
@@ -217,6 +193,7 @@ fn dispatch(line: &str) -> Value {
             match error {
                 MathUtilError::ZeroDenominator => "zero denominator",
                 MathUtilError::UndefinedFormat => "undefined format arguments",
+                MathUtilError::UndefinedConversion => "undefined conversion specification",
                 _ => "intermediate overflow",
             },
         ),
@@ -274,7 +251,7 @@ mod tests {
                 counts[1] += 1;
             }
         }
-        assert_eq!(counts, [10656 + 949, 0, 0]);
+        assert_eq!(counts, [10656 + 14172, 0, 0]);
         let controls = include_str!("../../../port/oracle/fixtures/math-util-controls.jsonl");
         let mut refusals = 0;
         let mut deferrals = 0;
@@ -288,7 +265,7 @@ mod tests {
                 refusals += 1;
             }
         }
-        assert_eq!((refusals, deferrals), (453, 0));
+        assert_eq!((refusals, deferrals), (548, 0));
         Ok(())
     }
 }

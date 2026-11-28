@@ -6,8 +6,9 @@
 //! low-bit signed narrowing). They do not certify the MSVC or no-int128 implementations.
 //!
 //! `kimathLogDebug` and `kimathLogOverflow` are ported in full: the level query, the
-//! `wxString` conversions and the formatting they perform, and the wx calls they make, in
-//! source order. Those wx calls are host effects ([`KimathLog`]): the logging host
+//! `wxString` conversions and the formatting they perform (`kimathLogDebug`'s through glibc's
+//! `vswprintf`, [`format_printf`]), and the wx calls they make, in source order. Those wx
+//! calls are host effects ([`KimathLog`]): the logging host
 //! (`wxLog::IsLevelEnabled` and the active log target) and the assertion handler
 //! (`wxOnAssert`, reached by `wxFAIL_MSG`). No unit ports the wx host, so the production
 //! [`PinnedLog`] defers at the first host call. [`RecordingLog`] records each call and returns,
@@ -28,6 +29,10 @@ pub enum MathUtilError {
     /// missing or mistyped vararg is undefined behaviour). Only reached when the message is
     /// actually formatted, that is when both level queries enabled it.
     UndefinedFormat,
+    /// `kimathLogDebug` would format a conversion specification whose behaviour C leaves
+    /// undefined (invalid, incomplete, or with a flag or length the conversion does not take).
+    /// Only reached when the message is actually formatted.
+    UndefinedConversion,
     Unported {
         upstream: &'static str,
         unit: &'static str,
@@ -251,58 +256,17 @@ impl KimathLog for RecordingLog {
 }
 
 /// Typed varargs of `kimathLogDebug`: `Signed` is a `long long`, `Float` a `double` (after
-/// default argument promotion). `Unsigned` and `Text` have no conversion in the modelled format
-/// grammar, so formatting them is [`MathUtilError::UndefinedFormat`].
+/// default argument promotion). These are the types its callers pass (the MSVC rescale's
+/// `long long` operands); a conversion that needs any other type is
+/// [`MathUtilError::UndefinedFormat`].
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum LogArgument<'a> {
+pub enum LogArgument {
     Signed(i64),
-    Unsigned(u64),
     Float(f64),
-    Text(&'a str),
 }
 
-/// One conversion of the modelled printf grammar: literal text, `%%`, `%lld` and `%f`. No
-/// flags, width, precision or other length modifiers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FormatPiece<'a> {
-    Literal(&'a str),
-    Percent,
-    LongLong,
-    Double,
-}
-
-/// Splits a format into [`FormatPiece`]s; `None` when it uses anything outside the grammar.
-/// The pinned caller's `"Overflow in rescale (%lld * %lld + %lld) / %lld"` is inside it.
-pub fn parse_format(format: &str) -> Option<Vec<FormatPiece<'_>>> {
-    let mut pieces = Vec::new();
-    let mut rest = format;
-    while !rest.is_empty() {
-        match rest.find('%') {
-            Some(0) => {
-                let (piece, len) = if rest.starts_with("%%") {
-                    (FormatPiece::Percent, 2)
-                } else if rest.starts_with("%lld") {
-                    (FormatPiece::LongLong, 4)
-                } else if rest.starts_with("%f") {
-                    (FormatPiece::Double, 2)
-                } else {
-                    return None;
-                };
-                pieces.push(piece);
-                rest = rest.get(len..)?;
-            }
-            Some(at) => {
-                pieces.push(FormatPiece::Literal(rest.get(..at)?));
-                rest = rest.get(at..)?;
-            }
-            None => {
-                pieces.push(FormatPiece::Literal(rest));
-                rest = "";
-            }
-        }
-    }
-    Some(pieces)
-}
+mod printf;
+pub use printf::{format_printf, WX_PRINTF_MAX_BUFFER};
 
 /// glibc's `%f` (precision 6, no flags) of a binary64 in the C locale: the exact decimal
 /// value rounded to six fraction digits, ties to even (round-to-nearest), the sign of
@@ -322,30 +286,6 @@ pub fn printf_f(value: f64) -> String {
     }
     // Display keeps the sign of -0.0 and of negative values that round to zero, as glibc does.
     format!("{value:.6}")
-}
-
-/// `wxString::FormatV` of a modelled format with its varargs (glibc `vswprintf` in the C
-/// locale). Excess arguments are evaluated but ignored, as C specifies; a missing or
-/// mistyped argument is [`MathUtilError::UndefinedFormat`].
-pub fn format_printf(format: &str, arguments: &[LogArgument<'_>]) -> Result<String, MathUtilError> {
-    let pieces = parse_format(format).ok_or(MathUtilError::UndefinedFormat)?;
-    let mut out = String::new();
-    let mut next = arguments.iter();
-    for piece in pieces {
-        match piece {
-            FormatPiece::Literal(text) => out.push_str(text),
-            FormatPiece::Percent => out.push('%'),
-            FormatPiece::LongLong => match next.next() {
-                Some(LogArgument::Signed(v)) => out.push_str(&v.to_string()),
-                _ => return Err(MathUtilError::UndefinedFormat),
-            },
-            FormatPiece::Double => match next.next() {
-                Some(LogArgument::Float(v)) => out.push_str(&printf_f(*v)),
-                _ => return Err(MathUtilError::UndefinedFormat),
-            },
-        }
-    }
-    Ok(out)
 }
 
 /// `wxString( const char* )` (and `wxString::FromAscii` of the same ASCII text): the bytes up
@@ -369,7 +309,7 @@ pub fn wx_string_from_c(text: &str) -> &str {
 pub fn kimath_log_debug(
     log: &dyn KimathLog,
     format: &str,
-    arguments: &[LogArgument<'_>],
+    arguments: &[LogArgument],
 ) -> Result<(), MathUtilError> {
     if log.is_level_enabled(WX_LOG_DEBUG, wx_string_from_c(LOG_COMPONENT))? {
         // The const char* format converts to the wxString parameter of LogV.

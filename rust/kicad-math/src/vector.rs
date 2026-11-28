@@ -232,7 +232,9 @@ impl From<MathUtilError> for VectorDomainError {
             MathUtilError::IntermediateOverflow => Self::IntegerOverflow,
             MathUtilError::Unported { upstream, unit } => Self::Unported { upstream, unit },
             // Only kimathLogDebug formats, and no vector or header body calls it.
-            MathUtilError::UndefinedFormat => Self::IntegerOverflow,
+            MathUtilError::UndefinedFormat | MathUtilError::UndefinedConversion => {
+                Self::IntegerOverflow
+            }
         }
     }
 }
