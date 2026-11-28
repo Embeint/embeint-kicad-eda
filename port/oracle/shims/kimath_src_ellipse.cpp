@@ -3,6 +3,7 @@
 // The adapter decodes inputs, encodes every observable value (doubles as exact IEEE bits) and
 // refuses operations whose pinned evaluation is undefined before calling them; it never
 // computes a reply itself.
+#include "kimath_log.h"
 #include "registry.h"
 #include <geometry/ellipse.h>
 #include <bit>
@@ -229,7 +230,12 @@ JSON point( const ELLIPSE<T>& aEllipse, const EDA_ANGLE& aAngle, bool& aUndefine
     {
         ELLIPSE<T> origin = aEllipse;
         origin.Center = VECTOR2<T>( 0, 0 );
-        const VECTOR2<T> offset = origin.GetPointAtAngle( aAngle );
+        VECTOR2<T> offset;
+        {
+            // The guard's own evaluation is not the request's: its logging is not reported.
+            oracle::kimath_log::PAUSE pause;
+            offset = origin.GetPointAtAngle( aAngle );
+        }
         if( !fitsInt( int64_t( aEllipse.Center.x ) + offset.x )
             || !fitsInt( int64_t( aEllipse.Center.y ) + offset.y ) )
         {
@@ -286,9 +292,14 @@ JSON step( ELLIPSE<T>& aEllipse, const JSON& aStep, bool& aUndefined )
     {
         checkKeys( aStep, { "op" } );
         // The header wrappers forward the stored angle; the guard checks the same angle.
-        bool       undefined = false;
-        const JSON guard = point( aEllipse, op == "start_point" ? aEllipse.StartAngle : aEllipse.EndAngle,
-                                  undefined );
+        bool undefined = false;
+        JSON guard;
+        {
+            // The guard's own evaluation is not the request's: its logging is not reported.
+            oracle::kimath_log::PAUSE pause;
+            guard = point( aEllipse, op == "start_point" ? aEllipse.StartAngle : aEllipse.EndAngle,
+                           undefined );
+        }
         if( undefined )
         {
             aUndefined = true;
@@ -364,6 +375,6 @@ namespace oracle
 {
 void RegisterEllipse( REGISTRY& aRegistry )
 {
-    aRegistry.Add( ELLIPSE_UNIT, "geometry/ellipse.cpp", run );
+    aRegistry.Add( ELLIPSE_UNIT, "geometry/ellipse.cpp", kimath_log::Logged<run> );
 }
 } // namespace oracle

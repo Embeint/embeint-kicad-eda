@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // This adapter calls the unmodified pinned headers; it never computes reference replies.
+#include "kimath_log.h"
 #include "registry.h"
 #include <math/box2.h>
 #include <math/box2_minmax.h>
@@ -247,7 +248,12 @@ BOX2<VECTOR2<T>> boxRead( const JSON& v )
         // integral components through KiROUND (defined clamping, never UB). Guard the
         // subtraction with that same rounded half, not scalar integer division: for
         // size 3 the call subtracts 2, not 1.
-        const VECTOR2<E> half = s / 2;
+        VECTOR2<E> half;
+        {
+            // The guard's own evaluation is not the request's: its logging is not reported.
+            oracle::kimath_log::PAUSE pause;
+            half = s / 2;
+        }
         auto             x = sub( E( p.x ), half.x );
         auto             y = sub( E( p.y ), half.y );
         VECTOR2<T> pos( VECTOR2<E>( x, y ) );
@@ -958,6 +964,6 @@ namespace oracle
 {
 void RegisterUtilBox( REGISTRY& registry )
 {
-    registry.Add( UTIL_BOX_UNIT, "math/{util,box2,box2_minmax}.h", run );
+    registry.Add( UTIL_BOX_UNIT, "math/{util,box2,box2_minmax}.h", kimath_log::Logged<run> );
 }
 } // namespace oracle

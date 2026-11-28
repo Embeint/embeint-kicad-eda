@@ -19,6 +19,7 @@
 // for about 10^15 passes. An angle whose loops need more than PASS_BUDGET passes (counted exactly
 // below) is refused as "outside the verified domain" before the call; every other angle is
 // evaluated by the pinned templates.
+#include "kimath_log.h"
 #include "registry.h"
 #include <geometry/eda_angle.h>
 #include <math/vector2d.h>
@@ -152,6 +153,9 @@ int I( int64_t aValue )
 // degree branches. The general branch is double arithmetic and KiROUND, which saturates.
 void guardRotate( int aX, int aY, const EDA_ANGLE& aAngle )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     EDA_ANGLE angle = aAngle;
     angle.Normalize();
 
@@ -166,6 +170,9 @@ void guardRotate( int aX, int aY, const EDA_ANGLE& aAngle )
 // rotation (the genuine function, called after its own guard) and both sums.
 void guardRotateAbout( int aX, int aY, int aCx, int aCy, const EDA_ANGLE& aAngle )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     int ox = I( int64_t( aX ) - aCx );
     int oy = I( int64_t( aY ) - aCy );
 
@@ -387,6 +394,6 @@ namespace oracle
 {
 void RegisterTrigoHeader( REGISTRY& aRegistry )
 {
-    aRegistry.Add( TRIGO_HEADER_UNIT, "trigo.h", run );
+    aRegistry.Add( TRIGO_HEADER_UNIT, "trigo.h", kimath_log::Logged<run> );
 }
 } // namespace oracle
