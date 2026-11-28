@@ -83,6 +83,7 @@ pub mod half_line;
 mod hypot;
 pub mod intersection;
 pub mod line;
+pub mod line_source;
 pub mod math_util;
 pub mod mirror;
 pub mod nearest;
