@@ -6,14 +6,18 @@ depends_on = ["libs.kimath.include.math.application.ui.p002", "libs.kimath.src.g
 soft_depends_on = []
 est_lines = 70
 layer = 4
-tests = []
-status = "claimed"
+tests = ["port/cases/libs.kimath.src.geometry.line.application.ui.p001.jsonl", "port/oracle/fixtures/line-source-controls.jsonl", "port/oracle/shims/line_source_p001.cpp", "rust/kicad-math/src/line_source.rs", "rust/kicad-line-source-shim/src/lib.rs", "rust/kicad-line-source-shim/src/tests.rs", "rust/kicad-line-source-shim/generate_cases.py", "rust/kicad-line-source-shim/compare_controls.py", "rust/kicad-line-source-shim/examples/corpus_parity.rs", "rust/kicad-line-source-shim/AUDIT.md", ".github/workflows/rust-line-source-live.yml"]
+status = "partial"
 claimed_by = "Karl Von Richter (Claude Code)"
 claimed_at = "2026-11-28T15:16:48Z"
-notes = "Claimed by draft PR port: libs.kimath.src.geometry.line.application.ui.p001; port in progress."
+notes = "All four out-of-line bodies of line.cpp (LINE::Intersect( const SEG& ), LINE::Intersect( const LINE& ), LINE::Distance, LINE::NearestPoint) are implemented in kicad_math::line_source in source evaluation order on the accepted seg.cpp (Intersect, Contains, LineDistance), vector and util.cpp rescale<int64_t> ports; see rust/kicad-line-source-shim/AUDIT.md. Signed int/int64_t overflow is refused as undefined at the first such operation; the clamping VECTOR2<int64_t> -> VECTOR2I return of NearestPoint keeps its defined value. Local diagnostic comparison (GCC 13.3 oracle): 3888 public cases, 3888 compared, 0 deferred, 0 failures; 489 controls refused identically by both programs. Partial, not green: the LINE type and its inline members belong to libs.kimath.include.geometry.application.pure.p001 (open PR #107) and are not duplicated; the bodies take the line's only member, its SEG, and are attached as Line methods once that unit lands. No goldens. No accepted caller defers to this unit."
 coverage_gaps = []
 functions = ["c:@S@LINE@F@Distance#&1$@S@VECTOR2>#I#1", "c:@S@LINE@F@Intersect#&1$@S@LINE#1", "c:@S@LINE@F@Intersect#&1$@S@SEG#1", "c:@S@LINE@F@NearestPoint#&1$@S@VECTOR2>#I#1"]
 schema_version = 1
 source_category = "application"
 source_ranges = ["libs/kimath/src/geometry/line.cpp:1:70"]
 wx_class = "UI"
+
+[difftest]
+rust_package = "kicad-line-source-shim"
+rust_binary = "kicad-line-source-shim"
