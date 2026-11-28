@@ -72,6 +72,7 @@ pub mod eda_angle_source;
 pub mod ellipse;
 mod fp;
 pub mod geometry_headers;
+pub mod grid_geometry;
 mod hypot;
 pub mod math_util;
 pub mod mirror;
