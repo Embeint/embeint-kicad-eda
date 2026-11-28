@@ -379,10 +379,13 @@ macro_rules! signed_component {
                 } else {
                     resize_general_lengths(x as i64, y as i64, length as i64)?
                 };
-                let nx = round_i32_with(nx, log)?;
+                // VECTOR2<T>( x < 0 ? -KiROUND( newX ) : KiROUND( newX ), ...newY... ): GCC 13.3
+                // evaluates the arguments last to first, so the y component and its overflow
+                // log come first (finding math-util-logging-callers).
                 let ny = round_i32_with(ny, log)?;
-                let nx = if x < 0 { nx.c_neg()? } else { nx } as Self;
                 let ny = if y < 0 { ny.c_neg()? } else { ny } as Self;
+                let nx = round_i32_with(nx, log)?;
+                let nx = if x < 0 { nx.c_neg()? } else { nx } as Self;
                 let sign = scalar_sign(length)? as Self;
                 Vector2::new(nx, ny).try_mul_scalar(sign)
             }
@@ -697,10 +700,11 @@ impl<T: VectorComponent> Vector2<T> {
     }
     /// [`Self::divide`] with `log` as the wx host of a `KiROUND` overflow log.
     pub fn divide_with(self, factor: f64, log: &dyn KimathLog) -> VResult<Self> {
-        Ok(Self::new(
-            self.x.div_double(factor, log)?,
-            self.y.div_double(factor, log)?,
-        ))
+        // VECTOR2<T>( KiROUND( x / aFactor ), KiROUND( y / aFactor ) ) for integral T, its
+        // arguments evaluated last to first by GCC 13.3 (finding math-util-logging-callers).
+        let y = self.y.div_double(factor, log)?;
+        let x = self.x.div_double(factor, log)?;
+        Ok(Self::new(x, y))
     }
     pub fn format(self) -> VResult<String> {
         Ok(format!("( xy {} {} )", self.x.stream()?, self.y.stream()?))
@@ -749,10 +753,12 @@ impl Vector2<f64> {
     }
     /// [`Self::ki_round`] with `log` as the wx host of a `KiROUND` overflow log.
     pub fn ki_round_with(self, log: &dyn KimathLog) -> VResult<Vector2<i32>> {
-        Ok(Vector2::new(
-            round_i32_with(self.x, log)?,
-            round_i32_with(self.y, log)?,
-        ))
+        // VECTOR2I( KiROUND( vec.x ), KiROUND( vec.y ) ): GCC 13.3 evaluates the arguments last
+        // to first, so the y component and its overflow log come first (finding
+        // math-util-logging-callers).
+        let y = round_i32_with(self.y, log)?;
+        let x = round_i32_with(self.x, log)?;
+        Ok(Vector2::new(x, y))
     }
 }
 fn scalar_equals(a: f64, b: f64, e: f64) -> VResult<bool> {
@@ -1030,17 +1036,17 @@ macro_rules! scalar_float {
             }
             /// [`Self::add_float`] with `log` as the wx host of a `KiROUND` overflow log.
             pub fn add_float_with(self, scalar: f64, log: &dyn KimathLog) -> VResult<Self> {
-                Ok(Self::new(
-                    round_i32_with(self.x as f64 + scalar, log)? as $t,
-                    round_i32_with(self.y as f64 + scalar, log)? as $t,
-                ))
+                // Arguments evaluated last to first (finding math-util-logging-callers).
+                let y = round_i32_with(self.y as f64 + scalar, log)? as $t;
+                let x = round_i32_with(self.x as f64 + scalar, log)? as $t;
+                Ok(Self::new(x, y))
             }
             /// [`Self::sub_float`] with `log` as the wx host of a `KiROUND` overflow log.
             pub fn sub_float_with(self, scalar: f64, log: &dyn KimathLog) -> VResult<Self> {
-                Ok(Self::new(
-                    round_i32_with(self.x as f64 - scalar, log)? as $t,
-                    round_i32_with(self.y as f64 - scalar, log)? as $t,
-                ))
+                // Arguments evaluated last to first (finding math-util-logging-callers).
+                let y = round_i32_with(self.y as f64 - scalar, log)? as $t;
+                let x = round_i32_with(self.x as f64 - scalar, log)? as $t;
+                Ok(Self::new(x, y))
             }
         }
     };

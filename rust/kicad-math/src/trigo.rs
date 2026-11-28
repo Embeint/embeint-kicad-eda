@@ -40,10 +40,11 @@
 use crate::eda_angle::{self, EdaAngle, GeometryError, ANGLE_0, ANGLE_180, ANGLE_270};
 use crate::eda_angle::{ANGLE_360, ANGLE_90};
 use crate::fp;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::reference_libm;
 use crate::seg::{Seg, SegError};
 use crate::trigo_header;
-use crate::util::round_i32;
+use crate::util::round_i32_with;
 use crate::vector::{Vector2, Vector2D, Vector2I, Vector2L, VectorDomainError};
 use crate::wide_int::{cross_wide, to_double, KiInt128, WideIntError};
 
@@ -170,6 +171,17 @@ pub fn segment_intersects_segment(
     p2_l2: Vector2I,
     intersection: Option<&mut Vector2I>,
 ) -> TrigoResult<bool> {
+    segment_intersects_segment_with(p1_l1, p2_l1, p1_l2, p2_l2, intersection, &PINNED_LOG)
+}
+/// [`segment_intersects_segment`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn segment_intersects_segment_with(
+    p1_l1: Vector2I,
+    p2_l1: Vector2I,
+    p1_l2: Vector2I,
+    p2_l2: Vector2I,
+    intersection: Option<&mut Vector2I>,
+    log: &dyn KimathLog,
+) -> TrigoResult<bool> {
     // Differences of two ints always fit int64_t.
     let dx_a = i64::from(p2_l1.x) - i64::from(p1_l1.x);
     let dy_a = i64::from(p2_l1.y) - i64::from(p1_l1.y);
@@ -195,9 +207,9 @@ pub fn segment_intersects_segment(
     if let Some(point) = intersection {
         *point = p1_l1;
         // dX_a * ( double )num_a / ( double )den: dX_a converts to double first.
-        let ox = round_i32(div(fp::mul(dx_a as f64, num_a as f64), den as f64))?;
+        let ox = round_i32_with(div(fp::mul(dx_a as f64, num_a as f64), den as f64), log)?;
         point.x = checked(point.x.checked_add(ox))?;
-        let oy = round_i32(div(fp::mul(dy_a as f64, num_b as f64), den as f64))?;
+        let oy = round_i32_with(div(fp::mul(dy_a as f64, num_b as f64), den as f64), log)?;
         point.y = checked(point.y.checked_add(oy))?;
     }
 
@@ -237,6 +249,16 @@ pub fn test_segment_hit(
     start: Vector2I,
     end: Vector2I,
     dist: i32,
+) -> TrigoResult<bool> {
+    test_segment_hit_with(ref_point, start, end, dist, &PINNED_LOG)
+}
+/// [`test_segment_hit`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn test_segment_hit_with(
+    ref_point: Vector2I,
+    start: Vector2I,
+    end: Vector2I,
+    dist: i32,
+    log: &dyn KimathLog,
 ) -> TrigoResult<bool> {
     let mut xmin = start.x;
     let mut xmax = end.x;
@@ -280,7 +302,7 @@ pub fn test_segment_hit(
     // runs first, so it is checked before SquaredDistance (whose own refusals are the same
     // undefined operations, or a KiROUND overflow log that cannot precede a defined result).
     let threshold = Seg::square(checked(dist.checked_add(1))?);
-    Ok(segment.squared_distance_point(ref_point)? < threshold)
+    Ok(segment.squared_distance_point_with(ref_point, log)? < threshold)
 }
 
 /// `CalcArcMid( aStart, aEnd, aCenter, aMinArcAngle = true )`: the midpoint of the arc.
@@ -289,6 +311,16 @@ pub fn calc_arc_mid(
     end: Vector2I,
     center: Vector2I,
     min_arc_angle: bool,
+) -> TrigoResult<Vector2I> {
+    calc_arc_mid_with(start, end, center, min_arc_angle, &PINNED_LOG)
+}
+/// [`calc_arc_mid`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn calc_arc_mid_with(
+    start: Vector2I,
+    end: Vector2I,
+    center: Vector2I,
+    min_arc_angle: bool,
+    log: &dyn KimathLog,
 ) -> TrigoResult<Vector2I> {
     let start_vector = start.checked_sub(center)?;
     let end_vector = end.checked_sub(center)?;
@@ -304,7 +336,7 @@ pub fn calc_arc_mid(
     }
 
     let mut new_mid = start;
-    trigo_header::rotate_point_about(&mut new_mid, center, mid_point_rot_angle)?;
+    trigo_header::rotate_point_about_with(&mut new_mid, center, mid_point_rot_angle, log)?;
 
     Ok(new_mid)
 }
@@ -312,6 +344,15 @@ pub fn calc_arc_mid(
 /// `RotatePoint( int* pX, int* pY, const EDA_ANGLE& aAngle )`. On an error neither output is
 /// written.
 pub fn rotate_point_i(px: &mut i32, py: &mut i32, angle: EdaAngle) -> TrigoResult<()> {
+    rotate_point_i_with(px, py, angle, &PINNED_LOG)
+}
+/// [`rotate_point_i`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn rotate_point_i_with(
+    px: &mut i32,
+    py: &mut i32,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> TrigoResult<()> {
     let mut angle = angle;
 
     angle.normalize();
@@ -333,8 +374,8 @@ pub fn rotate_point_i(px: &mut i32, py: &mut i32, angle: EdaAngle) -> TrigoResul
         let cosinus = angle.cos();
         let (x, y) = (f64::from(*px), f64::from(*py));
 
-        let ptx = round_i32(fp::add(fp::mul(y, sinus), fp::mul(x, cosinus)))?;
-        let pty = round_i32(fp::sub(fp::mul(y, cosinus), fp::mul(x, sinus)))?;
+        let ptx = round_i32_with(fp::add(fp::mul(y, sinus), fp::mul(x, cosinus)), log)?;
+        let pty = round_i32_with(fp::sub(fp::mul(y, cosinus), fp::mul(x, sinus)), log)?;
         Vector2::new(ptx, pty)
     };
 
@@ -352,10 +393,21 @@ pub fn rotate_point_i_about(
     cy: i32,
     angle: EdaAngle,
 ) -> TrigoResult<()> {
+    rotate_point_i_about_with(px, py, cx, cy, angle, &PINNED_LOG)
+}
+/// [`rotate_point_i_about`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn rotate_point_i_about_with(
+    px: &mut i32,
+    py: &mut i32,
+    cx: i32,
+    cy: i32,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> TrigoResult<()> {
     let mut ox = checked(px.checked_sub(cx))?;
     let mut oy = checked(py.checked_sub(cy))?;
 
-    rotate_point_i(&mut ox, &mut oy, angle)?;
+    rotate_point_i_with(&mut ox, &mut oy, angle, log)?;
 
     let x = checked(ox.checked_add(cx))?;
     let y = checked(oy.checked_add(cy))?;
@@ -774,13 +826,23 @@ fn clamp_center(v: f64) -> f64 {
 
 /// `CalcArcCenter( const VECTOR2I& aStart, const VECTOR2I& aMid, const VECTOR2I& aEnd )`.
 pub fn calc_arc_center_i(start: Vector2I, mid: Vector2I, end: Vector2I) -> TrigoResult<Vector2I> {
+    calc_arc_center_i_with(start, mid, end, &PINNED_LOG)
+}
+/// [`calc_arc_center_i`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn calc_arc_center_i_with(
+    start: Vector2I,
+    mid: Vector2I,
+    end: Vector2I,
+    log: &dyn KimathLog,
+) -> TrigoResult<Vector2I> {
     let d_center = unclamped_arc_center(start, mid, end)?;
 
-    // The clamped values are inside the int range, so neither KiROUND logs.
-    Ok(Vector2::new(
-        round_i32(clamp_center(d_center.x))?,
-        round_i32(clamp_center(d_center.y))?,
-    ))
+    // A clamped finite value is inside the int range; a NaN passes std::clamp and logs. The
+    // constructor's arguments are evaluated last to first by GCC 13.3 (finding
+    // math-util-logging-callers).
+    let y = round_i32_with(clamp_center(d_center.y), log)?;
+    let x = round_i32_with(clamp_center(d_center.x), log)?;
+    Ok(Vector2::new(x, y))
 }
 
 /// `IsStraightArc( aStart, aMid, aEnd )`.

@@ -4,6 +4,7 @@
 //! `ELLIPSE` source bodies, including `GetPointAtAngle`, are in [`crate::ellipse`].
 use crate::eda_angle::{missing, EdaAngle, GeometryResult};
 use crate::ellipse::EllipseCoord;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::{Vector2, Vector2D};
 
 #[derive(Clone, Copy, Debug)]
@@ -30,11 +31,19 @@ impl<T: Default> Default for Ellipse<T> {
 impl<T: EllipseCoord> Ellipse<T> {
     /// `GetArcStartPoint()`: `GetPointAtAngle( StartAngle )`.
     pub fn arc_start_point(&self) -> GeometryResult<Vector2<T>> {
-        self.point_at_angle(self.start_angle)
+        self.arc_start_point_with(&PINNED_LOG)
+    }
+    /// [`arc_start_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn arc_start_point_with(&self, log: &dyn KimathLog) -> GeometryResult<Vector2<T>> {
+        self.point_at_angle_with(self.start_angle, log)
     }
     /// `GetArcEndPoint()`: `GetPointAtAngle( EndAngle )`.
     pub fn arc_end_point(&self) -> GeometryResult<Vector2<T>> {
-        self.point_at_angle(self.end_angle)
+        self.arc_end_point_with(&PINNED_LOG)
+    }
+    /// [`arc_end_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn arc_end_point_with(&self, log: &dyn KimathLog) -> GeometryResult<Vector2<T>> {
+        self.point_at_angle_with(self.end_angle, log)
     }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

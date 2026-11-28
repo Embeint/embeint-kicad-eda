@@ -17,8 +17,9 @@
 //! calls the header bodies directly.
 use crate::eda_angle::{EdaAngle, GeometryError};
 use crate::math_util;
-use crate::util::{self, isqrt, ki_round};
-use crate::vector::{ki_round_xy, Vector2, Vector2D, Vector2I, Vector2L, VectorDomainError};
+use crate::math_util::{KimathLog, PINNED_LOG};
+use crate::util::{self, isqrt, ki_round_with};
+use crate::vector::{ki_round_xy_with, Vector2, Vector2D, Vector2I, Vector2L, VectorDomainError};
 use crate::wide_int::{cross_wide, to_double};
 
 /// This unit.
@@ -427,6 +428,16 @@ impl Seg {
         offset: f64,
         intersection: &mut Vector2I,
     ) -> SegResult<bool> {
+        self.intersects_line_with(slope, offset, intersection, &PINNED_LOG)
+    }
+    /// [`intersects_line`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn intersects_line_with(
+        &self,
+        slope: f64,
+        offset: f64,
+        intersection: &mut Vector2I,
+        log: &dyn KimathLog,
+    ) -> SegResult<bool> {
         let seg_a = wide(self.a);
         let seg_b = wide(self.b);
         let seg_dir = Vector2::new(seg_b.x - seg_a.x, seg_b.y - seg_a.y);
@@ -438,7 +449,7 @@ impl Seg {
             let seg_min_y = util::min(self.a.y, self.b.y);
             let seg_max_y = util::max(self.a.y, self.b.y);
             if intersect_y >= f64::from(seg_min_y) && intersect_y <= f64::from(seg_max_y) {
-                *intersection = Vector2::new(self.a.x, util::round_i32(intersect_y)?);
+                *intersection = Vector2::new(self.a.x, util::round_i32_with(intersect_y, log)?);
                 return Ok(true);
             }
             return Ok(false);
@@ -453,7 +464,7 @@ impl Seg {
             let diff = (f64::from(self.a.y) - expected_y).abs();
             if diff < 0.5 {
                 // Collinear: the midpoint, VECTOR2I + VECTOR2I then KiROUND( x / 2.0 ).
-                *intersection = self.a.try_add(self.b)?.divide(2.0)?;
+                *intersection = self.a.try_add(self.b)?.divide_with(2.0, log)?;
                 return Ok(true);
             }
             return Ok(false);
@@ -465,9 +476,10 @@ impl Seg {
         let t = numerator / denominator;
 
         if (0.0..=1.0).contains(&t) {
-            *intersection = ki_round_xy(
+            *intersection = ki_round_xy_with(
                 seg_a.x as f64 + t * seg_dir.x as f64,
                 seg_a.y as f64 + t * seg_dir.y as f64,
+                log,
             )?;
             return Ok(true);
         }
@@ -552,8 +564,17 @@ impl Seg {
 
     /// `SEG::Contains( const VECTOR2I&, int )`; the C++ default threshold is 3.
     pub fn contains_point(&self, p: Vector2I, sq_distance_threshold: i32) -> SegResult<bool> {
+        self.contains_point_with(p, sq_distance_threshold, &PINNED_LOG)
+    }
+    /// [`contains_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn contains_point_with(
+        &self,
+        p: Vector2I,
+        sq_distance_threshold: i32,
+        log: &dyn KimathLog,
+    ) -> SegResult<bool> {
         // Upstream notes that this is not exact for all points (the threshold absorbs rounding).
-        Ok(self.squared_distance_point(p)? <= i64::from(sq_distance_threshold))
+        Ok(self.squared_distance_point_with(p, log)? <= i64::from(sq_distance_threshold))
     }
 
     /// `SEG::NearestPoint( const VECTOR2I& aP )`.
@@ -636,6 +657,15 @@ impl Seg {
     // `!( g >= 0 )` is kept verbatim: it is also true for a NaN.
     #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub fn squared_distance_point(&self, p: Vector2I) -> SegResult<Ecoord> {
+        self.squared_distance_point_with(p, &PINNED_LOG)
+    }
+    /// [`squared_distance_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
+    pub fn squared_distance_point_with(
+        &self,
+        p: Vector2I,
+        log: &dyn KimathLog,
+    ) -> SegResult<Ecoord> {
         let ab = wide_sub(self.b, self.a);
         let ap = wide_sub(p, self.a);
 
@@ -657,7 +687,7 @@ impl Seg {
         if !(g >= 0.0) || g > i64::MAX as f64 {
             return Ok(0);
         }
-        Ok(ki_round::<f64, i64>(g, false)?)
+        Ok(ki_round_with::<f64, i64>(g, false, log)?)
     }
 
     /// `SEG::LineDistance`; the C++ default for `aDetermineSide` is false.

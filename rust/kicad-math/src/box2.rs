@@ -5,6 +5,7 @@
 // Copyright The KiCad Developers, see AUTHORS.txt.
 //! Canonical BOX2 port. Linux's int64_t=long generic KiCheckedCast semantics are explicit.
 use crate::eda_angle::EdaAngle;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::util::{self, clamp, max, min, Result};
 use crate::vector::{VectorComponent, VectorDomainError};
 use crate::{Vector2, Vector2D, Vector2I, Vector2L};
@@ -15,7 +16,8 @@ pub trait BoxCoord: VectorComponent {
     fn narrow(value: Self::Extended) -> Result<Self>;
     fn vector_cast(value: Self::Extended) -> Result<Self>;
     fn maximum() -> (Self, Self::Extended);
-    fn distance(value: f64) -> Result<Self::Extended>;
+    /// `KiROUND` of a distance to the extended type; `log` is the wx host of an overflow.
+    fn distance(value: f64, log: &dyn KimathLog) -> Result<Self::Extended>;
     fn int(self) -> Result<i32>;
     fn implicit_int(self) -> Result<i32>;
     fn size_int(v: Self::Extended) -> Result<i32>;
@@ -38,8 +40,8 @@ impl BoxCoord for i32 {
     fn maximum() -> (Self, i64) {
         (-i32::MAX, 2 * i64::from(i32::MAX))
     }
-    fn distance(v: f64) -> Result<i64> {
-        util::ki_round(v, false)
+    fn distance(v: f64, log: &dyn KimathLog) -> Result<i64> {
+        util::ki_round_with(v, false, log)
     }
     fn int(self) -> Result<i32> {
         Ok(self)
@@ -63,8 +65,8 @@ impl BoxCoord for i64 {
     fn maximum() -> (Self, i64) {
         (-(i64::MAX / 2), i64::MAX)
     }
-    fn distance(v: f64) -> Result<i64> {
-        util::ki_round(v, false)
+    fn distance(v: f64, log: &dyn KimathLog) -> Result<i64> {
+        util::ki_round_with(v, false, log)
     }
     fn int(self) -> Result<i32> {
         Ok(self.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
@@ -88,7 +90,7 @@ impl BoxCoord for f64 {
     fn maximum() -> (Self, f64) {
         (f64::MIN / 2.0, f64::MAX)
     }
-    fn distance(v: f64) -> Result<f64> {
+    fn distance(v: f64, _log: &dyn KimathLog) -> Result<f64> {
         Ok(v)
     }
     fn int(self) -> Result<i32> {
@@ -149,9 +151,17 @@ impl<T: BoxCoord> Box2<T> {
         )
     }
     pub fn by_center(c: Vector2<T>, s: Vector2<T::Extended>) -> Result<Self> {
+        Self::by_center_with(c, s, &PINNED_LOG)
+    }
+    /// [`by_center`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn by_center_with(
+        c: Vector2<T>,
+        s: Vector2<T::Extended>,
+        log: &dyn KimathLog,
+    ) -> Result<Self> {
         // SizeVec / 2 selects VECTOR2::operator/(double), which rounds integral
         // components through KiROUND<double,int>; scalar integer /2 would be wrong.
-        let half = s.divide(2.0)?;
+        let half = s.divide_with(2.0, log)?;
         Self::new(
             Vector2::new(
                 T::vector_cast(c.x.wide().c_sub(half.x)?)?,
@@ -378,6 +388,15 @@ impl<T: BoxCoord> Box2<T> {
         Ok(false)
     }
     pub fn intersects_rotated(&self, b: &Self, angle: EdaAngle) -> Result<bool> {
+        self.intersects_rotated_with(b, angle, &PINNED_LOG)
+    }
+    /// [`intersects_rotated`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn intersects_rotated_with(
+        &self,
+        b: &Self,
+        angle: EdaAngle,
+        log: &dyn KimathLog,
+    ) -> Result<bool> {
         if !self.init {
             return Ok(false);
         }
@@ -414,7 +433,7 @@ impl<T: BoxCoord> Box2<T> {
         let center = Vector2::new(c.x.int()?, c.y.int()?);
         for p in corners {
             let mut delta = p.checked_sub(center)?;
-            rotate(&mut delta, -rotation)?;
+            rotate(&mut delta, -rotation, log)?;
             delta.add_assign(center)?;
             if b.contains(Vector2::new(
                 T::from_double(f64::from(delta.x))?,
@@ -435,7 +454,7 @@ impl<T: BoxCoord> Box2<T> {
             Vector2::new(nw, h),
         ];
         for p in &mut corners {
-            rotate(p, rotation)?;
+            rotate(p, rotation, log)?;
             p.add_assign(center)?;
             if self.contains(Vector2::new(
                 T::from_double(f64::from(p.x))?,
@@ -553,6 +572,15 @@ impl<T: BoxCoord> Box2<T> {
         Ok(self)
     }
     pub fn bounding_box_rotated(&self, center: Vector2I, angle: EdaAngle) -> Result<Self> {
+        self.bounding_box_rotated_with(center, angle, &PINNED_LOG)
+    }
+    /// [`bounding_box_rotated`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn bounding_box_rotated_with(
+        &self,
+        center: Vector2I,
+        angle: EdaAngle,
+        log: &dyn KimathLog,
+    ) -> Result<Self> {
         let p = self.origin();
         let end = self.end()?;
         let mut corners = [
@@ -562,7 +590,7 @@ impl<T: BoxCoord> Box2<T> {
             Vector2::new(end.x.int()?, p.y.int()?),
         ];
         for p in &mut corners {
-            rotate_center(p, center, angle)?;
+            rotate_center(p, center, angle, log)?;
         }
         let mut lo = corners[0];
         let mut hi = lo;
@@ -618,9 +646,14 @@ impl<T: BoxCoord> Box2<T> {
         dx.c_mul(dx)?.c_add(dy.c_mul(dy)?)
     }
     pub fn distance(&self, p: Vector2<T>) -> Result<T::Extended> {
-        T::distance(crate::vector::vector_sqrt(
-            self.squared_distance(p)?.double(),
-        )?)
+        self.distance_with(p, &PINNED_LOG)
+    }
+    /// [`distance`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn distance_with(&self, p: Vector2<T>, log: &dyn KimathLog) -> Result<T::Extended> {
+        T::distance(
+            crate::vector::vector_sqrt(self.squared_distance(p)?.double())?,
+            log,
+        )
     }
     pub fn squared_distance_box(&self, b: &Self) -> Result<T::Extended> {
         let mut s = T::Extended::default();
@@ -639,9 +672,14 @@ impl<T: BoxCoord> Box2<T> {
         Ok(s)
     }
     pub fn distance_box(&self, b: &Self) -> Result<T::Extended> {
-        T::distance(crate::vector::vector_sqrt(
-            self.squared_distance_box(b)?.double(),
-        )?)
+        self.distance_box_with(b, &PINNED_LOG)
+    }
+    /// [`distance_box`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn distance_box_with(&self, b: &Self, log: &dyn KimathLog) -> Result<T::Extended> {
+        T::distance(
+            crate::vector::vector_sqrt(self.squared_distance_box(b)?.double())?,
+            log,
+        )
     }
     pub fn nearest_point(&self, p: Vector2<T>) -> Result<Vector2<T>> {
         let mut b = *self;
@@ -744,13 +782,18 @@ fn trigo_error(e: crate::trigo::TrigoError) -> VectorDomainError {
     }
 }
 /// `RotatePoint( VECTOR2I&, const EDA_ANGLE& )` (trigo.h, libs.kimath.include.application.ui.p001).
-fn rotate(p: &mut Vector2I, angle: EdaAngle) -> Result<()> {
-    crate::trigo_header::rotate_point(p, angle).map_err(trigo_error)
+fn rotate(p: &mut Vector2I, angle: EdaAngle, log: &dyn KimathLog) -> Result<()> {
+    crate::trigo_header::rotate_point_with(p, angle, log).map_err(trigo_error)
 }
 /// `RotatePoint( VECTOR2I&, const VECTOR2I&, const EDA_ANGLE& )` (trigo.h,
 /// libs.kimath.include.application.ui.p001).
-fn rotate_center(p: &mut Vector2I, c: Vector2I, angle: EdaAngle) -> Result<()> {
-    crate::trigo_header::rotate_point_about(p, c, angle).map_err(trigo_error)
+fn rotate_center(
+    p: &mut Vector2I,
+    c: Vector2I,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> Result<()> {
+    crate::trigo_header::rotate_point_about_with(p, c, angle, log).map_err(trigo_error)
 }
 pub fn box2i_safe_parts(pos: Vector2D, size: Vector2D) -> Result<Box2I> {
     let lo = -2_147_483_647.0;
@@ -794,10 +837,16 @@ pub fn box2i_safe_integral<S: Copy + Into<i64>>(pos: Vector2I, size: Vector2<S>)
     )
 }
 pub fn ki_round_box(b: &Box2D) -> Result<Box2I> {
-    Box2I::new(b.origin().ki_round()?, {
-        let s = b.size().ki_round()?;
-        Vector2::new(i64::from(s.x), i64::from(s.y))
-    })
+    ki_round_box_with(b, &PINNED_LOG)
+}
+/// [`ki_round_box`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn ki_round_box_with(b: &Box2D, log: &dyn KimathLog) -> Result<Box2I> {
+    // BOX2I( KiROUND( aBoxD.GetOrigin() ), KiROUND( aBoxD.GetSize() ) ): GCC 13.3 evaluates the
+    // arguments last to first, so the size and its overflow logs come first (finding
+    // math-util-logging-callers).
+    let s = b.size().ki_round_with(log)?;
+    let origin = b.origin().ki_round_with(log)?;
+    Box2I::new(origin, Vector2::new(i64::from(s.x), i64::from(s.y)))
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Box2IMinMax {
