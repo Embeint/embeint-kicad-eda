@@ -46,6 +46,7 @@ void RegisterTrigoSource( REGISTRY& aRegistry );
 void RegisterIncludeFontP001( REGISTRY& aRegistry );
 void RegisterTrigoHeader( REGISTRY& aRegistry );
 void RegisterGeometryHeadersP001( REGISTRY& aRegistry );
+void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 
 
@@ -105,6 +106,7 @@ REGISTRY MakeRegistry()
     RegisterIncludeFontP001( registry );
     RegisterTrigoHeader( registry );
     RegisterGeometryHeadersP001( registry );
+    RegisterLineSource( registry );
     RegisterShapeLineChainHeaders( registry );
     return registry;
 }
