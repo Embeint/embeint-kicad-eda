@@ -275,8 +275,14 @@ list( REMOVE_ITEM ORACLE_SHIMS "${FONT_P001_SHIM}" )
 # inline bodies, JSON helpers) is selected ahead of an earlier adapter's.
 set( TRIGO_HEADER_P001_SHIM "${ORACLE_OVERLAY}/shims/trigo_header_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${TRIGO_HEADER_P001_SHIM}" )
-# The line.cpp source adapter follows every previously qualified object, the trigo.h inline body
-# adapter included, so none of its weak template copies (VECTOR2, SEG, LINE, JSON helpers) is
+# The kimath geometry pure p001 header adapter follows every previously qualified object, the
+# trigo.h inline body adapter included, so none of its weak template copies (VECTOR2, SEG,
+# SHAPE_ARC, DIRECTION_45, the geometry_utils.h templates, JSON helpers) is selected ahead of an
+# earlier adapter's.
+set( GEOMETRY_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_include_geometry_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${GEOMETRY_P001_SHIM}" )
+# The line.cpp source adapter follows every previously qualified object, the geometry pure p001
+# header adapter included, so none of its weak template copies (VECTOR2, SEG, LINE, JSON helpers) is
 # selected ahead of an earlier adapter's.
 set( LINE_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/line_source_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${LINE_SOURCE_P001_SHIM}" )
@@ -297,7 +303,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${WX_STL_COMPAT_SHIM}" "${SEXPR_SHIM}" "${SHAPE_HEADERS_P003_SHIM}"
                 "${CLIPPER2_INCLUDE_P002_SHIM}" "${TRIGO_SOURCE_P001_SHIM}"
                 "${KIPLATFORM_INCLUDE_P001_SHIM}" "${KIPLATFORM_INCLUDE_P001_PROBE}"
-                "${FONT_P001_SHIM}" "${TRIGO_HEADER_P001_SHIM}" "${LINE_SOURCE_P001_SHIM}" )
+                "${FONT_P001_SHIM}" "${TRIGO_HEADER_P001_SHIM}" "${GEOMETRY_P001_SHIM}"
+                "${LINE_SOURCE_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -346,7 +353,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_HEADERS_P003_SHIM}"
                 "${CLIPPER2_INCLUDE_P002_SHIM}" "${TRIGO_SOURCE_P001_SHIM}"
                 "${KIPLATFORM_INCLUDE_P001_SHIM}" "${KIPLATFORM_INCLUDE_P001_PROBE}"
-                "${FONT_P001_SHIM}" "${TRIGO_HEADER_P001_SHIM}" "${LINE_SOURCE_P001_SHIM}" )
+                "${FONT_P001_SHIM}" "${TRIGO_HEADER_P001_SHIM}" "${GEOMETRY_P001_SHIM}"
+                "${LINE_SOURCE_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
