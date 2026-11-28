@@ -86,6 +86,7 @@ pub mod shape_compound;
 pub mod shape_ellipse;
 #[cfg(test)]
 mod shape_tests;
+pub mod transform_trs;
 pub mod trigo;
 pub mod trigo_header;
 
