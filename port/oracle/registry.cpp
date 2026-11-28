@@ -46,6 +46,7 @@ void RegisterTrigoSource( REGISTRY& aRegistry );
 void RegisterIncludeFontP001( REGISTRY& aRegistry );
 void RegisterTrigoHeader( REGISTRY& aRegistry );
 void RegisterGeometryHeadersP001( REGISTRY& aRegistry );
+void RegisterLineSource( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -104,6 +105,7 @@ REGISTRY MakeRegistry()
     RegisterIncludeFontP001( registry );
     RegisterTrigoHeader( registry );
     RegisterGeometryHeadersP001( registry );
+    RegisterLineSource( registry );
     return registry;
 }
 
