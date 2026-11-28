@@ -52,8 +52,13 @@ instruction offsets (`port/findings/bezier-curves-port.md`):
 The bodies `GetPoly` inlines need none: with finite control points every NaN of the three-point
 path is the default NaN (a non-finite control point makes `n` undefined), and the cubic path only
 outputs copied control points and points that passed `isFlat`, which no NaN does. They reuse the
-out-of-line order. `check_sites.py` compares the four bound functions' instructions in the oracle
-binary with `reference-sites.txt` and fails on any drift. `-ffp-contract=off` holds: no fused or
+out-of-line order. `check_sites.py` executes the four bound functions of the oracle binary
+symbolically. It compares, with `reference-sites.txt`, the provenance of every value they store,
+pass or return: which argument, memory offset, constant or callee result reaches which operand of
+each floating-point operation, in instruction order. Changes to provenance, order, offsets,
+constants, callees or branch conditions fail. Addresses, register allocation and stack slots do
+not matter. `--self-test` proves both properties on mutated copies of the binary
+(`port/findings/bezier-curves-port.md`). `-ffp-contract=off` holds: no fused or
 reassociated operation appears; GCC folds `d * d * d * d`, `1 - d`, `p * p`, `2 * M_PI / 4` and
 `theta / 4` (as `theta * 0.25`), each exactly as the Rust evaluates it, and combines `std::sin` and
 `std::cos` of `theta` into one `sincos` call.
@@ -83,9 +88,17 @@ Controls (138): 102 undefined, 15 beyond the budgets, 21 malformed; all refused 
   public case succeeds or defers only at `wxOnAssert`, controls, defaults, malformed requests,
   budgets equal the adapter's); fmt, clippy `-D warnings`, wasm32 check of `kicad-math` and
   `kicad-hash`, `cargo +1.85 check --workspace --all-targets`.
-- Local diagnostic run, extracted Ubuntu GCC 13.3 in WSL (glibc 2.43 host, hosted
-  `GLIBC_TUNABLES`): 2180 cases, 2142 compared equal, 38 deferred (`wxOnAssert`), 0 failures; 138
-  controls refused identically; every case and control replayed identically in import-free wasm;
-  `check_sites.py` matches; `generate_cases.py --check` identical on Windows (Python 3.12) and
-  Linux (3.14).
+- Local diagnostic run of the merged review fixes, extracted Ubuntu GCC 13.3 in WSL with the hosted
+  `GLIBC_TUNABLES` and the oracle's `pow`, `hypot`, `tan`, `sin`, `cos`, `sincos`, `atan2`, `atan`,
+  `asin`, `acos` and `fma` bound to the locked glibc 2.39 `libm.so.6` (sha256 `5dcc4d25...`), each
+  checked against the hosted qualification's SSE2 body offset. Results:
+  - Corpus: 2180 cases, 2142 compared equal, 38 deferred (`wxOnAssert`), 0 failures.
+  - Controls: all 138 refused identically.
+  - Wasm: every case and control replayed identically in import-free wasm.
+  - `check_sites.py`: the local build matches the record taken from the hosted oracle, and
+    `--self-test` classifies all four mutations as expected.
+  - rust-port gates: goldens `--ci` passed (43 live units), as did `--base`, `--wasm` and
+    `cargo +1.85 check --locked --workspace --all-targets`.
+  - `generate_cases.py --check`: passes on Linux, on Windows (Python 3.12) and in a fresh
+    `core.autocrlf=true` worktree.
 - The hosted `rust-bezier-curves-live` run (GCC 13.3, glibc 2.39) is the reference.

@@ -44,9 +44,22 @@ NaN error makes `x0`, `x2` or the error a NaN, so `n` is undefined and refused),
 outputs only copies of control points and points that passed `isFlat`, whose comparisons a NaN
 always fails (an infinite end point makes `inv_delta_sq` zero and the products NaN).
 
-`rust/kicad-bezier-curves-shim/check_sites.py` disassembles the four bound functions from an
-oracle binary and compares their instructions (addresses, displacements and names removed) with
-`reference-sites.txt`; the live workflow runs it on the hosted oracle before the comparison.
+`rust/kicad-bezier-curves-shim/check_sites.py` guards this derivation. It disassembles the four
+bound functions from an oracle binary and executes them symbolically on every path (two passes
+through each loop), following register, stack and memory moves. For every value they store, pass
+to a callee or return, it records the expression the value is computed by: argument roles, memory
+as base plus the exact displacement (`ld8(ld8(arg.this+0x8@m0)+0x10@m0)` is P1.x), read-only
+constants by their bytes, callees by name, and each floating-point operation with its operands in
+instruction order (`fadd(first, second)`, first being the operand whose NaN SSE2 returns). Branch
+conditions are recorded too. Paths rejoin at loop-aware join points as guarded `select` values and
+`when` blocks. `reference-sites.txt` is that record for the hosted oracle of run 46149054255
+(sha256 `e23a0e7f...`). Addresses, register allocation and stack slots do not appear in it. Any
+other source, operand order, offset, constant, callee or condition changes it, and so does an
+unsupported instruction or an unknown callee. The live workflow runs the check on the hosted
+oracle, then `--self-test` on mutated copies of the same binary. Loading P2 where `eval` loads P1
+(the one-byte change the independent review used, which the previous normalised-text check
+accepted) and rewriting `Center + point` as `point + Center` must both fail. Exchanging two
+temporaries in `thirdControlPointDeviation` and moving every address must both still match.
 
 ## Domain and budgets
 
@@ -90,6 +103,12 @@ are all unported. No corpus of another unit changes.
 
 ## Toolchain notes
 
-Local runs used glibc 2.43's libm (hosted `GLIBC_TUNABLES`), whose `pow`, `hypot`, `tan` and
-`sincos` are not the locked 2.39 bodies the Rust uses; every compared reply agreed regardless. The
-hosted `rust-bezier-curves-live` run on glibc 2.39 is the reference.
+The first local runs used glibc 2.43's libm (hosted `GLIBC_TUNABLES`). Its `pow`, `hypot`, `tan`
+and `sincos` are not the locked 2.39 bodies the Rust uses, and every compared reply agreed
+regardless. The review-fix run bound the oracle's libm imports to the locked 2.39 `libm.so.6`
+instead and checked each bound body's offset against the hosted qualification. It gave the same
+counts. The hosted `rust-bezier-curves-live` run on glibc 2.39 is the reference.
+
+The corpus and controls are committed LF (`port/.gitattributes`), so `generate_cases.py --check`
+compares exact bytes in every checkout. It also accepts those bytes with every LF written as
+CRLF, and rejects any other difference.
