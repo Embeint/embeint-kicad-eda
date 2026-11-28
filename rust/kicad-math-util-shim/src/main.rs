@@ -8,9 +8,11 @@
 )]
 
 use kicad_math::math_util::{
-    self, FormatPiece, LogArgument, LogEvent, MathUtilError, RecordingLog, UNIT, WX_LOG_DEBUG,
-    WX_LOG_MAX,
+    self, FormatPiece, LogArgument, MathUtilError, RecordingLog, UNIT, WX_LOG_DEBUG, WX_LOG_MAX,
 };
+
+/// The JSON form of the recorded calls, shared with the caller shims.
+mod kimath_log;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 
@@ -111,22 +113,6 @@ fn args_match(pieces: &[FormatPiece<'_>], args: &[LogArgument<'_>]) -> bool {
         FormatPiece::Literal(_) | FormatPiece::Percent => true,
     })
 }
-/// The recorded wx host calls, as the oracle reports them.
-fn log_json(events: &[LogEvent]) -> Value {
-    Value::Array(
-        events
-            .iter()
-            .map(|event| match event {
-                LogEvent::Assert(call) => json!({"call": "wxOnAssert", "line": call.line,
-                    "function": call.function, "condition": call.condition,
-                    "message": call.message}),
-                LogEvent::Log(call) => json!({"call": "wxLog", "level": call.level,
-                    "message": call.message, "line": call.line, "function": call.function,
-                    "component": call.component}),
-            })
-            .collect(),
-    )
-}
 fn run(input: &Value) -> Result<Value, Error> {
     let op = text(input, "op")?;
     match op {
@@ -166,7 +152,7 @@ fn run(input: &Value) -> Result<Value, Error> {
             }
             let log = RecordingLog::new(level, logging);
             math_util::kimath_log_debug(&log, format, &args)?;
-            Ok(json!({"kimath_log": log_json(&log.events())}))
+            Ok(json!({"kimath_log": kimath_log::events_json(&log.events())}))
         }
         "log_overflow" => {
             keys(input, &["op", "bits", "type_name"])?;
@@ -174,7 +160,7 @@ fn run(input: &Value) -> Result<Value, Error> {
             let type_name = text(input, "type_name")?;
             let log = RecordingLog::default();
             math_util::kimath_log_overflow(&log, value, type_name)?;
-            Ok(json!({"kimath_log": log_json(&log.events())}))
+            Ok(json!({"kimath_log": kimath_log::events_json(&log.events())}))
         }
         _ => Err(Error::Invalid("unknown operation".into())),
     }

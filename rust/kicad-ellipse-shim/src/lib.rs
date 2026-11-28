@@ -10,10 +10,14 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
 use kicad_math::eda_angle::{EdaAngle, GeometryError};
 use kicad_math::ellipse::{ArcAngles, EllipseCoord, EllipseError, FlipDirection, UNIT};
 use kicad_math::geometry_headers::Ellipse;
+use kicad_math::math_util::KimathLog;
 use kicad_math::Vector2;
+use kimath_log::LogHost;
 use serde_json::{json, Map, Value};
 
 /// Bounds the number of operations applied to one object in a request.
@@ -199,14 +203,22 @@ fn construct<T: Scalar>(v: &Map<String, Value>) -> Result<Option<Ellipse<T>>, Er
     }
 }
 
-fn point<T: Scalar>(e: &Ellipse<T>, angle: EdaAngle) -> Result<Outcome, Error> {
-    Ok(match geometry_result(e.point_at_angle(angle))? {
+fn point<T: Scalar>(
+    e: &Ellipse<T>,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> Result<Outcome, Error> {
+    Ok(match geometry_result(e.point_at_angle_with(angle, log))? {
         Some(p) => Outcome::Value(encode_point(p)),
         None => Outcome::Undefined,
     })
 }
 
-fn step<T: Scalar>(e: &mut Ellipse<T>, s: &Map<String, Value>) -> Result<Outcome, Error> {
+fn step<T: Scalar>(
+    e: &mut Ellipse<T>,
+    s: &Map<String, Value>,
+    log: &dyn KimathLog,
+) -> Result<Outcome, Error> {
     match text(s, "op")? {
         "mirror" => {
             keys(s, &["op", "ref", "direction"])?;
@@ -227,18 +239,18 @@ fn step<T: Scalar>(e: &mut Ellipse<T>, s: &Map<String, Value>) -> Result<Outcome
         }
         "point" => {
             keys(s, &["op", "angle"])?;
-            point(e, read_angle(s, "angle")?)
+            point(e, read_angle(s, "angle")?, log)
         }
         "start_point" => {
             keys(s, &["op"])?;
-            Ok(match geometry_result(e.arc_start_point())? {
+            Ok(match geometry_result(e.arc_start_point_with(log))? {
                 Some(p) => Outcome::Value(encode_point(p)),
                 None => Outcome::Undefined,
             })
         }
         "end_point" => {
             keys(s, &["op"])?;
-            Ok(match geometry_result(e.arc_end_point())? {
+            Ok(match geometry_result(e.arc_end_point_with(log))? {
                 Some(p) => Outcome::Value(encode_point(p)),
                 None => Outcome::Undefined,
             })
@@ -255,7 +267,7 @@ fn step<T: Scalar>(e: &mut Ellipse<T>, s: &Map<String, Value>) -> Result<Outcome
     }
 }
 
-fn run_type<T: Scalar>(v: &Map<String, Value>) -> Result<Value, Error> {
+fn run_type<T: Scalar>(v: &Map<String, Value>, log: &dyn KimathLog) -> Result<Value, Error> {
     let steps = v
         .get("steps")
         .and_then(Value::as_array)
@@ -274,7 +286,7 @@ fn run_type<T: Scalar>(v: &Map<String, Value>) -> Result<Value, Error> {
     let mut out = Vec::new();
     // Evaluation stops at the first undefined observation.
     for s in steps {
-        match step(&mut e, s)? {
+        match step(&mut e, s, log)? {
             Outcome::Value(value) => out.push(value),
             Outcome::Undefined => {
                 out.push(undefined_observation());
@@ -285,7 +297,7 @@ fn run_type<T: Scalar>(v: &Map<String, Value>) -> Result<Value, Error> {
     Ok(json!({"state": initial, "steps": out}))
 }
 
-fn run(v: &Value) -> Result<Value, Error> {
+fn run(v: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
     let v = object(v)?;
     keys(v, &["op", "type", "construct", "steps"])?;
     if text(v, "op")? != "ellipse" {
@@ -295,13 +307,18 @@ fn run(v: &Value) -> Result<Value, Error> {
         return Err("expected construct object".into());
     }
     match text(v, "type")? {
-        "i32" => run_type::<i32>(v),
-        "f64" => run_type::<f64>(v),
+        "i32" => run_type::<i32>(v, log),
+        "f64" => run_type::<f64>(v, log),
         _ => Err("unknown ellipse type".into()),
     }
 }
 
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"case":case,"error":{"kind":kind,"message":message},"unit":unit});
@@ -340,7 +357,7 @@ pub fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {
@@ -356,7 +373,8 @@ pub fn dispatch(line: &str) -> Value {
 mod tests {
     use super::*;
     const CASES: usize = 2224;
-    const DEFERRED: usize = 100;
+    // The 100 cases that deferred at kimathLogOverflow now continue with the recording host.
+    const DEFERRED: usize = 0;
     const CONTROLS: usize = 249;
     fn has_refusal(result: &Value) -> bool {
         result["state"].get("error").is_some()
@@ -388,6 +406,17 @@ mod tests {
             }
         }
         assert_eq!((ok + deferred, deferred), (CASES, DEFERRED));
+    }
+    /// The 100 cases whose GetPointAtAngle logs a KiROUND overflow.
+    #[test]
+    fn logging_cases_continue_or_defer_with_the_selected_host() {
+        let logged = kimath_log::check_hosts(
+            include_str!(
+                "../../../port/cases/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl"
+            ),
+            dispatch_with,
+        );
+        assert_eq!(logged, 100);
     }
     #[test]
     fn controls_refuse_exactly_the_recorded_observation() -> Result<(), serde_json::Error> {

@@ -6,10 +6,14 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
 use kicad_math::eda_angle::{UNIT, *};
 use kicad_math::geometry_headers::{Ellipse, GridGeometry, GridKind};
+use kicad_math::math_util::KimathLog;
 use kicad_math::poly_ystripes::{PolyYstripesIndex, PolygonContours};
 use kicad_math::{StreamInsert, StreamState, Vector2, Vector2I};
+use kimath_log::LogHost;
 use serde_json::{json, Value};
 enum Error {
     Invalid(String),
@@ -94,7 +98,7 @@ fn point(v: &Value) -> Result<Vector2I, String> {
         values.next().ok_or("expected point")??,
     ))
 }
-fn run(v: &Value) -> Result<Value, Error> {
+fn run(v: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
     let op = text(v, "op")?;
     match op {
         "default" => {
@@ -149,7 +153,7 @@ fn run(v: &Value) -> Result<Value, Error> {
                 "invert" => bits(a.invert().as_degrees()),
                 "abs" => bits(a.abs().as_degrees()),
                 "predicates" => json!([a.is_zero(), a.is_horizontal(), a.is_vertical()]),
-                "tenths" => json!(a.as_tenths_of_degree()?),
+                "tenths" => json!(a.as_tenths_of_degree_with(log)?),
                 _ => return Err("unknown unary operation".to_string().into()),
             })
         }
@@ -179,7 +183,7 @@ fn run(v: &Value) -> Result<Value, Error> {
                 "atan2" => bits(EdaAngle::arctan2(a.as_degrees(), b.as_degrees())?.as_degrees()),
                 "compare" => json!([a == b, a != b, a < b, a > b, a <= b, a >= b]),
                 "parallel" => json!(a.is_parallel_to(b)?),
-                "snapped" => bits(a.snapped(b)?.as_degrees()),
+                "snapped" => bits(a.snapped_with(b, log)?.as_degrees()),
                 _ => return Err("unknown binary operation".to_string().into()),
             })
         }
@@ -187,7 +191,7 @@ fn run(v: &Value) -> Result<Value, Error> {
             keys(v, &["op", "a", "digits"])?;
             Ok(bits(
                 EdaAngle::degrees(number(v, "a")?)
-                    .round(integer(v, "digits")?)?
+                    .round_with(integer(v, "digits")?, log)?
                     .as_degrees(),
             ))
         }
@@ -254,7 +258,7 @@ fn run(v: &Value) -> Result<Value, Error> {
         "ellipse" => {
             keys(v, &["op", "type", "endpoint"])?;
             let endpoint = text(v, "endpoint")?;
-            macro_rules! ellipse { ($t:ty) => {{ let e=Ellipse::<$t>::default(); match endpoint { "default"=>Ok(json!({"center":[e.center.x,e.center.y],"radii":[e.major_radius,e.minor_radius],"angles":([e.rotation,e.start_angle,e.end_angle].map(|a| bits(a.as_degrees())))})),"start"=>Ok(e.arc_start_point()?.reply()),"end"=>Ok(e.arc_end_point()?.reply()),_=>Err("unknown endpoint".to_string().into()) } }}; }
+            macro_rules! ellipse { ($t:ty) => {{ let e=Ellipse::<$t>::default(); match endpoint { "default"=>Ok(json!({"center":[e.center.x,e.center.y],"radii":[e.major_radius,e.minor_radius],"angles":([e.rotation,e.start_angle,e.end_angle].map(|a| bits(a.as_degrees())))})),"start"=>Ok(e.arc_start_point_with(log)?.reply()),"end"=>Ok(e.arc_end_point_with(log)?.reply()),_=>Err("unknown endpoint".to_string().into()) } }}; }
             match text(v, "type")? {
                 "i32" => ellipse!(i32),
                 "f64" => ellipse!(f64),
@@ -328,6 +332,11 @@ fn run(v: &Value) -> Result<Value, Error> {
     }
 }
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"case":case,"error":{"kind":kind,"message":message},"unit":unit});
@@ -363,7 +372,7 @@ pub fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Arithmetic(GeometryError::Unported {
@@ -406,7 +415,20 @@ mod tests {
                 counts[1] += 1;
             }
         }
-        assert_eq!(counts, [21055, 1144]);
+        // The 1096 tenths, snapped and round cases that deferred at kimathLogOverflow now
+        // continue; the 48 GRID_GEOMETRY::Area deferrals remain.
+        assert_eq!(counts, [22151, 48]);
+    }
+    /// The 1096 EDA_ANGLE cases whose KiROUND logs an overflow.
+    #[test]
+    fn logging_cases_continue_or_defer_with_the_selected_host() {
+        let logged = kimath_log::check_hosts(
+            include_str!(
+                "../../../port/cases/libs.kimath.include.geometry.application.ui.p001.jsonl"
+            ),
+            dispatch_with,
+        );
+        assert_eq!(logged, 1096);
     }
     #[test]
     fn undefined_controls_keep_real_refusals_and_earlier_dependencies_distinct(

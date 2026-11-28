@@ -11,13 +11,24 @@
 //! It mirrors `port/oracle/shims/kimath_header_hash.cpp` operation for operation,
 //! including validation order and messages. The schema is in README.md.
 
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+mod kimath_log;
 mod operations;
+
+use kimath_log::LogHost;
 
 use operations::{keys, run, UNIT};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 
+/// The default (recording) host, as the process runs without arguments.
+#[cfg(test)]
 fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"unit":unit,"case":case,"error":{"kind":kind,"message":message}});
@@ -53,7 +64,7 @@ fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"unit":unit,"case":case,"result":result}),
         Err(operations::Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(operations::Error::Domain(kicad_math::VectorDomainError::Unported {
@@ -69,9 +80,14 @@ fn dispatch(line: &str) -> Value {
 }
 
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    // The util.cpp logging host: recording (default, as the reference process) or deferred.
+    let mut host = LogHost::default();
+    for arg in std::env::args().skip(1) {
+        host = LogHost::from_arg(&arg).ok_or_else(|| format!("unknown argument {arg}"))?;
+    }
     let mut stdout = io::stdout().lock();
     for line in io::stdin().lock().lines() {
-        writeln!(stdout, "{}", dispatch(&line?))?;
+        writeln!(stdout, "{}", dispatch_with(&line?, host))?;
         stdout.flush()?;
     }
     Ok(())
@@ -79,8 +95,18 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(test)]
 mod tests {
-    use super::dispatch;
+    use super::{dispatch, dispatch_with, kimath_log};
     use serde_json::{json, Value};
+
+    /// The 40 divide, scalar, Resize and KiROUND cases whose KiROUND logs an overflow.
+    #[test]
+    fn logging_cases_continue_or_defer_with_the_selected_host() {
+        let logged = kimath_log::check_hosts(
+            include_str!("../../../port/cases/libs.kimath.include.math.application.ui.p002.jsonl"),
+            dispatch_with,
+        );
+        assert_eq!(logged, 40);
+    }
     #[test]
     fn undefined_calls_refuse_and_later_requests_survive() -> Result<(), Box<dyn std::error::Error>>
     {

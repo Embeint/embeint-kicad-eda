@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+use kicad_math::math_util::KimathLog;
 use kicad_math::vector::{
     Vector2CastFrom, Vector2Scalar, Vector3CastFrom, VectorCommon, VectorComponent,
 };
@@ -37,7 +38,12 @@ fn invalid<T>(s: &str) -> Result<T> {
 trait Wire: VectorComponent {
     fn read(v: &Value) -> Result<Self>;
     fn wire(self) -> Value;
-    fn add_float(v: Vector2<Self>, scalar: f64, sub: bool) -> Result<Vector2<Self>>;
+    fn add_float(
+        v: Vector2<Self>,
+        scalar: f64,
+        sub: bool,
+        log: &dyn KimathLog,
+    ) -> Result<Vector2<Self>>;
 }
 macro_rules! signed_wire {
     ($t:ty) => {
@@ -50,11 +56,16 @@ macro_rules! signed_wire {
             fn wire(self) -> Value {
                 json!(self)
             }
-            fn add_float(v: Vector2<Self>, s: f64, sub: bool) -> Result<Vector2<Self>> {
+            fn add_float(
+                v: Vector2<Self>,
+                s: f64,
+                sub: bool,
+                log: &dyn KimathLog,
+            ) -> Result<Vector2<Self>> {
                 Ok(if sub {
-                    v.sub_float(s)?
+                    v.sub_float_with(s, log)?
                 } else {
-                    v.add_float(s)?
+                    v.add_float_with(s, log)?
                 })
             }
         }
@@ -71,7 +82,12 @@ impl Wire for u32 {
     fn wire(self) -> Value {
         json!(self)
     }
-    fn add_float(_v: Vector2<Self>, _s: f64, _sub: bool) -> Result<Vector2<Self>> {
+    fn add_float(
+        _v: Vector2<Self>,
+        _s: f64,
+        _sub: bool,
+        _log: &dyn KimathLog,
+    ) -> Result<Vector2<Self>> {
         invalid("unsupported component type")
     }
 }
@@ -94,7 +110,12 @@ impl Wire for f64 {
     fn wire(self) -> Value {
         json!(format!("{:016x}", self.to_bits()))
     }
-    fn add_float(v: Vector2<Self>, s: f64, sub: bool) -> Result<Vector2<Self>> {
+    fn add_float(
+        v: Vector2<Self>,
+        s: f64,
+        sub: bool,
+        _log: &dyn KimathLog,
+    ) -> Result<Vector2<Self>> {
         Ok(if sub {
             v.try_sub_scalar(s)?
         } else {
@@ -129,7 +150,11 @@ fn val(v: Value) -> Value {
 fn mutation(v: Value, state: Value, same_ref: bool) -> Value {
     json!({"value":v,"state":state,"same_ref":same_ref})
 }
-fn run2<T: Wire + VectorCommon<T, Common = T>>(i: &Value, op: &str) -> Result<Value>
+fn run2<T: Wire + VectorCommon<T, Common = T>>(
+    i: &Value,
+    op: &str,
+    log: &dyn KimathLog,
+) -> Result<Value>
 where
     T::Extended: Wire,
     i32: Vector2CastFrom<T>,
@@ -185,9 +210,10 @@ where
             a,
             f64::read(&i["scalar"])?,
             op == "sub_float",
+            log,
         )?)),
-        "divide" => val(w2(a.divide(f64::read(&i["scalar"])?)?)),
-        "resize" => val(w2(a.resize(s)?)),
+        "divide" => val(w2(a.divide_with(f64::read(&i["scalar"])?, log)?)),
+        "resize" => val(w2(a.resize_with(s, log)?)),
         "format" => val(json!(a.format()?)),
         "stream" => val(json!(a.stream()?)),
         "cast" | "cast_call" => val(match i["target"].as_str() {
@@ -298,7 +324,7 @@ where
         _ => return invalid("unknown operation"),
     })
 }
-pub fn run(i: &Value) -> Result<Value> {
+pub fn run(i: &Value, log: &dyn KimathLog) -> Result<Value> {
     let op = i["op"]
         .as_str()
         .ok_or_else(|| Error::Invalid("unknown operation".into()))?;
@@ -368,15 +394,15 @@ pub fn run(i: &Value) -> Result<Value> {
                 i.get("epsilon").map(f64::read).transpose()?
             )?))
         } else if op == "ki_round" {
-            val(w2(a.ki_round()?))
+            val(w2(a.ki_round_with(log)?))
         } else {
-            val(w2(kicad_math::vector::ki_round_xy(a.x, a.y)?))
+            val(w2(kicad_math::vector::ki_round_xy_with(a.x, a.y, log)?))
         });
     }
     let result = match (i["dim"].as_u64(), i["type"].as_str()) {
-        (Some(2), Some("i32")) => run2::<i32>(i, op),
-        (Some(2), Some("i64")) => run2::<i64>(i, op),
-        (Some(2), Some("f64")) => run2::<f64>(i, op),
+        (Some(2), Some("i32")) => run2::<i32>(i, op, log),
+        (Some(2), Some("i64")) => run2::<i64>(i, op, log),
+        (Some(2), Some("f64")) => run2::<f64>(i, op, log),
         (Some(3), Some("i32")) => run3::<i32>(i, op),
         (Some(3), Some("u32")) => run3::<u32>(i, op),
         (Some(3), Some("f64")) => run3::<f64>(i, op),

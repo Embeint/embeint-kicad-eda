@@ -10,9 +10,13 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
 use kicad_math::circle::{Circle, CircleError, UNIT};
+use kicad_math::math_util::KimathLog;
 use kicad_math::seg::Seg;
 use kicad_math::{Vector2, Vector2D, Vector2I};
+use kimath_log::LogHost;
 use serde_json::{json, Map, Value};
 
 const UNDEFINED: &str = "undefined circle operation";
@@ -119,7 +123,7 @@ fn state(c: &Circle) -> Value {
     json!({"center": point_i(c.center), "radius": c.radius})
 }
 
-fn run(input: &Value) -> Result<Value, Error> {
+fn run(input: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
     let v = object(input)?;
     let op = text(v, "op")?;
     match op {
@@ -161,9 +165,9 @@ fn run(input: &Value) -> Result<Value, Error> {
             let circle = read_circle(get(v, "circle")?)?;
             let p = read_point_i(get(v, "point")?)?;
             let out = if op == "furthest_i32" {
-                circle.furthest_point(p)?
+                circle.furthest_point_with(p, log)?
             } else {
-                circle.nearest_point(p)?
+                circle.nearest_point_with(p, log)?
             };
             Ok(json!({"point": point_i(out)}))
         }
@@ -182,16 +186,16 @@ fn run(input: &Value) -> Result<Value, Error> {
             keys(v, &["op", "circle", "other"])?;
             let a = read_circle(get(v, "circle")?)?;
             let b = read_circle(get(v, "other")?)?;
-            Ok(json!({"points": points(&a.intersect_circle(&b)?)}))
+            Ok(json!({"points": points(&a.intersect_circle_with(&b, log)?)}))
         }
         "intersect_seg" | "intersect_line" => {
             keys(v, &["op", "circle", "seg"])?;
             let circle = read_circle(get(v, "circle")?)?;
             let seg = read_seg(get(v, "seg")?)?;
             let out = if op == "intersect_seg" {
-                circle.intersect_seg(&seg)?
+                circle.intersect_seg_with(&seg, log)?
             } else {
-                circle.intersect_line(&seg)?
+                circle.intersect_line_with(&seg, log)?
             };
             Ok(json!({"points": points(&out)}))
         }
@@ -201,7 +205,8 @@ fn run(input: &Value) -> Result<Value, Error> {
             let line_a = read_seg(get(v, "line_a")?)?;
             let line_b = read_seg(get(v, "line_b")?)?;
             let p = read_point_i(get(v, "point")?)?;
-            let result: *const Circle = circle.construct_from_tan_tan_pt(&line_a, &line_b, p)?;
+            let result: *const Circle =
+                circle.construct_from_tan_tan_pt_with(&line_a, &line_b, p, log)?;
             let returns_self = core::ptr::eq(result, &circle);
             Ok(json!({"circle": state(&circle), "returns_self": returns_self}))
         }
@@ -210,6 +215,11 @@ fn run(input: &Value) -> Result<Value, Error> {
 }
 
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"case":case,"error":{"kind":kind,"message":message},"unit":unit});
@@ -248,7 +258,7 @@ pub fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {
@@ -308,17 +318,24 @@ mod tests {
                 "VECTOR floating arithmetic: distinct NaN operands",
                 56,
             ),
-            (
-                "libs.kimath.src.math.util.application.ui.p001",
-                "kimathLogOverflow",
-                6,
-            ),
         ]
         .into_iter()
         .map(|(u, s, n)| ((u.to_string(), s.to_string()), n))
         .collect();
         assert_eq!(deferred, expected);
         assert_eq!(ok + deferred.values().sum::<usize>(), CASES);
+    }
+
+    /// The six Resize cases that logged a KiROUND overflow before the wiring.
+    #[test]
+    fn logging_cases_continue_or_defer_with_the_selected_host() {
+        let logged = kimath_log::check_hosts(
+            include_str!(
+                "../../../port/cases/libs.kimath.src.geometry.circle.application.ui.p001.jsonl"
+            ),
+            dispatch_with,
+        );
+        assert_eq!(logged, 6);
     }
 
     #[test]
