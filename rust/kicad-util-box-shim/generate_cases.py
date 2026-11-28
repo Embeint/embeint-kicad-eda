@@ -177,6 +177,17 @@ def generate():
                 add(f'segment-continuation-{t}-{i}-{j}',op='box',type=t,kind='segment',a=a,
                     p=[cv(p0[0]),cv(p0[1])],q=[cv(q0[0]),cv(q0[1])])
     assert len({c['case'] for c in cases})==len(cases)
+    # Continuations after util.cpp's kimathLogOverflow: every component of the box overflows
+    # with a distinct value (or NaN sign), so the order of the logged calls is observable, and
+    # BY_CENTER halves whose KiROUND logs before the box is built.
+    nan,nnan='7ff8000000000000','fff8000000000000'
+    for i,(p,sz) in enumerate([([bits(3e9),bits(-4e9)],[bits(5e9),bits(-6e9)]),
+                                ([nan,nnan],[nnan,nan]),([bits(-3e9),nan],[bits(1.),bits(7e9)]),
+                                ([bits(float('inf')),bits(-float('inf'))],[nnan,bits(2.**31)])]):
+        add(f'log-order-round-box-{i}',op='round_box',a=dict(mode='raw',pos=p,size=sz))
+    for i,sz in enumerate([[2**32+6,-2**32-8],[2**33,2**33+2]]):
+        for k in ['state','getters']:
+            add(f'log-order-center-{i}-{k}',op='box',type='i64',kind=k,a=dict(mode='center',pos=[0,0],size=sz))
     return ''.join(json.dumps(c,separators=(',',':'),allow_nan=False)+'\n' for c in cases)
 def controls():
     cs=[]
@@ -207,6 +218,6 @@ def main():
     for path,data in [(ROOT/'port/cases'/f'{UNIT}.jsonl',generate()),(ROOT/'port/oracle/fixtures/util-box-controls.jsonl',controls())]:
         if a.check:
             if path.read_text()!=data:raise SystemExit(f'stale corpus: {path}')
-        else:path.write_text(data)
+        else:path.write_bytes(data.encode())
         print(f'{path}: {len(data.splitlines())} records')
 if __name__=='__main__':main()

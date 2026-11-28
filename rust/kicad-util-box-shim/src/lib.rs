@@ -675,16 +675,17 @@ mod tests {
         // trigo.h port returns the 78 former `RotatePoint` deferrals (rotated Intersects and
         // GetBoundingBoxRotated).
         // The math util logging host returns the 1447 former kimathLogOverflow deferrals.
-        assert_eq!(counts, [16052, 14]);
+        assert_eq!(counts, [16060, 14]);
     }
-    /// The 1447 KiROUND, KiCheckedCast and BOX2 cases that log an overflow.
+    /// The KiROUND, KiCheckedCast and BOX2 cases that log an overflow.
     #[test]
     fn logging_cases_continue_or_defer_with_the_selected_host() {
         let logged = kimath_log::check_hosts(
             include_str!("../../../port/cases/libs.kimath.include.math.application.ui.p001.jsonl"),
             dispatch_with,
         );
-        assert_eq!(logged, 1447);
+        // 1447 former kimathLogOverflow deferrals and 8 log-order continuations.
+        assert_eq!(logged, 1455);
     }
     #[test]
     fn undefined_controls_refuse_and_next_request_survives() -> Result<(), serde_json::Error> {

@@ -98,14 +98,15 @@ mod tests {
     use super::{dispatch, dispatch_with, kimath_log};
     use serde_json::{json, Value};
 
-    /// The 40 divide, scalar, Resize and KiROUND cases whose KiROUND logs an overflow.
+    /// The divide, scalar, Resize and KiROUND cases whose KiROUND logs an overflow.
     #[test]
     fn logging_cases_continue_or_defer_with_the_selected_host() {
         let logged = kimath_log::check_hosts(
             include_str!("../../../port/cases/libs.kimath.include.math.application.ui.p002.jsonl"),
             dispatch_with,
         );
-        assert_eq!(logged, 40);
+        // 40 former kimathLogOverflow deferrals and 22 log-order continuations.
+        assert_eq!(logged, 62);
     }
     #[test]
     fn undefined_calls_refuse_and_later_requests_survive() -> Result<(), Box<dyn std::error::Error>>
