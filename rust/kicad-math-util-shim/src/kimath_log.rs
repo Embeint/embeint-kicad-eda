@@ -33,18 +33,19 @@ impl LogHost {
     }
 }
 
-/// The recorded calls, as the oracle reports them.
+/// The recorded calls, as the oracle reports them (keys in the oracle's sorted order, so a
+/// reply can be byte-identical to the oracle's).
 pub fn events_json(events: &[LogEvent]) -> Value {
     Value::Array(
         events
             .iter()
             .map(|event| match event {
-                LogEvent::Assert(call) => json!({"call": "wxOnAssert", "line": call.line,
-                    "function": call.function, "condition": call.condition,
+                LogEvent::Assert(call) => json!({"call": "wxOnAssert",
+                    "condition": call.condition, "function": call.function, "line": call.line,
                     "message": call.message}),
-                LogEvent::Log(call) => json!({"call": "wxLog", "level": call.level,
-                    "message": call.message, "line": call.line, "function": call.function,
-                    "component": call.component}),
+                LogEvent::Log(call) => json!({"call": "wxLog", "component": call.component,
+                    "function": call.function, "level": call.level, "line": call.line,
+                    "message": call.message}),
             })
             .collect(),
     )
