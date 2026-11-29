@@ -65,6 +65,10 @@ void RegisterColor4D( REGISTRY& aRegistry );
 void RegisterIncludeIoP001( REGISTRY& aRegistry );
 void RegisterViewHeadersP001( REGISTRY& aRegistry );
 void RegisterCommonPureP001( REGISTRY& aRegistry );
+#ifdef ORACLE_KINNG
+// Built only with the system nng headers (see CMakeLists.txt).
+void RegisterKinngInclude( REGISTRY& aRegistry );
+#endif
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -141,6 +145,9 @@ REGISTRY MakeRegistry()
     RegisterIncludeIoP001( registry );
     RegisterViewHeadersP001( registry );
     RegisterCommonPureP001( registry );
+#ifdef ORACLE_KINNG
+    RegisterKinngInclude( registry );
+#endif
     return registry;
 }
 

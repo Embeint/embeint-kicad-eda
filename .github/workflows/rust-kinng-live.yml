@@ -1,0 +1,111 @@
+name: Rust libs/kinng live validation
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      - rust/kicad-kinng/**
+      - rust/kicad-kinng-shim/**
+      - rust/kicad-difftest/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - .gitattributes
+      - port/.gitattributes
+      - port/oracle/**
+      - port/cases/libs.kinng.*.jsonl
+      - port/goldens/libs.kinng.*.jsonl
+      - port/goldens/evidence/libs.kinng.*
+      - port/units/libs.kinng.*.toml
+      - .github/workflows/rust-kinng-live.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kinng-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get update
+          # libnng-dev: the headers the kinng adapter compiles the pinned kinng.cpp against (no
+          # nng library is linked). The rest is the shared oracle's dependency set.
+          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libnng-dev
+          dpkg-query -W libnng-dev
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-kinng -p kicad-kinng-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-kinng -p kicad-kinng-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-kinng -p kicad-kinng-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-kinng --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-kinng-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kinng-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/kinng-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/kinng-stage" "$PWD/port/oracle" "$RUNNER_TEMP/kinng-native"
+      - name: Require the kinng adapter, the pinned kinng.cpp and no libnng
+        run: |
+          out="$RUNNER_TEMP/kinng-native/oracle-build"
+          "$out/kicad-oracle" --list > "$out/units.json"
+          python3 - "$out/units.json" <<'EOF'
+          import json, sys
+          units = {entry["unit"] for entry in json.load(open(sys.argv[1]))}
+          missing = {"libs.kinng.include.application.pure.p001"} - units
+          if missing:
+              raise SystemExit(f"kinng adapter missing from the oracle: {sorted(missing)}")
+          EOF
+          grep -q 'libs/kinng/src/kinng.cpp' "$RUNNER_TEMP/kinng-stage/source-manifest.json"
+          obj=$(find "$out/CMakeFiles/kicad-oracle.dir" -name 'kinng_recorded.cpp.o')
+          test -n "$obj"
+          nm -C "$obj" | grep -q 'KINNG_REQUEST_SERVER::KINNG_REQUEST_SERVER'
+          if nm -u "$out/kicad-oracle" | grep -E ' nng_'; then echo 'real nng symbol referenced'; exit 1; fi
+          if ldd "$out/kicad-oracle" | grep -i nng; then echo 'libnng linked'; exit 1; fi
+          # build.sh's ctest ran it: the pinned kinng.h's side of the recorded coverage gap.
+          test -x "$out/oracle-kinng-setcallback-copy"
+      - name: Check every public case against the oracle, and the refusal controls
+        run: |
+          out="$RUNNER_TEMP/kinng-native"
+          # kinng.h is partial (a recorded coverage gap) and has no golden: every case is
+          # compared live against the oracle.
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit libs.kinng.include.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
+            --report "$out/compare-include.json"
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ('status','cases','compared','deferred','failures','unprocessed')})" "$out/compare-include.json"
+          python3 port/oracle/test_kinng_inputs.py \
+            "$out/oracle-build/kicad-oracle" "$PWD/rust/target/debug/kicad-kinng-shim"
+      - name: Execute every case in import-free WebAssembly against the C++ replies
+        run: |
+          out="$RUNNER_TEMP/kinng-native"
+          cat port/cases/libs.kinng.include.application.pure.p001.jsonl \
+            | "$out/oracle-build/kicad-oracle" > "$out/oracle-replies.jsonl"
+          export KICAD_KINNG_WASM_REFERENCE="$out/oracle-replies.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kinng-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-kinng-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: kinng-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/kinng-native/compare-*.json
+            ${{ runner.temp }}/kinng-native/oracle-replies.jsonl
+            ${{ runner.temp }}/kinng-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/kinng-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/kinng-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/kinng-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/kinng-stage/source-manifest.json
+          retention-days: 14

@@ -216,6 +216,34 @@ def check_io_base_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual io-base-reference archive")
 
 
+KINNG_SHIM = "shims/kinng_include_p001.cpp"
+KINNG_RECORDED = "reference/kinng_recorded.cpp"
+
+
+def check_kinng_reference(commands, link_commands, overlay):
+    """The optional kinng adapter: present only with the unchanged pinned kinng.cpp, never libnng.
+
+    The adapter is built only where the system nng headers exist. When it is, the recording TU
+    must compile the pinned kinng.cpp by inclusion (no overlay replacement), and the oracle must
+    not link libnng: every nng call KiCad makes goes to a recorder.
+    """
+    def compiled(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    shim, recorded = compiled(overlay / KINNG_SHIM), compiled(overlay / KINNG_RECORDED)
+    if shim != recorded:
+        raise ValueError("kinng adapter and its recording translation unit must be compiled together")
+    if recorded and "#include <kinng.cpp>" not in (overlay / KINNG_RECORDED).read_text(encoding="utf-8"):
+        raise ValueError("kinng recording unit does not compile the actual pinned kinng.cpp")
+    if any(Path(entry["file"]).name == "kinng.cpp" for entry in commands):
+        raise ValueError("kinng.cpp is compiled only through the recording unit")
+    if any("-o kicad-oracle" in command and ("-lnng" in command or "libnng" in command)
+           for command in link_commands):
+        raise ValueError("The oracle must not link libnng; kinng's nng calls are recorded")
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -273,6 +301,7 @@ def audit(build, source, overlay):
     check_kiplatform_unix_ui_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
     check_io_base_reference(commands, link_commands, source)
+    check_kinng_reference(commands, link_commands, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

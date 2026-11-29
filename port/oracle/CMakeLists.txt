@@ -480,6 +480,29 @@ set( COMMON_PURE_P001_REFERENCE
 set_source_files_properties( "${ORACLE_OVERLAY}/reference/common_p001_locale_io.cpp"
     "${ORACLE_OVERLAY}/reference/common_p001_windows.cpp" PROPERTIES INCLUDE_DIRECTORIES
     "${KICAD_REFERENCE_SOURCE}" )
+# The libs/kinng adapter follows every previously qualified object, the
+# common.application.pure.p001 adapter included, so none of its weak template copies (JSON helpers)
+# is selected ahead of an earlier adapter's. reference/kinng_recorded.cpp compiles the pinned,
+# unchanged libs/kinng/src/kinng.cpp against the system nng headers (libnng-dev) with its nng calls
+# and wxLogTrace renamed to recorders; nothing of libnng is linked. That package is not in the
+# locked reference environment, so both are built only when its headers are found; without them the
+# oracle omits the kinng units, every other adapter is unchanged, and the units' own live workflow
+# (which installs libnng-dev and requires the adapter) and the rust-port gate compare them.
+set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
+find_path( ORACLE_NNG_INCLUDE_DIR nng/nng.h )
+set( KINNG_SOURCES )
+if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/reqrep0/rep.h" )
+    set( KINNG_RECORDED "${ORACLE_OVERLAY}/reference/kinng_recorded.cpp" )
+    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_RECORDED}" )
+    set_property( SOURCE ${KINNG_SOURCES} APPEND PROPERTY INCLUDE_DIRECTORIES
+                  "${ORACLE_OVERLAY}/reference" "${KICAD_REFERENCE_SOURCE}/libs/kinng/include"
+                  "${KICAD_REFERENCE_SOURCE}/libs/kinng/src" )
+    set_property( SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS ORACLE_KINNG )
+    message( STATUS "kinng adapter: nng headers in ${ORACLE_NNG_INCLUDE_DIR}" )
+else()
+    message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
+endif()
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -515,7 +538,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${COLOR4D_P001_SHIM}"
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
-                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE} )
+                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
+                ${KINNG_SOURCES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -590,7 +614,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${COLOR4D_P001_SHIM}"
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
-                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE} )
+                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
+                ${KINNG_SOURCES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -697,4 +722,22 @@ if( ORACLE_WAYLAND_CLIENT_FOUND )
         COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_wxgtk_p001_inputs.py"
                 "$<TARGET_FILE:kicad-oracle>" )
     set_tests_properties( oracle-kiplatform-wxgtk-p001-inputs PROPERTIES TIMEOUT 60 )
+endif()
+if( KINNG_SOURCES )
+    add_test( NAME oracle-kinng-inputs
+        COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kinng_inputs.py"
+                "$<TARGET_FILE:kicad-oracle>" )
+    set_tests_properties( oracle-kinng-inputs PROPERTIES TIMEOUT 120 )
+    # The C++ side of a recorded coverage gap of libs.kinng.include.application.pure.p001:
+    # SetCallback takes its std::function by value, so a copy of a target whose destructor
+    # replies is destroyed at the call boundary and its reply overwrites the one before it
+    # (test_kinng_setcallback_copy.cpp). Built with kicad-oracle so ctest always runs it; it is
+    # no corpus case and has no golden.
+    add_executable( oracle-kinng-setcallback-copy test_kinng_setcallback_copy.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-setcallback-copy PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-setcallback-copy PRIVATE ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-setcallback-copy )
+    add_test( NAME oracle-kinng-setcallback-copy COMMAND oracle-kinng-setcallback-copy )
+    set_tests_properties( oracle-kinng-setcallback-copy PROPERTIES TIMEOUT 60 )
 endif()

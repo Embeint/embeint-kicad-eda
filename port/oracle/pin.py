@@ -39,4 +39,5 @@ SOURCE_PATHS = (
     "common/view/view_overlay.cpp", "thirdparty/dynamic_bitset",
     "common/dpi_scaling.cpp", "common/executable_names.cpp", "common/locale_io.cpp",
     "common/lseq.cpp",
+    "libs/kinng/include/kinng.h", "libs/kinng/src/kinng.cpp",
 )

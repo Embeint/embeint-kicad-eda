@@ -970,6 +970,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-kinng"
+version = "0.1.0"
+
+[[package]]
+name = "kicad-kinng-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kinng",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-kiplatform"
 version = "0.1.0"
 dependencies = [
