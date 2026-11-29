@@ -21,8 +21,10 @@ controls completes on the oracle; an abort would be a harness failure.
 
 Local diagnostic comparison (GCC 13.3, hosted `GLIBC_TUNABLES`, libm bound to the locked glibc
 2.39): 739 public cases, 635 compared exactly, 104 deferred (every `group` and `overlay` case, at
-the constructors owned by `common.view.application.ui.p002`), 0 failures; 58 controls refused
-identically (2 after that deferral on the Rust side); import-free wasm32 replay exact.
+the constructors owned by `common.view.application.ui.p002`), 0 failures; 56 controls refused
+identically, plus 2 (`control-group-step-unknown`, `control-overlay-color-length`) that C++
+refuses at the malformed step while Rust defers first at the constructor, checked explicitly
+against that expected deferral; import-free wasm32 replay exact.
 
 The genuine oracle values the deferred cases already record: `VIEW_GROUP( nullptr )` draws on
 layer 287 (`LAYER_SELECT_OVERLAY`), `VIEW_OVERLAY()` starts with stroke and fill `COLOR4D()`

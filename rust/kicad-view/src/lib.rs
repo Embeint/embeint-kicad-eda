@@ -34,8 +34,16 @@
 //!
 //! `VIEW_ITEM_DATA` (defined in `common/view/view.cpp`) is created, owned through the item and
 //! deleted by `VIEW` only (`friend class VIEW`). The port keeps that record in the view that
-//! created it and gives the item a [`ViewItemDataKey`] naming it; the key also stands for the
-//! record's `m_view` back-pointer, because only the view that issued a key can resolve it.
+//! created it and gives the item a [`ViewItemDataKey`] naming it.
+//!
+//! This key is provisional. It does not yet identify its issuing view (two views can issue the
+//! same pair), nothing resolves or checks it, and the public setter does not enforce C++'s
+//! friend-only writer. The pinned `VIEW` separates record identity, record lifetime and current
+//! view membership: `VIEW::Add` reuses an existing record, `unlinkItem` clears its `m_view` but
+//! keeps `m_viewPrivData`, re-registration changes the back-pointer and keeps the record, and
+//! `OnDestroy` deletes it through the item. The `VIEW` and destructor units must define an
+//! owner-aware resolution, the detached record's lifetime and transfer between views before
+//! consuming it; no compared body depends on it today (every case has null private data).
 //!
 //! `KIGFX::VIEW` itself (`include/view/view.h`, unit `include.view.application.ui.p001`) is not
 //! yet ported: [`View`] is an uninhabited placeholder, so `const VIEW*` parameters are
@@ -73,7 +81,8 @@ pub struct ViewItemId(pub u64);
 impl kicad_rtree::NodeData for ViewItemId {}
 
 /// Names the `VIEW_ITEM_DATA` record a view keeps for an item (`VIEW_ITEM::m_viewPrivData`).
-/// Only the view that issued a key resolves it.
+/// Provisional: see the crate documentation for the resolution and lifetime rules still to be
+/// defined by the `VIEW` unit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ViewItemDataKey {
     /// Slot in the issuing view's record storage.

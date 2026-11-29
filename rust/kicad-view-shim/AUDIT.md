@@ -14,8 +14,10 @@ Pinned KiCad `4cf939778df04d2b747bb2c4714fc5014a7565c7`: `include/view/view_item
 - A non-owning `VIEW_ITEM*` is a `ViewItemId` (host-allocated identity), null is `None`.
   Containers (`VIEW_GROUP::m_groupItems`, `VIEW_RTREE`) store identities, never borrows.
 - `VIEW_ITEM_DATA` stays with the view that created it (it is owned and deleted by `VIEW` only,
-  a C++ friend); the item holds a `ViewItemDataKey` (slot and generation), which also stands for
-  the record's `m_view` back-pointer: only the issuing view resolves it.
+  a C++ friend); the item holds a `ViewItemDataKey` (slot and generation). The key is
+  provisional: it does not identify its issuing view, nothing resolves it yet, and the `VIEW` and
+  destructor units must define owner-aware resolution, the detached record's lifetime
+  (`unlinkItem` keeps the record) and transfer on re-registration before consuming it.
   `ViewItemBase::set_view_priv_data` is the `VIEW` port's entry point.
 - `KIGFX::VIEW` is the uninhabited placeholder `View` until `include.view.application.ui.p001`
   ports it, so a `VIEW*` argument is `Option<&View>` and can only be `None` today.
@@ -27,8 +29,11 @@ Pinned KiCad `4cf939778df04d2b747bb2c4714fc5014a7565c7`: `include/view/view_item
 
 Local diagnostic run: GCC 13.3 oracle (extracted Ubuntu g++-13 13.3.0-6ubuntu2~24.04.1, hosted
 `GLIBC_TUNABLES`, libm bound to the locked glibc 2.39; no libm call is reachable from these
-bodies), 739 public cases: 635 compared exactly, 104 deferred, 0 failures; 58 controls refused
-identically (2 of them after the Rust constructor deferral); every case and control replayed
+bodies), 739 public cases: 635 compared exactly, 104 deferred, 0 failures; 56 controls refused
+identically, plus 2 (`control-group-step-unknown`, `control-overlay-color-length`) that C++
+refuses at the malformed step while Rust defers first at the group or overlay constructor,
+checked explicitly against that expected deferral and kept for direct comparison once the
+constructors land; every case and control replayed
 exactly in import-free wasm32.
 
 | Upstream symbol | Rust | Observable result checked | Gap |
