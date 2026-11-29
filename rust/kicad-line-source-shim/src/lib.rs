@@ -5,8 +5,8 @@
 //! per request, and the same refusal, `invalid_input` "undefined line operation", where the
 //! pinned evaluation reaches signed overflow.
 //!
-//! The C++ adapter builds each `LINE` with the inline `LINE( const SEG& )` constructor of
-//! `geometry/line.h`; the Rust port passes the same `SEG`, which is the line's only member (see
+//! Both adapters build each `LINE` with the inline `LINE( const SEG& )` constructor of
+//! `geometry/line.h` ([`Line::from_seg`]) and call its out-of-line members (the methods of
 //! [`kicad_math::line_source`]).
 #![forbid(unsafe_code)]
 #![deny(
@@ -15,7 +15,8 @@
     clippy::panic,
     clippy::unreachable
 )]
-use kicad_math::line_source::{self as line, UNIT};
+use kicad_math::line::Line;
+use kicad_math::line_source::UNIT;
 use kicad_math::seg::{OptVector2I, Seg, SegError};
 use kicad_math::{Vector2, Vector2I};
 use serde_json::{json, Map, Value};
@@ -80,10 +81,14 @@ fn read_point(v: &Value) -> Result<Vector2I, String> {
     let (x, y) = pair(v, "point")?;
     Ok(Vector2::new(read_int(x)?, read_int(y)?))
 }
-/// `SEG( a, b )`, the segment a `LINE` is constructed from.
+/// `SEG( a, b )`, as a segment argument or the segment a `LINE` is constructed from.
 fn read_seg(v: &Value) -> Result<Seg, String> {
     let (a, b) = pair(v, "segment")?;
     Ok(Seg::new(read_point(a)?, read_point(b)?))
+}
+/// `LINE( SEG( a, b ) )`.
+fn read_line(v: &Value) -> Result<Line, String> {
+    read_seg(v).map(Line::from_seg)
 }
 fn point(p: Vector2I) -> Value {
     json!([p.x, p.y])
@@ -98,24 +103,24 @@ fn run(input: &Value) -> Result<Value, Error> {
     match op {
         "intersect_seg" => {
             keys(v, &["op", "line", "seg"])?;
-            let line_seg = read_seg(get(v, "line")?)?;
+            let line = read_line(get(v, "line")?)?;
             let seg = read_seg(get(v, "seg")?)?;
-            Ok(json!({"point": opt_point(line::intersect_seg(&line_seg, &seg)?)}))
+            Ok(json!({"point": opt_point(line.intersect_seg(&seg)?)}))
         }
         "intersect_line" => {
             keys(v, &["op", "line", "other"])?;
-            let line_seg = read_seg(get(v, "line")?)?;
-            let other_seg = read_seg(get(v, "other")?)?;
-            Ok(json!({"point": opt_point(line::intersect_line(&line_seg, &other_seg)?)}))
+            let line = read_line(get(v, "line")?)?;
+            let other = read_line(get(v, "other")?)?;
+            Ok(json!({"point": opt_point(line.intersect_line(&other)?)}))
         }
         "distance" | "nearest_point" => {
             keys(v, &["op", "line", "point"])?;
-            let line_seg = read_seg(get(v, "line")?)?;
+            let line = read_line(get(v, "line")?)?;
             let p = read_point(get(v, "point")?)?;
             if op == "distance" {
-                return Ok(json!({"distance": line::distance(&line_seg, p)?}));
+                return Ok(json!({"distance": line.distance(p)?}));
             }
-            Ok(json!({"point": point(line::nearest_point(&line_seg, p)?)}))
+            Ok(json!({"point": point(line.nearest_point(p)?)}))
         }
         _ => Err("unknown operation".into()),
     }

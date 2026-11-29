@@ -7,7 +7,8 @@
 //!
 //! It stores one [`Seg`] (`m_seg`) through which the line passes. The out-of-line members (both
 //! `Intersect`, `Distance`, `NearestPoint`) are line.cpp's
-//! (`libs.kimath.src.geometry.line.application.ui.p001`).
+//! (`libs.kimath.src.geometry.line.application.ui.p001`), implemented as methods of [`Line`] in
+//! [`crate::line_source`].
 use crate::seg_header::Seg;
 use crate::vector::Vector2I;
 
