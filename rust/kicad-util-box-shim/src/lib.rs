@@ -447,23 +447,21 @@ fn run(v: &Value) -> R<Value> {
                 json!([a.left, a.top, a.right, a.bottom])
             }
             "arc" => {
-                struct PendingArc {
-                    _start: kicad_math::Vector2I,
-                    _mid: kicad_math::Vector2I,
-                }
-                impl ArcBoundingBox for PendingArc {
-                    fn bbox(&self) -> util::Result<Box2I> {
-                        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::BBox
-                        Err(VectorDomainError::Unported {
-                            upstream: "SHAPE_ARC::BBox",
-                            unit: "libs.kimath.src.geometry.shape_arc.application.ui.p001",
-                        })
+                // `BOX2I_MINMAX( SHAPE_ARC( p, b, VECTOR2I( 0, 0 ), 0 ) )`: the three-point
+                // constructor and BBox of shape_arc.cpp (libs.kimath.src.geometry.shape_arc).
+                let arc = kicad_math::shape_arc::ShapeArc::from_three_points(
+                    p,
+                    point(&v["b"])?,
+                    kicad_math::Vector2::new(0, 0),
+                    0,
+                )
+                .map_err(|e| match e {
+                    kicad_math::shape::ShapeError::Unported { upstream, unit } => {
+                        VectorDomainError::Unported { upstream, unit }
                     }
-                }
-                a = Box2IMinMax::from_arc(&PendingArc {
-                    _start: p,
-                    _mid: point(&v["b"])?,
+                    kicad_math::shape::ShapeError::Undefined => VectorDomainError::IntegerOverflow,
                 })?;
+                a = Box2IMinMax::from_arc(&arc)?;
                 json!([a.left, a.top, a.right, a.bottom])
             }
             "intersects" => {
@@ -661,8 +659,9 @@ mod tests {
         // `VECTOR2<double>::EuclideanNorm std::hypot` deferrals. The trigo.cpp port returns the 63
         // former `SegmentIntersectsSegment` deferrals and adds 135 segment-continuation cases. The
         // trigo.h port returns the 78 former `RotatePoint` deferrals (rotated Intersects and
-        // GetBoundingBoxRotated).
-        assert_eq!(counts, [14605, 1461]);
+        // GetBoundingBoxRotated). The shape_arc.cpp port returns the 4 former `SHAPE_ARC::BBox`
+        // deferrals of `BOX2I_MINMAX( const SHAPE_ARC& )`.
+        assert_eq!(counts, [14609, 1457]);
     }
     #[test]
     fn undefined_controls_refuse_and_next_request_survives() -> Result<(), serde_json::Error> {

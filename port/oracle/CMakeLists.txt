@@ -308,8 +308,13 @@ list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
 # HALF_LINE, JSON helpers) is selected ahead of an earlier adapter's.
 set( HALF_LINE_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/half_line_source_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${HALF_LINE_SOURCE_P001_SHIM}" )
+# The shape_arc.cpp source adapter follows every previously qualified object, the
+# half_line.cpp source adapter included, so none of its weak template copies (VECTOR2, SEG, BOX2,
+# CIRCLE, SHAPE_ARC, SHAPE_LINE_CHAIN, JSON helpers) is selected ahead of an earlier adapter's.
+set( SHAPE_ARC_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_arc.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_ARC_SOURCE_P001_SHIM}" )
 # The printing.h header adapter and its probe follow every previously qualified object, the
-# half_line.cpp source adapter included, so none of their weak template copies (wxString,
+# shape_arc.cpp source adapter included, so none of their weak template copies (wxString,
 # JSON helpers) is selected ahead of an earlier adapter's. The probe compiles the pinned
 # printing.h with namespace KIPLATFORM renamed and defines only symbols in that renamed
 # namespace, never a genuine KIPLATFORM function.
@@ -339,7 +344,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
-                "${KIPLATFORM_PRINTING_P001_SHIM}" "${KIPLATFORM_PRINTING_P001_PROBE}" )
+                "${SHAPE_ARC_SOURCE_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_PROBE}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -394,7 +401,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
-                "${KIPLATFORM_PRINTING_P001_SHIM}" "${KIPLATFORM_PRINTING_P001_PROBE}" )
+                "${SHAPE_ARC_SOURCE_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_PROBE}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
