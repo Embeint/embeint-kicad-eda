@@ -17,6 +17,9 @@ on:
       - rust/kicad-kiplatform-wxgtk-shim/**
       - rust/Cargo.toml
       - rust/Cargo.lock
+      - rust/kicad-difftest/**
+      - rust/vendor/**
+      - port/.gitattributes
       - port/oracle/**
       - port/cases/libs.kiplatform.port.wxgtk.application.pure.p001.jsonl
       - port/units/libs.kiplatform.port.wxgtk.application.pure.p001.toml
