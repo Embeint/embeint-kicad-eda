@@ -3,9 +3,13 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kiplatform-policy-header-shim/**
-      - rust/kicad-kiplatform/**
+      # Every workspace crate, the manifest, lock file and vendored crates: the job builds the
+      # shim's whole dependency closure, including kicad-difftest's request decoding.
+      - rust/**
       - port/oracle/**
+      - .gitattributes
+      - port/.gitattributes
+      - port/goldens/evidence/libs.kiplatform.include.kiplatform.application.thin.replacement.p001*.json
       - port/cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
       - port/goldens/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
       - port/units/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.toml
