@@ -9,6 +9,8 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - .gitattributes
+      - port/.gitattributes
       - port/oracle/**
       - port/cases/libs.kinng.*.jsonl
       - port/goldens/libs.kinng.*.jsonl
