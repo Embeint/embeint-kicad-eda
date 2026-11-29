@@ -16,3 +16,9 @@ oracle/fixtures/transform-trs-controls.jsonl text eol=lf
 # The grid_geometry.cpp source corpus and controls: --check compares exact bytes on every host.
 cases/libs.kimath.src.geometry.grid_geometry.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/grid-geometry-controls.jsonl text eol=lf
+# The libs/snap header corpus and controls: --check compares exact bytes on every host.
+cases/libs.snap.include.snap.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/snap-headers-controls.jsonl text eol=lf
+# The libs/snap header golden and its blessing evidence keep the reference bytes.
+goldens/libs.snap.include.snap.application.pure.p001.jsonl text eol=lf
+goldens/evidence/libs.snap.include.snap.application.pure.p001*.json text eol=lf
