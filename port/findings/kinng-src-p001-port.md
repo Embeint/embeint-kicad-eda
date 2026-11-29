@@ -236,8 +236,9 @@ The gap is recorded, not blessed, and no corpus case or golden contains it:
 
 Partial units carry no golden, so this unit's golden and its three evidence artifacts were
 withdrawn with the status change (they were added on this branch and never reached a base);
-`rust-kinng-live.yml` compares every case live with `kicad-difftest compare --partial`, and the
-header unit keeps its strict `check` against its golden.
+`rust-kinng-live.yml` compares every case live with `kicad-difftest compare --partial`. The
+header unit is partial too, for its own coverage gap (SetCallback's copy of its target, in
+`kinng-include-p001-port.md`), and is compared the same way.
 
 ## The nng host and the production follow-up
 
@@ -261,4 +262,4 @@ own thread with a `std::sync` `ServerSync` (the shape `tests/threads.rs` exercis
 `git grep -n "libs.kinng"` finds no accepted `Unported` naming either kinng unit (only the
 `depends_on` entries of `common.api.application.ui.p004`), so no caller is rewired and there are
 no before/after counts. The header unit's constructor co-port is adopted here; its corpus is
-unchanged and still matches its golden.
+unchanged and is still compared exactly (106 cases).
