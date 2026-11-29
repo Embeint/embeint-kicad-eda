@@ -486,4 +486,15 @@ if( KINNG_SOURCES )
         COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kinng_inputs.py"
                 "$<TARGET_FILE:kicad-oracle>" )
     set_tests_properties( oracle-kinng-inputs PROPERTIES TIMEOUT 120 )
+    # The C++ side of a recorded coverage gap of libs.kinng.src.application.ui.p001: a target
+    # whose destructor replies, clearing itself, is destroyed inside SetCallback, so the listener
+    # sends the reply written after it (test_kinng_destructor_order.cpp). Built with kicad-oracle
+    # so ctest always runs it; it is no corpus case and has no golden.
+    add_executable( oracle-kinng-destructor-order test_kinng_destructor_order.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-destructor-order PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-destructor-order PRIVATE nlohmann_json ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-destructor-order )
+    add_test( NAME oracle-kinng-destructor-order COMMAND oracle-kinng-destructor-order )
+    set_tests_properties( oracle-kinng-destructor-order PROPERTIES TIMEOUT 60 )
 endif()

@@ -81,10 +81,16 @@ pub trait RequestCallback: Sized {
 ///
 /// A Rust target owns its state and cannot be destroyed while it runs, so the request is held
 /// here and applied by the listener as soon as the target returns, before anything else reads
-/// the field: the same field value at every read. The replaced target is dropped then, rather
-/// than in the middle of its call (unobservable for targets whose destruction has no effect,
-/// such as a function pointer). The last request of one invocation wins, as successive
-/// assignments do.
+/// the field: the same field value at every read. The last request of one invocation wins, as
+/// successive assignments do.
+///
+/// The replaced target is dropped then, not in the middle of its call. That is equivalent only
+/// for targets whose destruction has no observable effect, such as a function pointer (the
+/// compared domain). It is a recorded coverage gap otherwise: C++ runs the old target's
+/// destructor inside the assignment, so a destructor that calls `Reply( "D" )`, followed by the
+/// running call's `Reply( "B" )`, leaves B for the listener to send, while here B is written
+/// first and the drop's D is sent (`tests/threads.rs`,
+/// `a_self_clearing_target_with_a_replying_drop_sends_its_drop_reply`).
 pub struct CallbackControl<C> {
     replacement: Option<Option<C>>,
 }

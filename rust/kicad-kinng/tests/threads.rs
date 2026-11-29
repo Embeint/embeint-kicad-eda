@@ -324,3 +324,50 @@ fn a_callback_replaces_and_then_clears_itself_from_the_listener_thread() -> Resu
     assert_eq!(seen.try_iter().collect::<Vec<_>>(), ["A:one", "B:two"]);
     Ok(())
 }
+
+/// A target with an observable destructor: its `Drop` calls `Reply( "D" )`. Its call clears
+/// the callback on its own server and then calls `Reply( "B" )` through a handle it copied
+/// first, touching nothing of itself afterwards.
+struct DropReplies(StdSync);
+
+impl RequestCallback for DropReplies {
+    fn call(&mut self, _: &mut Vec<u8>, control: &mut CallbackControl<Self>) {
+        let sync = self.0.clone();
+        control.set_callback(None);
+        reply(&sync, b"B");
+    }
+}
+
+impl Drop for DropReplies {
+    fn drop(&mut self) {
+        reply(&self.0, b"D");
+    }
+}
+
+/// Records a known difference, not equivalence (the unit is `partial` for it; see
+/// `port/findings/kinng-src-p001-port.md`, "Coverage gap"). C++ destroys the stored target
+/// inside `SetCallback`'s assignment, so the equivalent `std::function` target writes D, then B,
+/// and the listener sends B (`port/oracle/test_kinng_destructor_order.cpp` asserts that against
+/// the pinned kinng.cpp). Rust cannot destroy a closure while it runs: the cleared target is
+/// dropped when its call returns, so the writes are B, then D, and the listener sends D. This
+/// asserts the current Rust order so that changing it is deliberate; it is no evidence that the
+/// two agree.
+#[test]
+fn a_self_clearing_target_with_a_replying_drop_sends_its_drop_reply() {
+    let sync = StdSync::default();
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let host = ListHost {
+        recv: VecDeque::from([b"one".to_vec()]),
+        log: Arc::clone(&log),
+        received: None,
+    };
+    let mut server: KinngRequestServer<ListHost, DropReplies, StdSync> =
+        KinngRequestServer::new(host, sync.clone(), b"ipc:///tmp/kicad/api.sock");
+    server.set_callback(Some(DropReplies(sync)));
+    assert!(server.start());
+    while let Some(Park::Recv | Park::Reply) = server.run_listener() {}
+    assert!(!server.members().callback_set);
+    server.join();
+    let log = log.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    assert_eq!(sends(&log), ["D"]);
+}
