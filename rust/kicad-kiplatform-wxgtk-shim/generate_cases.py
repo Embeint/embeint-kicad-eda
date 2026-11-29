@@ -224,6 +224,18 @@ def build():
         name, fields = stream.choice(names)
         case("seeded", random_request(stream, name, fields))
 
+    # A null listener pointer: both wrappers forward it to wl_proxy_add_listener unread, so it
+    # is a defined input, distinct from a listener whose slots are null (covered above).
+    for interface in SLOTS:
+        for data in HANDLES:
+            case(f"{interface}-null-listener", op(interface, "add_listener", proxy=data,
+                                                  listener=None, data=data,
+                                                  host=host(listener_result=1)))
+        for result in (I32_MIN, -1, 0, 1, I32_MAX, NEG0):
+            case(f"{interface}-null-listener-result",
+                 op(interface, "add_listener", proxy=0, listener=None, data=None,
+                    host=host(listener_result=result)))
+
     build_controls(corpus)
     return corpus
 
@@ -286,7 +298,7 @@ def build_controls(corpus):
             refuse(field, {**hint, field: bad}, f"integer out of range: {field}")
 
     # Listeners.
-    for bad in (None, [], "a", {"locked": "a"}, {"locked": "a", "unlocked": None, "x": None},
+    for bad in ([], "a", {"locked": "a"}, {"locked": "a", "unlocked": None, "x": None},
                 {"confined": "a", "unconfined": None}, {"Locked": "a", "unlocked": None}):
         refuse("listener", {**listen, "listener": bad}, "unexpected or missing field: listener")
     refuse("listener", {**confine_listen, "listener": {"locked": None, "unlocked": None}},
@@ -327,7 +339,10 @@ def build_controls(corpus):
     refuse("order", {**lock, "lifetime": -1, "host": None}, "integer out of range: lifetime")
     refuse("order", {**hint, "surface_x": 0.5, "surface_y": 0.5}, "integer out of range: surface_x")
     refuse("order", {**hint, "surface_y": 0.5, "host": None}, "integer out of range: surface_y")
-    refuse("order", {**listen, "listener": None, "data": -1}, "unexpected or missing field: listener")
+    refuse("order", {**listen, "listener": [], "data": -1}, "unexpected or missing field: listener")
+    # A null listener is decoded, then the data handle after it.
+    refuse("order", {**listen, "listener": None, "data": -1}, "expected handle: data")
+    refuse("order", {**confine_listen, "listener": None, "data": -1}, "expected handle: data")
     refuse("order", {**listen, "listener": {"locked": 1, "unlocked": 1}},
            "expected callback: listener.locked")
     refuse("order", {**listen, "data": -1, "host": None}, "expected handle: data")
