@@ -463,6 +463,23 @@ set( IO_P001_SHIM "${ORACLE_OVERLAY}/shims/include_io_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${IO_P001_SHIM}" )
 set( VIEW_HEADERS_P001_SHIM "${ORACLE_OVERLAY}/shims/view_headers_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${VIEW_HEADERS_P001_SHIM}" )
+# The common.application.pure.p001 adapter follows every previously qualified object, the
+# include/view header adapter included, so none of its weak template copies (wxString, JSON
+# helpers) is selected ahead of an earlier adapter's. It brings the genuine pinned
+# common/dpi_scaling.cpp, executable_names.cpp and lseq.cpp, and two overlay translation units
+# that include the unchanged locale_io.cpp (Linux configuration) and the Windows configurations
+# of executable_names.cpp and locale_io.cpp (reference/common_p001_access.h).
+set( COMMON_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/common_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_PURE_P001_SHIM}" )
+set( COMMON_PURE_P001_REFERENCE
+    "${KICAD_REFERENCE_SOURCE}/common/dpi_scaling.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/executable_names.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/lseq.cpp"
+    "${ORACLE_OVERLAY}/reference/common_p001_locale_io.cpp"
+    "${ORACLE_OVERLAY}/reference/common_p001_windows.cpp" )
+set_source_files_properties( "${ORACLE_OVERLAY}/reference/common_p001_locale_io.cpp"
+    "${ORACLE_OVERLAY}/reference/common_p001_windows.cpp" PROPERTIES INCLUDE_DIRECTORIES
+    "${KICAD_REFERENCE_SOURCE}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -497,7 +514,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${KIPLATFORM_POLICY_HEADER_P001_PROBE}"
                 "${COLOR4D_P001_SHIM}"
                 "${IO_P001_SHIM}"
-                "${VIEW_HEADERS_P001_SHIM}" )
+                "${VIEW_HEADERS_P001_SHIM}"
+                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -518,8 +536,11 @@ endif()
 set( ORACLE_CLOCK_WRAPS -Wl,--wrap=clock_gettime
      -Wl,--wrap=_ZNSt6chrono3_V212system_clock3nowEv
      -Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv )
+# shims/common_pure_p001.cpp scripts the setlocale replies the pinned locale_io.cpp reads;
+# only static objects' references are redirected, and unarmed calls reach the C library.
+set( ORACLE_LOCALE_WRAPS -Wl,--wrap=setlocale )
 target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
-                     ${KIPLATFORM_UNIX_UI_WRAPS} )
+                     ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS} )
 
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
@@ -568,7 +589,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${KIPLATFORM_POLICY_HEADER_P001_PROBE}"
                 "${COLOR4D_P001_SHIM}"
                 "${IO_P001_SHIM}"
-                "${VIEW_HEADERS_P001_SHIM}" )
+                "${VIEW_HEADERS_P001_SHIM}"
+                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -580,7 +602,7 @@ if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
 target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
-                     ${KIPLATFORM_UNIX_UI_WRAPS} )
+                     ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS} )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
 add_test( NAME oracle-md5-inputs

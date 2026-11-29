@@ -58,3 +58,8 @@ goldens/evidence/include.io.generated.ui.p001*.json text eol=lf
 # The include/view header corpus and controls: --check compares exact bytes on every host.
 cases/include.view.application.thin.replacement.p001.jsonl text eol=lf
 oracle/fixtures/view-headers-controls.jsonl text eol=lf
+# The common.application.pure.p001 corpus, controls and golden: --check and the evidence hashes compare exact bytes.
+cases/common.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/common-p001-controls.jsonl text eol=lf
+goldens/common.application.pure.p001.jsonl text eol=lf
+goldens/evidence/common.application.pure.p001*.json text eol=lf

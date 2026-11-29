@@ -755,6 +755,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-common"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-common-p001-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-core"
 version = "0.1.0"
 dependencies = [
