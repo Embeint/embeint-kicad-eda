@@ -51,8 +51,13 @@ Validation order: `op` (`expected string: op`, then `unknown operation`); exact 
 (`unexpected or missing field`); `type` (`expected string: type`, then `unknown type`); `key`;
 `stored`. The 100 controls in `port/oracle/fixtures/kiplatform-policy-header-p001-controls.jsonl`
 are replayed on both programs by `port/oracle/test_kiplatform_policy_header_p001_inputs.py`
-(also a ctest of the oracle build), each followed by a successful request. They are malformed
-requests, not reference results: no well-defined input of the header is refused.
+(also a ctest of the oracle build), each followed by a successful request. They are not
+reference results and none is an undefined C++ evaluation: the header has no undefined input
+for these types. They are harness limits that both adapters enforce identically: malformed
+requests, a key longer than the adapters' 4096-unit resource bound (the C++ header has no such
+limit; the Unix callee ignores the key), and type names outside the adapters' eleven-type
+schema (`float`, `double`, `char`, `PBOOL` and others name valid C++ instantiations that this
+corpus does not select).
 
 ## Corpus
 
