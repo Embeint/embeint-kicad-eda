@@ -61,7 +61,7 @@ jobs:
           python3 - "$out/units.json" <<'EOF'
           import json, sys
           units = {entry["unit"] for entry in json.load(open(sys.argv[1]))}
-          missing = {"libs.kinng.include.application.pure.p001"} - units
+          missing = {"libs.kinng.include.application.pure.p001", "libs.kinng.src.application.ui.p001"} - units
           if missing:
               raise SystemExit(f"kinng adapter missing from the oracle: {sorted(missing)}")
           EOF
@@ -74,16 +74,21 @@ jobs:
       - name: Check every public case against the oracle and the golden, and the refusal controls
         run: |
           out="$RUNNER_TEMP/kinng-native"
-          rust/target/debug/kicad-difftest compare \
+          rust/target/debug/kicad-difftest check \
             --unit libs.kinng.include.application.pure.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
             --report "$out/compare-include.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit libs.kinng.src.application.ui.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
+            --report "$out/compare-src.json"
           python3 port/oracle/test_kinng_inputs.py \
             "$out/oracle-build/kicad-oracle" "$PWD/rust/target/debug/kicad-kinng-shim"
       - name: Execute every case in import-free WebAssembly against the C++ replies
         run: |
           out="$RUNNER_TEMP/kinng-native"
           cat port/cases/libs.kinng.include.application.pure.p001.jsonl \
+            port/cases/libs.kinng.src.application.ui.p001.jsonl \
             | "$out/oracle-build/kicad-oracle" > "$out/oracle-replies.jsonl"
           export KICAD_KINNG_WASM_REFERENCE="$out/oracle-replies.jsonl"
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kinng-shim \
