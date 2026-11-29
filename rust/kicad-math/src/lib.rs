@@ -80,6 +80,7 @@ pub mod geometry_headers;
 pub mod geometry_predicates;
 pub mod geometry_utils;
 pub mod half_line;
+pub mod half_line_source;
 mod hypot;
 pub mod intersection;
 pub mod line;
