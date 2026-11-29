@@ -941,6 +941,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-kiplatform-wxgtk"
+version = "0.1.0"
+
+[[package]]
 name = "kicad-line-source-shim"
 version = "0.1.0"
 dependencies = [
