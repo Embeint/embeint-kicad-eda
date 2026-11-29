@@ -48,6 +48,7 @@ void RegisterTrigoHeader( REGISTRY& aRegistry );
 void RegisterGeometryHeadersP001( REGISTRY& aRegistry );
 void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
+void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterKiplatformUnixUiP001( REGISTRY& aRegistry );
 
 
@@ -109,6 +110,7 @@ REGISTRY MakeRegistry()
     RegisterGeometryHeadersP001( registry );
     RegisterLineSource( registry );
     RegisterShapeLineChainHeaders( registry );
+    RegisterTransformTrs( registry );
     RegisterKiplatformUnixUiP001( registry );
     return registry;
 }
