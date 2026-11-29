@@ -127,6 +127,18 @@ target_compile_options( font-reference PRIVATE -ffunction-sections -fdata-sectio
 target_link_libraries( font-reference PUBLIC kimath fmt::fmt nlohmann_json Freetype::Freetype
                        PkgConfig::ORACLE_HARFBUZZ PkgConfig::ORACLE_FONTCONFIG )
 
+# The genuine VIEW_ITEM, VIEW_GROUP and VIEW_OVERLAY classes; the five VIEW members they refer
+# to (the unported VIEW) fail closed.
+add_library( view-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_item.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_group.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_overlay.cpp"
+    "${ORACLE_OVERLAY}/reference/view_unreachable.cpp" )
+target_include_directories( view-reference PUBLIC
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" "${CMAKE_BINARY_DIR}" )
+target_compile_options( view-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( view-reference PUBLIC kimath )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -308,6 +320,8 @@ list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
 # HALF_LINE, JSON helpers) is selected ahead of an earlier adapter's.
 set( HALF_LINE_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/half_line_source_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${HALF_LINE_SOURCE_P001_SHIM}" )
+set( VIEW_HEADERS_P001_SHIM "${ORACLE_OVERLAY}/shims/view_headers_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${VIEW_HEADERS_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -330,13 +344,14 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
-                "${HALF_LINE_SOURCE_P001_SHIM}" )
+                "${HALF_LINE_SOURCE_P001_SHIM}"
+                "${VIEW_HEADERS_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
-                       font-reference )
+                       font-reference view-reference )
 # shims/core_p001.cpp scripts the clock that the reference GetRunningMicroSecs reads,
 # and shims/core_include_p001.cpp the std::chrono::system_clock::now() that the
 # profile.h timers read (libstdc++'s high_resolution_clock), and
@@ -360,7 +375,7 @@ add_custom_target( oracle-audit
 foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          calculator-reader-reference clipper2-rectclip-replay
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
-         kicad-oracle )
+         view-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -384,13 +399,14 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
-                "${HALF_LINE_SOURCE_P001_SHIM}" )
+                "${HALF_LINE_SOURCE_P001_SHIM}"
+                "${VIEW_HEADERS_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
-                       font-reference )
+                       font-reference view-reference )
 target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS} )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )

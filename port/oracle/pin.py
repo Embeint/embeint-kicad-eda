@@ -27,5 +27,6 @@ SOURCE_PATHS = (
     "common/font/font.cpp", "common/font/outline_font.cpp", "common/font/glyph.cpp",
     "common/font/outline_decomposer.cpp", "common/font/text_attributes.cpp",
     "common/markup_parser.cpp", "common/string_utils.cpp", "common/gal/color4d.cpp",
-    "thirdparty/pegtl",
+    "thirdparty/pegtl", "common/view/view_item.cpp", "common/view/view_group.cpp",
+    "common/view/view_overlay.cpp", "thirdparty/dynamic_bitset",
 )

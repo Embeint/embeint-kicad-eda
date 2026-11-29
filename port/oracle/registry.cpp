@@ -51,6 +51,7 @@ void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
 void RegisterHalfLineSource( REGISTRY& aRegistry );
+void RegisterViewHeadersP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -114,6 +115,7 @@ REGISTRY MakeRegistry()
     RegisterTransformTrs( registry );
     RegisterGridGeometry( registry );
     RegisterHalfLineSource( registry );
+    RegisterViewHeadersP001( registry );
     return registry;
 }
 
