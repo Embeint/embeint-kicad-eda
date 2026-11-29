@@ -284,21 +284,27 @@ class Schedule:
                 self.has_reply = True
             stopped |= self._ops(held.get('callback_end'))
         if stopped:
+            # The wait sees m_shutdown: `break` unlocks, then the loop is left.
+            self._ops(held.get('unlocked'))
             return self._stopped()
         if self.has_reply:
-            self._send(send_ret)
-            self._ops(held.get('send'))
-        else:
-            self.state = 'wait'
+            return self._sent(send_ret, held)
+        self.state = 'wait'
+        return self
+
+    def _sent(self, send_ret, held):
+        """nng_send with m_mutex held, the clear, the unlock and the next m_shutdown test."""
+        self._send(send_ret)
+        self._ops(held.get('send'))
+        if self._ops(held.get('unlocked')):
+            return self._stopped()
         return self
 
     def reply(self, data, send_ret=0, during=None):
         held = self._step({'do': 'reply', 'data': data.hex()}, during)
         if self.state == 'wait':
-            self._send(send_ret)
-            self._ops(held.get('send'))
-        else:
-            self.has_reply = True
+            return self._sent(send_ret, held)
+        self.has_reply = True
         return self
 
     def set_callback(self, tag=None, reply=None):
@@ -594,6 +600,35 @@ def barrier_cases():
     add('stop-at-barrier-after-requests',
         _cycle(S().set_callback(0).start(), 3).deliver(msg, during=[at('callback', STOP)]).destroy())
 
+    # After the listener unlocks m_mutex and before its next m_shutdown test: a Stop there is
+    # seen at the loop head (no further nng_recv); a Reply is the next request's.
+    add('stop-after-send-unlock',
+        S().set_callback(1, b'A').start().deliver(msg, during=[at('unlocked', STOP)]).query('running')
+        .destroy())
+    add('stop-after-reply-step-unlock',
+        S().start().deliver(msg).reply(b'r', during=[at('unlocked', STOP)]).destroy())
+    add('stop-after-failed-send-unlock',
+        S().start().deliver(msg).reply(b'r', send_ret=ECLOSED, during=[at('unlocked', STOP)]).destroy())
+    add('reply-after-send-unlock-is-next',
+        S().set_callback(1, b'A').start().deliver(msg, during=[at('unlocked', r(b'B'))])
+        .set_callback(2).deliver(msg).destroy([timeout]))
+    add('blocked-reply-then-unlocked-reply',
+        S().start().deliver(msg).reply(b'r1', during=[at('send', r(b'B')), at('unlocked', r(b'C'))])
+        .deliver(msg).destroy([timeout]))
+    add('blocked-reply-then-unlocked-stop',
+        S().start().deliver(msg).reply(b'r1', during=[at('send', r(b'B')), at('unlocked', STOP)])
+        .destroy())
+    add('replies-in-order-after-unlock',
+        S().set_callback(3, b'A').start()
+        .deliver(msg, during=[at('unlocked', r(b'B'), r(b'C'), r(b'D'))]).set_callback(4)
+        .deliver(msg).destroy([timeout]))
+    add('reply-after-shutdown-unlock',
+        S().set_callback(5, b'A').start()
+        .deliver(msg, during=[at('callback', STOP), at('unlocked', r(b'late'))]).destroy())
+    add('stop-after-unlock-then-restart',
+        S().set_callback(6, b'A').start().deliver(msg, during=[at('unlocked', STOP)]).start()
+        .deliver(msg).destroy([timeout]))
+
     rng = SplitMix64(SEED ^ 0xBA221E2)
     for index in range(60):
         cases.append(line(SOURCE_UNIT, f'barrier-random-{index}', _random_barrier_scenario(rng)))
@@ -675,8 +710,11 @@ def _random_deliver_during(rng, s, reply):
         if s.callback[1] is not None:
             state['has'] = True
         pick('callback_end')
+    locks = reply['ret'] == 0 and (state['stopped'] or state['has'])
     if reply['ret'] == 0 and not state['stopped'] and state['has'] and rng.below(3) == 0:
         during.append(at('send', op_reply(rng.bytes(sized(rng, 12)))))
+    if locks and rng.below(3) == 0:
+        during.append(at('unlocked', *_random_ops(rng, state, True)))
     return during
 
 
@@ -696,7 +734,12 @@ def _random_barrier_scenario(rng):
         elif choice < 8:
             during = None
             if s.state == 'wait' and rng.below(2) == 0:
-                during = [at('send', op_reply(rng.bytes(sized(rng, 12))))]
+                during = []
+                if rng.below(2) == 0:
+                    during.append(at('send', op_reply(rng.bytes(sized(rng, 12)))))
+                if rng.below(2) == 0:
+                    during.append(at('unlocked', *_random_ops(rng, {'stopped': False, 'has': True},
+                                                              True)))
             s.reply(rng.bytes(sized(rng, 12)), send_ret=0 if rng.below(5) else 1, during=during)
         elif choice < 9:
             kind = rng.below(3)
@@ -867,11 +910,13 @@ def barrier_controls():
         return s
 
     for name, during in (('object', {}), ('too-long', [at(p, r) for p in
-                                                        ('recv', 'callback', 'callback_end', 'send', 'send')]),
+                                                        ('recv', 'callback', 'callback_end', 'send',
+                                                         'unlocked', 'unlocked')]),
                          ('entry-array', [[]]), ('entry-extra', [{'at': 'recv', 'ops': [r], 'x': 1}]),
                          ('entry-missing-ops', [{'at': 'recv'}]), ('at-unknown', [at('wait', r)]),
                          ('at-number', [{'at': 1, 'ops': [r]}]), ('at-not-allowed', [at('started', r)]),
                          ('order', [at('callback', r), at('recv', r)]),
+                         ('order-unlocked-send', [at('unlocked', r), at('send', r)]),
                          ('duplicate', [at('recv', r), at('recv', r)]),
                          ('ops-empty', [at('recv')]), ('ops-too-many', [at('recv', *[r] * (MAX_OPS + 1))]),
                          ('ops-object', [{'at': 'recv', 'ops': {}}]),
@@ -884,6 +929,8 @@ def barrier_controls():
     refuse('during-start-recv', raw([{'do': 'start', 'during': [at('recv', r)]}]), 'invalid during')
     refuse('during-reply-callback', raw([{'do': 'reply', 'data': '00', 'during': [at('callback', r)]}]),
            'invalid during')
+    refuse('during-start-unlocked', raw([{'do': 'start', 'during': [at('unlocked', r)]}]),
+           'invalid during')
     for name, step in (('running', {'do': 'running', 'during': []}),
                        ('stop', {'do': 'stop', 'recv': [], 'during': []}),
                        ('set-callback', {'do': 'set_callback', 'callback': None, 'during': []}),
@@ -895,19 +942,26 @@ def barrier_controls():
                          ('two-replies-in-send', [at('send', r, r)]),
                          ('reply-stop-in-send', [at('send', r, STOP)]),
                          ('two-stops', [at('recv', STOP), at('callback', STOP)]),
-                         ('two-stops-one-barrier', [at('recv', STOP, STOP)])):
+                         ('two-stops-one-barrier', [at('recv', STOP, STOP)]),
+                         ('two-stops-unlocked', [at('callback', STOP), at('unlocked', STOP)])):
         refuse(f'racy-{name}', deliver_with(during, (1, b'a')), 'racy schedule')
     # Barriers at points the listener does not reach in that step.
     refuse('unreached-callback-unset', deliver_with([at('callback', r)]), 'barrier not reached: callback')
     refuse('unreached-callback-end-unset', deliver_with([at('callback_end', r)]),
            'barrier not reached: callback_end')
     refuse('unreached-send-waiting', deliver_with([at('send', r)], (1,)), 'barrier not reached: send')
+    refuse('unreached-unlocked-waiting', deliver_with([at('unlocked', STOP)], (1,)),
+           'barrier not reached: unlocked')
     refuse('unreached-send-after-stop', deliver_with([at('recv', STOP), at('send', r)], (1, b'a')),
            'barrier not reached: send')
     s = Schedule().set_callback(1).start()
     s.steps.append({'do': 'deliver', 'recv': timeout, 'during': [at('callback', r)]})
     s.steps.append({'do': 'destroy', 'recv': [timeout]})
     refuse('unreached-callback-timeout', s, 'barrier not reached: callback')
+    s = Schedule().start()
+    s.steps.append({'do': 'deliver', 'recv': timeout, 'during': [at('unlocked', r)]})
+    s.steps.append({'do': 'destroy', 'recv': [timeout]})
+    refuse('unreached-unlocked-timeout', s, 'barrier not reached: unlocked')
     s = Schedule().set_callback(1, b'a').start()
     s.steps.append({'do': 'deliver', 'recv': recv(2, None), 'during': [at('send', r)]})
     s.steps.append({'do': 'destroy', 'recv': []})

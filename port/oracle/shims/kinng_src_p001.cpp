@@ -297,7 +297,7 @@ std::optional<HOLD_AT> pointNamed( const JSON& aValue )
     const std::string& name = aValue.get_ref<const std::string&>();
 
     for( HOLD_AT point : { HOLD_AT::STARTED, HOLD_AT::RECV, HOLD_AT::IN_CALLBACK,
-                           HOLD_AT::CALLBACK_END, HOLD_AT::SEND } )
+                           HOLD_AT::CALLBACK_END, HOLD_AT::SEND, HOLD_AT::UNLOCKED } )
     {
         if( name == oracle_kinng::PointName( point ) )
             return point;
@@ -311,7 +311,8 @@ std::optional<HOLD_AT> pointNamed( const JSON& aValue )
 /// Refused as racy (the C++ outcome is not determined by the schedule): two Stops in one step
 /// (both would join the thread), and anything but a single Reply in nng_send (two replies
 /// blocked on m_mutex race for it; a blocked Stop's store races with the listener's unlocked
-/// m_shutdown test once it unlocks).
+/// m_shutdown test once it unlocks). Each outcome of those races is the schedule with the
+/// operations at the "unlocked" barrier instead, in the order they won.
 std::vector<BARRIER> readDuring( const JSON& aStep, std::initializer_list<HOLD_AT> aAllowed )
 {
     std::vector<BARRIER> barriers;
@@ -426,14 +427,15 @@ STEP readStep( const JSON& aValue )
         step.kind = KIND::DELIVER;
         step.recv = readRecv( aValue.at( "recv" ) );
         step.during = readDuring( aValue, { HOLD_AT::RECV, HOLD_AT::IN_CALLBACK,
-                                            HOLD_AT::CALLBACK_END, HOLD_AT::SEND } );
+                                            HOLD_AT::CALLBACK_END, HOLD_AT::SEND,
+                                            HOLD_AT::UNLOCKED } );
     }
     else if( kind == "reply" )
     {
         keysDuring( { "do", "data" } );
         step.kind = KIND::REPLY;
         step.data = readBytes( aValue.at( "data" ), "invalid bytes: data" );
-        step.during = readDuring( aValue, { HOLD_AT::SEND } );
+        step.during = readDuring( aValue, { HOLD_AT::SEND, HOLD_AT::UNLOCKED } );
     }
     else if( kind == "set_callback" )
     {

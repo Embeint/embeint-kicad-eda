@@ -2,7 +2,9 @@
 //! A single-threaded [`ServerSync`]: the control state of a server whose listener the adapter
 //! runs itself. `wait` suspends the listener (there is no other thread to notify it), and a
 //! `Reply` that another thread would make while the listener holds `m_mutex` is queued and runs
-//! when the guard drops, as a thread blocked on the mutex proceeds once it is unlocked.
+//! when the guard drops, as a thread blocked on the mutex proceeds once it is unlocked. After an
+//! unlock by the listener's own code (not inside the wait), an unlock hook runs: the adapter's
+//! `unlocked` barrier.
 
 use std::cell::{Cell, RefCell, RefMut};
 use std::ops::{Deref, DerefMut};
@@ -16,6 +18,12 @@ pub struct Control {
     slot: RefCell<ReplySlot>,
     /// Replies blocked on `m_mutex`, in the order they blocked.
     blocked: RefCell<Vec<Vec<u8>>>,
+    /// The listener's own code is running (not the callback, not another thread's operation).
+    listener: Cell<bool>,
+    /// The guard is being released inside `wait`.
+    waiting: Cell<bool>,
+    /// Runs after an unlock by the listener's own code.
+    on_unlock: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
 /// A shared handle to one server's control state (the server and its callbacks hold clones).
@@ -33,6 +41,16 @@ impl LocalSync {
     pub fn reply_when_unlocked(&self, data: Vec<u8>) {
         self.0.blocked.borrow_mut().push(data);
     }
+
+    /// Marks whether the listener's own code is what runs now; returns the previous value.
+    pub fn set_listener(&self, running: bool) -> bool {
+        self.0.listener.replace(running)
+    }
+
+    /// The hook to run after the listener's own unlocks.
+    pub fn set_unlock_hook(&self, hook: Rc<dyn Fn()>) {
+        *self.0.on_unlock.borrow_mut() = Some(hook);
+    }
 }
 
 /// Runs the replies blocked on the mutex once it has been released.
@@ -40,10 +58,20 @@ pub struct Unlocked<'a>(&'a LocalSync);
 
 impl Drop for Unlocked<'_> {
     fn drop(&mut self) {
-        let blocked = std::mem::take(&mut *self.0 .0.blocked.borrow_mut());
+        let control = &self.0 .0;
+        // What follows is other threads (or the barrier they are held at), not the listener.
+        let listener = control.listener.replace(false);
+        let blocked = std::mem::take(&mut *control.blocked.borrow_mut());
         for data in blocked {
             reply(self.0, &data);
         }
+        if listener && !control.waiting.get() {
+            let hook = control.on_unlock.borrow().clone();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
+        control.listener.set(listener);
     }
 }
 
@@ -88,7 +116,9 @@ impl ServerSync for LocalSync {
     }
 
     fn wait<'a>(&'a self, guard: Guard<'a>) -> Option<Guard<'a>> {
+        self.0.waiting.set(true);
         drop(guard);
+        self.0.waiting.set(false);
         None
     }
 

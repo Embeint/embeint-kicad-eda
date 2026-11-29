@@ -54,7 +54,8 @@ enum class HOLD_AT
     RECV,         ///< in nng_recv once it has its result, before it returns
     IN_CALLBACK,  ///< in the callback after it records the message, before its own Reply
     CALLBACK_END, ///< at the end of the callback; the listener locks m_mutex next
-    SEND          ///< in nng_send, with m_mutex held by the listener
+    SEND,         ///< in nng_send, with m_mutex held by the listener
+    UNLOCKED      ///< just after the listener unlocks m_mutex, before the m_shutdown test
 };
 
 const char* PointName( HOLD_AT aPoint );
@@ -117,7 +118,8 @@ public:
     /// the step's barriers.
     const char* TakeUnreached();
     void     SetCallback( std::function<void( std::string* )> aCallback );
-    /// Reply() called by a callback on the listener thread (no rescheduling).
+    /// Reply() called by a callback on the listener thread (no rescheduling; its unlock of
+    /// m_mutex is the callback's, not the listener loop's).
     void     ReplyFromListener( const std::string& aReply );
     /// Stop(), answering any nng_recv the listener makes after m_shutdown is set from
     /// aReplies; returns how many were not used.

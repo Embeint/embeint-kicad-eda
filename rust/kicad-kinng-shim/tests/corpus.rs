@@ -200,5 +200,12 @@ fn barrier_schedules_reach_the_shared_control_state() -> Result<(), serde_json::
     );
     // Stop while the callback runs wins over its reply.
     assert!(sends("barrier-stop-in-callback-before-its-reply")?.is_empty());
+    // Stop after the listener unlocks m_mutex: seen at the loop head, after the send.
+    assert_eq!(sends("barrier-stop-after-send-unlock")?, [json!("41")]);
+    // A Reply blocked during nng_send completes before one made after the unlock.
+    assert_eq!(
+        sends("barrier-blocked-reply-then-unlocked-reply")?,
+        [json!("7231"), json!("43")]
+    );
     Ok(())
 }

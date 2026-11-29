@@ -55,6 +55,13 @@ namespace
 {
 using JSON = nlohmann::json;
 
+/// The running scenario's m_mutex, whose unlocks by the listener loop can hold the listener.
+std::atomic<pthread_mutex_t*> g_watchedMutex{ nullptr };
+/// Set on the listener thread by its first recorder call.
+thread_local bool t_listener = false;
+/// Set while the callback's own Reply runs on the listener thread.
+thread_local bool t_callbackReply = false;
+
 // Read access to the private members through explicit instantiation, which ignores access.
 template <typename Tag, typename Tag::Type Member>
 struct Access
@@ -191,6 +198,7 @@ void enterListener( const char* aCall )
 
     thread_local EXIT_GUARD guard;
     (void) guard;
+    t_listener = true;
 }
 
 
@@ -297,10 +305,11 @@ const char* PointName( HOLD_AT aPoint )
     case HOLD_AT::RECV: return "recv";
     case HOLD_AT::IN_CALLBACK: return "callback";
     case HOLD_AT::CALLBACK_END: return "callback_end";
-    case HOLD_AT::SEND: break;
+    case HOLD_AT::SEND: return "send";
+    case HOLD_AT::UNLOCKED: break;
     }
 
-    return "send";
+    return "unlocked";
 }
 
 
@@ -353,6 +362,7 @@ DRIVER::DRIVER( const std::string& aUrl, HOST_SCRIPT aScript ) :
     g_shared.exhausted.clear();
     g_shared.buffers.clear();
     g_shared.nextBuffer = 0;
+    g_watchedMutex.store( ( m_server.get()->*Get( MutexTag{} ) ).native_handle() );
 }
 
 
@@ -378,6 +388,7 @@ DRIVER::~DRIVER()
     g_shared.buffers.clear();
     g_shared.script = nullptr;
     g_shared.server = nullptr;
+    g_watchedMutex.store( nullptr );
 }
 
 
@@ -401,6 +412,10 @@ const char* DRIVER::TakeUnreached()
 
 void DRIVER::runBarrier( const BARRIER& aBarrier )
 {
+    // A Reply blocked on m_mutex during nng_send has the mutex now: it completes first.
+    if( aBarrier.at == HOLD_AT::UNLOCKED && m_replyHelper.joinable() )
+        m_replyHelper.join();
+
     for( const OP& op : aBarrier.ops )
     {
         if( op.stop )
@@ -579,7 +594,9 @@ void DRIVER::Reply( const std::string& aReply, std::vector<BARRIER> aDuring )
 
 void DRIVER::ReplyFromListener( const std::string& aReply )
 {
+    t_callbackReply = true;
     g_shared.server->Reply( aReply );
+    t_callbackReply = false;
 }
 
 
@@ -647,6 +664,26 @@ std::string DRIVER::Exhausted()
     return g_shared.exhausted;
 }
 } // namespace oracle_kinng
+
+
+// The listener loop's unlock of m_mutex (the end of the loop body, or the `break` on
+// shutdown) can hold it before its next m_shutdown test. kinng.cpp's std::mutex::unlock calls
+// pthread_mutex_unlock, so it is interposed here: every call goes to glibc's implementation
+// (__pthread_mutex_unlock, the same function), and only an unlock of the scenario's m_mutex on
+// the listener thread outside the callback's Reply then offers the UNLOCKED barrier. The wait's
+// own release of the mutex happens inside glibc and is not seen.
+__asm__( ".symver oracle_kinng_real_unlock, __pthread_mutex_unlock@GLIBC_2.2.5" );
+extern "C" int oracle_kinng_real_unlock( pthread_mutex_t* aMutex );
+
+extern "C" int pthread_mutex_unlock( pthread_mutex_t* aMutex ) noexcept
+{
+    const int ret = oracle_kinng_real_unlock( aMutex );
+
+    if( aMutex == g_watchedMutex.load() && t_listener && !t_callbackReply )
+        oracle_kinng::DRIVER::Hold( oracle_kinng::HOLD_AT::UNLOCKED );
+
+    return ret;
+}
 
 
 extern "C" {

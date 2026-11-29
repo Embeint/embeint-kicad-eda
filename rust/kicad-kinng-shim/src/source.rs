@@ -50,6 +50,9 @@ pub enum Point {
     CallbackEnd,
     /// In `nng_send`, with `m_mutex` held by the listener.
     Send,
+    /// Just after the listener unlocks `m_mutex` (end of the loop body, or the `break` on
+    /// shutdown), before its next `m_shutdown` test.
+    Unlocked,
 }
 
 impl Point {
@@ -60,6 +63,7 @@ impl Point {
             "callback" => Some(Point::Callback),
             "callback_end" => Some(Point::CallbackEnd),
             "send" => Some(Point::Send),
+            "unlocked" => Some(Point::Unlocked),
             _ => None,
         }
     }
@@ -71,6 +75,7 @@ impl Point {
             Point::Callback => "callback",
             Point::CallbackEnd => "callback_end",
             Point::Send => "send",
+            Point::Unlocked => "unlocked",
         }
     }
 }
@@ -133,6 +138,8 @@ fn hold(shared: &Rc<RefCell<HostState>>, point: Point) {
         }
         (s.barriers.pop_front(), s.sync.clone())
     };
+    // The operations are other threads'.
+    let listener = sync.set_listener(false);
     for op in barrier.map(|b| b.ops).unwrap_or_default() {
         match op {
             Op::Reply(data) if point == Point::Send => sync.reply_when_unlocked(data),
@@ -144,6 +151,15 @@ fn hold(shared: &Rc<RefCell<HostState>>, point: Point) {
             }
         }
     }
+    sync.set_listener(listener);
+}
+
+/// Runs the listener's own code to its next blocking point.
+fn run_listener(server: &mut Server, sync: &LocalSync) -> Option<Park> {
+    sync.set_listener(true);
+    let park = server.run_listener();
+    sync.set_listener(false);
+    park
 }
 
 /// A buffer `nng_recv` allocated: its allocation index and its bytes.
@@ -309,7 +325,10 @@ impl RequestCallback for ShimCallback {
             .push(json!({"call": "callback", "tag": self.tag, "message": hex(message)}));
         hold(&self.host, Point::Callback);
         if let Some(data) = &self.reply {
+            // The callback's own Reply, not the listener loop's unlock.
+            let listener = self.sync.set_listener(false);
             reply(&self.sync, data);
+            self.sync.set_listener(listener);
         }
         hold(&self.host, Point::CallbackEnd);
     }
@@ -451,7 +470,8 @@ fn read_op(value: &Value) -> Result<Op> {
 /// Refused as racy (the C++ outcome is not determined by the schedule): two `Stop`s in one
 /// step (both would join the thread), and anything but a single `Reply` in `nng_send` (two
 /// replies blocked on the mutex race for it; a blocked `Stop`'s store races with the
-/// listener's unlocked `m_shutdown` test once it unlocks).
+/// listener's unlocked `m_shutdown` test once it unlocks). Each outcome of those races is the
+/// schedule with the operations at the `unlocked` barrier instead, in the order they won.
 fn read_during(value: &Value, allowed: &[Point]) -> Result<Vec<Barrier>> {
     let Some(list) = value.get("during") else {
         return Ok(Vec::new());
@@ -522,13 +542,15 @@ fn read_step(value: &Value) -> Result<Step> {
                 Point::Callback,
                 Point::CallbackEnd,
                 Point::Send,
+                Point::Unlocked,
             ];
             Ok(Step::Deliver(recv, read_during(value, &points)?))
         }
         "reply" => {
             keys_during(&["do", "data"])?;
             let data = read_bytes(&value["data"], "data")?;
-            Ok(Step::Reply(data, read_during(value, &[Point::Send])?))
+            let points = [Point::Send, Point::Unlocked];
+            Ok(Step::Reply(data, read_during(value, &points)?))
         }
         "set_callback" => {
             keys(&["do", "callback"])?;
@@ -595,6 +617,13 @@ pub fn run(input: &Value) -> Result<Value> {
     }
 
     let shared = Rc::new(RefCell::new(state));
+    // Weak: the control state the hook lives in is part of the host state.
+    let hook_state = Rc::downgrade(&shared);
+    sync.set_unlock_hook(Rc::new(move || {
+        if let Some(state) = hook_state.upgrade() {
+            hold(&state, Point::Unlocked);
+        }
+    }));
     let mut server = Some(Server::new(
         ScriptHost(Rc::clone(&shared)),
         sync.clone(),
@@ -614,7 +643,7 @@ pub fn run(input: &Value) -> Result<Value> {
                 let was_running = live.running();
                 reply.insert("returned".into(), json!(live.start()));
                 if !was_running {
-                    listener = live.run_listener();
+                    listener = run_listener(live, &sync);
                 }
             }
             Step::Running => {
@@ -635,14 +664,14 @@ pub fn run(input: &Value) -> Result<Value> {
                     s.recv.push_back(recv);
                     s.barriers = during.into();
                 }
-                listener = live.run_listener();
+                listener = run_listener(live, &sync);
             }
             Step::Reply(data, during) => {
                 reply.insert("do".into(), json!("reply"));
                 shared.borrow_mut().barriers = during.into();
                 live.reply(&data);
                 if listener == Some(Park::Reply) {
-                    listener = live.run_listener();
+                    listener = run_listener(live, &sync);
                 }
             }
             Step::SetCallback(target) => {
