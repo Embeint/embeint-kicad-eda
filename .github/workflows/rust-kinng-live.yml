@@ -56,7 +56,7 @@ jobs:
         run: |
           python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/kinng-stage"
           bash port/oracle/build.sh "$RUNNER_TEMP/kinng-stage" "$PWD/port/oracle" "$RUNNER_TEMP/kinng-native"
-      - name: Require the kinng adapter, the pinned kinng.cpp and no libnng
+      - name: Require the kinng adapter, the pinned kinng.cpp, the unlock interposer and no libnng
         run: |
           out="$RUNNER_TEMP/kinng-native/oracle-build"
           "$out/kicad-oracle" --list > "$out/units.json"
@@ -70,7 +70,9 @@ jobs:
           grep -q 'libs/kinng/src/kinng.cpp' "$RUNNER_TEMP/kinng-stage/source-manifest.json"
           obj=$(find "$out/CMakeFiles/kicad-oracle.dir" -name 'kinng_recorded.cpp.o')
           test -n "$obj"
-          nm -C "$obj" | grep -q 'KINNG_REQUEST_SERVER::KINNG_REQUEST_SERVER'
+          # Not grep -q: under pipefail its early exit can fail the pipeline with SIGPIPE.
+          nm -C "$obj" | grep 'KINNG_REQUEST_SERVER::KINNG_REQUEST_SERVER' > /dev/null
+          nm "$out/kicad-oracle" | grep ' T pthread_mutex_unlock$' > /dev/null
           if nm -u "$out/kicad-oracle" | grep -E ' nng_'; then echo 'real nng symbol referenced'; exit 1; fi
           if ldd "$out/kicad-oracle" | grep -i nng; then echo 'libnng linked'; exit 1; fi
       - name: Check every public case against the oracle and the golden, and the refusal controls
