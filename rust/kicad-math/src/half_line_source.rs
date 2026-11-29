@@ -17,8 +17,9 @@
 //! ([`crate::half_line`]). Each body reads the ray's one member, `SEG m_seg`, through
 //! [`HalfLine::get_contained_seg`] (the C++ reads `m_seg` directly in every body except
 //! `Intersect( const SEG& )`, which copies `GetContainedSeg()`; both are the same segment), and
-//! `aOther.m_seg` for the other ray. `ClipHalfLineToBox`, declared in half_line.h, is defined in
-//! shape_utils.cpp and is not part of this unit.
+//! `aOther.m_seg` for the other ray. `ClipHalfLineToBox` is not part of this unit: the global
+//! declaration in half_line.h has no definition in the pinned tree, and the defined
+//! `KIGEOM::ClipHalfLineToBox` is shape_utils.cpp's.
 //!
 //! `SEG::Intersect`, `SEG::Contains` and `SEG::LineDistance` are the accepted seg.cpp port
 //! ([`crate::seg`]); `rescale<int64_t>` is the accepted util.cpp port. Signed `int` and `int64_t`
