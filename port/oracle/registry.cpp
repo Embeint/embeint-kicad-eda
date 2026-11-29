@@ -58,6 +58,7 @@ void RegisterKiplatformUnixUiP001( REGISTRY& aRegistry );
 // Built only with the system libwayland-client headers (see CMakeLists.txt).
 void RegisterKiplatformWxgtkP001( REGISTRY& aRegistry );
 #endif
+void RegisterSnapHeaders( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -127,6 +128,7 @@ REGISTRY MakeRegistry()
 #ifdef ORACLE_KIPLATFORM_WXGTK_P001
     RegisterKiplatformWxgtkP001( registry );
 #endif
+    RegisterSnapHeaders( registry );
     return registry;
 }
 

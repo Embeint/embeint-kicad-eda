@@ -33,4 +33,5 @@ SOURCE_PATHS = (
     "libs/kiplatform/os/unix/secrets.cpp", "libs/kiplatform/os/common/io.cpp",
     "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.c",
     "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.h",
+    "libs/snap/include",
 )
