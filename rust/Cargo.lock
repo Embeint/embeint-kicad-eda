@@ -907,6 +907,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-io"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
 name = "kicad-kiplatform"
 version = "0.1.0"
 dependencies = [
