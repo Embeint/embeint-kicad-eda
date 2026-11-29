@@ -71,7 +71,7 @@ jobs:
           nm -C "$obj" | grep -q 'KINNG_REQUEST_SERVER::KINNG_REQUEST_SERVER'
           if nm -u "$out/kicad-oracle" | grep -E ' nng_'; then echo 'real nng symbol referenced'; exit 1; fi
           if ldd "$out/kicad-oracle" | grep -i nng; then echo 'libnng linked'; exit 1; fi
-      - name: Compare every public case and the refusal controls
+      - name: Check every public case against the oracle and the golden, and the refusal controls
         run: |
           out="$RUNNER_TEMP/kinng-native"
           rust/target/debug/kicad-difftest compare \
