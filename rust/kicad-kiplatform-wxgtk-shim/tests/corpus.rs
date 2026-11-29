@@ -101,7 +101,13 @@ fn expected(input: &Value) -> Option<Value> {
             } else {
                 ["confined", "unconfined"]
             };
-            let slots = json!([input["listener"][first], input["listener"][second]]);
+            // A null listener pointer is forwarded as a null implementation, not as null slots.
+            let listener = &input["listener"];
+            let slots = if listener.is_null() {
+                Value::Null
+            } else {
+                json!([listener[first], listener[second]])
+            };
             json!({"calls": [{"data": input["data"], "function": "wl_proxy_add_listener",
                               "implementation": slots, "proxy": proxy}],
                    "returned": host["listener_result"]})

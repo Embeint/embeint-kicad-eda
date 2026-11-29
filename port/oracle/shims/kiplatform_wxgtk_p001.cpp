@@ -15,6 +15,8 @@
 // proxy, so the reply shows the opcode, interface, version, flags and every argument exactly as
 // the wrapper passed them. Objects are the addresses of eight adapter-owned objects (handles
 // 0..7) or null; listener slots are two distinct never-called handlers per listener type or null.
+// The listener pointer itself may be null: the wrappers forward it without reading it, and the
+// recorder then reports a null implementation without reading any slot.
 #define wl_proxy_set_user_data kiplatform_wxgtk_p001_wl_proxy_set_user_data
 #define wl_proxy_get_user_data kiplatform_wxgtk_p001_wl_proxy_get_user_data
 #define wl_proxy_get_version kiplatform_wxgtk_p001_wl_proxy_get_version
@@ -323,11 +325,17 @@ int kiplatform_wxgtk_p001_wl_proxy_add_listener( struct wl_proxy* proxy, void ( 
     if( !request )
         throw std::runtime_error( "listener without an interface" );
 
-    // libwayland-client dispatches event i through implementation[i].
-    JSON slots = JSON::array();
+    // libwayland-client dispatches event i through implementation[i]. A null implementation
+    // (a null listener pointer) is recorded as null; no slot is read through it.
+    JSON slots = nullptr;
 
-    for( int i = 0; i < request->event_count; ++i )
-        slots.push_back( slot( implementation[i] ) );
+    if( implementation )
+    {
+        slots = JSON::array();
+
+        for( int i = 0; i < request->event_count; ++i )
+            slots.push_back( slot( implementation[i] ) );
+    }
 
     record( JSON{ { "function", "wl_proxy_add_listener" },
                   { "proxy", handle( proxy ) },
@@ -556,14 +564,21 @@ JSON wrapper( const std::string& aOp, const JSON& aInput )
         WXGTK_P001_KEYS( "proxy", "listener", "data" );
         auto*       p = object<struct zwp_locked_pointer_v1>( aInput, "proxy" );
         const JSON& value = aInput.at( "listener" );
-        checkKeys( value, { "locked", "unlocked" }, "listener" );
-        const struct zwp_locked_pointer_v1_listener listener = {
-            readCallback( value.at( "locked" ), "listener.locked", &LockedA, &LockedB ),
-            readCallback( value.at( "unlocked" ), "listener.unlocked", &LockedA, &LockedB )
-        };
+        // `listener: null` is the null listener pointer, passed to the wrapper unchanged.
+        struct zwp_locked_pointer_v1_listener        listener = {};
+        const struct zwp_locked_pointer_v1_listener* listenerPtr = nullptr;
+
+        if( !value.is_null() )
+        {
+            checkKeys( value, { "locked", "unlocked" }, "listener" );
+            listener.locked = readCallback( value.at( "locked" ), "listener.locked", &LockedA, &LockedB );
+            listener.unlocked = readCallback( value.at( "unlocked" ), "listener.unlocked", &LockedA, &LockedB );
+            listenerPtr = &listener;
+        }
+
         void* data = readHandle( aInput.at( "data" ), "data" );
         WXGTK_P001_HOST( zwp_locked_pointer_v1_interface );
-        result["returned"] = zwp_locked_pointer_v1_add_listener( p, &listener, data );
+        result["returned"] = zwp_locked_pointer_v1_add_listener( p, listenerPtr, data );
     }
     else if( aOp == "zwp_locked_pointer_v1_set_user_data" )
     {
@@ -617,14 +632,22 @@ JSON wrapper( const std::string& aOp, const JSON& aInput )
         WXGTK_P001_KEYS( "proxy", "listener", "data" );
         auto*       p = object<struct zwp_confined_pointer_v1>( aInput, "proxy" );
         const JSON& value = aInput.at( "listener" );
-        checkKeys( value, { "confined", "unconfined" }, "listener" );
-        const struct zwp_confined_pointer_v1_listener listener = {
-            readCallback( value.at( "confined" ), "listener.confined", &ConfinedA, &ConfinedB ),
-            readCallback( value.at( "unconfined" ), "listener.unconfined", &ConfinedA, &ConfinedB )
-        };
+        // `listener: null` is the null listener pointer, passed to the wrapper unchanged.
+        struct zwp_confined_pointer_v1_listener        listener = {};
+        const struct zwp_confined_pointer_v1_listener* listenerPtr = nullptr;
+
+        if( !value.is_null() )
+        {
+            checkKeys( value, { "confined", "unconfined" }, "listener" );
+            listener.confined = readCallback( value.at( "confined" ), "listener.confined", &ConfinedA, &ConfinedB );
+            listener.unconfined =
+                    readCallback( value.at( "unconfined" ), "listener.unconfined", &ConfinedA, &ConfinedB );
+            listenerPtr = &listener;
+        }
+
         void* data = readHandle( aInput.at( "data" ), "data" );
         WXGTK_P001_HOST( zwp_confined_pointer_v1_interface );
-        result["returned"] = zwp_confined_pointer_v1_add_listener( p, &listener, data );
+        result["returned"] = zwp_confined_pointer_v1_add_listener( p, listenerPtr, data );
     }
     else if( aOp == "zwp_confined_pointer_v1_set_user_data" )
     {

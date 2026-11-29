@@ -234,15 +234,18 @@ impl WaylandClient for Recording {
     fn wl_proxy_add_listener(
         &mut self,
         proxy: Handle,
-        implementation: &[Callback],
+        implementation: Option<&[Callback]>,
         data: Handle,
     ) -> WaylandResult<i32> {
+        // A null implementation (null listener pointer) is recorded as null, not as its slots.
         self.calls.push(object(vec![
             ("function", pc::upstream::WL_PROXY_ADD_LISTENER.into()),
             ("proxy", handle_json(proxy)),
             (
                 "implementation",
-                implementation.iter().copied().map(callback_json).collect(),
+                implementation.map_or(Value::Null, |slots| {
+                    slots.iter().copied().map(callback_json).collect()
+                }),
             ),
             ("data", handle_json(data)),
         ]));
@@ -482,12 +485,16 @@ impl Fields<'_> {
         handle(member(self.input, name)?, name)
     }
 
-    fn listener(&self, slots: [&str; 2]) -> Result<[Callback; 2]> {
+    /// The listener pointer: `null` is the null pointer (`None`), otherwise its two slots.
+    fn listener(&self, slots: [&str; 2]) -> Result<Option<[Callback; 2]>> {
         let value = member(self.input, "listener")?;
+        if value.is_null() {
+            return Ok(None);
+        }
         check_keys(value, &slots, "listener")?;
         let first = callback(&value[slots[0]], &format!("listener.{}", slots[0]))?;
         let second = callback(&value[slots[1]], &format!("listener.{}", slots[1]))?;
-        Ok([first, second])
+        Ok(Some([first, second]))
     }
 }
 
@@ -514,7 +521,7 @@ fn wrapper(op: &str, fields: &[&str], input: &Value) -> Result<Value> {
         Constrain(Handle, Handle, Handle, u32),
         Hint(i32, i32),
         Region(Handle),
-        Listener([Callback; 2], Handle),
+        Listener(Option<[Callback; 2]>, Handle),
     }
     let args = match fields.get(1).copied() {
         None => Args::None,
@@ -580,15 +587,15 @@ fn wrapper(op: &str, fields: &[&str], input: &Value) -> Result<Value> {
             )?;
             Some(handle_json(confined.0))
         }
-        ("zwp_locked_pointer_v1_add_listener", Args::Listener([a, b], data)) => {
-            let listener = ZwpLockedPointerV1Listener {
+        ("zwp_locked_pointer_v1_add_listener", Args::Listener(slots, data)) => {
+            let listener = slots.map(|[a, b]| ZwpLockedPointerV1Listener {
                 locked: a,
                 unlocked: b,
-            };
+            });
             Some(Value::from(pc::zwp_locked_pointer_v1_add_listener(
                 h,
                 ZwpLockedPointerV1(proxy),
-                &listener,
+                listener.as_ref(),
                 data,
             )?))
         }
@@ -614,15 +621,15 @@ fn wrapper(op: &str, fields: &[&str], input: &Value) -> Result<Value> {
             pc::zwp_locked_pointer_v1_set_region(h, ZwpLockedPointerV1(proxy), WlRegion(r))?;
             None
         }
-        ("zwp_confined_pointer_v1_add_listener", Args::Listener([a, b], data)) => {
-            let listener = ZwpConfinedPointerV1Listener {
+        ("zwp_confined_pointer_v1_add_listener", Args::Listener(slots, data)) => {
+            let listener = slots.map(|[a, b]| ZwpConfinedPointerV1Listener {
                 confined: a,
                 unconfined: b,
-            };
+            });
             Some(Value::from(pc::zwp_confined_pointer_v1_add_listener(
                 h,
                 ZwpConfinedPointerV1(proxy),
-                &listener,
+                listener.as_ref(),
                 data,
             )?))
         }

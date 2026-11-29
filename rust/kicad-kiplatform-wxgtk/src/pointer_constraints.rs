@@ -328,12 +328,14 @@ pub trait WaylandClient {
     ) -> WaylandResult<Self::Proxy>;
 
     /// `wl_proxy_add_listener( proxy, implementation, data )`. `implementation` is the
-    /// listener struct cast to `void (**)(void)`: its slots in declaration order, one per event.
+    /// listener pointer cast to `void (**)(void)`: `None` is the null pointer, passed on as the
+    /// wrapper received it, and `Some` the listener struct's slots in declaration order, one per
+    /// event (any of which may itself be a null callback). The wrappers never read through it.
     /// libwayland-client keeps the C pointer, so a host that dispatches must keep the listener.
     fn wl_proxy_add_listener(
         &mut self,
         proxy: Self::Proxy,
-        implementation: &[Self::Callback],
+        implementation: Option<&[Self::Callback]>,
         data: Self::UserData,
     ) -> WaylandResult<i32>;
 }
@@ -391,7 +393,7 @@ impl WaylandClient for NoLibwayland {
     fn wl_proxy_add_listener(
         &mut self,
         _: RawHandle,
-        _: &[RawHandle],
+        _: Option<&[RawHandle]>,
         _: RawHandle,
     ) -> WaylandResult<i32> {
         // UNPORTED(libs.kiplatform.port.wxgtk.application.pure.p001): wl_proxy_add_listener
@@ -546,16 +548,19 @@ pub fn zwp_pointer_constraints_v1_confine_pointer<H: WaylandClient>(
 // ---------------------------------------------------------------------------------------------
 // zwp_locked_pointer_v1 wrappers.
 
-/// `zwp_locked_pointer_v1_add_listener`.
+/// `zwp_locked_pointer_v1_add_listener`. `listener` is the `const struct
+/// zwp_locked_pointer_v1_listener *`: `None` is a null pointer, which the wrapper forwards
+/// unchanged (distinct from a listener whose callbacks are null).
 pub fn zwp_locked_pointer_v1_add_listener<H: WaylandClient>(
     host: &mut H,
     zwp_locked_pointer_v1: ZwpLockedPointerV1<H::Proxy>,
-    listener: &ZwpLockedPointerV1Listener<H::Callback>,
+    listener: Option<&ZwpLockedPointerV1Listener<H::Callback>>,
     data: H::UserData,
 ) -> WaylandResult<i32> {
+    let slots = listener.map(|l| [l.locked, l.unlocked]);
     host.wl_proxy_add_listener(
         zwp_locked_pointer_v1.0,
-        &[listener.locked, listener.unlocked],
+        slots.as_ref().map(|s| &s[..]),
         data,
     )
 }
@@ -645,16 +650,19 @@ pub fn zwp_locked_pointer_v1_set_region<H: WaylandClient>(
 // ---------------------------------------------------------------------------------------------
 // zwp_confined_pointer_v1 wrappers.
 
-/// `zwp_confined_pointer_v1_add_listener`.
+/// `zwp_confined_pointer_v1_add_listener`. `listener` is the `const struct
+/// zwp_confined_pointer_v1_listener *`: `None` is a null pointer, which the wrapper forwards
+/// unchanged (distinct from a listener whose callbacks are null).
 pub fn zwp_confined_pointer_v1_add_listener<H: WaylandClient>(
     host: &mut H,
     zwp_confined_pointer_v1: ZwpConfinedPointerV1<H::Proxy>,
-    listener: &ZwpConfinedPointerV1Listener<H::Callback>,
+    listener: Option<&ZwpConfinedPointerV1Listener<H::Callback>>,
     data: H::UserData,
 ) -> WaylandResult<i32> {
+    let slots = listener.map(|l| [l.confined, l.unconfined]);
     host.wl_proxy_add_listener(
         zwp_confined_pointer_v1.0,
-        &[listener.confined, listener.unconfined],
+        slots.as_ref().map(|s| &s[..]),
         data,
     )
 }
@@ -757,13 +765,92 @@ mod tests {
             unlocked: RawHandle(0),
         };
         assert_eq!(
-            zwp_locked_pointer_v1_add_listener(&mut host, ZwpLockedPointerV1(p), &listener, p),
+            zwp_locked_pointer_v1_add_listener(
+                &mut host,
+                ZwpLockedPointerV1(p),
+                Some(&listener),
+                p
+            ),
+            defer(upstream::WL_PROXY_ADD_LISTENER).map(|()| 0)
+        );
+        assert_eq!(
+            zwp_confined_pointer_v1_add_listener(&mut host, ZwpConfinedPointerV1(p), None, p),
             defer(upstream::WL_PROXY_ADD_LISTENER).map(|()| 0)
         );
         assert_eq!(
             host.wl_proxy_marshal_flags(p, 0, None, 1, 0, &[]),
             defer(upstream::WL_PROXY_MARSHAL_FLAGS).map(|()| p)
         );
+    }
+
+    /// Records only what `wl_proxy_add_listener` receives.
+    #[derive(Default)]
+    struct ListenerProbe(Option<Option<[RawHandle; 2]>>);
+
+    impl WaylandClient for ListenerProbe {
+        type Proxy = RawHandle;
+        type UserData = RawHandle;
+        type Callback = RawHandle;
+
+        fn wl_proxy_set_user_data(&mut self, _: RawHandle, _: RawHandle) -> WaylandResult<()> {
+            Ok(())
+        }
+
+        fn wl_proxy_get_user_data(&mut self, p: RawHandle) -> WaylandResult<RawHandle> {
+            Ok(p)
+        }
+
+        fn wl_proxy_get_version(&mut self, _: RawHandle) -> WaylandResult<u32> {
+            Ok(1)
+        }
+
+        fn wl_proxy_marshal_flags(
+            &mut self,
+            p: RawHandle,
+            _: u32,
+            _: Option<InterfaceSymbol>,
+            _: u32,
+            _: u32,
+            _: &[Argument<RawHandle>],
+        ) -> WaylandResult<RawHandle> {
+            Ok(p)
+        }
+
+        fn wl_proxy_add_listener(
+            &mut self,
+            _: RawHandle,
+            implementation: Option<&[RawHandle]>,
+            _: RawHandle,
+        ) -> WaylandResult<i32> {
+            self.0 = Some(implementation.map(|s| [s[0], s[1]]));
+            Ok(7)
+        }
+    }
+
+    #[test]
+    fn a_null_listener_is_forwarded_distinct_from_null_slots() {
+        let p = RawHandle(1);
+        let null = RawHandle(0);
+        let mut host = ListenerProbe::default();
+        assert_eq!(
+            zwp_locked_pointer_v1_add_listener(&mut host, ZwpLockedPointerV1(p), None, p),
+            Ok(7)
+        );
+        assert_eq!(host.0, Some(None));
+        let slots = ZwpConfinedPointerV1Listener {
+            confined: null,
+            unconfined: null,
+        };
+        assert_eq!(
+            zwp_confined_pointer_v1_add_listener(
+                &mut host,
+                ZwpConfinedPointerV1(p),
+                Some(&slots),
+                p
+            ),
+            Ok(7)
+        );
+        assert_eq!(host.0, Some(Some([null, null])));
     }
 
     #[test]
