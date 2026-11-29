@@ -39,8 +39,11 @@ pub enum LocaleCategory {
 
 /// The C library and wxWidgets calls `LOCALE_IO` makes.
 pub trait LocaleIoHost {
-    /// The host's `wxLocale*` (never null).
-    type WxLocale;
+    /// The host's `wxLocale*` (never null): a non-owning handle. `Copy` rules out a `Drop`
+    /// implementation, so overwriting or dropping a handle never destroys the locale, as
+    /// overwriting or discarding the raw pointer does not; only
+    /// [`delete_wx_locale`](Self::delete_wx_locale) destroys it.
+    type WxLocale: Copy;
 
     /// `char* setlocale( int aCategory, const char* aLocale )`. `locale` `None` is a null
     /// pointer (a query); a `None` reply is a null result.
@@ -69,9 +72,19 @@ pub enum LocaleIoError {
     NullLocaleName,
 }
 
-/// The file-static state of `locale_io.cpp`.
+/// The file-static state of `locale_io.cpp`. `L` is the host's non-owning `wxLocale*`
+/// handle; it is `Copy`, so dropping the state never destroys a locale (the C++ statics are
+/// never deleted either). An owning handle with a destructor is rejected at compile time:
+///
+/// ```compile_fail
+/// struct Owning;
+/// impl Drop for Owning {
+///     fn drop(&mut self) {}
+/// }
+/// fn take(_state: kicad_common::locale_io::LocaleIoGlobals<Owning>) {}
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocaleIoGlobals<L> {
+pub struct LocaleIoGlobals<L: Copy> {
     /// The configuration the state belongs to.
     pub config: LocaleIoConfig,
     /// `static unsigned int locale_count`: the nesting count, wrapping modulo 2^32 as the
@@ -85,7 +98,7 @@ pub struct LocaleIoGlobals<L> {
     pub wx_locale: Option<L>,
 }
 
-impl<L> LocaleIoGlobals<L> {
+impl<L: Copy> LocaleIoGlobals<L> {
     /// The statics' initial values: count 0, an empty user locale, a null `wxLocale*`.
     #[must_use]
     pub fn new(config: LocaleIoConfig) -> Self {
