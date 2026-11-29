@@ -6,14 +6,19 @@ depends_on = []
 soft_depends_on = []
 est_lines = 86
 layer = 0
-tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases."
+tests = ["port/cases/libs.kiplatform.include.application.ui.p001.jsonl", "port/goldens/libs.kiplatform.include.application.ui.p001.jsonl", "port/goldens/evidence/libs.kiplatform.include.application.ui.p001-baseline.json", "port/oracle/fixtures/kiplatform-printing-p001-controls.jsonl", "port/oracle/shims/kiplatform_printing_p001.cpp", "port/oracle/reference/kiplatform_printing_probe.cpp", "port/oracle/reference/kiplatform_printing_probe.h", "port/oracle/test_kiplatform_printing_p001_inputs.py", "rust/kicad-kiplatform/src/printing.rs", "rust/kicad-kiplatform-printing-shim/generate_cases.py", "rust/kicad-kiplatform-printing-shim/src/lib.rs", "rust/kicad-kiplatform-printing-shim/src/operations.rs", "rust/kicad-kiplatform-printing-shim/src/host.rs", "rust/kicad-kiplatform-printing-shim/tests/corpus.rs", "rust/kicad-kiplatform-printing-shim/examples/corpus_parity.rs", ".github/workflows/rust-kiplatform-printing-live.yml"]
+status = "green"
+claimed_by = "Karl Von Richter (Claude Code)"
+claimed_at = "2026-11-29T06:59:03Z"
+notes = "Ported in kicad_kiplatform::printing. Header bodies ported and compared exactly: PRINTING_TRACE (printing::PRINTING_TRACE); enum class PRINT_RESULT as printing::PrintResult, an i32 newtype with the seven enumerators in declaration order (OK = 0 ... UNKNOWN_ERROR = 6), because the scoped enumeration's underlying type is int and every int is one of its values; the inline PrintResultToString as printing::print_result_to_string, every named result selecting its message and every other value (UNKNOWN_ERROR included) the default label, with `_()` (wxGetTranslation) the typed host boundary printing::Translate and printing::Untranslated the state with no wxTranslations object, in which the message id comes back unchanged; and the default argument aCurrentPage = 0 of PrintPDF as the provided method PrintingPlatform::print_pdf_without_current_page. The declarations PrintPDF and ResetPrintToFilePath are the host trait printing::PrintingPlatform; their Linux bodies are in libs/kiplatform/os/unix/printing.cpp (libs.kiplatform.os.unix.application.ui.p001, todo; open PR #109 is not depended on), so printing::UnixPrinting returns PrintingError::Unported naming that unit for both (UNPORTED tags). No body of this unit calls them except the default-argument forwarding, which is compared through a recording host, so no corpus case defers. The Windows (os/windows/printing.cpp) and macOS (os/apple/printing.mm) bodies are outside the Linux reference. No accepted UNPORTED deferral names this unit (git grep of the unit id found only its own record), so no caller needed rewiring. Oracle: port/oracle/shims/kiplatform_printing_p001.cpp includes the pinned printing.h unchanged and calls the genuine PrintResultToString with no wxTranslations installed (checked per request); reference/kiplatform_printing_probe.cpp compiles the same header text with namespace KIPLATFORM renamed, `_()` bound to a recording translator and a recording PrintPDF body, so the message id each result selects, the returned translation and the default argument are observed; nm shows the probe defines no genuine KIPLATFORM symbol, and os/unix/printing.cpp is not linked. Both follow every accepted adapter in kicad-oracle and oracle-dispatch-test. Local evidence (owned WSL work root, extracted Ubuntu g++-13 13.3.0 with the hosted GLIBC_TUNABLES, local glibc and distribution wx 3.2.9, not the hosted wx 3.2.4 build), pinned source archive sha256 0cabe980f8850ca387f774615c2417bd7ffc5813dd25972e91425a56079574e2, oracle sha256 2caad68c1cab852be667d123890827b204608d3d446e2caae489cdeac6e6fc96: 244 fixed-seed public cases, 244 compared exactly, 0 deferred, 0 failures, reply streams byte-identical (sha256 64315b304abedc684e36545c5d8cbf6e7ca54d53f5aebc930599feef9c323080), blessed as the first golden with evidence port/goldens/evidence/libs.kiplatform.include.application.ui.p001-baseline.json; 110 malformed-request controls refused identically by both programs, each followed by a successful request; import-free wasm32 equals the native C++ replies on every case. Status green: every in-scope body (the constants, the inline PrintResultToString on both translation paths and the default argument) is compared exactly with zero deferrals; the platform bodies behind the declarations belong to libs.kiplatform.os.unix.application.ui.p001."
 coverage_gaps = []
 functions = ["c:@N@KIPLATFORM@N@PRINTING@F@PrintResultToString#$@N@KIPLATFORM@N@PRINTING@E@PRINT_RESULT#"]
 schema_version = 1
 source_category = "application"
 source_ranges = ["libs/kiplatform/include/printing.h:1:86"]
 wx_class = "UI"
+
+[difftest]
+rust_args = []
+rust_binary = "kicad-kiplatform-printing-shim"
+rust_package = "kicad-kiplatform-printing-shim"
