@@ -187,8 +187,10 @@ void guardIntersectLines( const SEG& aThis, const SEG& aSeg )
         return;
     }
 
-    const int64_t param1 = crossL( dir1, offset );
+    // seg.cpp evaluates param2_num = dir2.Cross( offset ) before param1_num = dir1.Cross( offset ),
+    // so an overflow in the second product must be found first.
     crossL( dir2, offset );
+    const int64_t param1 = crossL( dir1, offset );
     const int64_t sx = rescale( param1, dir2.x, determinant );
     const int64_t sy = rescale( param1, dir2.y, determinant );
     L( __int128( aSeg.A.x ) + sx );
