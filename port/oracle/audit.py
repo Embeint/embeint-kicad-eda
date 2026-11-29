@@ -156,6 +156,21 @@ def check_font_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual font-reference archive")
 
 
+IO_BASE_REFERENCE_SOURCES = ("common/io/io_base.cpp",)
+
+
+def check_io_base_reference(commands, link_commands, source):
+    """Require the unchanged pinned io_base.cpp of the include/io adapter, compiled and linked."""
+    required = {source / path for path in IO_BASE_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/io-base-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual io-base-reference compilation: " + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libio-base-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual io-base-reference archive")
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -181,7 +196,7 @@ def audit(build, source, overlay):
             generated = verify_reader_generated(build, source)
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
-                       "font-reference", "kicad-oracle"):
+                       "font-reference", "io-base-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -191,7 +206,7 @@ def audit(build, source, overlay):
         commands.append({"file": str(path), "arguments": tokens})
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
-                   "font-reference", "kicad-oracle"}:
+                   "font-reference", "io-base-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -208,6 +223,7 @@ def audit(build, source, overlay):
     check_kiplatform_unix_reference(commands, link_commands, source)
     check_sexpr_reference(commands, link_commands, source)
     check_font_reference(commands, link_commands, source)
+    check_io_base_reference(commands, link_commands, source)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {
