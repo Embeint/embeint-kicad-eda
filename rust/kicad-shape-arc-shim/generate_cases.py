@@ -994,6 +994,24 @@ def gen_hand(c):
     add('polyline-deferred', tp((1000000, 0), (0, 1000000), (-1000000, 0)),
         construct_exact((1000000, 0), (0, 1000000), (-1000000, 0), 0),
         [{'call': 'convert_to_polyline', 'max_error': 20000, 'actual': 0}])
+    # ConvertToPolyline converts external_radius = r + m_width / 2.0 to GetArcToSegmentCount's
+    # int before the call. The arc's exact centre is (5e8, 5e8) and its radius sqrt(1.25e18),
+    # about 1118033988.75 (1118033988^2 < 1.25e18 < 1118033989^2); both programs construct it
+    # with that centre. The operations of the call before the conversion do not depend on the
+    # width beyond the one-segment tests, and are defined (Rust checks each and reaches the call
+    # with the narrower width). With m_width = INT_MAX the external radius, about
+    # 2191775812.25, is outside int: undefined, refused before the call Rust defers. With
+    # m_width = 2058899316 it is about 2147483646.75 and the call is reached (deferred in Rust).
+    wide = ((1500000000, 0), (0, 1500000000), (-500000000, 0))
+    assert 1118033988 ** 2 < 125 * 10**16 < 1118033989 ** 2
+    assert 1118033989 + INT_MAX // 2 > INT_MAX and 1118033989 + 2058899316 // 2 <= INT_MAX
+    c.add('hand-polyline-radius-outside-int', {'arc': tp(*wide, INT_MAX),
+                                               'calls': [{'call': 'convert_to_polyline', 'max_error': 1}]},
+          'undefined')
+    c.add('hand-polyline-radius-inside-int', {'arc': tp(*wide, 2058899316),
+                                              'calls': [{'call': 'convert_to_polyline', 'max_error': 1000000,
+                                                         'actual': 0}]},
+          'case')
     add('default-all', {'ctor': 'default'}, Arc('exact', ((0, 0), (0, 0), (0, 0)), 0, [(0, 0), (0, 0)], ((0, 0), 0)),
         [{'call': n} for n in ('central_angle', 'start_angle', 'length', 'radius', 'stream', 'clone',
                                'reversed', 'bbox')])
