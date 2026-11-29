@@ -1326,6 +1326,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-view"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-rtree",
+]
+
+[[package]]
+name = "kicad-view-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-rtree",
+ "kicad-view",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-wx-stl-compat"
 version = "0.1.0"
 dependencies = [

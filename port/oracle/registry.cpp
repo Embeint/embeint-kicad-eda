@@ -63,6 +63,7 @@ void RegisterKiplatformPrintingP001( REGISTRY& aRegistry );
 void RegisterKiplatformPolicyHeaderP001( REGISTRY& aRegistry );
 void RegisterColor4D( REGISTRY& aRegistry );
 void RegisterIncludeIoP001( REGISTRY& aRegistry );
+void RegisterViewHeadersP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -137,6 +138,7 @@ REGISTRY MakeRegistry()
     RegisterKiplatformPolicyHeaderP001( registry );
     RegisterColor4D( registry );
     RegisterIncludeIoP001( registry );
+    RegisterViewHeadersP001( registry );
     return registry;
 }
 

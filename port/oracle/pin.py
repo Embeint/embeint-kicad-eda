@@ -35,4 +35,6 @@ SOURCE_PATHS = (
     "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.h",
     "libs/snap/include",
     "common/io/io_base.cpp",
+    "common/view/view_item.cpp", "common/view/view_group.cpp",
+    "common/view/view_overlay.cpp", "thirdparty/dynamic_bitset",
 )

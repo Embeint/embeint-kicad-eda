@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-view"
+description = "Portable port of KiCad's view layer: the include/view/view_item.h, view_group.h, view_overlay.h and view_rtree.h bodies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-math = { path = "../kicad-math" }
+kicad-rtree = { path = "../kicad-rtree" }
