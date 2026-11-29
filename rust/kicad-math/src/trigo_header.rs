@@ -17,8 +17,8 @@
 //! wrappers call unchanged.
 //!
 //! The wrappers only forward a vector's components to the trigo.cpp pointer overloads, so their
-//! results, refusals ([`TrigoError::Undefined`]) and the `KiROUND` `kimathLogOverflow` deferral
-//! are those of the callee. The `double` conversions are each one product and one quotient with a
+//! results, refusals ([`TrigoError::Undefined`]) and the `KiROUND` `kimathLogOverflow` calls
+//! (made through the host the `_with` wrappers take) are those of the callee. The `double` conversions are each one product and one quotient with a
 //! constant, evaluated in source order with the reference NaN rules ([`fp`]); a constant is never
 //! a NaN, so which operand GCC makes the destination does not change the result.
 //!
@@ -32,6 +32,7 @@
 //! each rounded pass exactly and refuse only the inputs on which a loop never terminates.
 use crate::eda_angle::{self, EdaAngle};
 use crate::fp;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::trigo::{self, TrigoResult};
 use crate::vector::{Vector2D, Vector2I};
 
@@ -44,13 +45,29 @@ const M_PI: f64 = core::f64::consts::PI;
 /// `RotatePoint( VECTOR2I& point, const EDA_ANGLE& aAngle )`: rotate in place about the origin.
 /// On an error the point is unchanged.
 pub fn rotate_point(point: &mut Vector2I, angle: EdaAngle) -> TrigoResult<()> {
-    trigo::rotate_point_i(&mut point.x, &mut point.y, angle)
+    rotate_point_with(point, angle, &PINNED_LOG)
+}
+/// [`rotate_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn rotate_point_with(
+    point: &mut Vector2I,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> TrigoResult<()> {
+    trigo::rotate_point_i_with(&mut point.x, &mut point.y, angle, log)
 }
 
 /// `GetRotated( const VECTOR2I& aVector, const EDA_ANGLE& aAngle )`.
 pub fn get_rotated(vector: Vector2I, angle: EdaAngle) -> TrigoResult<Vector2I> {
+    get_rotated_with(vector, angle, &PINNED_LOG)
+}
+/// [`get_rotated`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn get_rotated_with(
+    vector: Vector2I,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> TrigoResult<Vector2I> {
     let mut result = vector;
-    trigo::rotate_point_i(&mut result.x, &mut result.y, angle)?;
+    trigo::rotate_point_i_with(&mut result.x, &mut result.y, angle, log)?;
     Ok(result)
 }
 
@@ -61,7 +78,16 @@ pub fn rotate_point_about(
     centre: Vector2I,
     angle: EdaAngle,
 ) -> TrigoResult<()> {
-    trigo::rotate_point_i_about(&mut point.x, &mut point.y, centre.x, centre.y, angle)
+    rotate_point_about_with(point, centre, angle, &PINNED_LOG)
+}
+/// [`rotate_point_about`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn rotate_point_about_with(
+    point: &mut Vector2I,
+    centre: Vector2I,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> TrigoResult<()> {
+    trigo::rotate_point_i_about_with(&mut point.x, &mut point.y, centre.x, centre.y, angle, log)
 }
 
 /// `GetRotated( const VECTOR2I& aVector, const VECTOR2I& aCentre, const EDA_ANGLE& aAngle )`.
@@ -70,8 +96,17 @@ pub fn get_rotated_about(
     centre: Vector2I,
     angle: EdaAngle,
 ) -> TrigoResult<Vector2I> {
+    get_rotated_about_with(vector, centre, angle, &PINNED_LOG)
+}
+/// [`get_rotated_about`] with `log` as the wx host of its `KiROUND` overflow logs.
+pub fn get_rotated_about_with(
+    vector: Vector2I,
+    centre: Vector2I,
+    angle: EdaAngle,
+    log: &dyn KimathLog,
+) -> TrigoResult<Vector2I> {
     let mut result = vector;
-    trigo::rotate_point_i_about(&mut result.x, &mut result.y, centre.x, centre.y, angle)?;
+    trigo::rotate_point_i_about_with(&mut result.x, &mut result.y, centre.x, centre.y, angle, log)?;
     Ok(result)
 }
 

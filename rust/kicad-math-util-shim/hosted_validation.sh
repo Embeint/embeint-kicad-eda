@@ -22,7 +22,7 @@ for kind in debug release; do
     python3 - "$out/compare-$kind.json" <<'PY'
 import json, sys
 report = json.load(open(sys.argv[1]))
-assert [report[k] for k in ("cases", "compared", "failures", "deferred", "unprocessed")] == [10656, 10656, 0, 0, 0], report
+assert [report[k] for k in ("cases", "compared", "failures", "deferred", "unprocessed")] == [24828, 24828, 0, 0, 0], report
 PY
     python3 port/oracle/test_math_util_inputs.py "$oracle" "$shim" > "$out/controls-$kind.txt"
     "$shim" < "port/cases/$unit.jsonl" > "$out/corpus-$kind.jsonl"

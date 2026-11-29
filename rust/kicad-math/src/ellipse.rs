@@ -20,6 +20,7 @@
 use crate::eda_angle::{div, AngleUnit, EdaAngle, GeometryError, GeometryResult};
 use crate::eda_angle::{ANGLE_0, ANGLE_180, FULL_CIRCLE};
 use crate::geometry_headers::Ellipse;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::vector::{VectorComponent, VectorDomainError};
 use crate::{fp, glibc_libm, glibc_trig, util, Vector2};
 
@@ -92,16 +93,26 @@ mod sealed {
 
 /// The two explicit instantiations, `ELLIPSE<int>` and `ELLIPSE<double>`.
 pub trait EllipseCoord: VectorComponent + sealed::Sealed {
+    /// Whether the instantiation's `GetPointAtAngle` is compiled with scalar products in the
+    /// `ELLIPSE<int>` operand order (see [`Ellipse::point_at_angle`]).
+    const SCALAR_ROTATION: bool;
     /// `static_cast<double>( v )` and the usual arithmetic conversion to `double`.
     fn to_f64(self) -> f64;
     /// `NumericType( MajorRadius * aRatio )`.
     fn scaled_radius(major: Self, ratio: f64) -> Result<Self, EllipseError>;
     /// `2 * aRef - aCenter` in the instantiation's arithmetic.
     fn mirrored(reference: Self, center: Self) -> Result<Self, EllipseError>;
-    /// `Center + VECTOR2<NumericType>( ... )` from the rotated `double` offsets.
-    fn offset(center: Vector2<Self>, rx: f64, ry: f64) -> GeometryResult<Vector2<Self>>;
+    /// `Center + VECTOR2<NumericType>( ... )` from the rotated `double` offsets; `log` is the
+    /// wx host of a `KiROUND` overflow log.
+    fn offset(
+        center: Vector2<Self>,
+        rx: f64,
+        ry: f64,
+        log: &dyn KimathLog,
+    ) -> GeometryResult<Vector2<Self>>;
 }
 impl EllipseCoord for i32 {
+    const SCALAR_ROTATION: bool = true;
     fn to_f64(self) -> f64 {
         f64::from(self)
     }
@@ -122,17 +133,24 @@ impl EllipseCoord for i32 {
             .and_then(|twice| twice.checked_sub(center))
             .ok_or(EllipseError::IntegerOverflow)
     }
-    fn offset(center: Vector2<Self>, rx: f64, ry: f64) -> GeometryResult<Vector2<Self>> {
-        // VECTOR2I( KiROUND( rx ), KiROUND( ry ) ); the argument order is unspecified, and either
-        // overflow reaches the same unported kimathLogOverflow.
-        let x = util::round_i32(rx).map_err(vector_error)?;
-        let y = util::round_i32(ry).map_err(vector_error)?;
+    fn offset(
+        center: Vector2<Self>,
+        rx: f64,
+        ry: f64,
+        log: &dyn KimathLog,
+    ) -> GeometryResult<Vector2<Self>> {
+        // VECTOR2I( KiROUND( rx ), KiROUND( ry ) ). The argument evaluation order is unspecified;
+        // the reference build evaluates KiROUND( ry ) first, so a log for ry precedes one for rx
+        // (finding math-util-logging-callers).
+        let y = util::round_i32_with(ry, log).map_err(vector_error)?;
+        let x = util::round_i32_with(rx, log).map_err(vector_error)?;
         center
             .try_add(Vector2::new(x, y))
             .map_err(|_| GeometryError::IntegerOverflow)
     }
 }
 impl EllipseCoord for f64 {
+    const SCALAR_ROTATION: bool = false;
     fn to_f64(self) -> f64 {
         self
     }
@@ -144,7 +162,12 @@ impl EllipseCoord for f64 {
         // The int literal 2 converts to 2.0 before the multiplication.
         Ok(fp::sub(fp::mul(2.0, reference), center))
     }
-    fn offset(center: Vector2<Self>, rx: f64, ry: f64) -> GeometryResult<Vector2<Self>> {
+    fn offset(
+        center: Vector2<Self>,
+        rx: f64,
+        ry: f64,
+        _log: &dyn KimathLog,
+    ) -> GeometryResult<Vector2<Self>> {
         // Compiled as ( rx, ry ) + Center: a NaN offset wins over a NaN centre.
         Ok(Vector2::new(fp::add(rx, center.x), fp::add(ry, center.y)))
     }
@@ -177,6 +200,15 @@ impl SinFactor {
             Self::One => operand,
             Self::MinusOne => -operand,
             Self::Value(sin) => fp::mul(operand, sin),
+        }
+    }
+    /// `sinR * operand` with `sinR` the first operand (the copy and negation branches are the
+    /// same either way).
+    fn times_left(self, operand: f64) -> f64 {
+        match self {
+            Self::One => operand,
+            Self::MinusOne => -operand,
+            Self::Value(sin) => fp::mul(sin, operand),
         }
     }
 }
@@ -277,6 +309,14 @@ impl<T: EllipseCoord> Ellipse<T> {
 
     /// `GetPointAtAngle( angle )` in the ellipse's local (major, minor) frame.
     pub fn point_at_angle(&self, angle: EdaAngle) -> GeometryResult<Vector2<T>> {
+        self.point_at_angle_with(angle, &PINNED_LOG)
+    }
+    /// [`point_at_angle`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn point_at_angle_with(
+        &self,
+        angle: EdaAngle,
+        log: &dyn KimathLog,
+    ) -> GeometryResult<Vector2<T>> {
         let t = angle.as_radians();
         // The oracle evaluates std::cos( t ) and std::sin( t ) with one glibc sincos call.
         let (sin_t, cos_t) = glibc_trig::sincos(t);
@@ -285,14 +325,25 @@ impl<T: EllipseCoord> Ellipse<T> {
 
         let cos_r = self.rotation.cos();
         let sin_r = SinFactor::of(self.rotation);
-        // Compiled operand order of the target oracle (GCC 13.3, packed subpd/addpd):
-        // rx = ex * cosR - ey * sinR and ry = ex * sinR + ey * cosR, the source order. The
-        // order decides only which of two NaNs survives (finding
-        // ellipse-target-ry-operand-order).
-        let rx = fp::sub(fp::mul(cos_r, ex), sin_r.times(ey));
-        let ry = fp::add(sin_r.times(ex), fp::mul(cos_r, ey));
+        // Compiled operand order of the target oracle (GCC 13.3). The order decides only which of
+        // two NaNs survives. ELLIPSE<double> (packed subpd/addpd): rx = ex * cosR - ey * sinR and
+        // ry = ex * sinR + ey * cosR, the source order (finding ellipse-target-ry-operand-order).
+        // ELLIPSE<int> (scalar mulsd/subsd/addsd): rx = ( ex * cosR ) - ( ey * sinR ) and
+        // ry = ( ey * cosR ) + ( sinR * ex ); the sign of a NaN reaches KiROUND's overflow log
+        // there (finding math-util-logging-callers).
+        let (rx, ry) = if T::SCALAR_ROTATION {
+            (
+                fp::sub(fp::mul(ex, cos_r), sin_r.times(ey)),
+                fp::add(fp::mul(ey, cos_r), sin_r.times_left(ex)),
+            )
+        } else {
+            (
+                fp::sub(fp::mul(cos_r, ex), sin_r.times(ey)),
+                fp::add(sin_r.times(ex), fp::mul(cos_r, ey)),
+            )
+        };
 
-        T::offset(self.center, rx, ry)
+        T::offset(self.center, rx, ry, log)
     }
 
     /// `GetAngleAtPoint( aPt )`: the parametric angle of `point`.

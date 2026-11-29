@@ -5,7 +5,10 @@
 //! exact IEEE bits, angles as the bits of their value in degrees, a transform as `"default"` or
 //! its constructor's arguments, one operation per request, and the same refusal, `invalid_input`
 //! "undefined transform operation", for `RescaleAround`'s overflowing `int` difference. A
-//! saturating `KiROUND` defers to the math util unit's `kimathLogOverflow`.
+//! saturating `KiROUND` logs through the math util unit's `kimathLogOverflow` on the selected wx
+//! host: the recording host (the default, as the oracle adapter registered through
+//! `kimath_log::Logged`) returns the saturated value and the reply gains `"kimath_log"`, the
+//! calls in order; the production host (`--kimath-log=deferred`) defers at `wxOnAssert`.
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,
@@ -13,9 +16,13 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
 use kicad_math::eda_angle::{AngleUnit, EdaAngle};
+use kicad_math::math_util::KimathLog;
 use kicad_math::transform_trs::{TransformTrs, TrsError, UNIT};
 use kicad_math::{Vector2, Vector2D, Vector2I};
+use kimath_log::LogHost;
 use serde_json::{json, Map, Value};
 
 const UNDEFINED: &str = "undefined transform operation";
@@ -121,7 +128,7 @@ fn trs(t: &TransformTrs) -> Value {
            "scale": [bits(t.scale_x()), bits(t.scale_y())]})
 }
 
-fn run(input: &Value) -> Result<Value, Error> {
+fn run(input: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
     let v = object(input)?;
     let op = text(v, "op")?;
     match op {
@@ -141,9 +148,9 @@ fn run(input: &Value) -> Result<Value, Error> {
             let t = read_trs(get(v, "trs")?)?;
             let p = read_point_i(get(v, "point")?)?;
             let r = if op == "apply_i" {
-                t.apply_i(p)?
+                t.apply_i_with(p, log)?
             } else {
-                t.inverse_apply_i(p)?
+                t.inverse_apply_i_with(p, log)?
             };
             Ok(json!({"point": point_i(r)}))
         }
@@ -153,7 +160,7 @@ fn run(input: &Value) -> Result<Value, Error> {
             let fixed = read_point_i(get(v, "fixed")?)?;
             let sx = decode_bits(get(v, "sx")?)?;
             let sy = decode_bits(get(v, "sy")?)?;
-            Ok(json!({"trs": trs(&t.rescale_around(fixed, sx, sy)?)}))
+            Ok(json!({"trs": trs(&t.rescale_around_with(fixed, sx, sy, log)?)}))
         }
         "is_identity" | "is_uniform_scale" | "has_unit_scale" => {
             keys(v, &["op", "trs"])?;
@@ -192,6 +199,11 @@ fn run(input: &Value) -> Result<Value, Error> {
 
 /// One request line to one reply value, in the shared shim protocol.
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"case":case,"error":{"kind":kind,"message":message},"unit":unit});
@@ -230,7 +242,7 @@ pub fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {

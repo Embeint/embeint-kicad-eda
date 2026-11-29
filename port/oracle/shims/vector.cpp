@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Calls only the unmodified pinned VECTOR2/VECTOR3 APIs. Wide arithmetic below
 // is definedness preflight, never an alternate implementation of returned values.
+#include "kimath_log.h"
 #include "registry.h"
 #include <math/vector2d.h>
 #include <math/vector3.h>
@@ -591,6 +592,7 @@ namespace oracle
 void RegisterVector( REGISTRY& aRegistry )
 {
     aRegistry.Add( "libs.kimath.include.math.application.ui.p002",
-                   "libs/kimath/include/math/vector2d.h;libs/kimath/include/math/vector3.h", run );
+                   "libs/kimath/include/math/vector2d.h;libs/kimath/include/math/vector3.h",
+                   kimath_log::Logged<run> );
 }
 } // namespace oracle

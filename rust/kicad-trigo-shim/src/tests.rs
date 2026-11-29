@@ -31,11 +31,6 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
         *deferred.entry(key).or_default() += 1;
     }
     let expected: BTreeMap<(String, String), usize> = [
-        (
-            "libs.kimath.src.math.util.application.ui.p001",
-            "kimathLogOverflow",
-            56,
-        ),
         // Coincidence tests of three-point VECTOR2D centres whose difference has two different
         // NaNs: the vector owner defers that SquaredEuclideanNorm sum.
         (
@@ -48,7 +43,8 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
     .map(|(u, s, n)| ((u.to_string(), s.to_string()), n))
     .collect();
     assert_eq!(deferred, expected);
-    assert_eq!(ok, 5897);
+    // The 56 former kimathLogOverflow deferrals continue with the recording host.
+    assert_eq!(ok, 5953);
     assert_eq!(ok + deferred.values().sum::<usize>(), CASES);
 }
 
@@ -96,4 +92,14 @@ fn malformed_requests_are_refused_before_any_operation() {
         dispatch(&json!({"unit": "other", "case": "c", "input": {}}).to_string())["error"]["kind"],
         "unknown_unit"
     );
+}
+
+/// The 56 cases whose KiROUND logs an overflow.
+#[test]
+fn logging_cases_continue_or_defer_with_the_selected_host() {
+    let logged = kimath_log::check_hosts(
+        include_str!("../../../port/cases/libs.kimath.src.trigo.application.ui.p001.jsonl"),
+        dispatch_with,
+    );
+    assert_eq!(logged, 56);
 }

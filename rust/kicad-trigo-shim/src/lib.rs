@@ -12,9 +12,13 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
 use kicad_math::eda_angle::{AngleUnit, EdaAngle};
+use kicad_math::math_util::KimathLog;
 use kicad_math::trigo::{self, TrigoError, UNIT};
 use kicad_math::{Vector2, Vector2D, Vector2I};
+use kimath_log::LogHost;
 use serde_json::{json, Map, Value};
 
 const UNDEFINED: &str = "undefined trigo operation";
@@ -114,7 +118,7 @@ fn minmax_defined(start: Vector2D, mid: Vector2D, end: Vector2D) -> bool {
         && trigo::minmax_precondition_holds(start.y, mid.y, end.y)
 }
 
-fn run(input: &Value) -> Result<Value, Error> {
+fn run(input: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
     let v = object(input)?;
     let op = text(v, "op")?;
     match op {
@@ -134,11 +138,12 @@ fn run(input: &Value) -> Result<Value, Error> {
             let b2 = read_point_i(get(v, "b2")?)?;
             let point = get(v, "point")?;
             if point.is_null() {
-                let value = trigo::segment_intersects_segment(a1, a2, b1, b2, None)?;
+                let value = trigo::segment_intersects_segment_with(a1, a2, b1, b2, None, log)?;
                 return Ok(json!({"value": value, "point": null}));
             }
             let mut point = read_point_i(point)?;
-            let value = trigo::segment_intersects_segment(a1, a2, b1, b2, Some(&mut point))?;
+            let value =
+                trigo::segment_intersects_segment_with(a1, a2, b1, b2, Some(&mut point), log)?;
             Ok(json!({"value": value, "point": point_i(point)}))
         }
         "segment_hit" => {
@@ -147,7 +152,7 @@ fn run(input: &Value) -> Result<Value, Error> {
             let start = read_point_i(get(v, "start")?)?;
             let end = read_point_i(get(v, "end")?)?;
             let dist = read_int(get(v, "dist")?)?;
-            Ok(json!({"value": trigo::test_segment_hit(reference, start, end, dist)?}))
+            Ok(json!({"value": trigo::test_segment_hit_with(reference, start, end, dist, log)?}))
         }
         "arc_mid" => {
             // Without "min_arc_angle" the call uses the default argument, true.
@@ -161,13 +166,15 @@ fn run(input: &Value) -> Result<Value, Error> {
             let start = read_point_i(get(v, "start")?)?;
             let end = read_point_i(get(v, "end")?)?;
             let center = read_point_i(get(v, "center")?)?;
-            Ok(json!({"point": point_i(trigo::calc_arc_mid(start, end, center, min_arc)?)}))
+            Ok(
+                json!({"point": point_i(trigo::calc_arc_mid_with(start, end, center, min_arc, log)?)}),
+            )
         }
         "rotate_i" => {
             keys(v, &["op", "point", "angle"])?;
             let mut p = read_point_i(get(v, "point")?)?;
             let angle = read_angle(get(v, "angle")?)?;
-            trigo::rotate_point_i(&mut p.x, &mut p.y, angle)?;
+            trigo::rotate_point_i_with(&mut p.x, &mut p.y, angle, log)?;
             Ok(json!({"point": point_i(p)}))
         }
         "rotate_i_about" => {
@@ -175,7 +182,7 @@ fn run(input: &Value) -> Result<Value, Error> {
             let mut p = read_point_i(get(v, "point")?)?;
             let c = read_point_i(get(v, "center")?)?;
             let angle = read_angle(get(v, "angle")?)?;
-            trigo::rotate_point_i_about(&mut p.x, &mut p.y, c.x, c.y, angle)?;
+            trigo::rotate_point_i_about_with(&mut p.x, &mut p.y, c.x, c.y, angle, log)?;
             Ok(json!({"point": point_i(p)}))
         }
         "rotate_d" => {
@@ -220,7 +227,9 @@ fn run(input: &Value) -> Result<Value, Error> {
             let mid = read_point_i(get(v, "mid")?)?;
             let end = read_point_i(get(v, "end")?)?;
             if op == "arc_center_i" {
-                return Ok(json!({"center": point_i(trigo::calc_arc_center_i(start, mid, end)?)}));
+                return Ok(
+                    json!({"center": point_i(trigo::calc_arc_center_i_with(start, mid, end, log)?)}),
+                );
             }
             Ok(json!({"value": trigo::is_straight_arc(start, mid, end)?}))
         }
@@ -230,6 +239,11 @@ fn run(input: &Value) -> Result<Value, Error> {
 
 /// One request line to one reply value, in the shared shim protocol.
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"case":case,"error":{"kind":kind,"message":message},"unit":unit});
@@ -268,7 +282,7 @@ pub fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {

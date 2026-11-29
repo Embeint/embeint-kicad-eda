@@ -127,3 +127,7 @@ then sums `start + vc + vec2` with `addpd` in source order (`start` the destinat
   operation), the four former budget refusals and six budget boundaries.
 - The hosted `rust-trigo-header-live` run (GCC 13.3, glibc 2.39) is the reference.
 - Callers rerun with the same oracle: see `port/findings/trigo-header-port.md`.
+
+## Math util logging wiring
+
+109 former `kimathLogOverflow` deferrals compare: 4,693 of 4,693 cases. The 5 controls undefined after a logging KiROUND now refuse identically on both programs. The shim now runs with the recording util.cpp logging host by default (`src/kimath_log.rs` of `kicad-math-util-shim`, `--kimath-log=deferred` for the production host), as the oracle adapter, registered through `kimath_log::Logged`, reports the `wxOnAssert` calls its requests make. A reply whose request logged gains `kimath_log`, the calls in order. The unit test `logging_cases_continue_or_defer_with_the_selected_host` replays the corpus with both hosts. Earlier counts in this file are historical. Local GCC 13.3 diagnostic run; hosted CI is the reference. See `port/findings/math-util-logging-callers.md`.

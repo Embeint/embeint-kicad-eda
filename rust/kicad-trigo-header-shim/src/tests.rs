@@ -22,8 +22,9 @@ const CASES: usize = 4693;
 const CONTROLS: usize = 397;
 /// `3600 * 2^24`: the angle whose loops take exactly [`PASS_BUDGET`] passes.
 const BUDGET_ANGLE: i64 = 3600 << 24;
-/// Public cases whose forwarded rotation reaches a logging KiROUND.
-const DEFERRED: usize = 109;
+/// Public cases that defer. The 109 whose forwarded rotation reaches a logging KiROUND now
+/// continue with the recording host.
+const DEFERRED: usize = 0;
 
 /// Every public case either succeeds or defers to exactly these owners, these many times.
 #[test]
@@ -52,17 +53,19 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
         *deferred.entry(key).or_default() += 1;
     }
     // A saturating KiROUND in the forwarded trigo.cpp rotation logs through the math util
-    // unit's kimathLogOverflow, which the Rust port defers.
-    let expected: BTreeMap<(String, String), usize> = [(
-        "libs.kimath.src.math.util.application.ui.p001",
-        "kimathLogOverflow",
-        DEFERRED,
-    )]
-    .into_iter()
-    .map(|(u, s, n)| ((u.to_string(), s.to_string()), n))
-    .collect();
-    assert_eq!(deferred, expected);
+    // unit's kimathLogOverflow; the recording host returns, so nothing defers.
+    assert_eq!(deferred, BTreeMap::new());
     assert_eq!(ok, CASES - DEFERRED);
+}
+
+/// The 109 rotations whose KiROUND logs an overflow.
+#[test]
+fn logging_cases_continue_or_defer_with_the_selected_host() {
+    let logged = kimath_log::check_hosts(
+        include_str!("../../../port/cases/libs.kimath.include.application.ui.p001.jsonl"),
+        dispatch_with,
+    );
+    assert_eq!(logged, 109);
 }
 #[test]
 fn controls_refuse_or_defer_exactly_as_recorded() -> Result<(), serde_json::Error> {
