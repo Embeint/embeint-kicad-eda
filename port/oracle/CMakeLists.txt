@@ -303,6 +303,30 @@ list( REMOVE_ITEM ORACLE_SHIMS "${TRANSFORM_TRS_P001_SHIM}" )
 # adapter's.
 set( GRID_GEOMETRY_P001_SHIM "${ORACLE_OVERLAY}/shims/grid_geometry_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
+# The wxgtk Wayland pointer-constraints adapter follows every previously qualified object, the
+# grid_geometry.cpp source adapter included, so none of its weak template copies (JSON helpers)
+# is selected ahead of an earlier adapter's. It compiles the pinned wayland-scanner header, and
+# the executable compiles the pinned, unchanged .c, against the system libwayland-client headers
+# (libwayland-dev). That package is not in the locked reference environment, so both are built
+# only when pkg-config finds wayland-client; without it the oracle omits this one unit, every
+# other adapter is unchanged, and the unit's own live workflow (which installs libwayland-dev)
+# and the rust-port gate compare it.
+set( KIPLATFORM_WXGTK_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_wxgtk_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_WXGTK_P001_SHIM}" )
+pkg_check_modules( ORACLE_WAYLAND_CLIENT QUIET IMPORTED_TARGET wayland-client )
+set( KIPLATFORM_WXGTK_P001_SOURCES )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    set( KIPLATFORM_WXGTK_P001_SOURCE
+         "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.c" )
+    set( KIPLATFORM_WXGTK_P001_SOURCES "${KIPLATFORM_WXGTK_P001_SHIM}" "${KIPLATFORM_WXGTK_P001_SOURCE}" )
+    set_source_files_properties( "${KIPLATFORM_WXGTK_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                                 "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/port/wxgtk" )
+    set_source_files_properties( registry.cpp PROPERTIES COMPILE_DEFINITIONS
+                                 ORACLE_KIPLATFORM_WXGTK_P001 )
+    message( STATUS "wxgtk Wayland pointer-constraints adapter: wayland-client ${ORACLE_WAYLAND_CLIENT_VERSION}" )
+else()
+    message( STATUS "wxgtk Wayland pointer-constraints adapter omitted: wayland-client not found" )
+endif()
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -324,13 +348,17 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
-                "${GRID_GEOMETRY_P001_SHIM}" )
+                "${GRID_GEOMETRY_P001_SHIM}"
+                ${KIPLATFORM_WXGTK_P001_SOURCES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
+endif()
 # shims/core_p001.cpp scripts the clock that the reference GetRunningMicroSecs reads,
 # and shims/core_include_p001.cpp the std::chrono::system_clock::now() that the
 # profile.h timers read (libstdc++'s high_resolution_clock), and
@@ -377,13 +405,17 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
-                "${GRID_GEOMETRY_P001_SHIM}" )
+                "${GRID_GEOMETRY_P001_SHIM}"
+                ${KIPLATFORM_WXGTK_P001_SOURCES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
+endif()
 target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS} )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
@@ -446,3 +478,9 @@ add_test( NAME oracle-wx-stl-compat-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_wx_stl_compat_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-wx-stl-compat-inputs PROPERTIES TIMEOUT 60 )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    add_test( NAME oracle-kiplatform-wxgtk-p001-inputs
+        COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_wxgtk_p001_inputs.py"
+                "$<TARGET_FILE:kicad-oracle>" )
+    set_tests_properties( oracle-kiplatform-wxgtk-p001-inputs PROPERTIES TIMEOUT 60 )
+endif()
