@@ -7,13 +7,14 @@ use std::cell::RefCell;
 use std::num::NonZeroI32;
 use std::rc::Rc;
 
-use kicad_kinng::nng::{NngHost, NngStatus, Received};
-use kicad_kinng::server::{KinngRequestServer, Members, ReplySlot, RequestCallback};
+use kicad_kinng::nng::{LogTrace, NngHost, NngSize, NngStatus, Received};
+use kicad_kinng::server::{CallbackControl, KinngRequestServer, Members, RequestCallback};
 use serde_json::{json, Value};
 
 use crate::common::{
     check_keys, hex, member, read_bytes, read_steps, read_tag, refuse, Refusal, Result,
 };
+use crate::sync::LocalSync;
 
 /// An nng library the header operations never reach (no listener is started).
 #[derive(Default)]
@@ -52,10 +53,13 @@ impl NngHost for UnusedHost {
             size: 0,
         }
     }
-    fn buffer_bytes<'a>(&'a self, buffer: &'a Vec<u8>, size: usize) -> &'a [u8] {
-        buffer.get(..size).unwrap_or(buffer)
+    fn buffer_bytes<'a>(&'a self, buffer: &'a Vec<u8>, size: NngSize) -> &'a [u8] {
+        usize::try_from(size)
+            .ok()
+            .and_then(|size| buffer.get(..size))
+            .unwrap_or(buffer)
     }
-    fn free(&mut self, _: Option<Vec<u8>>, _: usize) {
+    fn free(&mut self, _: Option<Vec<u8>>, _: NngSize) {
         self.called = true;
     }
     fn send(&mut self, _: u32, _: &[u8], _: i32) -> NngStatus {
@@ -66,6 +70,12 @@ impl NngHost for UnusedHost {
     }
 }
 
+impl LogTrace for UnusedHost {
+    fn log_trace(&mut self, _: &str, _: &str) {
+        self.called = true;
+    }
+}
+
 /// A callback target that records what it receives, tagged so replacements are visible.
 pub struct Tagged {
     tag: u8,
@@ -73,14 +83,14 @@ pub struct Tagged {
 }
 
 impl RequestCallback for Tagged {
-    fn call(&mut self, message: &mut Vec<u8>, _: &mut ReplySlot) {
+    fn call(&mut self, message: &mut Vec<u8>, _: &mut CallbackControl<Self>) {
         self.log
             .borrow_mut()
             .push(json!({"tag": self.tag, "message": hex(message)}));
     }
 }
 
-type Server = KinngRequestServer<UnusedHost, Tagged>;
+type Server = KinngRequestServer<UnusedHost, Tagged, LocalSync>;
 
 pub fn members(members: Members<'_>) -> Value {
     json!({
@@ -89,7 +99,7 @@ pub fn members(members: Members<'_>) -> Value {
         "socket_url": hex(members.socket_url),
         "callback_set": members.callback_set,
         "shared_message": hex(members.shared_message),
-        "pending_reply": hex(members.pending_reply),
+        "pending_reply": hex(&members.pending_reply),
         "has_reply": members.has_reply,
     })
 }
@@ -127,7 +137,7 @@ pub fn run(input: &Value) -> Result<Value> {
         Some("construct") => {
             check_keys(input, &["op", "url"])?;
             let url = read_bytes(member(input, "url")?, "url")?;
-            let server = Server::new(UnusedHost::default(), &url);
+            let server = Server::new(UnusedHost::default(), LocalSync::default(), &url);
             let result = json!({
                 "socket_path": hex(server.socket_path()),
                 "members": members(server.members()),
@@ -142,7 +152,7 @@ pub fn run(input: &Value) -> Result<Value> {
                 .map(read_step)
                 .collect::<Result<Vec<Step>>>()?;
             let log = Rc::new(RefCell::new(Vec::new()));
-            let mut server = Server::new(UnusedHost::default(), &url);
+            let mut server = Server::new(UnusedHost::default(), LocalSync::default(), &url);
             let first = server.socket_path().as_ptr() as usize;
             let mut replies = Vec::new();
             for step in steps {

@@ -216,7 +216,7 @@ def check_io_base_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual io-base-reference archive")
 
 
-KINNG_SHIM = "shims/kinng_include_p001.cpp"
+KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
 
@@ -232,9 +232,9 @@ def check_kinng_reference(commands, link_commands, overlay):
             "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
             for entry in commands)
 
-    shim, recorded = compiled(overlay / KINNG_SHIM), compiled(overlay / KINNG_RECORDED)
-    if shim != recorded:
-        raise ValueError("kinng adapter and its recording translation unit must be compiled together")
+    recorded = compiled(overlay / KINNG_RECORDED)
+    if any(compiled(overlay / shim) != recorded for shim in KINNG_SHIMS):
+        raise ValueError("kinng adapters and their recording translation unit must be compiled together")
     if recorded and "#include <kinng.cpp>" not in (overlay / KINNG_RECORDED).read_text(encoding="utf-8"):
         raise ValueError("kinng recording unit does not compile the actual pinned kinng.cpp")
     if any(Path(entry["file"]).name == "kinng.cpp" for entry in commands):

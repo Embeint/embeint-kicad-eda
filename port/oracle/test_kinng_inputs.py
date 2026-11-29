@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 HEADER_UNIT = "libs.kinng.include.application.pure.p001"
+SOURCE_UNIT = "libs.kinng.src.application.ui.p001"
 CONTROLS = Path(__file__).parent / "fixtures/kinng-controls.jsonl"
 URL = "ipc:///tmp/kicad/api.sock".encode().hex()
 CONTINUATIONS = (
@@ -21,6 +22,26 @@ CONTINUATIONS = (
                 {"called": True, "received": [{"tag": 2, "message": "6869"}]}],
       "members": {"joinable": False, "shutdown": False, "socket_url": URL, "callback_set": True,
                   "shared_message": "", "pending_reply": "", "has_reply": False}}),
+    (SOURCE_UNIT, {"op": "scenario", "url": URL,
+                   "host": {"open": [[0, 1]], "listener_create": [[0, 2]], "socket_set_ms": [0],
+                            "listener_start": [0], "send": [], "close": [0]},
+                   "steps": [{"do": "start"}, {"do": "destroy",
+                                               "recv": [{"ret": 5, "data": None, "size": 0}]}]},
+     {"steps": [
+         {"do": "start", "returned": True, "listener": "recv", "events": [
+             {"call": "wxLogTrace", "mask": "KINNG", "message": "KINNG_REQUEST_SERVER starting"},
+             {"call": "nng_rep0_open"},
+             {"call": "nng_listener_create", "socket": 1, "url": URL},
+             {"call": "nng_socket_set_ms", "socket": 1, "option": "recv-timeout", "duration": 500},
+             {"call": "nng_listener_start", "listener": 2, "flags": 0},
+             {"call": "wxLogTrace", "mask": "KINNG",
+              "message": "KINNG_REQUEST_SERVER listener has started"}]},
+         {"do": "destroy", "unused_recv": 0, "listener": "none", "events": [
+             {"call": "nng_recv", "socket": 1, "flags": 1},
+             {"call": "wxLogTrace", "mask": "KINNG", "message": "KINNG_REQUEST_SERVER shutting down"},
+             {"call": "nng_close", "socket": 1}]}],
+      "unused_host": {"open": 0, "listener_create": 0, "socket_set_ms": 0, "listener_start": 0,
+                      "send": 0, "close": 0}}),
 )
 
 

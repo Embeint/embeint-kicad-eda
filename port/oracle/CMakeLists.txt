@@ -490,11 +490,13 @@ set_source_files_properties( "${ORACLE_OVERLAY}/reference/common_p001_locale_io.
 # (which installs libnng-dev and requires the adapter) and the rust-port gate compare them.
 set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
+set( KINNG_SRC_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_src_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_SRC_P001_SHIM}" )
 find_path( ORACLE_NNG_INCLUDE_DIR nng/nng.h )
 set( KINNG_SOURCES )
 if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/reqrep0/rep.h" )
     set( KINNG_RECORDED "${ORACLE_OVERLAY}/reference/kinng_recorded.cpp" )
-    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_RECORDED}" )
+    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_SRC_P001_SHIM}" "${KINNG_RECORDED}" )
     set_property( SOURCE ${KINNG_SOURCES} APPEND PROPERTY INCLUDE_DIRECTORIES
                   "${ORACLE_OVERLAY}/reference" "${KICAD_REFERENCE_SOURCE}/libs/kinng/include"
                   "${KICAD_REFERENCE_SOURCE}/libs/kinng/src" )
@@ -736,8 +738,19 @@ if( KINNG_SOURCES )
     add_executable( oracle-kinng-setcallback-copy test_kinng_setcallback_copy.cpp "${KINNG_RECORDED}" )
     target_include_directories( oracle-kinng-setcallback-copy PRIVATE "${ORACLE_OVERLAY}/reference"
                                 "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
-    target_link_libraries( oracle-kinng-setcallback-copy PRIVATE ${wxWidgets_LIBRARIES} )
+    target_link_libraries( oracle-kinng-setcallback-copy PRIVATE nlohmann_json ${wxWidgets_LIBRARIES} )
     add_dependencies( kicad-oracle oracle-kinng-setcallback-copy )
     add_test( NAME oracle-kinng-setcallback-copy COMMAND oracle-kinng-setcallback-copy )
     set_tests_properties( oracle-kinng-setcallback-copy PROPERTIES TIMEOUT 60 )
+    # The C++ side of a recorded coverage gap of libs.kinng.src.application.ui.p001: a target
+    # whose destructor replies, clearing itself, is destroyed inside SetCallback, so the listener
+    # sends the reply written after it (test_kinng_destructor_order.cpp). Built with kicad-oracle
+    # so ctest always runs it; it is no corpus case and has no golden.
+    add_executable( oracle-kinng-destructor-order test_kinng_destructor_order.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-destructor-order PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-destructor-order PRIVATE nlohmann_json ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-destructor-order )
+    add_test( NAME oracle-kinng-destructor-order COMMAND oracle-kinng-destructor-order )
+    set_tests_properties( oracle-kinng-destructor-order PROPERTIES TIMEOUT 60 )
 endif()

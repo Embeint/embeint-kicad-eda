@@ -12,10 +12,16 @@
     clippy::unreachable
 )]
 use serde_json::Value;
-const CORPORA: &[(&str, &str)] = &[(
-    "libs.kinng.include.application.pure.p001",
-    include_str!("../../../port/cases/libs.kinng.include.application.pure.p001.jsonl"),
-)];
+const CORPORA: &[(&str, &str)] = &[
+    (
+        "libs.kinng.include.application.pure.p001",
+        include_str!("../../../port/cases/libs.kinng.include.application.pure.p001.jsonl"),
+    ),
+    (
+        "libs.kinng.src.application.ui.p001",
+        include_str!("../../../port/cases/libs.kinng.src.application.ui.p001.jsonl"),
+    ),
+];
 const EXPECTED: &str = include_str!("../expected-replies.json");
 // The host must supply output from this revision's live native comparison: the oracle's replies
 // to every corpus, concatenated in CORPORA order.
