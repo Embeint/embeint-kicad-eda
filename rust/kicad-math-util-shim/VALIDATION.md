@@ -148,3 +148,33 @@ calls and the portable formatter called them undefined. The bodies now format th
   phase 0 complete, 1,801 validated records).
 
 Hosted CI on the pushed head is the reference; these runs are diagnostic.
+
+## transform_trs.cpp integration
+
+Base: accepted `origin/rust@fb52681bc7` (PR #114, the transform_trs.cpp source port, merged after
+this change was approved). Tested commit: `3f8d61ed1f`; the commit after it adds only records.
+Local diagnostic run in WSL: extracted Ubuntu GCC 13.3 (`13.3.0-6ubuntu2~24.04.1`), host wx 3.2.9
+and glibc 2.43, hosted `GLIBC_TUNABLES`, `fma` bound to the locked glibc 2.39 libm (oracle SHA-256
+`8aa55e93f76b...f309`, CTest 17 of 17). Hosted CI is the reference.
+
+- transform_trs (`libs.kimath.src.geometry.transform_trs.application.ui.p001`):
+  `kimathLogOverflow` deferrals 1,609 -> 0 (759 Apply, 694 InverseApply, 156 RescaleAround);
+  8,332 of 8,332 compared, 0 failures; 142 controls agree on both programs; wasm replay agrees.
+  With `--kimath-log=deferred` the same 1,609 defer at `wxOnAssert` and 6,723 compare. 682
+  replies log two calls, 510 of them two different messages, all y before x.
+- This unit: 24,828 of 24,828 compared, 0 deferred; `test_math_util_inputs.py`: 548 refusals,
+  548 continuations.
+- Callers rerun with the same oracle, unchanged from the previous head: trigo.h 4,693 of 4,693
+  (397 controls); EDA_ANGLE header 22,151 of 22,199 (7 controls); util/BOX2 16,060 of 16,074
+  (19 controls); VECTOR2 11,799 of 12,230; CIRCLE 4,883 of 4,978 (84 controls); ELLIPSE 2,224 of
+  2,224 (249 controls); trigo.cpp 5,953 of 5,987 (260 controls); shape headers 4,068 of 4,255
+  (484 controls); seg 9,503 of 9,503 (1,887 controls); distribute 2,758 of 2,758 (679 controls).
+  The units merged since the approval reach no logging KiROUND and are unchanged: geometry pure
+  p001 7,269 of 7,635 (366 `SHAPE_ARC` constructor; 1,127 controls), shape_line_chain headers
+  4,053 of 4,256 (203 shape_line_chain/collision owners; 1,548 controls), line.cpp 3,888 of
+  3,888 (489 controls). Zero failures throughout; every remaining deferral names another owner.
+- Workspace (Rust 1.99.1): `cargo fmt --check`, clippy with warnings denied, `cargo test` (696
+  passed, 0 failed, 6 reference-dependent ignored); `cargo +1.85 check --locked --workspace
+  --all-targets`; `check_goldens_policy.py --base origin/rust` and `--wasm` pass;
+  `validate_units.py` passes; `check_goldens_policy.py --ci --require-phase0` (45 unit reports, 0
+  failures; phase 0 complete, 1,801 validated records).

@@ -67,6 +67,25 @@ of an infinite angle `ry` is `-nan` where the `double` order gives `nan`. The po
 the scalar order for `ELLIPSE<int>` (`EllipseCoord::SCALAR_ROTATION`) and rounds `ry` before
 `rx`; the 28 ELLIPSE cases that differed only in a logged NaN sign compare exactly.
 
+## 4. transform_trs.cpp, merged after the approval
+
+`libs.kimath.src.geometry.transform_trs.application.ui.p001` (PR #114) landed on `rust` after
+this change was approved, with 1,609 cases deferred at `kimathLogOverflow`. Merged as it was,
+those cases deferred at the production host's `wxOnAssert` instead, and its two tests expecting
+the old error name failed. It is now wired like the callers above: `apply_i_with`,
+`inverse_apply_i_with` and `rescale_around_with` take the host, the adapter is registered through
+`kimath_log::Logged` (its only guard, `RescaleAround`'s `int` difference, evaluates no pinned
+body, so nothing is paused) and the shim supplies the recording host. `VECTOR2I( KiROUND( r.x ),
+KiROUND( r.y ) )` logs `y` before `x`, as the source port's disassembly already showed. See
+`port/findings/transform-trs-logging-wiring-addendum.md`.
+
+The other units merged since the approval reach no logging `KiROUND`: the geometry pure p001
+headers (#107: `geometry_utils` rounds quietly, `arc_construction`'s `toIU` checks the range
+first), the shape_line_chain headers (#108: their `wxOnAssert` calls are their own assertions,
+not util.cpp's) and line.cpp (#112: `LINE` calls SEG bodies that do not log). Their shims keep
+the production host, and none of their 15,779 public cases (7,635, 4,256 and 3,888) defers to
+this unit.
+
 ## Evidence and qualification
 
 Local diagnostic run (WSL, extracted Ubuntu GCC 13.3, wx 3.2.9 and glibc 2.43 host libraries,
