@@ -3,9 +3,20 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      # Every workspace crate, the manifest, lock file and vendored crates: the job builds the
-      # shim's whole dependency closure, including kicad-difftest's request decoding.
-      - rust/**
+      # The shim's workspace dependency closure (cargo tree), kicad-difftest's request decoding,
+      # the manifest, lock file and vendored crates.
+      - rust/kicad-kiplatform-policy-header-shim/**
+      - rust/kicad-kiplatform/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-boost-random/**
+      - rust/kicad-rtree/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-difftest/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
       - port/oracle/**
       - .gitattributes
       - port/.gitattributes
