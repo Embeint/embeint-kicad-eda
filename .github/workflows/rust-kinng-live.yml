@@ -78,7 +78,7 @@ jobs:
             --unit libs.kinng.include.application.pure.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
             --report "$out/compare-include.json"
-          rust/target/debug/kicad-difftest compare \
+          rust/target/debug/kicad-difftest check \
             --unit libs.kinng.src.application.ui.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
             --report "$out/compare-src.json"
