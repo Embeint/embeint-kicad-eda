@@ -594,15 +594,22 @@ void libsecret()
     check( criticals( [&]() { found = secret_password_lookup_finish( nullptr, nullptr ); } ) == 1
                    && found == __real_secret_password_lookup_finish( nullptr, nullptr ),
            "secret_password_lookup_finish forwards" );
-    GList* items = reinterpret_cast<GList*>( 1 );
-    check( criticals( [&]() { items = secret_service_search_sync( nullptr, schema(), nullptr,
+    // An object that is not a SecretService fails the first precondition, before the
+    // attributes are validated or the default service is looked up.
+    GObject*    notService = static_cast<GObject*>( g_object_new( G_TYPE_OBJECT, nullptr ) );
+    auto*       badService = reinterpret_cast<SecretService*>( notService );
+    GHashTable* query = secret_attributes_build( schema(), "service", "kicad", nullptr );
+    GList*      items = reinterpret_cast<GList*>( 1 );
+    check( criticals( [&]() { items = secret_service_search_sync( badService, schema(), query,
                                                                   SECRET_SEARCH_ALL, nullptr,
                                                                   nullptr ); } )
                            == 1
-                   && items == __real_secret_service_search_sync( nullptr, schema(), nullptr,
+                   && items == __real_secret_service_search_sync( badService, schema(), query,
                                                                  SECRET_SEARCH_ALL, nullptr,
                                                                  nullptr ),
            "secret_service_search_sync forwards" );
+    g_hash_table_unref( query );
+    g_object_unref( notService );
     gboolean     locked = TRUE;
     SecretValue* itemSecret = reinterpret_cast<SecretValue*>( 1 );
     check( criticals( [&]() { locked = secret_item_get_locked( nullptr ); } ) == 1
