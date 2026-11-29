@@ -1137,6 +1137,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-transform-trs-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-trigo-header-shim"
 version = "0.1.0"
 dependencies = [
