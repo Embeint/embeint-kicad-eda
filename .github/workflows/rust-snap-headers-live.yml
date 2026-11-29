@@ -14,6 +14,7 @@ on:
       - rust/kicad-boost-random/**
       - rust/Cargo.toml
       - rust/Cargo.lock
+      - rust/vendor/**
       - port/oracle/**
       - port/cases/libs.snap.include.snap.application.pure.p001.jsonl
       - port/goldens/libs.snap.include.snap.application.pure.p001.jsonl
