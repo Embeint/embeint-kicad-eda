@@ -1,0 +1,86 @@
+name: Rust kiplatform policy.h live validation
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      - rust/kicad-kiplatform-policy-header-shim/**
+      - rust/kicad-kiplatform/**
+      - port/oracle/**
+      - port/cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
+      - port/goldens/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
+      - port/units/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.toml
+      - .github/workflows/rust-kiplatform-policy-header-live.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kiplatform-policy-header-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+      UNIT: libs.kiplatform.include.kiplatform.application.thin.replacement.p001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-kiplatform -p kicad-kiplatform-policy-header-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform -p kicad-kiplatform-policy-header-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform -p kicad-kiplatform-policy-header-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-kiplatform-policy-header-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-policy-header-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/policy-header-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/policy-header-stage" "$PWD/port/oracle" "$RUNNER_TEMP/policy-header-native"
+      - name: Compare every public case against the oracle and golden, and replay the controls
+        run: |
+          out="$RUNNER_TEMP/policy-header-native"
+          oracle="$out/oracle-build/kicad-oracle"
+          # The probe compiles the pinned policy.h in a renamed namespace: it must define its
+          # recording GetPolicyEnumUInt there and no genuine KIPLATFORM symbol.
+          probe=$(find "$out/oracle-build" -name 'kiplatform_policy_header_probe.cpp.o' -path '*kicad-oracle.dir*')
+          nm -C --defined-only "$probe" > "$out/probe-symbols.txt"
+          grep -F 'KIPLATFORM_POLICY_HEADER_P001_PROBE::POLICY::GetPolicyEnumUInt(' "$out/probe-symbols.txt" > /dev/null
+          if grep -E '(^|[^_A-Z])KIPLATFORM::' "$out/probe-symbols.txt"; then
+            echo 'the probe defines a genuine KIPLATFORM symbol'; exit 1
+          fi
+          rust/target/debug/kicad-difftest check --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$PWD/rust/target/debug/kicad-kiplatform-policy-header-shim" \
+            --report "$out/check.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ("status","cases","compared","deferred","failures","unprocessed","golden")})' "$out/check.json"
+          python3 port/oracle/test_kiplatform_policy_header_p001_inputs.py "$oracle" "$PWD/rust/target/debug/kicad-kiplatform-policy-header-shim"
+          "$oracle" < "port/cases/$UNIT.jsonl" > "$out/native.jsonl"
+      - name: Execute every case in import-free WebAssembly against the C++ replies
+        run: |
+          export KICAD_KIPLATFORM_POLICY_HEADER_WASM_REFERENCE="$RUNNER_TEMP/policy-header-native/native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-policy-header-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-kiplatform-policy-header-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: kiplatform-policy-header-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/policy-header-native/check.json
+            ${{ runner.temp }}/policy-header-native/probe-symbols.txt
+            ${{ runner.temp }}/policy-header-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/policy-header-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/policy-header-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/policy-header-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/policy-header-stage/source-manifest.json
+          retention-days: 14
