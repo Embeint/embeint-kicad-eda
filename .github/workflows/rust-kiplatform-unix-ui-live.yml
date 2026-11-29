@@ -5,7 +5,10 @@ name: Rust kiplatform unix application ui live validation
 # compiled into the oracle with their OS, GLib/GIO, GTK, poppler, cairo and libsecret calls
 # wrapped by scripted fakes, compared against the Rust shim's scripted host; the refusal
 # controls on both; a check that every library call the reference archive makes is wrapped;
-# and the whole corpus replayed in import-free wasm32 against this run's native C++ replies.
+# the oracle's ctest suite, which calls every wrapped function outside a case and requires the
+# real result; every other unit's corpus replayed through this oracle and the base revision's
+# (built without this unit), which must reply byte for byte the same; and the whole corpus
+# replayed in import-free wasm32 against this run's native C++ replies.
 # The rust-port job remains the gate.
 on:
   pull_request:
@@ -30,7 +33,7 @@ permissions:
 jobs:
   kiplatform-unix-ui-live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 80
     env:
       CARGO_BUILD_JOBS: "2"
       ORACLE_JOBS: "2"
@@ -63,6 +66,23 @@ jobs:
           export PATH="/usr/bin:/bin:$PATH"
           /usr/bin/python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/unix-ui-stage"
           bash port/oracle/build.sh "$RUNNER_TEMP/unix-ui-stage" "$PWD/port/oracle" "$RUNNER_TEMP/unix-ui-native"
+      - name: Build the base revision's oracle, without this unit
+        env:
+          LD_LIBRARY_PATH: ""
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/rust' }}
+        run: |
+          export PATH="/usr/bin:/bin:$PATH"
+          git worktree add --detach "$RUNNER_TEMP/base-src" "$BASE"
+          git -C "$RUNNER_TEMP/base-src" rev-parse HEAD
+          /usr/bin/python3 "$RUNNER_TEMP/base-src/port/oracle/prepare.py" --output-dir "$RUNNER_TEMP/base-stage"
+          bash "$RUNNER_TEMP/base-src/port/oracle/build.sh" "$RUNNER_TEMP/base-stage" "$RUNNER_TEMP/base-src/port/oracle" "$RUNNER_TEMP/base-native"
+      - name: Replay every other unit's corpus through both oracles
+        run: |
+          # GitHub's bash runs with pipefail, so a difference fails the step through tee.
+          python3 port/oracle/test_kiplatform_unix_ui_p001_isolation.py \
+            "$RUNNER_TEMP/base-native/oracle-build/kicad-oracle" \
+            "$RUNNER_TEMP/unix-ui-native/oracle-build/kicad-oracle" \
+            | tee "$RUNNER_TEMP/unix-ui-native/isolation.txt"
       - name: Check that every library call of the reference archive is wrapped
         run: |
           out="$RUNNER_TEMP/unix-ui-native"
@@ -100,6 +120,7 @@ jobs:
           name: kiplatform-unix-ui-live-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/unix-ui-native/compare.json
+            ${{ runner.temp }}/unix-ui-native/isolation.txt
             ${{ runner.temp }}/unix-ui-native/native.jsonl
             ${{ runner.temp }}/unix-ui-native/reference-undefined.txt
             ${{ runner.temp }}/unix-ui-native/oracle-build/oracle-provenance.json
