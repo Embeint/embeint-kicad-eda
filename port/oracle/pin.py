@@ -31,4 +31,6 @@ SOURCE_PATHS = (
     "libs/kiplatform/os/unix/app.cpp", "libs/kiplatform/os/unix/environment.cpp",
     "libs/kiplatform/os/unix/io.cpp", "libs/kiplatform/os/unix/printing.cpp",
     "libs/kiplatform/os/unix/secrets.cpp", "libs/kiplatform/os/common/io.cpp",
+    "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.c",
+    "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.h",
 )

@@ -54,6 +54,10 @@ void RegisterHalfLineSource( REGISTRY& aRegistry );
 void RegisterShapeArcSource( REGISTRY& aRegistry );
 void RegisterBezierCurves( REGISTRY& aRegistry );
 void RegisterKiplatformUnixUiP001( REGISTRY& aRegistry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_P001
+// Built only with the system libwayland-client headers (see CMakeLists.txt).
+void RegisterKiplatformWxgtkP001( REGISTRY& aRegistry );
+#endif
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -120,6 +124,9 @@ REGISTRY MakeRegistry()
     RegisterShapeArcSource( registry );
     RegisterBezierCurves( registry );
     RegisterKiplatformUnixUiP001( registry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_P001
+    RegisterKiplatformWxgtkP001( registry );
+#endif
     return registry;
 }
 

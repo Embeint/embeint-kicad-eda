@@ -176,6 +176,31 @@ def check_kiplatform_unix_ui_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the wrapped kiplatform-unix-ui-reference archive")
 
 
+WXGTK_P001_SOURCE = "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.c"
+WXGTK_P001_SHIM = "shims/kiplatform_wxgtk_p001.cpp"
+
+
+def check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay):
+    """The optional wxgtk Wayland adapter: present only with the unchanged pinned .c and libwayland-client.
+
+    The adapter is built only where the system libwayland-client headers exist. When it is,
+    the oracle must also compile the pinned wayland-pointer-constraints-unstable-v1.c and link
+    the system libwayland-client; neither may appear without the adapter.
+    """
+    def compiled(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    shim, table = compiled(overlay / WXGTK_P001_SHIM), compiled(source / WXGTK_P001_SOURCE)
+    if shim != table:
+        raise ValueError("wxgtk Wayland adapter and its pinned interface tables must be compiled together")
+    linked = any("-o kicad-oracle" in command and "wayland-client" in command
+                 for command in link_commands)
+    if shim != linked:
+        raise ValueError("wxgtk Wayland adapter requires, and alone requires, the libwayland-client link")
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -229,6 +254,7 @@ def audit(build, source, overlay):
     check_sexpr_reference(commands, link_commands, source)
     check_font_reference(commands, link_commands, source)
     check_kiplatform_unix_ui_reference(commands, link_commands, source)
+    check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

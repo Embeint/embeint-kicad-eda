@@ -1,0 +1,110 @@
+name: Rust kiplatform wxgtk Wayland pointer-constraints live validation
+
+# Scoped live evidence for libs.kiplatform.port.wxgtk.application.pure.p001 (the
+# wayland-scanner pointer-constraints sources): the pinned interface tables and inline
+# wrappers compiled into the oracle against the hosted libwayland-client headers, every
+# public case compared exactly with the Rust shim, the malformed-request controls on both,
+# and the whole corpus replayed in import-free wasm32 against this run's native C++ replies.
+#
+# libwayland-dev is installed here explicitly: the oracle builds this unit's adapter only when
+# pkg-config finds wayland-client, and the locked reference environment does not provide it.
+# The step fails if the adapter was not built. The rust-port job remains the gate.
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      - rust/kicad-kiplatform-wxgtk/**
+      - rust/kicad-kiplatform-wxgtk-shim/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/kicad-difftest/**
+      - rust/vendor/**
+      - port/.gitattributes
+      - port/oracle/**
+      - port/cases/libs.kiplatform.port.wxgtk.application.pure.p001.jsonl
+      - port/units/libs.kiplatform.port.wxgtk.application.pure.p001.toml
+      - .github/workflows/rust-kiplatform-wxgtk-live.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kiplatform-wxgtk-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+      UNIT: libs.kiplatform.port.wxgtk.application.pure.p001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0 # The oracle exports the pinned upstream commit, not HEAD.
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libwayland-dev
+          mkdir -p "$RUNNER_TEMP/wxgtk-native"
+          { pkg-config --modversion wayland-client; dpkg-query -W libwayland-dev libwayland-client0; } \
+            | tee "$RUNNER_TEMP/wxgtk-native/wayland-client.txt"
+      - name: Check the portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk -p kicad-kiplatform-wxgtk-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk -p kicad-kiplatform-wxgtk-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk -p kicad-kiplatform-wxgtk-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-kiplatform-wxgtk-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk-shim -p kicad-difftest -j2
+      - name: Build the genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/wxgtk-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/wxgtk-stage" "$PWD/port/oracle" "$RUNNER_TEMP/wxgtk-native"
+      - name: Compare every public case exactly and replay the controls on both sides
+        run: |
+          out="$RUNNER_TEMP/wxgtk-native"
+          oracle="$out/oracle-build/kicad-oracle"
+          # The adapter and the pinned interface tables must be in this oracle, and libwayland-client
+          # itself must never be called: the five wl_proxy_* calls are the adapter's renamed recorders.
+          grep -F 'wayland-pointer-constraints-unstable-v1.c' "$out/oracle-build/compile_commands.json" > /dev/null
+          nm --defined-only "$oracle" | grep -E ' (zwp_pointer_constraints_v1_interface|kiplatform_wxgtk_p001_wl_proxy_marshal_flags)$' \
+            | tee "$out/wayland-symbols.txt"
+          test "$(wc -l < "$out/wayland-symbols.txt")" -eq 2
+          if nm --undefined-only "$oracle" | grep -E ' wl_proxy_(set_user_data|get_user_data|get_version|marshal_flags|add_listener)(@|$)'; then
+            echo 'the oracle calls libwayland-client proxy functions'; exit 1
+          fi
+          # The tables' wl_pointer/wl_region/wl_surface entries bind to libwayland-client's own data.
+          readelf -d "$oracle" | grep -F '[libwayland-client.so.0]' | tee -a "$out/wayland-symbols.txt"
+          test "$(readelf --dyn-syms -W "$oracle" | grep -cE ' wl_(pointer|region|surface)_interface$')" -eq 3
+          rust/target/debug/kicad-difftest compare --partial --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$PWD/rust/target/debug/kicad-kiplatform-wxgtk-shim" \
+            --report "$out/compare.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ("status","cases","compared","deferred","failures","unprocessed")})' "$out/compare.json"
+          python3 port/oracle/test_kiplatform_wxgtk_p001_inputs.py "$oracle" "$PWD/rust/target/debug/kicad-kiplatform-wxgtk-shim"
+          "$oracle" < "port/cases/$UNIT.jsonl" > "$out/native.jsonl"
+          rust/target/debug/kicad-kiplatform-wxgtk-shim < "port/cases/$UNIT.jsonl" > "$out/rust-native.jsonl"
+          sha256sum "$out/native.jsonl" "$out/rust-native.jsonl"
+      - name: Replay the complete corpus in import-free WebAssembly against the C++ replies
+        run: |
+          export KICAD_KIPLATFORM_WXGTK_WASM_REFERENCE="$RUNNER_TEMP/wxgtk-native/native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-kiplatform-wxgtk-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: kiplatform-wxgtk-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/wxgtk-native/compare.json
+            ${{ runner.temp }}/wxgtk-native/wayland-client.txt
+            ${{ runner.temp }}/wxgtk-native/wayland-symbols.txt
+            ${{ runner.temp }}/wxgtk-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/wxgtk-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/wxgtk-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/wxgtk-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/wxgtk-stage/source-manifest.json
+          retention-days: 14

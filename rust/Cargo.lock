@@ -979,6 +979,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-kiplatform-wxgtk"
+version = "0.1.0"
+
+[[package]]
+name = "kicad-kiplatform-wxgtk-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform-wxgtk",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-line-source-shim"
 version = "0.1.0"
 dependencies = [
