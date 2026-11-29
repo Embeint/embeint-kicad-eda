@@ -50,6 +50,7 @@ void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
+void RegisterHalfLineSource( REGISTRY& aRegistry );
 #ifdef ORACLE_KINNG
 // Built only with the system nng headers (see CMakeLists.txt).
 void RegisterKinngInclude( REGISTRY& aRegistry );
@@ -116,6 +117,7 @@ REGISTRY MakeRegistry()
     RegisterShapeLineChainHeaders( registry );
     RegisterTransformTrs( registry );
     RegisterGridGeometry( registry );
+    RegisterHalfLineSource( registry );
 #ifdef ORACLE_KINNG
     RegisterKinngInclude( registry );
 #endif
