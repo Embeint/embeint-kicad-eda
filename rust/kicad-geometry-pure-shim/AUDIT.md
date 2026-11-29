@@ -50,7 +50,8 @@ CIRCLE bodies (circle, accepted), `BuildConvexHull` (convex_hull), `ComputeChamf
 `GetDeltasForDistributeBy*` (distribute, accepted), `GetArcToSegmentCount`,
 `CircleToEndSegmentDeltaRadius`, `DISABLE_ARC_RADIUS_CORRECTION`, `GetCircleToPolyCorrection`,
 `ClipLine`, `BoxHitTest`, `ShapeHitTest` (geometry_utils), the `HALF_LINE` and `LINE` members and
-`ClipHalfLineToBox` (half_line, line), `GetNearestPoint` (nearest), `ConvertToChain` and
+`ClipHalfLineToBox` (half_line, line; the `LINE` members are methods of `line::Line` in
+`kicad_math::line_source`), `GetNearestPoint` (nearest), `ConvertToChain` and
 `GetOvalKeyPoints` (oval). None of them is called by an owned inline body.
 
 ## Template instantiations
