@@ -280,10 +280,10 @@ impl Printing {
         current_page: i32,
     ) -> Result<PrintResult> {
         if host.access(c_str(file), R_OK)? != 0 {
-            return Ok(PrintResult::FileNotFound);
+            return Ok(PrintResult::FILE_NOT_FOUND);
         }
         let Some(uri) = host.g_filename_to_uri(c_str(file))? else {
-            return Ok(PrintResult::FileNotFound);
+            return Ok(PrintResult::FILE_NOT_FOUND);
         };
         let (doc, error) = host.poppler_document_new_from_file(&uri.bytes)?;
         host.g_free(Some(uri.ptr))?;
@@ -297,10 +297,10 @@ impl Printing {
                 },
             )?;
             host.g_error_free(error)?;
-            return Ok(PrintResult::FailedToLoad);
+            return Ok(PrintResult::FAILED_TO_LOAD);
         }
         let Some(doc) = doc else {
-            return Ok(PrintResult::FailedToLoad);
+            return Ok(PrintResult::FAILED_TO_LOAD);
         };
         // cleanup_doc: g_object_unref( doc ) when the function returns.
         let result = self.print_document(host, file, fit_to_page, current_page, doc);
@@ -322,12 +322,12 @@ impl Printing {
     ) -> Result<PrintResult> {
         let num_pages = host.poppler_document_get_n_pages(doc)?;
         if num_pages <= 0 {
-            return Ok(PrintResult::FailedToLoad);
+            return Ok(PrintResult::FAILED_TO_LOAD);
         }
         let mut print_data = PrintData::new(Some(doc));
         print_data.fit_to_page = fit_to_page;
         let Some(op) = host.gtk_print_operation_new()? else {
-            return Ok(PrintResult::FailedToPrint);
+            return Ok(PrintResult::FAILED_TO_PRINT);
         };
         // cleanup_op: g_object_unref( op ) when the function returns, before cleanup_doc.
         let result = self.run_operation(host, file, current_page, num_pages, &mut print_data, op);
@@ -385,7 +385,7 @@ impl Printing {
             let message = host.g_error_message(error)?;
             host.wx_log_trace(PRINTING_TRACE, Trace::GtkPrint { message: &message })?;
             host.g_error_free(error)?;
-            return Ok(PrintResult::FailedToPrint);
+            return Ok(PrintResult::FAILED_TO_PRINT);
         }
         Ok(match result {
             GTK_PRINT_OPERATION_RESULT_APPLY => {
@@ -395,10 +395,10 @@ impl Printing {
                     ));
                 };
                 self.remember_settings(host, settings)?;
-                PrintResult::Ok
+                PrintResult::OK
             }
-            GTK_PRINT_OPERATION_RESULT_CANCEL => PrintResult::Cancelled,
-            _ => PrintResult::FailedToPrint,
+            GTK_PRINT_OPERATION_RESULT_CANCEL => PrintResult::CANCELLED,
+            _ => PrintResult::FAILED_TO_PRINT,
         })
     }
 

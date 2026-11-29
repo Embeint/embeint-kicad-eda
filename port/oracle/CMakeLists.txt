@@ -409,6 +409,14 @@ set( SNAP_HEADERS_P001_SHIM "${ORACLE_OVERLAY}/shims/snap_headers_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SNAP_HEADERS_P001_SHIM}" )
 set_source_files_properties( "${SNAP_HEADERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
                              "${KICAD_REFERENCE_SOURCE}/libs/snap/include" )
+# The printing.h header adapter and its probe follow every previously qualified object, the
+# libs/snap header adapter included, so none of their weak template copies (wxString,
+# JSON helpers) is selected ahead of an earlier adapter's. The probe compiles the pinned
+# printing.h with namespace KIPLATFORM renamed and defines only symbols in that renamed
+# namespace, never a genuine KIPLATFORM function.
+set( KIPLATFORM_PRINTING_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_printing_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_PRINTING_P001_SHIM}" )
+set( KIPLATFORM_PRINTING_P001_PROBE "${ORACLE_OVERLAY}/reference/kiplatform_printing_probe.cpp" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -436,7 +444,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${BEZIER_CURVES_P001_SHIM}"
                 "${KIPLATFORM_UNIX_UI_P001_SHIM}"
                 ${KIPLATFORM_WXGTK_P001_SOURCES}
-                "${SNAP_HEADERS_P001_SHIM}" )
+                "${SNAP_HEADERS_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_PROBE}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -499,7 +509,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${BEZIER_CURVES_P001_SHIM}"
                 "${KIPLATFORM_UNIX_UI_P001_SHIM}"
                 ${KIPLATFORM_WXGTK_P001_SOURCES}
-                "${SNAP_HEADERS_P001_SHIM}" )
+                "${SNAP_HEADERS_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_PROBE}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -588,6 +600,10 @@ add_test( NAME oracle-kiplatform-unix-ui-p001-unarmed
 set_tests_properties( oracle-kiplatform-unix-ui-p001-unarmed PROPERTIES TIMEOUT 60 )
 add_test( NAME oracle-kiplatform-unix-ui-p001-forwarding
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_unix_ui_p001_forwarding.py" )
+add_test( NAME oracle-kiplatform-printing-p001-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_printing_p001_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-kiplatform-printing-p001-inputs PROPERTIES TIMEOUT 60 )
 add_test( NAME oracle-wx-stl-compat-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_wx_stl_compat_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )

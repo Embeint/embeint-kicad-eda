@@ -59,6 +59,7 @@ void RegisterKiplatformUnixUiP001( REGISTRY& aRegistry );
 void RegisterKiplatformWxgtkP001( REGISTRY& aRegistry );
 #endif
 void RegisterSnapHeaders( REGISTRY& aRegistry );
+void RegisterKiplatformPrintingP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -129,6 +130,7 @@ REGISTRY MakeRegistry()
     RegisterKiplatformWxgtkP001( registry );
 #endif
     RegisterSnapHeaders( registry );
+    RegisterKiplatformPrintingP001( registry );
     return registry;
 }
 

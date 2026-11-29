@@ -14,10 +14,10 @@
 //! - [`policy`]: the Unix policy source (`libs/kiplatform/os/unix/policy.cpp`, unit [`UNIT`]).
 //! - [`app`], [`environment`], [`io`], [`secrets`], [`touchpad`], [`ui`] and [`webview`]: the
 //!   public headers `kiplatform/{app,environment,io,secrets,touchpad,ui,webview}.h` (unit
-//!   [`INCLUDE_UNIT`]).
-//! - [`printing`]: the minimum co-port of `libs/kiplatform/include/printing.h` (`PRINT_RESULT`
-//!   and the `PrintPDF`/`ResetPrintToFilePath` declarations) the Linux printing bodies need. `drivers.h`, `sysinfo.h` and `sysinfo_gtk.h` of the same unit are in
+//!   [`INCLUDE_UNIT`]). `drivers.h`, `sysinfo.h` and `sysinfo_gtk.h` of the same unit are in
 //!   `kicad_kiplatform_sysinfo`, next to the Unix bodies they declare.
+//! - [`printing`]: the public header `libs/kiplatform/include/printing.h` (unit
+//!   [`PRINTING_UNIT`]).
 //!
 //! The headers define a few data types, constants and inline bodies, which are ported here
 //! exactly. Every other declaration is a platform function whose body lives in an
@@ -50,6 +50,8 @@ pub const HEADER_UNIT: &str =
 /// The unit that owns the public headers
 /// `libs/kiplatform/include/kiplatform/{app,drivers,environment,io,secrets,sysinfo,sysinfo_gtk,touchpad,ui,webview}.h`.
 pub const INCLUDE_UNIT: &str = "libs.kiplatform.include.kiplatform.application.pure.p001";
+/// The unit that owns the public header `libs/kiplatform/include/printing.h`.
+pub const PRINTING_UNIT: &str = "libs.kiplatform.include.application.ui.p001";
 
 /// Units that own the platform bodies behind the header declarations. Each trait method
 /// names the one that implements it for the Linux/GTK reference build.

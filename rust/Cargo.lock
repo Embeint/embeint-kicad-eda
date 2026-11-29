@@ -937,6 +937,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-kiplatform-printing-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-kiplatform-shim"
 version = "0.1.0"
 dependencies = [
