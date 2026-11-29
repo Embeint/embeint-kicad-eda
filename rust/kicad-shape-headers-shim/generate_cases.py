@@ -14,9 +14,13 @@ evaluation order. It only classifies a candidate; it never writes a result:
   a control that the oracle refuses ("undefined p003 operation"). When a Rust deferral comes
   first, the control carries "rust_unported" with that owner.
 * outside a verified domain: a call into an out-of-line body that this unit does not port and
-  whose undefined domain the adapter does not replay (SHAPE_ARC's three-point constructor,
-  shape_collisions.cpp, the out-of-line SHAPE_COMPOUND and SHAPE_ARC members). Both programs
-  refuse such a request with "outside the verified domain"; it is a control too.
+  whose undefined domain the adapter does not replay (shape_collisions.cpp and the out-of-line
+  SHAPE_COMPOUND members). Both programs refuse such a request with "outside the verified
+  domain"; it is a control too.
+
+The out-of-line SHAPE_ARC members (shape_arc.cpp) are ported and guarded exactly; arcs are
+classified by the shape_arc.cpp generator's exact model (rust/kicad-shape-arc-shim), and a
+request whose definedness that model cannot decide is dropped.
 
 --check verifies the committed files equal the generator output.
 """
@@ -43,16 +47,11 @@ I64_MIN, I64_MAX = -2**63, 2**63 - 1
 # within this bound (radii and clearances also non-negative).
 DOMAIN = 2**20
 
-ARC_UNIT = 'libs.kimath.src.geometry.shape_arc.application.ui.p001'
 COMPOUND_UNIT = 'libs.kimath.src.geometry.shape_compound.application.ui.p001'
 ELLIPSE_UNIT = 'libs.kimath.src.geometry.shape_ellipse.application.ui.p001'
 COLLISIONS_UNIT = 'libs.kimath.src.geometry.shape_collisions.application.ui.p001'
 UTIL_UNIT = 'libs.kimath.src.math.util.application.ui.p001'
 DEFERRALS = {
-    'arc_ctor': ('SHAPE_ARC::SHAPE_ARC(const VECTOR2I&, const VECTOR2I&, const VECTOR2I&, int)',
-                 ARC_UNIT),
-    'arc_copy': ('SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)', ARC_UNIT),
-    'arc_bbox': ('SHAPE_ARC::BBox', ARC_UNIT),
     'ellipse_default': ('SHAPE_ELLIPSE::SHAPE_ELLIPSE()', ELLIPSE_UNIT),
     'ellipse_radii': ('SHAPE_ELLIPSE::SHAPE_ELLIPSE(const VECTOR2I&, int, int, const EDA_ANGLE&)',
                       ELLIPSE_UNIT),
@@ -80,6 +79,7 @@ def load(name, path):
 
 SEGGEN = load('seg_generate_cases', ROOT / 'rust/kicad-seg-shim/generate_cases.py')
 CIRCGEN = load('circle_generate_cases', ROOT / 'rust/kicad-circle-shim/generate_cases.py')
+ARCGEN = load('shape_arc_generate_cases', ROOT / 'rust/kicad-shape-arc-shim/generate_cases.py')
 
 
 class Undefined(Exception):
@@ -90,7 +90,19 @@ class Outside(Exception):
     pass
 
 
-UNDEFINED_ERRORS = (Undefined, SEGGEN.Undefined, CIRCGEN.Undefined)
+class Undecided(Exception):
+    """The exact arc model cannot decide the request; it is dropped."""
+
+
+UNDEFINED_ERRORS = (Undefined, SEGGEN.Undefined, CIRCGEN.Undefined, ARCGEN.Undefined)
+
+
+def arc_model(call):
+    """Runs one shape_arc.cpp classification, translating its undecided verdict."""
+    try:
+        return call()
+    except ARCGEN.Unknown:
+        raise Undecided
 
 
 def bits(v):
@@ -300,11 +312,12 @@ class Run:
         if kind == 'arc':
             self.labels.add('arc-ctor-' + spec['ctor'])
             if spec['ctor'] == 'default':
-                return ['arc', ((0, 0), (0, 0), (0, 0)), 0, 'default']
+                model = ARCGEN.Arc('exact', ((0, 0), (0, 0), (0, 0)), 0, [(0, 0), (0, 0)], ((0, 0), 0))
+                return ['arc', ((0, 0), (0, 0), (0, 0)), 0, 'default', model]
             pts = (tuple(spec['start']), tuple(spec['mid']), tuple(spec['end']))
-            arc_domain(pts, spec['width'])
-            self.defer('arc_ctor')
-            return ['arc', pts, spec['width'], 'three_point']
+            # The three-point constructor (shape_arc.cpp), classified exactly.
+            model = arc_model(lambda: ARCGEN.construct_exact(*pts, spec['width']))
+            return ['arc', pts, spec['width'], 'three_point', model]
         if kind == 'ellipse':
             self.labels.add('ellipse-ctor-' + spec['ctor'])
             self.defer('ellipse_' + spec['ctor'])
@@ -317,8 +330,7 @@ class Run:
         return ['compound', members]
 
     def clone(self, state):
-        if state[0] == 'arc':
-            self.defer('arc_copy')
+        # SHAPE_ARC's copy constructor (shape_arc.cpp) copies the members.
         if state[0] == 'compound':
             self.defer('compound_clone')
             # SHAPE_COMPOUND's copy constructor calls shape->Clone() on every entry.
@@ -393,6 +405,8 @@ class Run:
         if name == 'set_width':
             if kind == 'arc':
                 state[2] = c['width']
+                state[4] = state[4].copy()
+                state[4].width = c['width']
             return
         if name == 'set_radius':
             state[2] = c['radius']
@@ -434,9 +448,8 @@ class Run:
                 subI(state[1], (r, r))
                 I(2 * r)
             elif kind == 'arc':
-                if state[3] != 'default' or not within(clearance) or not within(state[2]):
-                    raise Outside
-                self.defer('arc_bbox')
+                # shape_arc.cpp's BBox is defined for every arc.
+                self.labels.add('arc-bbox-' + state[3])
             else:
                 compound_domain(state)
                 if not within(clearance):
@@ -449,6 +462,9 @@ class Run:
             clearance = c.get('clearance', 0)
             if kind == 'circle':
                 self.collide_circle(state, seg, clearance, 'actual' in c, 'location' in c)
+            elif kind == 'arc':
+                self.labels.add('arc-' + name)
+                arc_model(lambda: ARCGEN.apply(state[4], dict(c)))
             else:
                 compound_domain(state)
                 if not (within(clearance) and all(within(v) for p in seg for v in p)):
@@ -466,6 +482,22 @@ class Run:
                 raise Outside
             circle_domain(other)
             self.defer('collide_shape')
+            return
+        if name in ('move', 'rotate') and kind == 'arc':
+            # SHAPE_ARC::Move / Rotate (shape_arc.cpp) on the exact model; a cardinal rotation is
+            # replayed exactly, any other keeps a bounded, well-conditioned arc.
+            call = dict(c)
+            if name == 'rotate':
+                turn = cardinal_turn(c['angle'])
+                if turn is not None:
+                    call['_quarter'] = turn
+            model = arc_model(lambda: ARCGEN.apply(state[4], call))
+            if model is None:
+                raise Undecided
+            state[4] = model
+            if model.pts:
+                state[1] = model.pts
+            self.labels.add('arc-' + name)
             return
         if name == 'move':
             if kind == 'circle':
@@ -530,8 +562,9 @@ def compound_domain(state):
 
 
 def arc_domain(pts, width):
-    """The three-point SHAPE_ARC constructor's verified domain: coordinates within 2^20, distinct
-    points, and an angle at the mid point whose sine is at least 1/8."""
+    """Candidate selection only (the former verified domain of the three-point constructor):
+    coordinates within 2^20, distinct points, and an angle at the mid point whose sine is at
+    least 1/8. Classification is the exact shape_arc.cpp model."""
     if not all(within(v) for p in pts for v in p) or not within(width):
         raise Outside
     s, m, e = pts
@@ -567,6 +600,8 @@ def evaluate(inp):
         return 'undefined', run.labels, run.events
     except Outside:
         return 'outside', run.labels, run.events
+    except Undecided:
+        return 'undecided', run.labels, run.events
     return 'defined', run.labels, run.events
 
 
@@ -1030,6 +1065,69 @@ def shape_candidates(rng):
         out.append((f'shape-circle-rotate-then-undefined-{n}',
                     {'op': 'shape', 'shape': spec,
                      'calls': prefix + [{'call': 'rotate', **rotate}] + calls}))
+    out.extend(arc_continuation_candidates())
+    return out
+
+
+def arc_continuation_candidates():
+    """The out-of-line SHAPE_ARC calls shape_arc.cpp's port made reachable (BBox, Centre,
+    Collide, Move, Rotate, the copy constructor) on default, small, collinear and limit arcs,
+    with their own seed so the earlier candidates are unchanged."""
+    arng = random.Random(SEED + 0xA3C)
+    out = []
+    inline = [{'call': c} for c in ['get_p0', 'get_p1', 'get_arc_mid', 'get_chord', 'is_ccw',
+                                     'get_width', 'is_solid']]
+
+    def arc_call(spec):
+        k = arng.randrange(8)
+        scale = 10**6 if spec['ctor'] == 'default' or max(abs(v) for v in spec['start']) < 2**21 else 2**30
+        if k == 0:
+            return {'call': 'bbox', 'clearance': arng.choice([0, 1, -3, 1000, INT_MAX, INT_MIN])}
+        if k == 1:
+            return {'call': 'centre'}
+        if k in (2, 3):
+            name = 'collide_point' if k == 2 else 'collide_seg'
+            c = {'call': name}
+            if name == 'collide_point':
+                c['point'] = rand_point(arng, scale)
+            else:
+                c['seg'] = [rand_point(arng, scale), rand_point(arng, scale)]
+            if arng.random() < 0.8:
+                c['clearance'] = arng.choice([0, 1, 10, arng.randint(0, 2**16)])
+            if arng.random() < 0.6:
+                c['actual'] = 0
+            if arng.random() < 0.6:
+                c['location'] = [0, 0]
+            return c
+        if k == 4:
+            return {'call': 'move', 'vector': [arng.randint(-2**18, 2**18), arng.randint(-2**18, 2**18)]}
+        if k == 5:
+            c = {'call': 'rotate', 'angle': bits(arng.choice([90.0, 180.0, -90.0, 360.0, 30.0, 45.5]))}
+            if arng.random() < 0.6:
+                c['center'] = rand_point(arng, 2**18)
+            return c
+        if k == 6:
+            return {'call': 'clone'}
+        return arng.choice(inline)
+
+    for n in range(240):
+        r = arng.random()
+        if r < 0.15:
+            spec = arc_spec(arng)
+        elif r < 0.7:
+            spec = arc_spec(arng, 'three')
+        elif r < 0.85:
+            s = [arng.randint(-2**20, 2**20), arng.randint(-2**20, 2**20)]
+            d = arng.randint(2, 2**18)
+            spec = {'kind': 'arc', 'ctor': 'three_point', 'start': s, 'mid': [s[0] + d, s[1]],
+                    'end': [s[0] + 2 * d, s[1]], 'width': arng.choice([0, 2, 100])}
+        else:
+            base = arng.choice([INT_MAX - 10**6 - 6000, INT_MIN + 1 + 10**6 + 6000])
+            spec = {'kind': 'arc', 'ctor': 'three_point', 'start': [base, -10**6],
+                    'mid': [base + (10**6 if base > 0 else -10**6), -10**5], 'end': [base, 10**6],
+                    'width': arng.choice([0, 7])}
+        calls = [arc_call(spec) for _ in range(arng.randint(1, 4))]
+        out.append((f'shape-arc-out-of-line-{n}', {'op': 'shape', 'shape': spec, 'calls': calls}))
     return out
 
 
@@ -1127,6 +1225,8 @@ def build():
         seen.add(case)
         kind, lab, events = evaluate(inp)
         stats[kind] += 1
+        if kind == 'undecided':
+            continue
         request = {'case': case, 'input': inp, 'unit': UNIT}
         if kind == 'defined':
             for l in lab:
