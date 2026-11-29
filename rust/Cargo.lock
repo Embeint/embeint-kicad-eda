@@ -1127,6 +1127,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-snap"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-math",
+]
+
+[[package]]
 name = "kicad-transform-shim"
 version = "0.1.0"
 dependencies = [
