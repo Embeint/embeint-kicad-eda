@@ -74,7 +74,7 @@ jobs:
       - name: Check every public case against the oracle and the golden, and the refusal controls
         run: |
           out="$RUNNER_TEMP/kinng-native"
-          rust/target/debug/kicad-difftest compare \
+          rust/target/debug/kicad-difftest check \
             --unit libs.kinng.include.application.pure.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
             --report "$out/compare-include.json"
