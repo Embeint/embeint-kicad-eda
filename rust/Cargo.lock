@@ -839,6 +839,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-geometry-pure-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-geometry-shim"
 version = "0.1.0"
 dependencies = [
@@ -938,6 +947,15 @@ dependencies = [
  "kicad-kiplatform",
  "kicad-kiplatform-unix",
  "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-line-source-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
  "serde_json",
 ]
 
