@@ -45,6 +45,8 @@ void RegisterSexprSource( REGISTRY& aRegistry );
 void RegisterTrigoSource( REGISTRY& aRegistry );
 void RegisterIncludeFontP001( REGISTRY& aRegistry );
 void RegisterTrigoHeader( REGISTRY& aRegistry );
+void RegisterGeometryHeadersP001( REGISTRY& aRegistry );
+void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
 
 
@@ -103,6 +105,8 @@ REGISTRY MakeRegistry()
     RegisterKiplatformIncludeP001( registry );
     RegisterIncludeFontP001( registry );
     RegisterTrigoHeader( registry );
+    RegisterGeometryHeadersP001( registry );
+    RegisterLineSource( registry );
     RegisterGridGeometry( registry );
     return registry;
 }
