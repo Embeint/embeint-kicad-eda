@@ -50,6 +50,7 @@ void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
+void RegisterHalfLineSource( REGISTRY& aRegistry );
 void RegisterShapeArcSource( REGISTRY& aRegistry );
 
 
@@ -113,6 +114,7 @@ REGISTRY MakeRegistry()
     RegisterShapeLineChainHeaders( registry );
     RegisterTransformTrs( registry );
     RegisterGridGeometry( registry );
+    RegisterHalfLineSource( registry );
     RegisterShapeArcSource( registry );
     return registry;
 }
