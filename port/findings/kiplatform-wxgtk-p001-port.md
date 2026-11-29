@@ -62,8 +62,10 @@ to the image lock is a shared policy change, so it is not done here. Instead:
   present and no real `wl_proxy_*` function is referenced.
 - `.github/workflows/rust-port.yml` installs `libwayland-dev` in its oracle step, because that
   gate compares every unit's corpus against one oracle.
-- A reference-image difftest (`rust-port-reference-env` with `with_difftest`) does not have this
-  unit until `libwayland-dev` joins a future lock.
+- A reference-image difftest (`rust-port-reference-env` with `with_difftest`) builds the oracle
+  without this adapter, so its all-corpus goldens policy check fails on this unit (every request
+  is an oracle error); it does not pass by leaving the unit out. That run stays red for this unit
+  until `libwayland-dev` joins a future lock.
 
 ## Local results
 
