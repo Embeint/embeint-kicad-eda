@@ -26,10 +26,10 @@ for them (recorded in p003's notes).
 | `BBox` | `bbox_impl` | `KiROUND( m_width / 2.0 ) + 1`, then the clearance | none |
 | `NearestPoint` | `nearest_point` | the epsilon 8 tests at start and end, the slice, the nearer end | none |
 | `NearestPoints( SHAPE_CIRCLE )`, `( SEG )`, `( SHAPE_ARC )` | `nearest_points_circle`, `_seg`, `_arc` | every loop, update and early return in order, `adjustForArcWidths`, the final squared distance | none |
-| `NearestPoints( SHAPE_RECT )` | `nearest_points_rect` | `aDistSq = INT64_MAX`, then `aRect.Outline()` | defers at `SHAPE_RECT::Outline` (shape_rect p001); no Rust `SHAPE_RECT` type yet |
+| `NearestPoints( SHAPE_RECT )` | `nearest_points_rect`, `nearest_points_rect_with` | `aDistSq = INT64_MAX`; `aRect.Outline()` through the `RectOutline` boundary (the copy into `lineChain` is elided); `lineChain.NearestPoints( this, aPtB, aPtA )` through the `LineChainNearestPoints` callee (outputs reversed, result discarded); `aDistSq = aPtA.SquaredDistance( aPtB )` (`int64_t` overflow refused); `true` | `SHAPE_RECT::Outline` (shape_rect p001; no Rust `SHAPE_RECT` type, `deferred_rect_outline`) and `SHAPE::NearestPoints` (shape_nearest_points.cpp:925, shape_nearest_points p001; production `deferred_line_chain_nearest_points`); the continuation runs in-crate with a supplied outline and callee, and no oracle case reaches it while both defer |
 | `Collide( const VECTOR2I& )` | `collide_point_impl` | `minDist`, the box test, the large-radius segment branch (actual before location), the `CIRCLE` nearest point, `KiROUND` of the distance, the zero-distance recomputation, the angle test for open arcs (location before actual) | none |
 | `GetStartAngle`, `GetEndAngle`, `GetCenter`, `GetLength`, `GetCentralAngle`, `GetRadius` | same names | `VECTOR2L` differences; the straight-arc chord; closed 360, straight 0, `IsCCW` adjustment | none |
-| `ConvertToPolyline` | `convert_to_polyline` | the one-segment test (short-circuited), `n * 2`, the odd-index loop, both ends, `KiROUND( effectiveError )` | past one segment defers at `GetArcToSegmentCount` (geometry_utils p001); the continuation (`seg360`, `CircleToEndSegmentDeltaRadius`) is written out |
+| `ConvertToPolyline` | `convert_to_polyline` | the one-segment test (short-circuited), the `double -> int` of `external_radius` for `GetArcToSegmentCount`'s parameter (refused when undefined, before the call), `n * 2`, the odd-index loop, both ends, `KiROUND( effectiveError )` | past one segment defers at `GetArcToSegmentCount` (geometry_utils p001) once its arguments are converted; the continuation (`seg360`, the second radius conversion, `CircleToEndSegmentDeltaRadius`) is written out |
 | `Move`, `Rotate`, both `Mirror`, `Reverse`, `Reversed` | `move_impl`, `rotate_impl`, `mirror`, `mirror_seg`, `reverse`, `reversed` | the C++ member order; `Reverse` does not recompute | none |
 | `sliceContainsPoint` | `slice_contains_point` | the `ca >= 0` loops (each runs at most once on normalised angles) | none |
 | `TransformToPolygon` | `transform_to_polygon` | the whole body is one call | defers at `TransformArcToPolygon` (convert_basic_shapes_to_polygon p001); no Rust `SHAPE_POLY_SET` yet |
@@ -59,7 +59,7 @@ Rust refuses the same operations itself (checked arithmetic, `double_to_int`), w
 ## Corpus and controls
 
 `generate_cases.py` (exact integers and fractions only; no host libm, no float arithmetic beyond
-exact conversions of representable values) writes 3429 cases and 718 controls:
+exact conversions of representable values) writes 3430 cases and 719 controls:
 
 - small arcs (points within 2^22, centre within 2^25.5): every `int` and `int64_t` operation of
   every call with operands within 2^22 stays below 2^60 (the largest are the canonical-line
@@ -82,31 +82,48 @@ exact conversions of representable values) writes 3429 cases and 718 controls:
   `NearestPoint`s, each candidate's `minDist`, box test and `SquaredDistance`); and the early
   returns of `Intersect` / `IntersectLine`.
 - hand cases: every getter, closed and collinear arcs, the polyline paths, the width conversions
-  (NaN, infinities, `2^31`, and the truncations to `INT_MAX` and `INT_MIN`), limits of `Move`,
+  (NaN, infinities, `2^31`, and the truncations to `INT_MAX` and `INT_MIN`), `ConvertToPolyline`'s
+  external radius just outside `int` (a control refused before the geometry_utils call) and just
+  inside it (the call is reached; deferred in Rust), limits of `Move`,
   `Mirror`, `Rotate` and `minDist`; 24 malformed inputs with the adapter's messages.
 
 An undecidable request is dropped. The oracle refused no public case and accepted no control.
 
 ## Floating point
 
-The reachable double arithmetic produces no NaN from integer and angle inputs:
-`EDA_ANGLE::Normalize` folds non-finite angles to 0 before any rotation, `EDA_ANGLE::Sin` and
-`Cos` return exact constants for 0, so `CalcArcCenter( start, end, angle )` with a non-finite
-angle returns the chord midpoint, and the radius, angles and distances are of finite values. The
-only NaN or infinity sources are the two-segment constructor's `distPC` of parallel or collinear
-lines (`aRadius / 0`), which reach `KiROUND` and its overflow log first (the Rust deferral), and
-are not in the public corpus. So no result depends on which of two NaN operands the compiled
-code keeps; the operation order is still the source's, and `-ffp-contract=off` forbids
-contraction. `abs( sin( ... ) )` was checked in the oracle's shape_arc.cpp.o: `sin`, `andpd`
-(fabs), then `divsd` of `(double) aRadius`.
+Three kinds of double evaluation are distinguished.
+
+- Admitted execution (both programs reply with a result): the radius, angles and distances are
+  of finite values. `EDA_ANGLE::Normalize` folds non-finite angles to 0 before any rotation, and
+  `EDA_ANGLE::Sin` and `Cos` return exact constants for 0, so `CalcArcCenter( start, end, angle )`
+  with a non-finite angle returns the chord midpoint.
+- Computations preceding an undefined-input refusal: a tiny *finite* angle can still give a NaN
+  centre. `CalcArcCenter( (0, 0), (100, 0), 1e-200 degrees )` returns x NaN and y +infinity (in
+  `VECTOR2D::Resize` the enormous length squares to infinity and the zero x component times
+  infinity is NaN; the source's finiteness check of `d` comes before that overflow).
+  `ConstructFromStartEndAngle` then converts the centre to `VECTOR2I`, which is undefined for a
+  NaN, and both programs refuse there; the review's probes at 1e-20 to 1e-300 degrees with axial,
+  unequal and diagonal chords matched, including the defined axial results.
+- Computations preceding a logging deferral: the two-segment constructor's `distPC` of parallel
+  or collinear lines (`aRadius / 0`, or `0 / 0` for radius 0) is infinite or NaN and reaches
+  `KiROUND`, whose overflow log (`kimathLogOverflow`) is the math util unit's deferral; these are
+  not in the public corpus.
+
+No admitted result depends on which of two NaN operands the compiled code keeps: the tiny-angle
+centre uses a cardinal rotation and finite-plus-NaN additions before its refused conversion, and
+the tangent constructor's NaNs meet a finite operand before the first rounding defers. The
+operation order is still the source's, and `-ffp-contract=off` forbids contraction.
+`abs( sin( ... ) )` was checked in the oracle's shape_arc.cpp.o: `sin`, `andpd` (fabs), then
+`divsd` of `(double) aRadius`.
 
 ## Evidence (local, diagnostic)
 
 Extracted Ubuntu GCC 13.3 oracle in WSL with the hosted `GLIBC_TUNABLES` and `fma` bound to the
 locked glibc 2.39 libm; hosted CI is the reference.
 
-- this unit: 3429 cases, 3328 compared, 101 deferred (all `GetArcToSegmentCount`), 0 failures; 718
-  controls refused identically by both programs.
+- this unit: 3430 cases, 3328 compared, 102 deferred (all `GetArcToSegmentCount`), 0 failures; 719
+  controls refused identically by both programs (including the external radius outside `int`,
+  which Rust formerly deferred).
 - geometry pure p001: 7635 cases, 7635 compared (366 through a three-point arc, formerly
   deferred); 1127 controls (212 formerly `rust_unported`).
 - shape headers p003: 4459 cases, 4375 compared, 84 deferred (none naming this unit; formerly
