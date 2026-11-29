@@ -48,6 +48,7 @@ void RegisterTrigoHeader( REGISTRY& aRegistry );
 void RegisterGeometryHeadersP001( REGISTRY& aRegistry );
 void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
+void RegisterTransformTrs( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -108,6 +109,7 @@ REGISTRY MakeRegistry()
     RegisterGeometryHeadersP001( registry );
     RegisterLineSource( registry );
     RegisterShapeLineChainHeaders( registry );
+    RegisterTransformTrs( registry );
     return registry;
 }
 
