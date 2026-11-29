@@ -52,8 +52,8 @@ host 3943 compared; 1622 controls refused identically by both programs and both 
 comparison with the host's glibc 2.43 libm also matched. Hosted CI on the PR head is the
 reference.
 
-After the `GridKind` correction and the merge of `origin/rust` `ea02fc4f1d` (the same local
-setup, oracle `a4427e3389...`): grid 3943 cases (SHA-256 `3406519c46...`, unchanged), 3913
+After the `GridKind` correction and the merges of `origin/rust` `ea02fc4f1d` and `2e8c72c981`
+(the same local setup, oracle `7fef45642e...`): grid 3943 cases (SHA-256 `3406519c46...`, unchanged), 3913
 compared, 30 deferred at `wxOnAssert`, 0 failures; 3943 compared with the returning host; 1622
 controls; geometry header unit 22499 cases, 21403 compared, 1096 deferred (`kimathLogOverflow`),
 0 failures, 13 controls; import-free wasm replay of both units identical to native.
