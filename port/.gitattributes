@@ -10,6 +10,9 @@ cases/libs.kimath.src.geometry.line.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/line-source-controls.jsonl text eol=lf
 # The generated p004 corpus: generate_cases.py writes LF and --check compares its lines.
 cases/libs.kimath.include.geometry.application.ui.p004.jsonl text eol=lf
+# The transform_trs.cpp source corpus and controls: --check compares exact bytes on every host.
+cases/libs.kimath.src.geometry.transform_trs.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/transform-trs-controls.jsonl text eol=lf
 # The bezier_curves.cpp source corpus and controls: --check compares exact bytes on every host.
 cases/libs.kimath.src.bezier_curves.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/bezier-curves-controls.jsonl text eol=lf

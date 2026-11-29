@@ -292,10 +292,15 @@ list( REMOVE_ITEM ORACLE_SHIMS "${LINE_SOURCE_P001_SHIM}" )
 # an earlier adapter's.
 set( SHAPE_LINE_CHAIN_P004_SHIM "${ORACLE_OVERLAY}/shims/kimath_include_geometry_p004.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P004_SHIM}" )
+# The transform_trs.cpp source adapter follows every previously qualified object, the
+# shape_line_chain header adapter included, so none of its weak template copies (VECTOR2,
+# EDA_ANGLE, TRANSFORM_TRS, JSON helpers) is selected ahead of an earlier adapter's.
+set( TRANSFORM_TRS_P001_SHIM "${ORACLE_OVERLAY}/shims/transform_trs_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${TRANSFORM_TRS_P001_SHIM}" )
 # The bezier_curves.cpp adapter follows every previously qualified object, the trigo.h inline
-# body, geometry pure p001 header, line.cpp source and shape_line_chain header adapters included,
-# so none of its weak template copies (VECTOR2, EDA_ANGLE, ELLIPSE, BEZIER, JSON and wxString
-# helpers) is selected ahead of an earlier adapter's.
+# body, geometry pure p001 header, line.cpp source, shape_line_chain header and transform_trs.cpp
+# source adapters included, so none of its weak template copies (VECTOR2, EDA_ANGLE, ELLIPSE,
+# BEZIER, JSON and wxString helpers) is selected ahead of an earlier adapter's.
 set( BEZIER_CURVES_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_bezier_curves.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${BEZIER_CURVES_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
@@ -318,6 +323,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${FONT_P001_SHIM}" "${TRIGO_HEADER_P001_SHIM}" "${GEOMETRY_P001_SHIM}"
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
+                "${TRANSFORM_TRS_P001_SHIM}"
                 "${BEZIER_CURVES_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -370,6 +376,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${FONT_P001_SHIM}" "${TRIGO_HEADER_P001_SHIM}" "${GEOMETRY_P001_SHIM}"
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
+                "${TRANSFORM_TRS_P001_SHIM}"
                 "${BEZIER_CURVES_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
