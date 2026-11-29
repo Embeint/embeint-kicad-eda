@@ -16,7 +16,7 @@ use crate::shape::{
     shape_type_as_string, Shape, ShapeError, ShapeLineChainBase, ShapeResult, ShapeType,
     ShapeTypeValue, MIN_PRECISION_IU, SHAPE_COLLISIONS_UNIT,
 };
-use crate::shape_arc::{ShapeArc, ARC_HIGH_DEF, SHAPE_ARC_UNIT};
+use crate::shape_arc::{ShapeArc, ARC_HIGH_DEF};
 use crate::shape_circle::ShapeCircle;
 use crate::shape_compound::{ShapeCompound, SHAPE_COMPOUND_UNIT};
 use crate::shape_ellipse::{ShapeEllipse, SHAPE_ELLIPSE_UNIT};
@@ -296,12 +296,9 @@ fn shape_arc_inline_members() -> ShapeResult<()> {
         0,
     );
     assert_eq!(huge.is_ccw(), Err(ShapeError::Undefined));
-    let arc_unit = |s| deferred(s, SHAPE_ARC_UNIT);
-    assert_eq!(
-        a.clone_shape().err(),
-        Some(arc_unit("SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)"))
-    );
-    assert_eq!(a.bbox(0).err(), Some(arc_unit("SHAPE_ARC::BBox")));
+    // The out-of-line copy constructor and BBox are shape_arc.cpp's (ported).
+    assert!(a.clone_shape().is_ok_and(|c| c.is_some()));
+    assert!(a.bbox(0).is_ok());
     assert_eq!(
         a.collide_shape(&ShapeCircle::new(), 0, None, None),
         Err(deferred(
@@ -310,10 +307,8 @@ fn shape_arc_inline_members() -> ShapeResult<()> {
         ))
     );
     assert_eq!(
-        ShapeArc::from_three_points(v(0, 0), v(1, 1), v(2, 0), 0).err(),
-        Some(arc_unit(
-            "SHAPE_ARC::SHAPE_ARC(const VECTOR2I&, const VECTOR2I&, const VECTOR2I&, int)"
-        ))
+        ShapeArc::from_three_points(v(0, 0), v(1, 1), v(2, 0), 0).map(|a| a.get_arc_mid()),
+        Ok(v(1, 1))
     );
     Ok(())
 }
@@ -459,18 +454,12 @@ fn shape_compound_add_and_flatten() -> ShapeResult<()> {
     );
     assert!(target.empty());
 
-    // An arc member stops the flattening at its out-of-line copy constructor.
+    // An arc member is flattened through its out-of-line copy constructor (shape_arc.cpp).
     let mut with_arc = ShapeCompound::new();
     with_arc.add_shape(Some(Box::new(ShapeArc::new())))?;
     let mut target = ShapeCompound::new();
-    assert_eq!(
-        target.add_shape(Some(Box::new(with_arc))),
-        Err(deferred(
-            "SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)",
-            SHAPE_ARC_UNIT
-        ))
-    );
-    assert!(target.empty());
+    assert_eq!(target.add_shape(Some(Box::new(with_arc))), Ok(()));
+    assert!(!target.empty());
 
     let unit = |s| deferred(s, SHAPE_COMPOUND_UNIT);
     assert_eq!(

@@ -22,11 +22,10 @@ breaks the strict weak ordering of the value and two distinct bounds). Every oth
 defined for every input.
 
 A request whose DIRECTION_45 comes from a three-point SHAPE_ARC whose construction is defined is
-a public case: the oracle evaluates it, and the Rust port defers at the shape_arc.cpp constructor
-(libs.kimath.src.geometry.shape_arc.application.ui.p001). The constructor's undefined operations
-(see arc_constructor) and the undefined operations after it are controls marked "rust_unported":
-the oracle refuses them and Rust defers to that owner first. An arc whose definedness the exact
-bounds cannot decide is dropped, never guessed.
+a public case: both programs evaluate the shape_arc.cpp constructor (ported by
+libs.kimath.src.geometry.shape_arc.application.ui.p001). The constructor's undefined operations
+(see arc_constructor) and the undefined operations after it are controls that both programs
+refuse. An arc whose definedness the exact bounds cannot decide is dropped, never guessed.
 
 --check verifies the committed files equal the generator output.
 """
@@ -427,14 +426,11 @@ def replay_direction(spec):
     if arc['ctor'] == 'default':
         return -1, a90, False
     start, mid, end = tuple(arc['start']), tuple(arc['mid']), tuple(arc['end'])
-    # Rust defers at the constructor, so every refusal from here on comes after its deferral.
-    try:
-        arc_constructor(start, mid, end)
-        dx, dy = I(end[0] - start[0]), I(end[1] - start[1])
-        vec = (dx, I(-dy))
-    except Undefined:
-        raise DeferredUndefined
-    return construct(vec), a90, True
+    # The constructor is ported (shape_arc.cpp), so both programs refuse its undefined operations.
+    arc_constructor(start, mid, end)
+    dx, dy = I(end[0] - start[0]), I(end[1] - start[1])
+    vec = (dx, I(-dy))
+    return construct(vec), a90, False
 
 
 def values_of(d):
@@ -1077,8 +1073,8 @@ def main():
     else:
         for p, text in outputs.items():
             p.write_bytes(text.encode())
-    deferred = sum(1 for r in c.cases if '"three_point"' in json.dumps(r))
-    print(f'{len(c.cases)} public cases ({deferred} through a three-point SHAPE_ARC), '
+    through = sum(1 for r in c.cases if '"three_point"' in json.dumps(r))
+    print(f'{len(c.cases)} public cases ({through} through a three-point SHAPE_ARC), '
           f'{len(c.controls)} controls')
 
 

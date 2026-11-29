@@ -172,3 +172,13 @@ Local diagnostic (extracted Ubuntu GCC 13.3 oracle on the WSL glibc 2.43 host wi
 or deferred as recorded by both programs (212 after the Rust deferral); every case and control
 replayed identically in import-free wasm. The hosted `rust-geometry-pure-live` run (GCC 13.3,
 glibc 2.39) is the reference.
+
+## Addendum: shape_arc.cpp port
+
+shape_arc.cpp is now ported (`libs.kimath.src.geometry.shape_arc.application.ui.p001`). The 366
+cases whose `DIRECTION_45` comes from a three-point `SHAPE_ARC` compare instead of deferring
+(local diagnostic: 7635 cases, 7635 compared). The 212 controls that the oracle refused after the
+former Rust deferral are refused by both programs and carry no `rust_unported` marker; the
+generator's `arc_constructor` replay, which `guardArcConstructor` mirrors, is unchanged and is
+reused by the shape_arc.cpp generator. The corpus and controls are marked LF in
+`port/.gitattributes` so `--check` compares the same bytes on Windows checkouts.
