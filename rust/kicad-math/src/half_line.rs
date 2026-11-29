@@ -6,8 +6,12 @@
 //! `libs.kimath.include.geometry.application.pure.p001`.
 //!
 //! It stores one [`Seg`] (`m_seg`) through which the ray passes. The out-of-line members
-//! (`Contains`, both `Intersect`, `NearestPoint`) and `ClipHalfLineToBox` are half_line.cpp's
-//! (`libs.kimath.src.geometry.half_line.application.ui.p001`).
+//! (`Contains`, both `Intersect`, `NearestPoint`) are half_line.cpp's
+//! (`libs.kimath.src.geometry.half_line.application.ui.p001`), implemented as methods of
+//! [`HalfLine`] in [`crate::half_line_source`]. The global `ClipHalfLineToBox` this header
+//! declares has no definition in the pinned tree; the defined function is
+//! `KIGEOM::ClipHalfLineToBox` (shape_utils.h, shape_utils.cpp), owned by
+//! `libs.kimath.src.geometry.shape_utils.application.ui.p001`.
 use crate::seg_header::Seg;
 use crate::vector::Vector2I;
 
