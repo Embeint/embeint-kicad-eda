@@ -28,4 +28,5 @@ SOURCE_PATHS = (
     "common/font/outline_decomposer.cpp", "common/font/text_attributes.cpp",
     "common/markup_parser.cpp", "common/string_utils.cpp", "common/gal/color4d.cpp",
     "thirdparty/pegtl",
+    "libs/kinng/include/kinng.h", "libs/kinng/src/kinng.cpp",
 )

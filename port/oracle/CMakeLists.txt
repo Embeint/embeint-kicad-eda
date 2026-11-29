@@ -303,6 +303,30 @@ list( REMOVE_ITEM ORACLE_SHIMS "${TRANSFORM_TRS_P001_SHIM}" )
 # adapter's.
 set( GRID_GEOMETRY_P001_SHIM "${ORACLE_OVERLAY}/shims/grid_geometry_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
+# The libs/kinng adapter follows every previously qualified object, the grid_geometry.cpp
+# source adapter included, so none of its weak template copies (JSON helpers) is selected ahead
+# of an earlier adapter's. reference/kinng_recorded.cpp compiles the pinned, unchanged
+# libs/kinng/src/kinng.cpp against the system nng headers (libnng-dev) with its nng calls and
+# wxLogTrace renamed to recorders; nothing of libnng is linked. That package is not in the
+# locked reference environment, so both are built only when its headers are found; without
+# them the oracle omits the kinng units, every other adapter is unchanged, and the units' own
+# live workflow (which installs libnng-dev and requires the adapter) and the rust-port gate
+# compare them.
+set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
+find_path( ORACLE_NNG_INCLUDE_DIR nng/nng.h )
+set( KINNG_SOURCES )
+if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/reqrep0/rep.h" )
+    set( KINNG_RECORDED "${ORACLE_OVERLAY}/reference/kinng_recorded.cpp" )
+    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_RECORDED}" )
+    set_property( SOURCE ${KINNG_SOURCES} APPEND PROPERTY INCLUDE_DIRECTORIES
+                  "${ORACLE_OVERLAY}/reference" "${KICAD_REFERENCE_SOURCE}/libs/kinng/include"
+                  "${KICAD_REFERENCE_SOURCE}/libs/kinng/src" )
+    set_property( SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS ORACLE_KINNG )
+    message( STATUS "kinng adapter: nng headers in ${ORACLE_NNG_INCLUDE_DIR}" )
+else()
+    message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
+endif()
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -324,7 +348,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
-                "${GRID_GEOMETRY_P001_SHIM}" )
+                "${GRID_GEOMETRY_P001_SHIM}"
+                ${KINNG_SOURCES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -377,7 +402,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
-                "${GRID_GEOMETRY_P001_SHIM}" )
+                "${GRID_GEOMETRY_P001_SHIM}"
+                ${KINNG_SOURCES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -446,3 +472,9 @@ add_test( NAME oracle-wx-stl-compat-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_wx_stl_compat_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-wx-stl-compat-inputs PROPERTIES TIMEOUT 60 )
+if( KINNG_SOURCES )
+    add_test( NAME oracle-kinng-inputs
+        COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kinng_inputs.py"
+                "$<TARGET_FILE:kicad-oracle>" )
+    set_tests_properties( oracle-kinng-inputs PROPERTIES TIMEOUT 120 )
+endif()
