@@ -857,6 +857,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-grid-geometry-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-half-line-source-shim"
 version = "0.1.0"
 dependencies = [

@@ -79,6 +79,7 @@ pub mod fracture_edge_index_utils;
 pub mod geometry_headers;
 pub mod geometry_predicates;
 pub mod geometry_utils;
+pub mod grid_geometry;
 pub mod half_line;
 pub mod half_line_source;
 mod hypot;
