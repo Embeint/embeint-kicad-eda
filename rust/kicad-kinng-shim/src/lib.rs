@@ -8,15 +8,17 @@
 )]
 
 //! JSONL adapter for the `libs/kinng` units. The operation schema is in README.md and mirrors
-//! `port/oracle/shims/kinng_include_p001.cpp` field for field, including validation order and
+//! `port/oracle/shims/kinng_include_p001.cpp` and `kinng_src_p001.cpp` field for field,
+//! including validation order and
 //! refusal messages.
 
 pub mod common;
 pub mod header;
+pub mod source;
 
 use serde_json::{json, Value};
 
-pub use kicad_kinng::HEADER_UNIT;
+pub use kicad_kinng::{HEADER_UNIT, SOURCE_UNIT};
 
 fn keys(value: &Value, fields: &[&str]) -> bool {
     value.as_object().is_some_and(|object| {
@@ -60,6 +62,8 @@ pub fn dispatch(line: &str) -> Value {
     }
     let outcome = if unit == HEADER_UNIT {
         header::run(&request["input"])
+    } else if unit == SOURCE_UNIT {
+        source::run(&request["input"])
     } else {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     };

@@ -15,6 +15,8 @@
 //!   out-of-line bodies (`libs/kinng/src/kinng.cpp`, unit [`SOURCE_UNIT`]).
 //! - [`nng`]: the nng library calls those bodies make, as a typed host trait. What nng then
 //!   does (sockets, transports, the REP0 protocol) is the host's, not re-implemented here.
+//! - [`production`]: the shipped host, a native REP0-over-IPC listener; a typed deferral until
+//!   that follow-up lands.
 //!
 //! Portable code opens no socket and starts no thread. The C++ class runs `listenThread()` on
 //! its own `std::thread`; here the listener is a resumable state the host runs, so the same
@@ -23,6 +25,7 @@
 extern crate alloc;
 
 pub mod nng;
+pub mod production;
 pub mod server;
 
 /// The unit that owns `libs/kinng/include/kinng.h`.

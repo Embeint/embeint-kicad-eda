@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::num::NonZeroI32;
 use std::rc::Rc;
 
-use kicad_kinng::nng::{NngHost, NngStatus, Received};
+use kicad_kinng::nng::{LogTrace, NngHost, NngStatus, Received};
 use kicad_kinng::server::{KinngRequestServer, Members, ReplySlot, RequestCallback};
 use serde_json::{json, Value};
 
@@ -63,6 +63,12 @@ impl NngHost for UnusedHost {
     }
     fn close(&mut self, _: u32) -> NngStatus {
         self.unexpected()
+    }
+}
+
+impl LogTrace for UnusedHost {
+    fn log_trace(&mut self, _: &str, _: &str) {
+        self.called = true;
     }
 }
 
