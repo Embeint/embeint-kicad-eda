@@ -16,6 +16,9 @@ oracle/fixtures/transform-trs-controls.jsonl text eol=lf
 # The grid_geometry.cpp source corpus and controls: --check compares exact bytes on every host.
 cases/libs.kimath.src.geometry.grid_geometry.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/grid-geometry-controls.jsonl text eol=lf
+# The half_line.cpp source corpus and controls: --check compares exact bytes on every host.
+cases/libs.kimath.src.geometry.half_line.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/half-line-source-controls.jsonl text eol=lf
 # The policy.h header corpus, controls and golden: --check compares exact bytes on every host.
 cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl text eol=lf
 oracle/fixtures/kiplatform-policy-header-p001-controls.jsonl text eol=lf
