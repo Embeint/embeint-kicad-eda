@@ -20,7 +20,7 @@ the installed STL; that implementation has not been executed here.
 | `RoundedHypotWide(uint64_t,uint64_t)` | Canonical `kicad_math::math_util::rounded_hypot_wide`; both squares, unsigned-128 modular sum, 64 descending candidate bits, exact floor-root test and unsigned-64 modular increment. Corpus includes full-u64 inputs. | Native evidence is the selected Linux branch only; MSVC STL branch uncertified. |
 | `rescale<int>` | `rescale_i32`; signed product, sign XOR, signed denominator/2 truncation before adjustment, division toward zero, low-32-bit quotient. Amplification, negatives, halfways, odd divisors, extrema and narrowing retained. | Other compiler/platform conversion contracts uncertified. |
 | `rescale<int64_t>` | `rescale_i64_int128`; exact checked signed-128 product/adjustment/division, low-64-bit signed result. | MSVC `_mul128`/`_div128`/SEH and no-int128 fallback bodies deliberately unported. |
-| `kimathLogDebug` | `kimath_log_debug`: `IsLevelEnabled( wxLOG_Debug, "" )`, the format's `wxString( const char* )` conversion, `wxVLogWarning`'s second query at `wxLOG_Warning`, `wxString::FormatV` (glibc `%lld`/`%f`/`%%`) and the record to `wxLog::OnLog` (level 2, line 48, `kimathLogDebug`, component `""`). Missing or mistyped varargs are `UndefinedFormat`, only once formatting is reached. | The wx host itself (`KimathLog`): production `PinnedLog` defers at `wxLog::IsLevelEnabled`. Format grammar limited to `%%`, `%lld`, `%f` and printable ASCII, the only conversions a validated variadic call is built for. Reachable only from the unported MSVC rescale branch. |
+| `kimathLogDebug` | `kimath_log_debug`: `IsLevelEnabled( wxLOG_Debug, "" )`, the format's `wxString( const char* )` conversion (to the first NUL; empty in the C locale if a byte is above 0x7F), `wxVLogWarning`'s second query at `wxLOG_Warning`, `wxString::FormatV` as wx 3.2.4 evaluates it on Linux (glibc 2.39 `vswprintf` of the unchanged format, wx's buffer growth to 128 Mi characters and its empty message on failure; `math_util::printf`) and the record to `wxLog::OnLog` (level 2, line 48, `kimathLogDebug`, component `""`). Every conversion the `long long` and `double` varargs satisfy, with every defined flag, field, length and numbered argument. Undefined calls are `UndefinedConversion`/`UndefinedFormat`, only once formatting is reached. | The wx host itself (`KimathLog`): production `PinnedLog` defers at `wxLog::IsLevelEnabled`. Other vararg types (pointers, strings, `int`, `long double`) are not transported and are refused as undefined with the transported types. Reachable only from the unported MSVC rescale branch. |
 | `kimathLogOverflow` | `kimath_log_overflow`: `wxString typeName( aTypeName )` (C string, C locale: empty on a byte above 0x7F), `wxString::Format( "\n\nOverflow converting value %f to %s.", v, typeName )` with glibc `%f` (ties to even, `-0.000000`, `inf`/`-inf`, `nan`/`-nan` by sign), then `wxFAIL_MSG`: the `wxOnAssert` call (line 58, `kimathLogOverflow`, `"\"Assert failure\""`, message). Returns when the handler does. | The wx assertion host: production `PinnedLog` defers at `wxOnAssert`; `RecordingLog` records and returns, as the reference process does. |
 
 ## Integer-domain audit
@@ -94,9 +94,35 @@ The oracle calls the real functions. `port/oracle/kimath_log.h` wraps the proces
 handler for one request, records each `wxOnAssert` call from util.cpp and calls the wrapped
 handler; other assertions pass through unrecorded. For `log_debug` the adapter sets the level
 and `EnableLogging` for the call and installs a recording log target that forwards to the
-previous one. The variadic call is built from typed arguments over the closed grammar; a call
-that would format with a missing or mistyped argument is undefined and refused, and with the
-message disabled the arguments are never read and the call is made.
+previous one. The variadic call is built from typed arguments and any format string. When both
+level queries enable the message, `CheckFormat` refuses a call C leaves undefined with the same
+rules, in the same order, as the Rust port; otherwise, and always with the message disabled, the
+real call is made.
+
+## kimathLogDebug formatting
+
+wx 3.2.4 on Linux passes the converted format unchanged to glibc's `vswprintf`
+(`wxVsnprintf`; no format conversion), after setting `errno = 0`, and retries with a doubled
+buffer from 1024 up to `MAX_BUFFER_SIZE` (128 Mi wide characters); a failure there, or an
+`EOVERFLOW` from a width or precision above `INT_MAX` in an unnumbered format, leaves the message
+empty. `math_util::printf` ports that path in the C locale:
+
+| Conversion | Varargs and lengths | Flags | Notes |
+| --- | --- | --- | --- |
+| `d i` | `long long`: `ll`, `L`, `q` | `- + space 0 ' I` | `'` and `I` have no effect in the C locale |
+| `u o x X b B` | non-negative `long long`: `ll`, `L`, `q` | `u`: `- + space 0 ' I`; others `- + space 0 #` | `+` and space have no effect |
+| `f F e E g G a A` | `double`: none or `l` | `- + space 0 #`; `'` for `f F g G` | exact decimal expansion, ties to even; glibc's `%a` digit rounding |
+| `%m` | none | `- + space #` | `Success` (`strerror( 0 )`); `#` prints `"0"` |
+| `%%` | none | none | no fields, length or position |
+
+Widths and precisions are decimal (`.` alone is 0); `*` needs an `int` vararg and is refused.
+Numbered formats (`%N$`) follow POSIX (all numbered, no gaps, one type per argument, `%%` only
+unnumbered, no `%m`). The glibc 2.39 behaviours the comparison exposed are reproduced: the
+positional parser fetches `L`/`q` integers as `int` (a later `ll` read of such an argument is
+refused as uninitialized), ignores an oversized width or precision, and `%#g` drops its zeros
+when rounding carries an `f`-style value with P integer digits to 10^P. Every refusal rule, the
+reference source lines and the evidence are in `port/findings/math-util-debug-format.md` and
+`port/upstream-issues/glibc-*.md`.
 
 Continuations: `KiROUND` and `KiCheckedCast<long long, int>` return their clamp after the
 logging call returns, and every accepted caller takes the host (`_with` entry points; see

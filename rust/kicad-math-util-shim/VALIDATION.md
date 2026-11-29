@@ -110,3 +110,41 @@ The unit stays partial: the production wx host defers (no unit ports it), and th
 no-int128 `rescale<int64_t>` profiles remain unported. There is no golden. See AUDIT.md for the
 per-symbol evidence/gap table and `port/findings/math-util-logging-callers.md` for the orders
 the caller comparison exposed.
+
+## Debug format review follow-up
+
+The independent review of `8ffd220e98` found that the adapters refused defined `kimathLogDebug`
+calls and the portable formatter called them undefined. The bodies now format through glibc's
+`vswprintf` as wx 3.2.4 does (`port/findings/math-util-debug-format.md`). Base: accepted
+`origin/rust@bfd1ff35e8` (PR #107 merged with a merge commit). Tested commit:
+`59e3242486`; the commit after it adds only records.
+
+- Reference harness (diagnostic): the oracle adapter and the pinned util.cpp compiled with the
+  extracted Ubuntu GCC 13.3 against wx `3.2.4+dfsg-4build1`, run under the extracted glibc
+  `2.39-0ubuntu8.12` (libc SHA-256 `755a371e...e09a`) with the hosted `GLIBC_TUNABLES`: all 24,828
+  cases and 548 controls give the Rust shim's replies.
+- Local oracle build (WSL, extracted GCC 13.3, host wx 3.2.9 and glibc 2.43, hosted
+  `GLIBC_TUNABLES`, `fma` bound to the locked glibc 2.39 libm; oracle SHA-256
+  `8a4586364e45...d1b8`): CTest 17 of 17. This unit: 24,828 of 24,828 compared, 0 deferred, 0
+  failures; `test_math_util_inputs.py` on the oracle, debug and release shims: 548 refusals and
+  548 continuations each; oracle, debug and release replies byte-identical; every case and
+  control replays identically in import-free wasm (`examples/corpus_parity.rs`, Node 22).
+- Callers rerun with the same oracle, unchanged from the previous head: trigo.h 4,693 of 4,693
+  (397 controls); EDA_ANGLE header 22,151 of 22,199 (48 `GRID_GEOMETRY::Area`; 7 controls);
+  util/BOX2 16,060 of 16,074 (19 controls); VECTOR2 11,799 of 12,230; CIRCLE 4,883 of 4,978
+  (39 `wxOnAssert`, 56 vector NaN; 84 controls); ELLIPSE 2,224 of 2,224 (249 controls);
+  trigo.cpp 5,953 of 5,987 (34 vector NaN; 260 controls); shape headers 4,068 of 4,255 (484
+  controls); seg 9,503 of 9,503 debug and release (1,887 controls); distribute 2,758 of 2,758
+  (679 controls); geometry pure p001 (PR #107) 7,269 of 7,635 (366 `SHAPE_ARC` constructor; 1,127
+  controls). Zero failures throughout; no caller defers at `kimathLogOverflow`;
+  `check_caller_regressions.py` retains every accepted VECTOR2 and EDA_ANGLE result. Every
+  caller's wasm replay agrees.
+- The five touched generators pass `--check` and rewrite byte-identical files on Windows (Python
+  3.12) and Linux (Python 3.14). `check_goldens_policy.py --base origin/rust` passes.
+- On the full archived tree in WSL with the CI toolchain (Rust 1.99.1): workspace `cargo fmt
+  --check`, clippy with warnings denied and `cargo test` (659 passed, 0 failed, 6
+  reference-dependent tests ignored); `cargo +1.85 check --locked --workspace --all-targets`;
+  `check_goldens_policy.py --wasm` and `--ci --require-phase0` (43 unit reports, 0 failures;
+  phase 0 complete, 1,801 validated records).
+
+Hosted CI on the pushed head is the reference; these runs are diagnostic.
