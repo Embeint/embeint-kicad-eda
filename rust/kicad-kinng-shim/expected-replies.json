@@ -4,5 +4,10 @@
     "compared": 106,
     "deferred": 0
   },
-  "controls": 34
+  "libs.kinng.src.application.ui.p001": {
+    "cases": 208,
+    "compared": 208,
+    "deferred": 0
+  },
+  "controls": 97
 }

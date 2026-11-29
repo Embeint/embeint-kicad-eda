@@ -14,6 +14,8 @@ use serde_json::{json, Value};
 
 const HEADER_CASES: &str =
     include_str!("../../../port/cases/libs.kinng.include.application.pure.p001.jsonl");
+const SOURCE_CASES: &str =
+    include_str!("../../../port/cases/libs.kinng.src.application.ui.p001.jsonl");
 const CONTROLS: &str = include_str!("../../../port/oracle/fixtures/kinng-controls.jsonl");
 const EXPECTED: &str = include_str!("../expected-replies.json");
 
@@ -74,6 +76,66 @@ fn every_header_case_succeeds_with_the_requested_values() -> Result<(), serde_js
         cases += 1;
     }
     let counts = &expected["libs.kinng.include.application.pure.p001"];
+    assert_eq!(Some(cases), counts["cases"].as_u64());
+    assert_eq!(Some(cases), counts["compared"].as_u64());
+    assert_eq!(counts["deferred"], 0);
+    Ok(())
+}
+
+/// The listener's opening events: the start trace, then nng_rep0_open.
+fn opens(events: &[Value]) -> bool {
+    events.first()
+        == Some(
+            &json!({"call": "wxLogTrace", "mask": "KINNG", "message": "KINNG_REQUEST_SERVER starting"}),
+        )
+        && events.get(1) == Some(&json!({"call": "nng_rep0_open"}))
+}
+
+#[test]
+fn every_source_case_succeeds_step_for_step() -> Result<(), serde_json::Error> {
+    let expected: Value = serde_json::from_str(EXPECTED)?;
+    let mut cases = 0u64;
+    for line in SOURCE_CASES.lines() {
+        let request: Value = serde_json::from_str(line)?;
+        let reply = dispatch(line);
+        let id = &request["case"];
+        let steps = request["input"]["steps"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        let replies = reply["result"]["steps"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(replies.len(), steps.len(), "{id}: {reply}");
+        let mut running = false;
+        for (step, result) in steps.iter().zip(&replies) {
+            assert_eq!(result["do"], step["do"], "{id}");
+            let events = result["events"].as_array().cloned().unwrap_or_default();
+            match step["do"].as_str().unwrap_or_default() {
+                "start" => {
+                    assert_eq!(result["returned"], true, "{id}");
+                    // A new listener exactly when none was joinable.
+                    assert_eq!(opens(&events), !running, "{id}");
+                    running = true;
+                }
+                "running" => assert_eq!(result["returned"], running, "{id}"),
+                "socket_path" => assert_eq!(result["socket_path"], request["input"]["url"], "{id}"),
+                "stop" | "destroy" => {
+                    assert_eq!(result["listener"], "none", "{id}");
+                    running = false;
+                }
+                _ => {}
+            }
+            for event in &events {
+                if event["call"] == "wxLogTrace" {
+                    assert_eq!(event["mask"], "KINNG", "{id}");
+                }
+            }
+        }
+        cases += 1;
+    }
+    let counts = &expected["libs.kinng.src.application.ui.p001"];
     assert_eq!(Some(cases), counts["cases"].as_u64());
     assert_eq!(Some(cases), counts["compared"].as_u64());
     assert_eq!(counts["deferred"], 0);
