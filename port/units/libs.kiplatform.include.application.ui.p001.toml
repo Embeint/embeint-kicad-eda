@@ -10,7 +10,7 @@ tests = []
 status = "todo"
 claimed_by = ""
 claimed_at = ""
-notes = "Awaiting port and oracle cases."
+notes = "Awaiting port and oracle cases. Minimum co-port (owner unchanged): enum class KIPLATFORM::PRINTING::PRINT_RESULT (c:@N@KIPLATFORM@N@PRINTING@E@PRINT_RESULT) with OK = 0, CANCELLED, FILE_NOT_FOUND, FAILED_TO_LOAD, FAILED_TO_PRINT, UNSUPPORTED and UNKNOWN_ERROR in declaration order (underlying int), as kicad_kiplatform::printing::PrintResult; and the declarations PRINT_RESULT PrintPDF( const std::string& aFile, int aCurrentPage = 0 ) and void ResetPrintToFilePath( wxPrintData& aData ) as the host trait kicad_kiplatform::printing::PrintingPlatform (print_pdf, the default argument as the provided method print_pdf_without_current_page, reset_print_to_file_path; wxPrintData is the associated PrintData type, and the methods return Result with an associated Error so a deferral or host failure is not a guessed PRINT_RESULT), in rust/kicad-kiplatform/src/printing.rs (printing::HEADER_UNIT names this unit), for libs.kiplatform.os.unix.application.ui.p001, whose rust/kicad-kiplatform-unix implements the trait over the Linux bodies. The inline PrintResultToString (translated messages) and the PRINTING_TRACE macro remain unported here; the Linux bodies use the macro's value \"KICAD_PRINT\" directly."
 coverage_gaps = []
 functions = ["c:@N@KIPLATFORM@N@PRINTING@F@PrintResultToString#$@N@KIPLATFORM@N@PRINTING@E@PRINT_RESULT#"]
 schema_version = 1
