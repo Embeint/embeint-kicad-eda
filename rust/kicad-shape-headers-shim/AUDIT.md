@@ -150,3 +150,16 @@ checks that and that the same calls on the unrotated circle are defined, and pri
 rotation that needs sin/cos still ends its script. Local diagnostic difftest against a GCC 13.3
 oracle build: 4,255 cases, 4,068 compared, 187 deferred, 0 failures; all 484 controls as recorded.
 See `port/findings/trigo-header-port.md`.
+
+## Addendum: shape_arc.cpp port
+
+shape_arc.cpp is now ported (`libs.kimath.src.geometry.shape_arc.application.ui.p001`). The
+`SHAPE_ARC` out-of-line calls this unit reaches (the three-point and copy constructors, `BBox`,
+`Centre` through it, `Collide`, `Move`, `Rotate`) have no verified domain any more: the adapter
+guards them with the exact guards of `port/oracle/shims/shape_arc_guard.h`, the Rust shim calls
+them without a domain check, and the generator classifies arcs with the shape_arc.cpp generator's
+exact model (dropping what it cannot decide). 240 arc continuation candidates under their own
+seed reach these calls. The 103 former deferrals naming shape_arc.cpp (71 copy constructor, 30
+three-point constructor, 2 `BBox`) compare; locally 4459 cases, 4375 compared, 84 deferred (shape
+compound, ellipse and collision owners), 488 controls, of which 8 remain outside a verified domain
+(compound and collision calls only).
