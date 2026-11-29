@@ -241,7 +241,10 @@ CONDITIONS = {'e': 'ne', 'ne': 'e', 'b': 'ae', 'ae': 'b', 'be': 'a', 'a': 'be', 
               'le': 'g', 'g': 'le', 's': 'ns', 'ns': 's', 'p': 'np', 'np': 'p'}
 SYNONYMS = {'z': 'e', 'nz': 'ne', 'c': 'b', 'nc': 'ae', 'nae': 'b', 'nb': 'ae', 'na': 'be', 'nbe': 'a',
             'nge': 'l', 'nl': 'ge', 'ng': 'le', 'nle': 'g', 'pe': 'p', 'po': 'np'}
-NOPS = ('nop', 'nopl', 'nopw', 'endbr64', 'xchg %ax,%ax', 'data16', 'cs nopw')
+NOPS = ('nop', 'nopl', 'nopw', 'endbr64', 'xchg %ax,%ax', 'cs nopw')
+# objdump prints a redundant operand-size prefix as `data16` before the instruction it modifies.
+# It is stripped and the instruction executed; a bare `data16` is accepted only before a NOP.
+PREFIX_DATA16 = 'data16'
 LINE = re.compile(r'\s*([0-9a-f]+):\t(.*)$')
 TARGET = re.compile(r'^([0-9a-f]+) <(.*)>$')
 MEMORY = re.compile(r'^(?:%(fs|gs):)?(-?0x[0-9a-f]+|-?\d+)?(?:\((%\w+)?(?:,(%\w+)(?:,(\d))?)?\))?$')
@@ -323,6 +326,7 @@ def decided(flags, bits):
 class Ins:
     def __init__(self, addr, text):
         self.addr = addr
+        self.data16 = False
         comment = None
         if '#' in text:
             text, comment = text.split('#', 1)
@@ -331,6 +335,11 @@ class Ins:
         for prefix in ('notrack ', 'bnd '):
             if self.text.startswith(prefix):
                 self.text = self.text[len(prefix):]
+        while self.text == PREFIX_DATA16 or self.text.startswith(PREFIX_DATA16 + ' '):
+            self.data16 = True
+            if self.text == PREFIX_DATA16:
+                break
+            self.text = self.text[len(PREFIX_DATA16) + 1:]
         mnemonic, _, rest = self.text.partition(' ')
         self.mnemonic = mnemonic
         self.operands = split_operands(rest) if rest else []
@@ -360,7 +369,9 @@ def parse_listing(listing, function):
     body = []
     for line in listing.splitlines():
         m = LINE.match(line)
-        if m and m.group(2).strip() and not m.group(2).startswith('(bad)'):
+        # (bad) is kept, not skipped: executing it fails, so an undecodable instruction on a
+        # reachable path can never be ignored.
+        if m and m.group(2).strip():
             body.append(Ins(int(m.group(1), 16), m.group(2)))
     if not body:
         raise Fail(f'{function}: not found')
@@ -819,6 +830,13 @@ class Machine:
 
     def step(self, st, ins, i, work):
         m, ops = ins.mnemonic, ins.operands
+        if m == '(bad)':
+            raise Fail(f'{ins.addr:#x}: undecodable instruction')
+        if ins.text == PREFIX_DATA16:
+            nxt = self.body[i + 1] if i + 1 < len(self.body) else None
+            if nxt is None or not (nxt.text.startswith(NOPS) or nxt.mnemonic in NOPS):
+                raise Fail(f'{ins.addr:#x}: data16 prefix before a non-NOP instruction')
+            return i + 1
         if ins.text.startswith(NOPS) or m in NOPS:
             return i + 1
         if m == 'ret':
@@ -1283,6 +1301,31 @@ def mutate_centre_order(binary, elf, data):
     data[at:at + len(old)] = bytes.fromhex('660f28b42400010000') + middle + bytes.fromhex('660f5833')
 
 
+def mutate_data16_store(binary, elf, data):
+    """eval: the cubic return `ret` and its padding (c3 0f 1f 44 00 00) become
+    `data16 movsd %xmm1,(%rdi)` + `ret` (66 f2 0f 11 0f c3), a real SSE store that overwrites the
+    returned x coordinate with the last cubic term."""
+    body = disassemble(binary, 'BEZIER_POLY::eval(double)')
+    for n, ins in enumerate(body[1:], 1):
+        if ins.mnemonic != 'ret' or body[n - 1].text != 'movups %xmm0,(%rdi)':
+            continue
+        at = file_offset(elf, ins.addr)
+        if bytes(data[at:at + 6]) == bytes.fromhex('c30f1f440000'):
+            data[at:at + 6] = bytes.fromhex('66f20f110fc3')
+            return
+    raise Fail('self-test: no cubic eval return followed by a 5-byte NOP')
+
+
+def check_prefix_parsing():
+    """data16 is a prefix of the instruction it precedes, not a no-op."""
+    store = Ins(0, 'data16 movsd %xmm1,(%rdi)')
+    padding = Ins(0, 'data16 cs nopw 0x0(%rax,%rax,1)')
+    bare = Ins(0, 'data16')
+    ok = (store.mnemonic == 'movsd' and store.operands == ['%xmm1', '(%rdi)'] and store.data16
+          and padding.text.startswith(NOPS) and bare.text == PREFIX_DATA16)
+    return [('data16 parsed as a prefix (store executed, padding a NOP)', ok, True, None)]
+
+
 def mutate_swap_registers(binary, elf, data):
     """thirdControlPointDeviation: exchange %xmm5 and %xmm6 in every instruction (both temporaries)."""
     body = disassemble(binary, 'BEZIER_POLY::thirdControlPointDeviation()')
@@ -1327,12 +1370,14 @@ def self_test(binary):
     genuine = analyse(binary)
     if compare(genuine, str(binary)) is not None:
         raise SystemExit('self-test: the given binary does not match the record')
-    results = []
+    results = check_prefix_parsing()
     with tempfile.TemporaryDirectory() as tmp:
         for name, mutate, must_match in [('P1 load made a P2 load in eval', mutate_p1_to_p2, False),
                                          ('Center + point made point + Center', mutate_centre_order, False),
                                          ('xmm5 and xmm6 exchanged in thirdControlPointDeviation',
-                                          mutate_swap_registers, True)]:
+                                          mutate_swap_registers, True),
+                                         ('data16 movsd store inserted before the cubic eval return',
+                                          mutate_data16_store, False)]:
             copy = Path(tmp) / 'kicad-oracle'
             shutil.copyfile(binary, copy)
             data = bytearray(copy.read_bytes())
