@@ -93,7 +93,8 @@ JSON units( const wxString& aText )
 extern "C" char* __real_setlocale( int aCategory, const char* aLocale );
 
 
-// Unarmed calls (none in this oracle besides LOCALE_IO's) reach the C library. Armed calls
+// Unarmed calls reach the C library unchanged (shims/core_wx_stl_compat.cpp's own setlocale
+// calls among them; wx's are in a shared library and not redirected). Armed calls
 // take the next scripted reply. A null reply to the query setlocale( LC_NUMERIC, nullptr )
 // would be assigned to a std::string (undefined), and an exhausted script has no reply: both
 // return a non-null empty name to the query (null otherwise) and refuse the request after the
