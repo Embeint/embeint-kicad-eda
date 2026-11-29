@@ -314,11 +314,13 @@ list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
 # compare them.
 set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
+set( KINNG_SRC_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_src_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_SRC_P001_SHIM}" )
 find_path( ORACLE_NNG_INCLUDE_DIR nng/nng.h )
 set( KINNG_SOURCES )
 if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/reqrep0/rep.h" )
     set( KINNG_RECORDED "${ORACLE_OVERLAY}/reference/kinng_recorded.cpp" )
-    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_RECORDED}" )
+    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_SRC_P001_SHIM}" "${KINNG_RECORDED}" )
     set_property( SOURCE ${KINNG_SOURCES} APPEND PROPERTY INCLUDE_DIRECTORIES
                   "${ORACLE_OVERLAY}/reference" "${KICAD_REFERENCE_SOURCE}/libs/kinng/include"
                   "${KICAD_REFERENCE_SOURCE}/libs/kinng/src" )

@@ -53,6 +53,7 @@ void RegisterGridGeometry( REGISTRY& aRegistry );
 #ifdef ORACLE_KINNG
 // Built only with the system nng headers (see CMakeLists.txt).
 void RegisterKinngInclude( REGISTRY& aRegistry );
+void RegisterKinngSource( REGISTRY& aRegistry );
 #endif
 
 
@@ -118,6 +119,7 @@ REGISTRY MakeRegistry()
     RegisterGridGeometry( registry );
 #ifdef ORACLE_KINNG
     RegisterKinngInclude( registry );
+    RegisterKinngSource( registry );
 #endif
     return registry;
 }
