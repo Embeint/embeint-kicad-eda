@@ -20,6 +20,15 @@ probe-tooling defects, since fixed, and 13 numeric resistor mismatches subsequen
 resolved by PR #56). The integrated candidate still needs its own full run; see
 [Validation performed](#validation-performed).
 
+candidate-3 changes the candidate identity, and the shared oracle's archive, wrap and
+link closure, but no compiler, runtime or libm byte. It does **not** restore eligibility
+for evidence bound to an earlier identity: the manual current-candidate object-reference
+job of `rust-kimath-nan.yml` requires candidate-1's input lock (`c4d1c9c0…01d2`) and
+identity through `objgate.py`'s exact hash checks, so it keeps failing closed (as it has
+since candidate-2) until separately reviewed bindings and fresh object, link and context
+evidence for the current closure are supplied. The frozen-reference kimath route and the
+manual resistor migration keep their historical pins and are not migrated by this lock.
+
 ## Why
 
 Exact comparison needs one reference binary, toolchain, runtime and CPU dispatch.
@@ -57,7 +66,7 @@ selection, awaiting independent review.
 | C++ runtime | `libstdc++6 14.2.0-4ubuntu2~24.04.1`, `libstdc++.so.6.0.33` (GCC 14 family), headers `libstdc++-13-dev` | Ubuntu (the base image already ships this runtime) |
 | Build tools | CMake `3.28.3-1build7`, Ninja `1.11.1-2`, Python `3.12.3-0ubuntu2.1`, Git `1:2.43.0-1ubuntu7.4`, rsync `3.2.7-1ubuntu1.5`, wxWidgets `3.2.4+dfsg-4build1`, Boost `1.83.0.1ubuntu2` | Ubuntu |
 | Font libraries (candidate-2) | FreeType `2.13.2+dfsg-1ubuntu0.2`, HarfBuzz `8.3.0-2build2`, fontconfig `2.15.0-1.1ubuntu2` development packages, `pkg-config` `1.8.1-2build1` (pkgconf) | Ubuntu |
-| Platform libraries (candidate-3) | GLib `2.80.0-6ubuntu3.10`, GTK 3 `3.24.41-4ubuntu1.3`, libsecret `0.21.4-1build3` and poppler-glib `24.02.0-1ubuntu9.11` development packages (with cairo `1.18.0-3build1`); libsecret, poppler and cairo contribute headers only, every call into them being an oracle fake | Ubuntu |
+| Platform libraries (candidate-3) | GLib `2.80.0-6ubuntu3.10`, GTK 3 `3.24.41-4ubuntu1.3`, libsecret `0.21.4-1build3` and poppler-glib `24.02.0-1ubuntu9.11` development packages (with cairo `1.18.0-3build1`); every call the pinned bodies make into them is an oracle fake, and the runtime libraries (already in candidate-3's closure as dependencies of those packages) are linked for the real functions a fake forwards to outside a case | Ubuntu |
 | Rust | 1.99.1 (`channel-rust-1.99.1.toml` dated 2026-10-15, SHA-256 `fb152be8…f463`): `rustc`, `cargo`, `rust-std` for `x86_64-unknown-linux-gnu` and `wasm32-unknown-unknown` | `static.rust-lang.org`; manifest signed by the Rust release key `108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE` |
 
 The LWG 4084 change is in the compiled runtime (`__num_base::_S_format_float` in

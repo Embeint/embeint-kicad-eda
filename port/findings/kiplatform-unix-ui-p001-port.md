@@ -53,11 +53,22 @@ its first NUL.
   `SecretsPlatform` gain an `Error` type and return `Result`; the default-argument methods
   forward it; `TerminateWithCode` returns `Result<Infallible, _>`. The accepted traits could not
   report a deferral, an allocation refusal or a host failure without inventing a value.
-  `MappedData::Mapping` carries the address `munmap` receives. The include shim's recording host
-  implements the fallible traits with `Infallible` errors and its replies are unchanged.
+  `MappedData::Mapping` carries the address `munmap` receives. `MAPPED_FILE::m_size`/`Size()` and
+  `CLOUD_SYNC_BUFFER_SIZE` are `u64`, the reference's 64-bit `size_t` on every execution target
+  (a wasm32 `usize` truncated a 4 GiB file to an empty one). The include shim's recording host
+  implements the fallible traits with `Infallible` errors and its replies are unchanged. The
+  revision is recorded in the owner's notes
+  (`port/units/libs.kiplatform.include.kiplatform.application.pure.p001.toml`).
 - `printing.h` (owner `libs.kiplatform.include.application.ui.p001`, todo): minimum co-port
   `kicad_kiplatform::printing::{PrintResult, PrintingPlatform}` (the enum and the declarations
-  with `aCurrentPage = 0`); `PrintResultToString` is not taken.
+  with `aCurrentPage = 0`); `PrintResultToString` is not taken. The symbols, Rust paths and the
+  consuming unit are recorded in the owner's notes
+  (`port/units/libs.kiplatform.include.application.ui.p001.toml`).
+
+Every C++ 64-bit quantity on the host boundary keeps a fixed width: `mmap`/`madvise`/`munmap`
+lengths and `readlink`'s `bufsiz` are `u64` (`size_t`), `readlink`'s result `i64` (`ssize_t`),
+the GLib writer's `n_fields` `u64` (`gsize`), `st_size`/`st_mtime` `i64`. A length converts to
+a `usize` only where a host buffer is indexed, and that conversion is checked.
 - `WxString` (`kicad-map-helpers`) and its strict decoder are reused unchanged. The strict
   encoder repeats the accepted font port's (`kicad_font::wx_conv::strict_utf8`), whose
   assertion callee is tied to `FontError`; it is the same table with this crate's callee.
@@ -65,7 +76,8 @@ its first NUL.
 ## Deferrals (named, typed `Unported`)
 
 - `KIPLATFORM::IO::MAPPED_FILE::readIntoBuffer` (`os/common/io.cpp`), reached when `mmap`
-  fails; owner `libs.kiplatform.os.common.application.ui.p001`. The other `os/common` members of
+  fails (11 cases, 7 of them sizes from 2^31 to 2^64 - 1 that reach `mmap` with their 64-bit
+  length); owner `libs.kiplatform.os.common.application.ui.p001`. The other `os/common` members of
   `IoPlatform` (`AtomicRename`, `CommitTempFile`, `FILE_LOCK`, ...) defer to the same owner.
 - `wxFileName::MakeAbsolute` in `GetDocumentsPath` when GLib's data directory is empty or null:
   `Normalize` reads the process working directory and the home directory (tilde); not ported,
@@ -79,9 +91,20 @@ its first NUL.
 The unchanged pinned sources (and `os/common/io.cpp`) are the `kiplatform-unix-ui-reference`
 archive. Every call they make into libc, GLib/GIO, GTK printing, poppler, cairo, libsecret and
 the wx process functions is redirected with `--wrap` (C++ functions by mangled name) to a fake
-that is armed only while a case runs; unarmed, the libc, GLib and wx fakes forward to the real
-functions, so other adapters are unaffected (their ctest suites pass). libsecret, poppler and
-cairo contribute headers only. Each case replaces `wxConvLibcPtr` and `wxConvFileName` with
+that is armed only while a case runs. The wraps apply to the whole shared oracle, so outside a
+case every fake forwards to the real function with the arguments it was given, and the libraries
+are linked for that (libsecret, poppler-glib and cairo included). A variadic function cannot
+pass its own `...` on: the six variadic libsecret fakes forward through libsecret's `va_list`
+path (`secret_attributes_buildv` and the attribute-table variant, as libsecret's own bodies do);
+`open`/`open64` read the mode only for glibc's `__OPEN_NEEDS_MODE` flags; and `syscall` is an
+x86-64 trampoline that reads no variadic argument (the pinned `SetCurrentThreadPriority` passes
+none after `SYS_gettid`): `SYS_gettid` goes to the fake, any other number jumps to the real
+`syscall` with the caller's registers and stack. `oracle-kiplatform-unix-ui-p001-unarmed` calls
+every wrapped function outside a case and checks the real result or effect (including
+`syscall`'s register and stacked sixth argument and `open`'s mode); a static check requires that
+call and an unarmed forward for every wrapped symbol; the live workflow replays every other
+unit's corpus through the base revision's oracle and this one and requires identical replies.
+Each case replaces `wxConvLibcPtr` and `wxConvFileName` with
 scripted converters and installs a recording `wxLog` target and assertion handler; the
 stateful printing cases and `TerminateWithCode` run in a forked child. A live-workflow step
 requires every library and libc call the archive references to be wrapped (`_exit` excepted,
@@ -107,20 +130,28 @@ logged error or trace is not in the corpus.
 
 ## Evidence (local, diagnostic)
 
-Own WSL tree, extracted Ubuntu `g++-13` 13.3.0, local wx 3.2.9 and glibc 2.43 (the hosted target
-is wx 3.2.4 and glibc 2.39; hosted CI is the reference). Oracle sha256
-`a1134464089eb3b9d9dc3ff81f1baf12eedfa22298332f38856d216c0c6bbc07`; `kicad-difftest compare
---partial`: 663 cases, 657 compared exactly, 6 deferred, 0 failures, 0 unprocessed (oracle
-replies sha256 `91df0cc9…3c4d`, Rust replies `3b191305…f615`). Two oracle runs from different
-working directories give identical replies. 58 controls refused identically by both programs, each
+Tree `f4d90a398a`, own WSL tree, extracted Ubuntu `g++-13` 13.3.0, local wx 3.2.9, glibc 2.43 and
+poppler 26.01 (the hosted target is wx 3.2.4, glibc 2.39 and poppler 24.02; hosted CI is the
+reference). Oracle sha256 `2d3ceddb0f2ec7675c38123ca8a7bc32311f2ac8312e09e3590edfdef2def499`
+(provenance: overlay `f4d90a398a`, not dirty). `kicad-difftest compare --partial`: 670 cases,
+657 compared exactly, 13 deferred, 0 failures, 0 unprocessed (oracle replies sha256
+`be052aaf…1221`, Rust replies `23154059…1810`). The seven large-size cases reach the oracle's
+`mmap` with lengths 2147483648 to 18446744073709551615. Two oracle runs from different working
+directories give identical replies. 58 controls refused identically by both programs, each
 followed by a successful request. Import-free wasm32 agrees with every native reply (9
-`TerminateWithCode` cases are native only). Full oracle ctest passes. `generate_cases.py
---check` is byte-identical on Windows and Linux; MSRV 1.85 workspace check and wasm32 checks
-pass.
+`TerminateWithCode` cases are native only). Oracle ctest 20/20, including the unarmed forwarding
+program (109 checks, 0 failures, 36 expected library criticals) and the static forwarding guard
+(112 wrapped symbols). The isolation replay of the 43 other units' corpora (198907 requests)
+through an oracle built from `rust` (`ea02fc4f1d`) and this one is byte-identical. Every other
+unit's live comparison on this oracle passes except `libs.kimath.src.trigo.application.ui.p001`,
+whose 150 failures are this host's glibc 2.43 `fma` (that unit's record documents the locked-libm
+preload it needs locally); its replies are identical on the base oracle. `generate_cases.py
+--check` is byte-identical on Windows and Linux; MSRV 1.85 workspace check, workspace clippy and
+the wasm32 build of every portable crate pass.
 
 ## Remaining gaps
 
-- Status `partial`: 6 cases defer; no golden is supplied. A documents-path case whose home
+- Status `partial`: 13 cases defer; no golden is supplied. A documents-path case whose home
   directory the converter fails on is not in the corpus: the reference's `MakeAbsolute` then
   reads the process working directory, so its retained reply would not be deterministic.
 - Hosted qualification on wx 3.2.4 is pending: wx-internal behaviour the corpus depends on
