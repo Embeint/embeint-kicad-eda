@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::box2::Box2I;
 use crate::seg::Seg;
 use crate::shape::{Shape, ShapeError, ShapeLineChainBase, ShapeType};
-use crate::shape_arc::{ShapeArc, SHAPE_ARC_UNIT};
+use crate::shape_arc::ShapeArc;
 use crate::shape_circle::ShapeCircle;
 use crate::shape_index::{
     accept_visitor, bounding_box, collide, deferred_assert, query_callback, shape_functor,
@@ -171,11 +171,13 @@ fn move_points_then_arcs_then_cache() {
 
     let mut arcs =
         ShapeLineChain::with_members(vec![v(0, 0)], vec![(0, -1)], vec![ShapeArc::new()], false);
-    assert_eq!(
-        arcs.move_by(v(1, 1)),
-        Err(unported("SHAPE_ARC::Move", SHAPE_ARC_UNIT))
-    );
+    // SHAPE_ARC::Move (shape_arc.cpp) moves the arc's points and recomputes its values.
+    assert_eq!(arcs.move_by(v(1, 1)), Ok(()));
     assert_eq!(arcs.cpoints(), &[v(1, 1)]);
+    assert_eq!(
+        arcs.arc(0).map(|a| (a.get_p0(), a.get_center())),
+        Ok((v(1, 1), v(1, 1)))
+    );
 }
 
 #[test]
@@ -201,21 +203,11 @@ fn copies_and_moves() {
 
     let arcs =
         ShapeLineChain::with_members(vec![v(0, 0)], vec![(0, -1)], vec![ShapeArc::new()], false);
-    assert_eq!(
-        ShapeLineChain::copy_of(&arcs).err(),
-        Some(unported(
-            "SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)",
-            SHAPE_ARC_UNIT
-        ))
-    );
+    // The arcs are copy-constructed (shape_arc.cpp).
+    assert!(ShapeLineChain::copy_of(&arcs).is_ok_and(|c| c.arc_count() == 1));
     let mut e = ShapeLineChain::new();
-    assert_eq!(
-        e.assign_from(&arcs),
-        Err(unported(
-            "SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)",
-            SHAPE_ARC_UNIT
-        ))
-    );
+    assert_eq!(e.assign_from(&arcs), Ok(()));
+    assert_eq!(e.arc_count(), 1);
     // Assigning over as many arcs uses SHAPE_ARC's implicit copy assignment.
     let mut f =
         ShapeLineChain::with_members(vec![], vec![], vec![ShapeArc::new(), ShapeArc::new()], true);
@@ -234,7 +226,6 @@ fn copies_and_moves() {
 fn arc_assignment_follows_the_vector_capacity_branches() {
     let arc = |width| ShapeArc::with_points(v(0, 0), v(1, 1), v(2, 0), width);
     let width = |c: &ShapeLineChain, i| c.arc(i).map(|a| a.get_width());
-    let copy_ctor = unported("SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)", SHAPE_ARC_UNIT);
 
     // Shrinking: assign in order, destroy the rest, keep the capacity.
     let mut d = ShapeLineChain::with_members(vec![], vec![], vec![arc(1), arc(2), arc(3)], false);
@@ -243,8 +234,8 @@ fn arc_assignment_follows_the_vector_capacity_branches() {
     assert_eq!((d.arc_count(), d.arcs_capacity()), (1, 3));
     assert_eq!(width(&d, 0), Ok(77));
 
-    // Growing within the capacity: the existing arc is assigned before the first copy
-    // construction, which defers; the size is unchanged and the later members not assigned.
+    // Growing within the capacity: the existing arc is assigned, then the rest are
+    // copy-constructed; the capacity is kept.
     let two = ShapeLineChain::with_members(
         vec![v(5, 5)],
         vec![SHAPES_ARE_PT],
@@ -252,30 +243,29 @@ fn arc_assignment_follows_the_vector_capacity_branches() {
         true,
     );
     d.set_width(4);
-    assert_eq!(d.assign_from(&two), Err(copy_ctor));
-    assert_eq!((d.arc_count(), d.arcs_capacity()), (1, 3));
-    assert_eq!(width(&d, 0), Ok(9));
+    assert_eq!(d.assign_from(&two), Ok(()));
+    assert_eq!((d.arc_count(), d.arcs_capacity()), (2, 3));
+    assert_eq!((width(&d, 0), width(&d, 1)), (Ok(9), Ok(9)));
     assert_eq!(d.cpoints(), &[v(5, 5)]);
-    assert_eq!((d.is_closed(), d.width()), (false, 4));
+    assert_eq!((d.is_closed(), d.width()), (true, 0));
 
-    // Growing past the capacity: the first copy construction is of the source's first arc, before
-    // anything in the destination's arcs changes.
+    // Growing past the capacity: every arc is copy-constructed into new storage.
     let mut e = ShapeLineChain::with_members(vec![], vec![], vec![arc(77)], false);
     assert_eq!(e.arcs_capacity(), 1);
-    assert_eq!(e.assign_from(&two), Err(copy_ctor));
-    assert_eq!((e.arc_count(), e.arcs_capacity()), (1, 1));
-    assert_eq!(width(&e, 0), Ok(77));
+    assert_eq!(e.assign_from(&two), Ok(()));
+    assert_eq!((e.arc_count(), e.arcs_capacity()), (2, 2));
+    assert_eq!(width(&e, 1), Ok(9));
     assert_eq!(e.cpoints(), &[v(5, 5)]);
 
     // Moving takes the capacity with the arcs; clearing keeps it.
     let mut f = ShapeLineChain::new();
     f.move_assign_from(&mut d);
-    assert_eq!((f.arc_count(), f.arcs_capacity()), (1, 3));
+    assert_eq!((f.arc_count(), f.arcs_capacity()), (2, 3));
     assert_eq!((d.arc_count(), d.arcs_capacity()), (0, 0));
     f.clear();
     assert_eq!((f.arc_count(), f.arcs_capacity()), (0, 3));
-    assert_eq!(f.assign_from(&one), Err(copy_ctor));
-    assert_eq!(f.arc_count(), 0);
+    assert_eq!(f.assign_from(&one), Ok(()));
+    assert_eq!((f.arc_count(), f.arcs_capacity()), (1, 3));
 }
 
 #[test]

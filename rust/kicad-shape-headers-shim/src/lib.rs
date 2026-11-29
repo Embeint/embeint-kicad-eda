@@ -235,26 +235,6 @@ fn compound_domain(compound: &ShapeCompound) -> Result<()> {
     }
     Ok(())
 }
-fn arc_domain(start: Vector2I, mid: Vector2I, end: Vector2I, width: i32) -> Result<()> {
-    if !within_point(start) || !within_point(mid) || !within_point(end) || !within(width.into()) {
-        return outside();
-    }
-    let d = |a: Vector2I, b: Vector2I| {
-        (
-            i128::from(b.x) - i128::from(a.x),
-            i128::from(b.y) - i128::from(a.y),
-        )
-    };
-    let (d1x, d1y) = d(start, mid);
-    let (d2x, d2y) = d(mid, end);
-    let n1 = d1x * d1x + d1y * d1y;
-    let n2 = d2x * d2x + d2y * d2y;
-    let cross = d1x * d2y - d1y * d2x;
-    if start == end || n1 == 0 || n2 == 0 || cross * cross * 64 < n1 * n2 {
-        return outside();
-    }
-    Ok(())
-}
 /// The domain of an out-of-line call on a shape that is not a circle: a compound of circles.
 fn out_of_line_domain(shape: &Built) -> Result<()> {
     match shape {
@@ -413,7 +393,6 @@ fn build(spec: &Value) -> Result<Built> {
             let mid = point(spec, "mid")?;
             let end = point(spec, "end")?;
             let width = int(spec, "width")?;
-            arc_domain(start, mid, end, width)?;
             Ok(Built::Arc(ShapeArc::from_three_points(
                 start, mid, end, width,
             )?))
@@ -461,11 +440,6 @@ fn build(spec: &Value) -> Result<Built> {
 fn box_json(b: &Box2I) -> Value {
     let size = b.size();
     json!({"pos": pt(b.position()), "size": [size.x, size.y]})
-}
-
-fn is_default_arc(arc: &ShapeArc) -> bool {
-    let zero = Vector2::new(0, 0);
-    arc.get_p0() == zero && arc.get_arc_mid() == zero && arc.get_p1() == zero
 }
 
 /// The optional `clearance`, `actual` and `location` arguments of a Collide call.
@@ -517,7 +491,8 @@ fn collide(shape: &Built, call: &Value, is_point: bool) -> Result<Value> {
         seg(call, "seg")?
     };
     let mut args = collide_args(call)?;
-    if !matches!(shape, Built::Circle(_)) {
+    // shape_arc.cpp's Collide refuses its own undefined evaluations.
+    if !matches!(shape, Built::Circle(_) | Built::Arc(_)) {
         out_of_line_domain(shape)?;
         if !within(args.clearance.into()) || !within_point(s.a) || !within_point(s.b) {
             return outside();
@@ -624,14 +599,8 @@ fn apply_call(built: &mut Built, call: &Value) -> Result<Value> {
             };
             match built {
                 Built::Circle(_) => {}
-                Built::Arc(a) => {
-                    if !is_default_arc(a)
-                        || !within(a.get_width().into())
-                        || !within(clearance.into())
-                    {
-                        return outside();
-                    }
-                }
+                // shape_arc.cpp's BBox is defined for every arc.
+                Built::Arc(_) => {}
                 _ => {
                     out_of_line_domain(built)?;
                     if !within(clearance.into()) {
@@ -674,7 +643,7 @@ fn apply_call(built: &mut Built, call: &Value) -> Result<Value> {
         "move" => {
             keys(call, &["call", "vector"], &[])?;
             let vector = point(call, "vector")?;
-            if !matches!(built, Built::Circle(_)) {
+            if !matches!(built, Built::Circle(_) | Built::Arc(_)) {
                 out_of_line_domain(built)?;
                 if !within_point(vector) {
                     return outside();
@@ -690,7 +659,7 @@ fn apply_call(built: &mut Built, call: &Value) -> Result<Value> {
                 Some(_) => point(call, "center")?,
                 None => Vector2::new(0, 0),
             };
-            if !matches!(built, Built::Circle(_)) {
+            if !matches!(built, Built::Circle(_) | Built::Arc(_)) {
                 out_of_line_domain(built)?;
                 if !within_point(center) {
                     return outside();

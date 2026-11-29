@@ -96,6 +96,7 @@ pub mod seg;
 pub mod seg_header;
 pub mod shape;
 pub mod shape_arc;
+pub mod shape_arc_source;
 pub mod shape_circle;
 pub mod shape_compound;
 pub mod shape_ellipse;
