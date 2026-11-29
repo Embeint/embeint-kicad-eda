@@ -275,8 +275,8 @@ fn run(v: &Value) -> Result<Value, Error> {
                 Ok(GridGeometry {
                     priority: p,
                     kind: match text(v, "kind")? {
-                        "cartesian" => GridKind::Cartesian,
-                        "polar" => GridKind::Polar,
+                        "cartesian" => GridKind::CARTESIAN,
+                        "polar" => GridKind::POLAR,
                         _ => return Err("unknown grid kind".into()),
                     },
                     extent: Vector2::new(number(v, "x")?, number(v, "y")?),

@@ -26,7 +26,8 @@
 //! every input.
 //!
 //! The `default:` branch of each switch (a `KIND` value other than `CARTESIAN` or `POLAR`, which
-//! the `int`-based `enum class` can hold) runs `wxFAIL_MSG`: when an assertion handler is set,
+//! the `int`-based `enum class` can hold; [`GridKind`] has one representation per value, so the
+//! underlying values 0 and 1 always take the named branches) runs `wxFAIL_MSG`: when an assertion handler is set,
 //! that calls `wxOnAssert`, a host effect. The `*_with` variants pass the exact arguments of that
 //! call ([`WxFail`]) to a caller-supplied host; the production variants have no host and defer
 //! with [`WX_ON_ASSERT`]. Only when a host returns does the body continue to its `return`.
@@ -161,7 +162,7 @@ impl GridGeometry {
         let local = local(self, point);
 
         let candidate = match self.kind {
-            GridKind::Polar => {
+            GridKind::POLAR => {
                 let dr = self.pitch.x;
                 let d_phi = self.pitch.y;
                 let r_max = self.extent.x;
@@ -193,7 +194,7 @@ impl GridGeometry {
                 let (sin_q, cos_q) = reference_libm::sincos(phi_q);
                 Vector2::new(fp::mul(cos_q, r_snapped), fp::mul(r_snapped, sin_q))
             }
-            GridKind::Cartesian => {
+            GridKind::CARTESIAN => {
                 let dx = self.pitch.x;
                 let dy = self.pitch.y;
 
@@ -218,7 +219,8 @@ impl GridGeometry {
 
                 Vector2::new(fp::mul(f64::from(x_idx), dx), fp::mul(f64::from(y_idx), dy))
             }
-            GridKind::Unnamed(_) => {
+            // default: (an unnamed KIND)
+            _ => {
                 on_assert(&WX_FAIL_SNAP)?;
                 return Ok(point);
             }
@@ -250,7 +252,7 @@ impl GridGeometry {
         let local = local(self, point);
 
         match self.kind {
-            GridKind::Polar => {
+            GridKind::POLAR => {
                 let r = reference_libm::hypot(local.x, local.y);
 
                 if r > self.extent.x + tolerance {
@@ -267,11 +269,12 @@ impl GridGeometry {
 
                 Ok(phi <= phi_max.abs())
             }
-            GridKind::Cartesian => Ok(local.x >= -self.extent.x - tolerance
+            GridKind::CARTESIAN => Ok(local.x >= -self.extent.x - tolerance
                 && local.x <= self.extent.x + tolerance
                 && local.y >= -self.extent.y - tolerance
                 && local.y <= self.extent.y + tolerance),
-            GridKind::Unnamed(_) => {
+            // default: (an unnamed KIND)
+            _ => {
                 on_assert(&WX_FAIL_CONTAINS)?;
                 Ok(false)
             }
@@ -287,13 +290,14 @@ impl GridGeometry {
     pub fn area_with(&self, on_assert: &mut OnAssert) -> GeometryResult<f64> {
         match self.kind {
             // Polar wedge: 0.5 * r^2 * phi.
-            GridKind::Polar => Ok(fp::mul(
+            GridKind::POLAR => Ok(fp::mul(
                 fp::mul(fp::mul(0.5, self.extent.x), self.extent.x),
                 self.extent.y.abs(),
             )),
             // Centred rectangle: 4 * (size/2).x * (size/2).y.
-            GridKind::Cartesian => Ok(fp::mul(fp::mul(4.0, self.extent.x), self.extent.y).abs()),
-            GridKind::Unnamed(_) => {
+            GridKind::CARTESIAN => Ok(fp::mul(fp::mul(4.0, self.extent.x), self.extent.y).abs()),
+            // default: (an unnamed KIND)
+            _ => {
                 on_assert(&WX_FAIL_AREA)?;
                 Ok(0.0)
             }

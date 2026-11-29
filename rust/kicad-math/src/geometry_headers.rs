@@ -39,29 +39,44 @@ impl<T: EllipseCoord> Ellipse<T> {
 }
 /// `GRID_GEOMETRY::KIND`, an `enum class` over `int`: `CARTESIAN` (0), `POLAR` (1), or any
 /// other `int` value it can hold, which the out-of-line bodies reach as their `default:` branch.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum GridKind {
-    #[default]
-    Cartesian,
-    Polar,
-    /// An underlying value other than 0 and 1 (see [`GridKind::from_underlying`]).
-    Unnamed(i32),
-}
+///
+/// The underlying `int` is the only representation and is private, so each C++ value has
+/// exactly one Rust value: [`GridKind::CARTESIAN`], [`GridKind::from_underlying`]`(0)` and
+/// [`GridKind::default`] are the same value, and equality compares the underlying `int`, as
+/// `==` on the C++ enum does. Callers dispatch by matching the named constants.
+///
+/// ```compile_fail
+/// // The underlying value cannot be set without from_underlying.
+/// let _ = kicad_math::geometry_headers::GridKind(0);
+/// ```
+///
+/// ```compile_fail
+/// // Nor can a named value be rewritten in place.
+/// let mut kind = kicad_math::geometry_headers::GridKind::CARTESIAN;
+/// kind.0 = 1;
+/// ```
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct GridKind(i32);
 impl GridKind {
+    /// `GRID_GEOMETRY::KIND::CARTESIAN`, the default.
+    pub const CARTESIAN: Self = Self(0);
+    /// `GRID_GEOMETRY::KIND::POLAR`.
+    pub const POLAR: Self = Self(1);
     /// `static_cast<KIND>( value )`.
     pub const fn from_underlying(value: i32) -> Self {
-        match value {
-            0 => Self::Cartesian,
-            1 => Self::Polar,
-            v => Self::Unnamed(v),
-        }
+        Self(value)
     }
     /// `static_cast<int>( kind )`.
     pub const fn underlying(self) -> i32 {
-        match self {
-            Self::Cartesian => 0,
-            Self::Polar => 1,
-            Self::Unnamed(v) => v,
+        self.0
+    }
+}
+impl core::fmt::Debug for GridKind {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match *self {
+            Self::CARTESIAN => f.write_str("CARTESIAN"),
+            Self::POLAR => f.write_str("POLAR"),
+            Self(v) => write!(f, "KIND({v})"),
         }
     }
 }
