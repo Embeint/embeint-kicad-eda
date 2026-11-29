@@ -19,3 +19,6 @@ oracle/fixtures/grid-geometry-controls.jsonl text eol=lf
 # The half_line.cpp source corpus and controls: --check compares exact bytes on every host.
 cases/libs.kimath.src.geometry.half_line.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/half-line-source-controls.jsonl text eol=lf
+# The include/gal/color4d.h header corpus and controls: --check compares exact bytes on every host.
+cases/include.gal.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/color4d-controls.jsonl text eol=lf
