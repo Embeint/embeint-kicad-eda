@@ -303,6 +303,16 @@ list( REMOVE_ITEM ORACLE_SHIMS "${TRANSFORM_TRS_P001_SHIM}" )
 # adapter's.
 set( GRID_GEOMETRY_P001_SHIM "${ORACLE_OVERLAY}/shims/grid_geometry_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
+# The policy.h header adapter and its probe follow every previously qualified object, the
+# grid_geometry.cpp source adapter included, so none of their weak template copies (wxString,
+# std::optional, JSON helpers) is selected ahead of an earlier adapter's. The adapter
+# instantiates the genuine GetPolicyEnum<T> over the linked Unix policy.cpp; the probe compiles
+# the pinned policy.h with namespace KIPLATFORM renamed and defines only symbols in that renamed
+# namespace, never a genuine KIPLATFORM function.
+set( KIPLATFORM_POLICY_HEADER_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_policy_header_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_POLICY_HEADER_P001_SHIM}" )
+set( KIPLATFORM_POLICY_HEADER_P001_PROBE
+     "${ORACLE_OVERLAY}/reference/kiplatform_policy_header_probe.cpp" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -324,7 +334,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
-                "${GRID_GEOMETRY_P001_SHIM}" )
+                "${GRID_GEOMETRY_P001_SHIM}"
+                "${KIPLATFORM_POLICY_HEADER_P001_SHIM}" "${KIPLATFORM_POLICY_HEADER_P001_PROBE}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -377,7 +388,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
-                "${GRID_GEOMETRY_P001_SHIM}" )
+                "${GRID_GEOMETRY_P001_SHIM}"
+                "${KIPLATFORM_POLICY_HEADER_P001_SHIM}" "${KIPLATFORM_POLICY_HEADER_P001_PROBE}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -442,6 +454,10 @@ add_test( NAME oracle-kiplatform-include-p001-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_include_p001_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-kiplatform-include-p001-inputs PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-kiplatform-policy-header-p001-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_policy_header_p001_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-kiplatform-policy-header-p001-inputs PROPERTIES TIMEOUT 60 )
 add_test( NAME oracle-wx-stl-compat-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_wx_stl_compat_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )

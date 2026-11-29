@@ -50,6 +50,7 @@ void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
+void RegisterKiplatformPolicyHeaderP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -112,6 +113,7 @@ REGISTRY MakeRegistry()
     RegisterShapeLineChainHeaders( registry );
     RegisterTransformTrs( registry );
     RegisterGridGeometry( registry );
+    RegisterKiplatformPolicyHeaderP001( registry );
     return registry;
 }
 
