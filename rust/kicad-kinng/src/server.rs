@@ -58,11 +58,63 @@ pub const RECV_TIMEOUT_MS: i32 = 500;
 /// `std::function<void( std::string* )> m_callback`: called on the listener with a pointer to
 /// `m_sharedMessage`.
 ///
-/// A C++ callback reaches the server through its captures and may call `Reply` (KiCad's own
-/// caller posts an event and replies later from the main thread instead). A Rust callback does
-/// the same with a captured [`ServerSync`] handle and [`reply`].
-pub trait RequestCallback {
-    fn call(&mut self, message: &mut Vec<u8>);
+/// A C++ callback reaches the server through its captures (or a global) and may call `Reply`
+/// (KiCad's own caller posts an event and replies later from the main thread instead). A Rust
+/// callback does the same with a captured [`ServerSync`] handle and [`reply`].
+///
+/// It may also call `SetCallback` on the server that is running it, which the listener thread
+/// may do without a race. `control` is that call ([`CallbackControl::set_callback`]); see
+/// [`CallbackControl`] for when the replacement takes effect.
+pub trait RequestCallback: Sized {
+    fn call(&mut self, message: &mut Vec<u8>, control: &mut CallbackControl<Self>);
+}
+
+/// `SetCallback` called by the running callback on its own server, from the listener thread.
+///
+/// In C++ `m_callback = aFunc` replaces the stored target at once, while the old target is still
+/// executing; that is defined when the target does not use state the assignment destroyed (a
+/// plain function pointer, or a lambda that touches none of its captures afterwards). The
+/// running invocation then completes, and the listener reads `m_callback` afresh at its next
+/// `if( m_callback )`, so the replacement is what the next received request calls (an empty one
+/// calls nothing). Nothing else reads `m_callback` in between: the listener is the only reader,
+/// and a `SetCallback` from another thread while it runs is a data race.
+///
+/// A Rust target owns its state and cannot be destroyed while it runs, so the request is held
+/// here and applied by the listener as soon as the target returns, before anything else reads
+/// the field: the same field value at every read. The replaced target is dropped then, rather
+/// than in the middle of its call (unobservable for targets whose destruction has no effect,
+/// such as a function pointer). The last request of one invocation wins, as successive
+/// assignments do.
+pub struct CallbackControl<C> {
+    replacement: Option<Option<C>>,
+}
+
+impl<C> CallbackControl<C> {
+    fn new() -> Self {
+        Self { replacement: None }
+    }
+
+    /// `SetCallback( aFunc )`: `None` is an empty function, which clears the callback.
+    pub fn set_callback(&mut self, func: Option<C>) {
+        self.replacement = Some(func);
+    }
+}
+
+/// `if( m_callback ) m_callback( aMessage );` on `callback`, applying any `SetCallback` the
+/// target made on its own server once it returns. Returns whether a target was called.
+fn call_callback<C: RequestCallback>(callback: &mut Option<C>, message: &mut Vec<u8>) -> bool {
+    let mut control = CallbackControl::new();
+    let called = match callback.as_mut() {
+        Some(target) => {
+            target.call(message, &mut control);
+            true
+        }
+        None => false,
+    };
+    if let Some(replacement) = control.replacement {
+        *callback = replacement;
+    }
+    called
 }
 
 /// The members `m_mutex` guards: `std::string m_pendingReply` and `bool m_hasReply = false`
@@ -218,7 +270,8 @@ impl<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> KinngRequestServe
     }
 
     /// `void SetCallback( std::function<void(std::string*)> aFunc ) { m_callback = aFunc; }`.
-    /// `None` is an empty function, which clears the callback.
+    /// `None` is an empty function, which clears the callback. The running callback calls it
+    /// through its [`CallbackControl`] instead.
     pub fn set_callback(&mut self, func: Option<C>) {
         self.callback = func;
     }
@@ -376,9 +429,9 @@ impl<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> KinngRequestServe
                             self.shared_message.extend_from_slice(bytes);
                         }
                         self.host.free(received.buffer, received.size);
-                        if let Some(callback) = self.callback.as_mut() {
-                            callback.call(&mut self.shared_message);
-                        }
+                        // `if( m_callback ) m_callback( &m_sharedMessage );`, read afresh on
+                        // every request, so a target's own SetCallback applies to the next one.
+                        call_callback(&mut self.callback, &mut self.shared_message);
                         (ListenAt::AwaitReply(socket), None)
                     }
                 }
@@ -438,15 +491,10 @@ impl<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> KinngRequestServe
     }
 
     /// Calls the stored callback with `message`, as `m_callback( &message )` would, if one is
-    /// set; returns whether it was. A test probe: KiCad calls it only from the listener.
+    /// set; returns whether it was. A test probe: KiCad calls it only from the listener. A
+    /// `SetCallback` the target makes on this server applies as on the listener.
     pub fn invoke_callback(&mut self, message: &mut Vec<u8>) -> bool {
-        match self.callback.as_mut() {
-            Some(callback) => {
-                callback.call(message);
-                true
-            }
-            None => false,
-        }
+        call_callback(&mut self.callback, message)
     }
 
     /// The nng host.

@@ -8,7 +8,7 @@ use std::num::NonZeroI32;
 use std::rc::Rc;
 
 use kicad_kinng::nng::{LogTrace, NngHost, NngSize, NngStatus, Received};
-use kicad_kinng::server::{KinngRequestServer, Members, RequestCallback};
+use kicad_kinng::server::{CallbackControl, KinngRequestServer, Members, RequestCallback};
 use serde_json::{json, Value};
 
 use crate::common::{
@@ -83,7 +83,7 @@ pub struct Tagged {
 }
 
 impl RequestCallback for Tagged {
-    fn call(&mut self, message: &mut Vec<u8>) {
+    fn call(&mut self, message: &mut Vec<u8>, _: &mut CallbackControl<Self>) {
         self.log
             .borrow_mut()
             .push(json!({"tag": self.tag, "message": hex(message)}));

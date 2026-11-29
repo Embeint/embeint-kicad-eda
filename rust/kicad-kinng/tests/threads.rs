@@ -13,7 +13,8 @@ use std::thread;
 
 use kicad_kinng::nng::{LogTrace, NngHost, NngSize, NngStatus, Received};
 use kicad_kinng::server::{
-    reply, request_shutdown, KinngRequestServer, Park, ReplySlot, RequestCallback, ServerSync,
+    reply, request_shutdown, CallbackControl, KinngRequestServer, Park, ReplySlot, RequestCallback,
+    ServerSync,
 };
 
 /// `m_shutdown`, `m_mutex` (with the members it guards) and `m_replyReady` as the std types.
@@ -56,6 +57,8 @@ impl ServerSync for StdSync {
 struct ListHost {
     recv: VecDeque<Vec<u8>>,
     log: Arc<Mutex<Vec<String>>>,
+    /// Told each request `nng_recv` returns, if set.
+    received: Option<Sender<Vec<u8>>>,
 }
 
 impl ListHost {
@@ -85,7 +88,11 @@ impl NngHost for ListHost {
         Ok(())
     }
     fn recv(&mut self, _: u32, _: i32) -> Received<Vec<u8>> {
-        match self.recv.pop_front() {
+        let next = self.recv.pop_front();
+        if let (Some(bytes), Some(received)) = (&next, &self.received) {
+            let _ = received.send(bytes.clone());
+        }
+        match next {
             Some(bytes) => Received {
                 status: Ok(()),
                 size: bytes.len() as NngSize,
@@ -129,7 +136,7 @@ struct Held {
 }
 
 impl RequestCallback for Held {
-    fn call(&mut self, _: &mut Vec<u8>) {
+    fn call(&mut self, _: &mut Vec<u8>, _: &mut CallbackControl<Self>) {
         if let Some(data) = self.before {
             reply(&self.sync, data);
         }
@@ -157,6 +164,7 @@ fn start(before: Option<&'static [u8]>) -> Running {
     let host = ListHost {
         recv: VecDeque::from([b"request".to_vec()]),
         log: Arc::clone(&log),
+        received: None,
     };
     let mut server = Server::new(host, sync.clone(), b"ipc:///tmp/kicad/api.sock");
     server.set_callback(Some(Held {
@@ -240,4 +248,79 @@ fn a_reply_after_the_callback_wakes_the_waiting_listener() {
     reply(&running.sync, b"late");
     let log = running.finish();
     assert_eq!(sends(&log), ["late"]);
+}
+
+/// A callback that records what it receives, replies, and then calls `SetCallback` on its own
+/// server: with `next` (`None` clears it).
+struct Chain {
+    name: &'static str,
+    sync: StdSync,
+    seen: Sender<String>,
+    reply: &'static [u8],
+    next: Option<Box<Chain>>,
+}
+
+impl RequestCallback for Chain {
+    fn call(&mut self, message: &mut Vec<u8>, control: &mut CallbackControl<Self>) {
+        let _ = self.seen.send(format!(
+            "{}:{}",
+            self.name,
+            String::from_utf8_lossy(message)
+        ));
+        control.set_callback(self.next.take().map(|next| *next));
+        reply(&self.sync, self.reply);
+    }
+}
+
+#[test]
+fn a_callback_replaces_and_then_clears_itself_from_the_listener_thread() -> Result<(), String> {
+    // Request one runs A, which replaces itself with B and replies; request two runs B, which
+    // clears the callback and replies; request three runs no callback, so the listener waits
+    // for the test thread's Reply. Then nng_recv fails and the listener exits.
+    let sync = StdSync::default();
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let (seen_tx, seen) = channel();
+    let (received_tx, received) = channel();
+    let host = ListHost {
+        recv: VecDeque::from([b"one".to_vec(), b"two".to_vec(), b"three".to_vec()]),
+        log: Arc::clone(&log),
+        received: Some(received_tx),
+    };
+    let b = Chain {
+        name: "B",
+        sync: sync.clone(),
+        seen: seen_tx.clone(),
+        reply: b"b",
+        next: None,
+    };
+    let a = Chain {
+        name: "A",
+        sync: sync.clone(),
+        seen: seen_tx,
+        reply: b"a",
+        next: Some(Box::new(b)),
+    };
+    let mut server: KinngRequestServer<ListHost, Chain, StdSync> =
+        KinngRequestServer::new(host, sync.clone(), b"ipc:///tmp/kicad/api.sock");
+    server.set_callback(Some(a));
+    assert!(server.start());
+    let listener = thread::spawn(move || {
+        while let Some(Park::Recv | Park::Reply) = server.run_listener() {}
+        server
+    });
+    for expected in [&b"one"[..], b"two", b"three"] {
+        assert_eq!(received.recv().as_deref(), Ok(expected));
+    }
+    // Request three: "b" has been sent and cleared before this nng_recv, so this Reply is the
+    // only one the listener can send for it.
+    reply(&sync, b"external");
+    let mut server = listener
+        .join()
+        .map_err(|_| String::from("listener panicked"))?;
+    assert!(!server.members().callback_set);
+    server.join();
+    let log = log.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    assert_eq!(sends(&log), ["a", "b", "external"]);
+    assert_eq!(seen.try_iter().collect::<Vec<_>>(), ["A:one", "B:two"]);
+    Ok(())
 }
