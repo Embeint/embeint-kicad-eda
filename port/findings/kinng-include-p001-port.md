@@ -26,9 +26,10 @@ Mapping notes, each a deliberate shape rather than a behaviour change:
 - `m_socketUrl` is bytes (`Vec<u8>`), not text: `std::string` holds any bytes, including NULs,
   and `SocketPath()` returns them all (cases cover embedded and leading NULs, non-UTF-8, every
   byte value).
-- `m_callback` holds the target by value; `SetCallback`'s copy of the `std::function` is a move
-  here. Copy counts of a user's callable are not observable through KiCad's code and are not
-  compared.
+- `m_callback` holds the target by value; `SetCallback`'s by-value parameter and its copy into
+  `m_callback` are a move here. That is exact for targets whose copy and destruction have no
+  effect (the compared domain) and a recorded coverage gap otherwise
+  (see "Coverage gap" below).
 - A C++ callback may reach the server through its captures and call `Reply`. The Rust callback
   receives `&mut ReplySlot` (the `m_mutex`-guarded `m_pendingReply`/`m_hasReply`) for that.
 - `m_thread` is `Option<ListenThread>` (`Some` while joinable). Portable code starts no thread;
@@ -71,9 +72,76 @@ g++-13 13.3.0 with the hosted `GLIBC_TUNABLES`; local wx 3.2.9, glibc 2.43 and l
 1.11-3, not the hosted 3.2.4 / 2.39 / noble package (results contain no floating point and no
 wx formatting). Oracle sha256 `36f2c824f83934b647939a6c1aad0a10e58f64f101edb9566cd6679788aba2dd`.
 
-- `kicad-difftest compare`: 106 cases, 106 compared exactly, 0 deferred, 0 failures; the
-  blessed golden then `check`s as matched. Reply streams are equal as JSON (oracle sha256
-  `a1c1f311…a6`, Rust `4bc1f792…e3`; key order differs, which the comparison ignores).
+- `kicad-difftest compare`: 106 cases, 106 compared exactly, 0 deferred, 0 failures. Reply
+  streams are equal as JSON (oracle sha256 `a1c1f311…a6`, Rust `4bc1f792…e3`; key order
+  differs, which the comparison ignores). A golden blessed from that run was withdrawn with its
+  evidence when the unit became partial (see below); the live workflow compares every case with
+  `kicad-difftest compare --partial`.
 - 34 malformed-request controls refused identically by both programs, each followed by a
   successful request (`test_kinng_inputs.py`, also a ctest).
 - Import-free wasm32 replay equals the native C++ replies on every case.
+
+## Coverage gap: SetCallback's copy of its target (the unit is partial)
+
+The review of PR #123 at `656f86a4e0` (P2, for this unit) showed that the earlier claim here,
+that copy counts of a user's callable cannot be observed through KiCad's code, was wrong.
+`SetCallback( std::function<void(std::string*)> aFunc ) { m_callback = aFunc; }` takes the
+function by value and assigns from the named parameter, so it copies the target into
+`m_callback`, and the parameter's target is destroyed when the call ends. The public interface
+admits any copyable target, and a copy constructor or destructor that calls the thread-safe
+public `Reply` on the live server is a defined input whose effect reaches `m_pendingReply`,
+which the listener sends. The Rust port moves `Option<C>` into storage: it copies nothing and
+destroys no temporary.
+
+The reviewer's schedule, all on the listener thread: an initially installed plain-function-
+pointer callback replies B, then installs a new copyable target whose destructor replies D. A
+global guard lets the destructor reply only while that installation runs and is cleared
+afterwards; the new target is never invoked, no `SetCallback` comes from another thread, and no
+destroyed state is used (replacing the running plain function pointer destroys nothing it uses).
+
+```cpp
+struct COPYABLE {
+    ~COPYABLE() { if( armed ) { armed = false; server->Reply( "D" ); } }
+    void operator()( std::string* ) const {}
+};
+
+void replyThenInstall( std::string* ) {   // the installed callback
+    server->Reply( "B" );
+    std::function<void( std::string* )> replacement{ COPYABLE{} };
+    armed = true;
+    server->SetCallback( replacement );
+    armed = false;
+}
+```
+
+C++ destroys the parameter's copy at the call boundary, so the writes to `m_pendingReply` are
+**B, then D**, and the listener sends **D**. In Rust the replacement is moved into the field
+with no copy or drop, so the only write is **B**, and the listener sends **B**. Both end with
+the replacement installed; the sent byte differs. A copy constructor with an effect differs the
+same way.
+
+The constructor (`kinng.cpp:34`) initializes an empty `m_callback` and copies no callable, so
+the gap is `SetCallback`'s value/copy contract, owned here; that the source unit's `Reply` and
+listener make the consequence visible does not move it out of this unit.
+
+Rust's move-only callback storage stays. The compared domain is the targets whose copy and
+destruction have no observable effect: plain function pointers, and the corpus's tagged
+targets (lambdas capturing an `int` tag and a reference to the adapter's log, trivially copied
+and destroyed). There `SetCallback` is compared exactly, and every one of the 106 cases is
+compared.
+
+The gap is recorded, not blessed, and no corpus case or golden contains it:
+
+- `rust/kicad-kinng/tests/set_callback.rs`,
+  `set_callback_moves_its_target_and_keeps_the_earlier_reply`, asserts that Rust currently
+  keeps B, so changing that is deliberate. This unit has no `Reply` and a callback here cannot
+  call `set_callback`, so the test stands in a write log for `m_pendingReply` and installs the
+  replacement once the B callback returns.
+- `port/oracle/test_kinng_setcallback_copy.cpp` (ctest `oracle-kinng-setcallback-copy`, built
+  with `kicad-oracle`) runs the schedule against the unchanged pinned kinng.h (with the pinned
+  kinng.cpp's `Reply` through the recording unit), calling the callback through the adapters'
+  probe in place of the listener, and asserts that C++ leaves D.
+
+This unit's golden and its baseline evidence were withdrawn with the status change: both were
+added on this branch and never reached a base. `rust-kinng-live.yml` compares every case live
+with `kicad-difftest compare --partial`.
