@@ -137,7 +137,7 @@ add_library( view-reference STATIC
 target_include_directories( view-reference PUBLIC
     "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" "${CMAKE_BINARY_DIR}" )
 target_compile_options( view-reference PRIVATE -ffunction-sections -fdata-sections )
-target_link_libraries( view-reference PUBLIC kimath )
+target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
