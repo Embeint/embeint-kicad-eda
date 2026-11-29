@@ -706,6 +706,19 @@ def controls(c):
              "bad settings: settings")
 
 
+def large_sizes(c):
+    """MAPPED_FILE sizes around 2^31, 2^32 and 2^63: static_cast<size_t>( st_size ) is the
+    64-bit size_t of the reference on every execution target, so each reaches mmap with the
+    exact length (a 32-bit usize would make 2^32 an empty file). The scripted mmap fails, so
+    readIntoBuffer defers; the replay in import-free wasm32 runs these too. Appended last so
+    the earlier case identities are unchanged."""
+    for size in (2**31, 2**32 - 1, 2**32, 2**32 + 1, 2**63 - 1, -1, -2**63):
+        c.add("mapped-large", "io_mapped_file", {"name": U("/x")},
+              {"replies": {"open": [3], "fstat": [stat(size=size)], "close": [0],
+                           "mmap": [None], "fopen": [False]}},
+              deferred=True)
+
+
 def build():
     c = Corpus()
     trivial(c)
@@ -715,6 +728,7 @@ def build():
     secrets(c)
     printing(c)
     reset(c)
+    large_sizes(c)
     controls(c)
     return c
 

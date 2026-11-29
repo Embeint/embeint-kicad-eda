@@ -41,6 +41,13 @@ fn main() -> Result<(), String> {
         }
         let actual = kicad_kiplatform_unix_shim::dispatch(request);
         if actual["error"]["kind"] == "unported" {
+            // Only the two named deferrals; any other is a wasm32-specific divergence.
+            let upstream = actual["error"]["upstream"].as_str().unwrap_or_default();
+            if upstream != "KIPLATFORM::IO::MAPPED_FILE::readIntoBuffer"
+                && upstream != "wxFileName::MakeAbsolute"
+            {
+                return Err(format!("unexpected wasm deferral: {}", sent["case"]));
+            }
             deferred += 1;
             continue;
         }
