@@ -303,8 +303,13 @@ list( REMOVE_ITEM ORACLE_SHIMS "${TRANSFORM_TRS_P001_SHIM}" )
 # adapter's.
 set( GRID_GEOMETRY_P001_SHIM "${ORACLE_OVERLAY}/shims/grid_geometry_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
+# The half_line.cpp source adapter follows every previously qualified object, the
+# grid_geometry.cpp source adapter included, so none of its weak template copies (VECTOR2, SEG,
+# HALF_LINE, JSON helpers) is selected ahead of an earlier adapter's.
+set( HALF_LINE_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/half_line_source_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${HALF_LINE_SOURCE_P001_SHIM}" )
 # The printing.h header adapter and its probe follow every previously qualified object, the
-# grid_geometry.cpp source adapter included, so none of their weak template copies (wxString,
+# half_line.cpp source adapter included, so none of their weak template copies (wxString,
 # JSON helpers) is selected ahead of an earlier adapter's. The probe compiles the pinned
 # printing.h with namespace KIPLATFORM renamed and defines only symbols in that renamed
 # namespace, never a genuine KIPLATFORM function.
@@ -333,6 +338,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
+                "${HALF_LINE_SOURCE_P001_SHIM}"
                 "${KIPLATFORM_PRINTING_P001_SHIM}" "${KIPLATFORM_PRINTING_P001_PROBE}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -387,6 +393,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_LINE_CHAIN_P004_SHIM}"
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
+                "${HALF_LINE_SOURCE_P001_SHIM}"
                 "${KIPLATFORM_PRINTING_P001_SHIM}" "${KIPLATFORM_PRINTING_P001_PROBE}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
