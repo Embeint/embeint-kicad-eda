@@ -92,7 +92,9 @@ for `GetBrightness` and the hash.
 Local diagnostic comparison against the GCC 13.3 oracle (glibc 2.39 libm bound, oracle sha256
 `99268788...`): 9944 cases, 4916 compared exactly, 5028 deferred at the production `wxOnAssert`
 (exactly the cases `check_deferrals.py` derives from the inputs), 0 failures; with the returning
-assertion host all 9944 compared and the full reply streams are identical; 6874 NaN-valued result
+assertion host all 9944 compared with exact decoded protocol equality (every component's bit
+string, the assertion sequence, case identity and array order; the raw streams differ only in JSON
+object key order, which the oracle sorts and Rust keeps in insertion order); 6874 NaN-valued result
 fields. 21 controls refused identically by the oracle and both Rust hosts. Every case and control
 replays identically in import-free wasm. The unit is `partial` (the deferrals are the production
 `wxOnAssert`); no golden.
