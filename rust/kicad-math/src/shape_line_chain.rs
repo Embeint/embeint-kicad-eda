@@ -27,7 +27,7 @@ use crate::box2::Box2I;
 use crate::eda_angle::EdaAngle;
 use crate::seg::Seg;
 use crate::shape::{unported, Shape, ShapeError, ShapeLineChainBase, ShapeResult, ShapeType};
-use crate::shape_arc::{ShapeArc, SHAPE_ARC_UNIT};
+use crate::shape_arc::ShapeArc;
 use crate::vector::{Vector2, Vector2I};
 
 /// This unit.
@@ -209,10 +209,10 @@ impl ShapeLineChain {
         }
     }
 
-    /// The `SHAPE_ARC` copy constructor (shape_arc.cpp), for each copied arc.
-    fn copy_arc(_arc: &ShapeArc) -> ShapeResult<ShapeArc> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)
-        unported("SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)", SHAPE_ARC_UNIT)
+    /// The `SHAPE_ARC` copy constructor (shape_arc.cpp, [`crate::shape_arc_source`]), for each
+    /// copied arc.
+    fn copy_arc(arc: &ShapeArc) -> ShapeResult<ShapeArc> {
+        ShapeArc::copy_of(arc)
     }
 
     /// Copy-construct `source`'s arcs into new storage (libstdc++ `__uninitialized_copy_a`), in

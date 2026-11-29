@@ -13,13 +13,18 @@
 // floating-to-integer conversion). Where control flow or a later operand depends on a computed
 // value, the guard takes it from the genuine function, called only after its own guard passed.
 //
+// The out-of-line SHAPE_ARC members (shape_arc.cpp: the three-point constructor, the copy
+// constructor, BBox, Collide, Move and Rotate) are guarded exactly by the shape_arc.cpp unit's
+// shared guards (shape_arc_guard.h), with this adapter's refusal message.
+//
 // Calls into out-of-line bodies this unit does not port and whose undefined domain is not
-// replayed here (the three-point SHAPE_ARC constructor, shape_collisions.cpp, the out-of-line
-// SHAPE_COMPOUND and SHAPE_ARC members) are accepted only inside a verified domain: every
-// coordinate, radius, width and clearance within 2^20 (radii and clearances non-negative where
-// noted), compounds holding only circles, and arcs whose mid-point angle has a sine of at least
-// 1/8. Anything else is refused as "outside the verified domain" before the call.
+// replayed here (shape_collisions.cpp and the out-of-line SHAPE_COMPOUND members) are accepted
+// only inside a verified domain: every coordinate, radius, width and clearance within 2^20 (radii
+// and clearances non-negative where noted) and compounds holding only circles. Anything else is
+// refused as "outside the verified domain" before the call.
 #include "registry.h"
+#define SHAPE_ARC_GUARD_REFUSAL "undefined p003 operation"
+#include "shape_arc_guard.h"
 #include <geometry/circle.h>
 #include <geometry/eda_angle.h>
 #include <geometry/seg.h>
@@ -753,22 +758,6 @@ void compoundDomain( const SHAPE_COMPOUND& aCompound )
 }
 
 
-void arcDomain( const VECTOR2I& aStart, const VECTOR2I& aMid, const VECTOR2I& aEnd, int aWidth )
-{
-    if( !within( aStart ) || !within( aMid ) || !within( aEnd ) || !within( aWidth ) )
-        outside();
-
-    const __int128 d1x = int64_t( aMid.x ) - aStart.x, d1y = int64_t( aMid.y ) - aStart.y;
-    const __int128 d2x = int64_t( aEnd.x ) - aMid.x, d2y = int64_t( aEnd.y ) - aMid.y;
-    const __int128 n1 = d1x * d1x + d1y * d1y;
-    const __int128 n2 = d2x * d2x + d2y * d2y;
-    const __int128 cross = d1x * d2y - d1y * d2x;
-
-    if( aStart == aEnd || n1 == 0 || n2 == 0 || cross * cross * 64 < n1 * n2 )
-        outside();
-}
-
-
 // ---------------------------------------------------------------------------------------------
 // Shapes.
 
@@ -911,7 +900,7 @@ std::unique_ptr<SHAPE> buildShape( const JSON& aSpec )
             const VECTOR2I mid = readPoint( aSpec, "mid" );
             const VECTOR2I end = readPoint( aSpec, "end" );
             const int      width = readInt( aSpec, "width" );
-            arcDomain( start, mid, end, width );
+            shape_arc_guard::guardUpdateValues( start, mid, end );
             return std::make_unique<SHAPE_ARC>( start, mid, end, width );
         }
     }
@@ -945,13 +934,6 @@ std::unique_ptr<SHAPE> buildShape( const JSON& aSpec )
         throw std::invalid_argument( "unknown shape" );
     }
     throw std::invalid_argument( "unknown constructor" );
-}
-
-
-bool isDefaultArc( const SHAPE_ARC& aArc )
-{
-    return aArc.GetP0() == VECTOR2I( 0, 0 ) && aArc.GetArcMid() == VECTOR2I( 0, 0 )
-           && aArc.GetP1() == VECTOR2I( 0, 0 );
 }
 
 
@@ -1025,6 +1007,15 @@ JSON collide( SHAPE& aShape, const JSON& aCall, bool aPoint )
     {
         guardCircleCollide( static_cast<const SHAPE_CIRCLE&>( aShape ), seg, clearance, hasActual,
                             hasLocation );
+    }
+    else if( aShape.Type() == SH_ARC )
+    {
+        const auto& arc = static_cast<const SHAPE_ARC&>( aShape );
+
+        if( aPoint )
+            shape_arc_guard::guardCollidePoint( arc, seg.A, clearance, hasActual, hasLocation );
+        else
+            shape_arc_guard::guardCollideSeg( arc, seg, clearance, hasActual, hasLocation );
     }
     else
     {
@@ -1134,8 +1125,8 @@ JSON applyCall( SHAPE& aShape, const JSON& aCall )
         }
         else if( arc )
         {
-            if( !isDefaultArc( *arc ) || !within( arc->GetWidth() ) || !within( clearance ) )
-                outside();
+            // shape_arc.cpp's BBox: KiROUND( m_width / 2.0 ) + 1 fits, and BOX2::Inflate and
+            // BOX2::Centre are defined for every box.
         }
         else
         {
@@ -1181,6 +1172,13 @@ JSON applyCall( SHAPE& aShape, const JSON& aCall )
         const VECTOR2I vector = readPoint( aCall, "vector" );
         if( circle )
             addI( circle->GetCenter(), vector );
+        else if( arc )
+        {
+            // SHAPE_ARC::Move: m_start, m_end and m_mid += aVector, then update_values.
+            shape_arc_guard::guardUpdateValues( shape_arc_guard::addI( arc->GetP0(), vector ),
+                                                shape_arc_guard::addI( arc->GetArcMid(), vector ),
+                                                shape_arc_guard::addI( arc->GetP1(), vector ) );
+        }
         else
         {
             outOfLineDomain( aShape );
@@ -1198,6 +1196,14 @@ JSON applyCall( SHAPE& aShape, const JSON& aCall )
         const VECTOR2I  center = hasCenter ? readPoint( aCall, "center" ) : VECTOR2I( 0, 0 );
         if( circle )
             guardRotatePoint( circle->GetCenter(), center, angle );
+        else if( arc )
+        {
+            // SHAPE_ARC::Rotate: RotatePoint of m_start, m_end and m_mid, then update_values.
+            const VECTOR2I start = shape_arc_guard::guardRotate( arc->GetP0(), center, angle );
+            const VECTOR2I end = shape_arc_guard::guardRotate( arc->GetP1(), center, angle );
+            const VECTOR2I mid = shape_arc_guard::guardRotate( arc->GetArcMid(), center, angle );
+            shape_arc_guard::guardUpdateValues( start, mid, end );
+        }
         else
         {
             outOfLineDomain( aShape );
