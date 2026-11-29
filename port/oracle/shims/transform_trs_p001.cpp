@@ -6,7 +6,11 @@
 // and IEEE bit strings, and encodes every observable value exactly; it never computes a reply
 // itself. The only undefined operation of these bodies is RescaleAround's int difference
 // m_translate - aFixedPoint, which a guard refuses before the call. A KiROUND that saturates
-// logs through kimathLogOverflow and returns the saturated value, which this adapter reports.
+// logs through kimathLogOverflow and returns the saturated value, which this adapter reports;
+// it is registered through kimath_log::Logged, so such a reply also carries the wxOnAssert calls
+// util.cpp made, in call order ("kimath_log"). The RescaleAround guard evaluates no pinned body,
+// so nothing is paused.
+#include "kimath_log.h"
 #include "registry.h"
 #include <geometry/eda_angle.h>
 #include <geometry/transform_trs.h>
@@ -210,6 +214,6 @@ namespace oracle
 {
 void RegisterTransformTrs( REGISTRY& aRegistry )
 {
-    aRegistry.Add( TRANSFORM_TRS_UNIT, "geometry/transform_trs.cpp", run );
+    aRegistry.Add( TRANSFORM_TRS_UNIT, "geometry/transform_trs.cpp", kimath_log::Logged<run> );
 }
 } // namespace oracle
