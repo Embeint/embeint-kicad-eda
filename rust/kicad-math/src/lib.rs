@@ -105,6 +105,7 @@ pub mod shape_line_chain;
 mod shape_line_chain_tests;
 #[cfg(test)]
 mod shape_tests;
+pub mod transform_trs;
 pub mod trigo;
 pub mod trigo_header;
 
