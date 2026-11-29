@@ -10,17 +10,17 @@
 //! `GetStart`, `GetEnd`, `SetWidth`, `GetWidth`, `IsSolid`, `GetChord`, `DefaultAccuracyForPCB`,
 //! `operator==`, `IsCCW`, `IsClockwise` and the `Collide( const SHAPE* ... )` forwarder. Every
 //! other member, including the remaining constructors and the copy constructor that `Clone`
-//! calls, is in shape_arc.cpp (`libs.kimath.src.geometry.shape_arc.application.ui.p001`, not
-//! ported): those calls return [`crate::shape::ShapeError::Unported`] naming that unit.
+//! calls, is in shape_arc.cpp (`libs.kimath.src.geometry.shape_arc.application.ui.p001`), ported
+//! in [`crate::shape_arc_source`]; the `Shape` overrides here forward to those bodies.
 use core::any::Any;
 
 use crate::box2::Box2I;
 use crate::eda_angle::EdaAngle;
 use crate::seg::Seg;
-use crate::shape::{collide_shape_base, unported, Shape, ShapeResult, ShapeType};
+use crate::shape::{collide_shape_base, Shape, ShapeResult, ShapeType};
 use crate::vector::{Vector2, Vector2I};
 
-/// Owner of shape_arc.cpp.
+/// Owner of shape_arc.cpp ([`crate::shape_arc_source`]).
 pub const SHAPE_ARC_UNIT: &str = "libs.kimath.src.geometry.shape_arc.application.ui.p001";
 
 /// `pcbIUScale.mmToIU( mm )` (base_units.h): `(int)( mm < 0 ? mm * IU_PER_MM - 0.5 :
@@ -43,20 +43,17 @@ pub const ARC_HIGH_DEF: i32 = pcb_mm_to_iu(ARC_HIGH_DEF_MM);
 ///
 /// `bbox`, `center` and `radius` are the values shape_arc.cpp's `update_values` computes; the
 /// inline members never read them. There is no `Clone`: the C++ copy constructor is
-/// out-of-line ([`ShapeArc::copy_of`]).
+/// out-of-line ([`ShapeArc::copy_of`]). The members are visible to the shape_arc.cpp port
+/// ([`crate::shape_arc_source`]).
 #[derive(Debug)]
 pub struct ShapeArc {
-    start: Vector2I,
-    mid: Vector2I,
-    end: Vector2I,
-    width: i32,
-    // Read only by the unported shape_arc.cpp bodies.
-    #[allow(dead_code)]
-    bbox: Box2I,
-    #[allow(dead_code)]
-    center: Vector2I,
-    #[allow(dead_code)]
-    radius: f64,
+    pub(crate) start: Vector2I,
+    pub(crate) mid: Vector2I,
+    pub(crate) end: Vector2I,
+    pub(crate) width: i32,
+    pub(crate) bbox: Box2I,
+    pub(crate) center: Vector2I,
+    pub(crate) radius: f64,
 }
 
 impl Default for ShapeArc {
@@ -94,37 +91,28 @@ impl ShapeArc {
     /// `SHAPE_ARC( const VECTOR2I& aArcCenter, const VECTOR2I& aArcStartPoint,
     /// const EDA_ANGLE& aCenterAngle, int aWidth = 0 )` (shape_arc.cpp).
     pub fn from_center_start_angle(
-        _center: Vector2I,
-        _start: Vector2I,
-        _angle: EdaAngle,
-        _width: i32,
+        center: Vector2I,
+        start: Vector2I,
+        angle: EdaAngle,
+        width: i32,
     ) -> ShapeResult<Self> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::SHAPE_ARC(center, start, angle, width)
-        unported(
-            "SHAPE_ARC::SHAPE_ARC(const VECTOR2I&, const VECTOR2I&, const EDA_ANGLE&, int)",
-            SHAPE_ARC_UNIT,
-        )
+        Self::from_center_start_angle_impl(center, start, angle, width)
     }
 
     /// `SHAPE_ARC( const VECTOR2I& aArcStart, const VECTOR2I& aArcMid,
     /// const VECTOR2I& aArcEnd, int aWidth )` (shape_arc.cpp).
     pub fn from_three_points(
-        _start: Vector2I,
-        _mid: Vector2I,
-        _end: Vector2I,
-        _width: i32,
+        start: Vector2I,
+        mid: Vector2I,
+        end: Vector2I,
+        width: i32,
     ) -> ShapeResult<Self> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::SHAPE_ARC(start, mid, end, width)
-        unported(
-            "SHAPE_ARC::SHAPE_ARC(const VECTOR2I&, const VECTOR2I&, const VECTOR2I&, int)",
-            SHAPE_ARC_UNIT,
-        )
+        Self::from_three_points_impl(start, mid, end, width)
     }
 
     /// `SHAPE_ARC( const SHAPE_ARC& aOther )` (shape_arc.cpp).
-    pub fn copy_of(_other: &ShapeArc) -> ShapeResult<Self> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)
-        unported("SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)", SHAPE_ARC_UNIT)
+    pub fn copy_of(other: &ShapeArc) -> ShapeResult<Self> {
+        Ok(Self::copy_of_impl(other))
     }
 
     /// `SHAPE_ARC`'s implicit copy assignment operator (no assignment is declared, so the
@@ -224,43 +212,33 @@ impl Shape for ShapeArc {
     /// `Collide( const VECTOR2I& ... )` (shape_arc.cpp).
     fn collide_point(
         &self,
-        _p: Vector2I,
-        _clearance: i32,
-        _actual: Option<&mut i32>,
-        _location: Option<&mut Vector2I>,
+        p: Vector2I,
+        clearance: i32,
+        actual: Option<&mut i32>,
+        location: Option<&mut Vector2I>,
     ) -> ShapeResult<bool> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::Collide(const VECTOR2I&, int, int*, VECTOR2I*)
-        unported(
-            "SHAPE_ARC::Collide(const VECTOR2I&, int, int*, VECTOR2I*)",
-            SHAPE_ARC_UNIT,
-        )
+        self.collide_point_impl(p, clearance, actual, location)
     }
 
     /// `Collide( const SEG& ... )` (shape_arc.cpp).
     fn collide_seg(
         &self,
-        _seg: &Seg,
-        _clearance: i32,
-        _actual: Option<&mut i32>,
-        _location: Option<&mut Vector2I>,
+        seg: &Seg,
+        clearance: i32,
+        actual: Option<&mut i32>,
+        location: Option<&mut Vector2I>,
     ) -> ShapeResult<bool> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::Collide(const SEG&, int, int*, VECTOR2I*)
-        unported(
-            "SHAPE_ARC::Collide(const SEG&, int, int*, VECTOR2I*)",
-            SHAPE_ARC_UNIT,
-        )
+        self.collide_seg_impl(seg, clearance, actual, location)
     }
 
     /// `BBox` (shape_arc.cpp).
-    fn bbox(&self, _clearance: i32) -> ShapeResult<Box2I> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::BBox
-        unported("SHAPE_ARC::BBox", SHAPE_ARC_UNIT)
+    fn bbox(&self, clearance: i32) -> ShapeResult<Box2I> {
+        self.bbox_impl(clearance)
     }
 
     /// `Rotate` (shape_arc.cpp).
-    fn rotate(&mut self, _angle: EdaAngle, _center: Vector2I) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::Rotate
-        unported("SHAPE_ARC::Rotate", SHAPE_ARC_UNIT)
+    fn rotate(&mut self, angle: EdaAngle, center: Vector2I) -> ShapeResult<()> {
+        self.rotate_impl(angle, center)
     }
 
     /// `GetStart`: `m_start`.
@@ -284,9 +262,8 @@ impl Shape for ShapeArc {
     }
 
     /// `Move` (shape_arc.cpp).
-    fn move_by(&mut self, _vector: Vector2I) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape_arc.application.ui.p001): SHAPE_ARC::Move
-        unported("SHAPE_ARC::Move", SHAPE_ARC_UNIT)
+    fn move_by(&mut self, vector: Vector2I) -> ShapeResult<()> {
+        self.move_impl(vector)
     }
 
     /// `IsSolid`: `true`.

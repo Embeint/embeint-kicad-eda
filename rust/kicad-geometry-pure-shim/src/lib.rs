@@ -8,8 +8,8 @@
 //! values as JSON integers, `double` values as exact IEEE bits, one operation per request, and
 //! the same refusals: `invalid_input` "undefined geometry header operation" where the pinned
 //! evaluation is undefined (decided by the Rust port itself). The three-point `SHAPE_ARC`
-//! constructor is shape_arc.cpp's, which the Rust port defers to its owner for every arc; the
-//! oracle refuses the arcs whose construction is undefined, after that deferral point.
+//! constructor is shape_arc.cpp's, ported by `libs.kimath.src.geometry.shape_arc.application.ui.p001`;
+//! both programs refuse the arcs whose construction is undefined.
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,
@@ -194,7 +194,7 @@ fn build_arc(spec: &Value) -> R<ShapeArc> {
             let mid = read_point_i(get(spec, "mid")?)?;
             let end = read_point_i(get(spec, "end")?)?;
             let width = read_int(get(spec, "width")?)?;
-            // The constructor is shape_arc.cpp's: every three-point arc defers to its owner.
+            // The constructor is shape_arc.cpp's (libs.kimath.src.geometry.shape_arc).
             Ok(ShapeArc::from_three_points(start, mid, end, width)?)
         }
         _ => Err("unknown arc constructor".into()),
