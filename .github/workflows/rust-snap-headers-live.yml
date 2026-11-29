@@ -7,6 +7,13 @@ on:
       - rust/kicad-snap-shim/**
       - rust/kicad-math/**
       - rust/kicad-core/**
+      - rust/kicad-difftest/**
+      - rust/kicad-rtree/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-boost-random/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
       - port/oracle/**
       - port/cases/libs.snap.include.snap.application.pure.p001.jsonl
       - port/goldens/libs.snap.include.snap.application.pure.p001.jsonl
