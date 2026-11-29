@@ -7,8 +7,10 @@
 // Every operating-system, GLib/GIO, GTK, poppler, cairo, libsecret and process-state wx call
 // those objects make is redirected with --wrap to a fake below. A fake is armed only while a
 // case runs: it records the call (its arguments, in order) and answers from the case's host
-// script; unarmed, a libc, GLib or wx fake forwards to the real function, and the others are
-// never called. wxConvLibcPtr and wxConvFileName are replaced by scripted converters, and a
+// script; unarmed, every fake forwards to the real function with the arguments it was given,
+// so another adapter's call behaves as if nothing were wrapped (a variadic libsecret function
+// forwards through its va_list body, the syscall wrapper without reading any argument it was
+// not given). wxConvLibcPtr and wxConvFileName are replaced by scripted converters, and a
 // recording log target and assertion handler are installed, for the duration of a case. The
 // stateful printing bodies (s_lastSettings) and TerminateWithCode run in a forked child.
 // Request bounds and messages are identical in the Rust shim (rust/kicad-kiplatform-unix-shim).
@@ -790,13 +792,6 @@ JSON attributesOf( va_list aArgs )
 }
 
 
-[[noreturn]] void unarmed( const char* aFunction )
-{
-    std::fprintf( stderr, "kiplatform unix ui fake called unarmed: %s\n", aFunction );
-    std::abort();
-}
-
-
 WXWidget FAKE_WINDOW::GetHandle() const
 {
     record( { { "fn", "GetHandle" }, { "win", nameOf( this ) } } );
@@ -909,11 +904,17 @@ void __real_g_list_free_full( GList* aList, GDestroyNotify aFree );
 void __real_g_hash_table_unref( GHashTable* aTable );
 GTypeInstance* __real_g_type_check_instance_cast( GTypeInstance* aInstance, GType aType );
 
+void __real_g_log_set_writer_func( GLogWriterFunc aFunc, gpointer aUserData,
+                                   GDestroyNotify aUserDataFree );
+
 void __wrap_g_log_set_writer_func( GLogWriterFunc aFunc, gpointer aUserData,
                                    GDestroyNotify aUserDataFree )
 {
     if( !g.armed )
-        unarmed( "g_log_set_writer_func" );
+    {
+        __real_g_log_set_writer_func( aFunc, aUserData, aUserDataFree );
+        return;
+    }
 
     const int result = aFunc ? static_cast<int>( aFunc( G_LOG_LEVEL_MESSAGE, nullptr, 0, nullptr ) )
                              : -1;
@@ -1013,42 +1014,52 @@ static const gchar* userDir( const char* aFunction )
     return g.buffers.back()->c_str();
 }
 
+const gchar* __real_g_get_user_data_dir();
+
 const gchar* __wrap_g_get_user_data_dir()
 {
     if( !g.armed )
-        unarmed( "g_get_user_data_dir" );
+        return __real_g_get_user_data_dir();
 
     return userDir( "g_get_user_data_dir" );
 }
 
+const gchar* __real_g_get_user_config_dir();
+
 const gchar* __wrap_g_get_user_config_dir()
 {
     if( !g.armed )
-        unarmed( "g_get_user_config_dir" );
+        return __real_g_get_user_config_dir();
 
     return userDir( "g_get_user_config_dir" );
 }
 
+const gchar* __real_g_get_user_cache_dir();
+
 const gchar* __wrap_g_get_user_cache_dir()
 {
     if( !g.armed )
-        unarmed( "g_get_user_cache_dir" );
+        return __real_g_get_user_cache_dir();
 
     return userDir( "g_get_user_cache_dir" );
 }
 
+const gchar* __real_g_get_home_dir();
+
 const gchar* __wrap_g_get_home_dir()
 {
     if( !g.armed )
-        unarmed( "g_get_home_dir" );
+        return __real_g_get_home_dir();
 
     return userDir( "g_get_home_dir" );
 }
 
+gchar* __real_g_filename_to_uri( const gchar* aFileName, const gchar* aHostName, GError** aError );
+
 gchar* __wrap_g_filename_to_uri( const gchar* aFileName, const gchar* aHostName, GError** aError )
 {
     if( !g.armed )
-        unarmed( "g_filename_to_uri" );
+        return __real_g_filename_to_uri( aFileName, aHostName, aError );
 
     record( { { "fn", "g_filename_to_uri" },
               { "filename", hexOf( aFileName, std::strlen( aFileName ) ) },
@@ -1062,12 +1073,17 @@ gchar* __wrap_g_filename_to_uri( const gchar* aFileName, const gchar* aHostName,
     return newGStr( bytes );
 }
 
+gulong __real_g_signal_connect_data( gpointer aInstance, const gchar* aSignal, GCallback aHandler,
+                                     gpointer aData, GClosureNotify aDestroy,
+                                     GConnectFlags aFlags );
+
 gulong __wrap_g_signal_connect_data( gpointer aInstance, const gchar* aSignal, GCallback aHandler,
                                      gpointer aData, GClosureNotify aDestroy,
                                      GConnectFlags aFlags )
 {
     if( !g.armed )
-        unarmed( "g_signal_connect_data" );
+        return __real_g_signal_connect_data( aInstance, aSignal, aHandler, aData, aDestroy,
+                                             aFlags );
 
     record( { { "fn", "g_signal_connect" },
               { "instance", nameOf( aInstance ) },
@@ -1083,28 +1099,34 @@ gulong __wrap_g_signal_connect_data( gpointer aInstance, const gchar* aSignal, G
 }
 
 // GIO.
+GFile* __real_g_file_new_for_path( const char* aPath );
+
 GFile* __wrap_g_file_new_for_path( const char* aPath )
 {
     if( !g.armed )
-        unarmed( "g_file_new_for_path" );
+        return __real_g_file_new_for_path( aPath );
 
     record( { { "fn", "g_file_new_for_path" }, { "path", hexOf( aPath, std::strlen( aPath ) ) } } );
     return static_cast<GFile*>( newHandle( "file" ) );
 }
 
+GFile* __real_g_file_new_for_uri( const char* aUri );
+
 GFile* __wrap_g_file_new_for_uri( const char* aUri )
 {
     if( !g.armed )
-        unarmed( "g_file_new_for_uri" );
+        return __real_g_file_new_for_uri( aUri );
 
     record( { { "fn", "g_file_new_for_uri" }, { "uri", hexOf( aUri, std::strlen( aUri ) ) } } );
     return static_cast<GFile*>( newHandle( "file" ) );
 }
 
+gboolean __real_g_file_trash( GFile* aFile, GCancellable* aCancellable, GError** aError );
+
 gboolean __wrap_g_file_trash( GFile* aFile, GCancellable* aCancellable, GError** aError )
 {
     if( !g.armed )
-        unarmed( "g_file_trash" );
+        return __real_g_file_trash( aFile, aCancellable, aError );
 
     record( { { "fn", "g_file_trash" },
               { "file", nameOf( aFile ) },
@@ -1126,11 +1148,14 @@ static gpointer optionalHandle( const char* aFunction, const char* aKind )
     return replyBool( aFunction ) ? newHandle( aKind ) : nullptr;
 }
 
+GMount* __real_g_file_find_enclosing_mount( GFile* aFile, GCancellable* aCancellable,
+                                            GError** aError );
+
 GMount* __wrap_g_file_find_enclosing_mount( GFile* aFile, GCancellable* aCancellable,
                                             GError** aError )
 {
     if( !g.armed )
-        unarmed( "g_file_find_enclosing_mount" );
+        return __real_g_file_find_enclosing_mount( aFile, aCancellable, aError );
 
     record( { { "fn", "g_file_find_enclosing_mount" },
               { "file", nameOf( aFile ) },
@@ -1139,28 +1164,34 @@ GMount* __wrap_g_file_find_enclosing_mount( GFile* aFile, GCancellable* aCancell
     return static_cast<GMount*>( optionalHandle( "g_file_find_enclosing_mount", "mount" ) );
 }
 
+GDrive* __real_g_mount_get_drive( GMount* aMount );
+
 GDrive* __wrap_g_mount_get_drive( GMount* aMount )
 {
     if( !g.armed )
-        unarmed( "g_mount_get_drive" );
+        return __real_g_mount_get_drive( aMount );
 
     record( { { "fn", "g_mount_get_drive" }, { "mount", nameOf( aMount ) } } );
     return static_cast<GDrive*>( optionalHandle( "g_mount_get_drive", "drive" ) );
 }
 
+gboolean __real_g_drive_is_removable( GDrive* aDrive );
+
 gboolean __wrap_g_drive_is_removable( GDrive* aDrive )
 {
     if( !g.armed )
-        unarmed( "g_drive_is_removable" );
+        return __real_g_drive_is_removable( aDrive );
 
     record( { { "fn", "g_drive_is_removable" }, { "drive", nameOf( aDrive ) } } );
     return replyBool( "g_drive_is_removable" );
 }
 
+GFile* __real_g_file_get_parent( GFile* aFile );
+
 GFile* __wrap_g_file_get_parent( GFile* aFile )
 {
     if( !g.armed )
-        unarmed( "g_file_get_parent" );
+        return __real_g_file_get_parent( aFile );
 
     record( { { "fn", "g_file_get_parent" }, { "file", nameOf( aFile ) } } );
     return static_cast<GFile*>( optionalHandle( "g_file_get_parent", "file" ) );
@@ -1177,37 +1208,46 @@ static char* fileString( const char* aFunction, GFile* aFile )
     return newGStr( bytes );
 }
 
+char* __real_g_file_get_basename( GFile* aFile );
+
 char* __wrap_g_file_get_basename( GFile* aFile )
 {
     if( !g.armed )
-        unarmed( "g_file_get_basename" );
+        return __real_g_file_get_basename( aFile );
 
     return fileString( "g_file_get_basename", aFile );
 }
 
+char* __real_g_file_get_path( GFile* aFile );
+
 char* __wrap_g_file_get_path( GFile* aFile )
 {
     if( !g.armed )
-        unarmed( "g_file_get_path" );
+        return __real_g_file_get_path( aFile );
 
     return fileString( "g_file_get_path", aFile );
 }
 
+GProxyResolver* __real_g_proxy_resolver_get_default();
+
 GProxyResolver* __wrap_g_proxy_resolver_get_default()
 {
     if( !g.armed )
-        unarmed( "g_proxy_resolver_get_default" );
+        return __real_g_proxy_resolver_get_default();
 
     record( { { "fn", "g_proxy_resolver_get_default" } } );
     return static_cast<GProxyResolver*>(
             optionalHandle( "g_proxy_resolver_get_default", "resolver" ) );
 }
 
+gchar** __real_g_proxy_resolver_lookup( GProxyResolver* aResolver, const gchar* aUri,
+                                        GCancellable* aCancellable, GError** aError );
+
 gchar** __wrap_g_proxy_resolver_lookup( GProxyResolver* aResolver, const gchar* aUri,
                                         GCancellable* aCancellable, GError** aError )
 {
     if( !g.armed )
-        unarmed( "g_proxy_resolver_lookup" );
+        return __real_g_proxy_resolver_lookup( aResolver, aUri, aCancellable, aError );
 
     record( { { "fn", "g_proxy_resolver_lookup" },
               { "resolver", nameOf( aResolver ) },
@@ -1282,25 +1322,41 @@ int  __real_fseek( FILE* aStream, long aOffset, int aWhence );
 long __real_ftell( FILE* aStream );
 size_t __real_fread( void* aPtr, size_t aSize, size_t aCount, FILE* aStream );
 
-long __wrap_syscall( long aNumber, ... )
+// syscall( SYS_gettid ), the only syscall() the reference makes, passes no argument after the
+// number. A C++ variadic wrapper cannot know how many arguments another caller passed, and
+// reading one that was not passed is undefined, so __wrap_syscall (below, in assembly) reads
+// only the number: SYS_gettid goes to this function, which takes no further argument; any
+// other number jumps to the real syscall() with every argument register and the stack exactly
+// as the caller left them, as a direct call would.
+__attribute__( ( visibility( "hidden" ) ) ) long kiplatformUnixUiGettid( long aNumber )
 {
-    va_list args;
-    va_start( args, aNumber );
-    long a[6];
-
-    for( long& value : a )
-        value = va_arg( args, long );
-
-    va_end( args );
-
-    if( !g.armed || aNumber != SYS_gettid )
-        return __real_syscall( aNumber, a[0], a[1], a[2], a[3], a[4], a[5] );
+    if( !g.armed )
+        return __real_syscall( aNumber );
 
     return guarded( -1L, [&]() -> decltype( -1L ) {
         record( { { "fn", "syscall" }, { "number", aNumber } } );
         return static_cast<long>( replyInteger( "syscall", INT64_MIN, INT64_MAX ) );
     } );
 }
+
+#if !defined( __x86_64__ ) || !defined( __linux__ )
+#error "the syscall trampoline is written for the x86-64 System V reference target"
+#endif
+#define KIPLATFORM_UNIX_UI_STR2( x ) #x
+#define KIPLATFORM_UNIX_UI_STR( x ) KIPLATFORM_UNIX_UI_STR2( x )
+// The System V x86-64 convention passes the number in %rdi and up to six further integer
+// arguments in %rsi, %rdx, %rcx, %r8, %r9 and on the stack; a tail jump keeps them all.
+asm( ".text\n"
+     ".globl __wrap_syscall\n"
+     ".type __wrap_syscall, @function\n"
+     "__wrap_syscall:\n"
+     "    .cfi_startproc\n"
+     "    endbr64\n"
+     "    cmpq $" KIPLATFORM_UNIX_UI_STR( SYS_gettid ) ", %rdi\n"
+     "    je kiplatformUnixUiGettid\n"
+     "    jmp __real_syscall@PLT\n"
+     "    .cfi_endproc\n"
+     ".size __wrap_syscall, .-__wrap_syscall\n" );
 
 int __wrap_setpriority( int aWhich, id_t aWho, int aPrio )
 {
@@ -1607,22 +1663,44 @@ static int fakeOpen( const char* aPath, int aFlags )
     } );
 }
 
+// A caller passes open()'s mode argument only for the flags glibc's open() reads it for
+// (__OPEN_NEEDS_MODE: O_CREAT, or every bit of __O_TMPFILE; O_DIRECTORY alone shares a bit with
+// O_TMPFILE and has none). glibc reads it as an int.
+static_assert( O_TMPFILE == ( __O_TMPFILE | O_DIRECTORY ), "glibc's O_TMPFILE" );
+
+static bool openNeedsMode( int aFlags )
+{
+    return ( aFlags & O_CREAT ) != 0 || ( aFlags & __O_TMPFILE ) == __O_TMPFILE;
+}
+
 int __wrap_open( const char* aPath, int aFlags, ... )
 {
+    if( g.armed )
+        return fakeOpen( aPath, aFlags );
+
+    if( !openNeedsMode( aFlags ) )
+        return __real_open( aPath, aFlags );
+
     va_list args;
     va_start( args, aFlags );
-    const mode_t mode = ( aFlags & ( O_CREAT | O_TMPFILE ) ) ? va_arg( args, mode_t ) : 0;
+    const int mode = va_arg( args, int );
     va_end( args );
-    return g.armed ? fakeOpen( aPath, aFlags ) : __real_open( aPath, aFlags, mode );
+    return __real_open( aPath, aFlags, mode );
 }
 
 int __wrap_open64( const char* aPath, int aFlags, ... )
 {
+    if( g.armed )
+        return fakeOpen( aPath, aFlags );
+
+    if( !openNeedsMode( aFlags ) )
+        return __real_open64( aPath, aFlags );
+
     va_list args;
     va_start( args, aFlags );
-    const mode_t mode = ( aFlags & ( O_CREAT | O_TMPFILE ) ) ? va_arg( args, mode_t ) : 0;
+    const int mode = va_arg( args, int );
     va_end( args );
-    return g.armed ? fakeOpen( aPath, aFlags ) : __real_open64( aPath, aFlags, mode );
+    return __real_open64( aPath, aFlags, mode );
 }
 
 int __wrap_close( int aFd )
@@ -1759,7 +1837,15 @@ size_t __wrap_fread( void* aPtr, size_t aSize, size_t aCount, FILE* aStream )
     } );
 }
 
-// libsecret.
+// libsecret. An unarmed variadic function cannot pass its own "..." on; it forwards as
+// libsecret's implementation does: secret_attributes_buildv reads the name/value list by the
+// schema's attribute types, and the attribute-table variant does the rest. A failed
+// precondition there (it has already warned) is the same failure result.
+static GHashTable* forwardedAttributes( const SecretSchema* aSchema, va_list aArgs )
+{
+    return secret_attributes_buildv( aSchema, aArgs );
+}
+
 static JSON passwordCall( const char* aFunction, const SecretSchema* aSchema )
 {
     return { { "fn", aFunction }, { "schema", schemaOf( aSchema ) } };
@@ -1769,11 +1855,23 @@ gboolean __wrap_secret_password_store_sync( const SecretSchema* aSchema, const g
                                             const gchar* aLabel, const gchar* aPassword,
                                             GCancellable* aCancellable, GError** aError, ... )
 {
-    if( !g.armed )
-        unarmed( "secret_password_store_sync" );
-
     va_list args;
     va_start( args, aError );
+
+    if( !g.armed )
+    {
+        GHashTable* attributes = forwardedAttributes( aSchema, args );
+        va_end( args );
+
+        if( !attributes )
+            return FALSE;
+
+        const gboolean result = secret_password_storev_sync(
+                aSchema, attributes, aCollection, aLabel, aPassword, aCancellable, aError );
+        __real_g_hash_table_unref( attributes );
+        return result;
+    }
+
     JSON call = passwordCall( "secret_password_store_sync", aSchema );
     call["collection"] = hexOf( aCollection, std::strlen( aCollection ) );
     call["label"] = hexOf( aLabel, std::strlen( aLabel ) );
@@ -1799,11 +1897,23 @@ void __wrap_secret_password_store( const SecretSchema* aSchema, const gchar* aCo
                                    GCancellable* aCancellable, GAsyncReadyCallback aCallback,
                                    gpointer aUserData, ... )
 {
-    if( !g.armed )
-        unarmed( "secret_password_store" );
-
     va_list args;
     va_start( args, aUserData );
+
+    if( !g.armed )
+    {
+        GHashTable* attributes = forwardedAttributes( aSchema, args );
+        va_end( args );
+
+        if( !attributes )
+            return;
+
+        secret_password_storev( aSchema, attributes, aCollection, aLabel, aPassword, aCancellable,
+                                aCallback, aUserData );
+        __real_g_hash_table_unref( attributes );
+        return;
+    }
+
     JSON call = passwordCall( "secret_password_store", aSchema );
     call["collection"] = hexOf( aCollection, std::strlen( aCollection ) );
     call["label"] = hexOf( aLabel, std::strlen( aLabel ) );
@@ -1815,10 +1925,12 @@ void __wrap_secret_password_store( const SecretSchema* aSchema, const gchar* aCo
     g.pending.push_back( { true, aCallback, aUserData } );
 }
 
+gboolean __real_secret_password_store_finish( GAsyncResult* aResult, GError** aError );
+
 gboolean __wrap_secret_password_store_finish( GAsyncResult* aResult, GError** aError )
 {
     if( !g.armed )
-        unarmed( "secret_password_store_finish" );
+        return __real_secret_password_store_finish( aResult, aError );
 
     record( { { "fn", "secret_password_store_finish" },
               { "result", nameOf( aResult ) },
@@ -1829,11 +1941,22 @@ gboolean __wrap_secret_password_store_finish( GAsyncResult* aResult, GError** aE
 gchar* __wrap_secret_password_lookup_sync( const SecretSchema* aSchema,
                                            GCancellable* aCancellable, GError** aError, ... )
 {
-    if( !g.armed )
-        unarmed( "secret_password_lookup_sync" );
-
     va_list args;
     va_start( args, aError );
+
+    if( !g.armed )
+    {
+        GHashTable* attributes = forwardedAttributes( aSchema, args );
+        va_end( args );
+
+        if( !attributes )
+            return nullptr;
+
+        gchar* secret = secret_password_lookupv_sync( aSchema, attributes, aCancellable, aError );
+        __real_g_hash_table_unref( attributes );
+        return secret;
+    }
+
     JSON call = passwordCall( "secret_password_lookup_sync", aSchema );
     call["cancellable_null"] = aCancellable == nullptr;
     call["error_null"] = aError == nullptr;
@@ -1858,11 +1981,22 @@ gchar* __wrap_secret_password_lookup_sync( const SecretSchema* aSchema,
 void __wrap_secret_password_lookup( const SecretSchema* aSchema, GCancellable* aCancellable,
                                     GAsyncReadyCallback aCallback, gpointer aUserData, ... )
 {
-    if( !g.armed )
-        unarmed( "secret_password_lookup" );
-
     va_list args;
     va_start( args, aUserData );
+
+    if( !g.armed )
+    {
+        GHashTable* attributes = forwardedAttributes( aSchema, args );
+        va_end( args );
+
+        if( !attributes )
+            return;
+
+        secret_password_lookupv( aSchema, attributes, aCancellable, aCallback, aUserData );
+        __real_g_hash_table_unref( attributes );
+        return;
+    }
+
     JSON call = passwordCall( "secret_password_lookup", aSchema );
     call["cancellable_null"] = aCancellable == nullptr;
     call["attributes"] = attributesOf( args );
@@ -1871,10 +2005,12 @@ void __wrap_secret_password_lookup( const SecretSchema* aSchema, GCancellable* a
     g.pending.push_back( { false, aCallback, aUserData } );
 }
 
+gchar* __real_secret_password_lookup_finish( GAsyncResult* aResult, GError** aError );
+
 gchar* __wrap_secret_password_lookup_finish( GAsyncResult* aResult, GError** aError )
 {
     if( !g.armed )
-        unarmed( "secret_password_lookup_finish" );
+        return __real_secret_password_lookup_finish( aResult, aError );
 
     record( { { "fn", "secret_password_lookup_finish" },
               { "result", nameOf( aResult ) },
@@ -1889,11 +2025,16 @@ gchar* __wrap_secret_password_lookup_finish( GAsyncResult* aResult, GError** aEr
 
 GHashTable* __wrap_secret_attributes_build( const SecretSchema* aSchema, ... )
 {
-    if( !g.armed )
-        unarmed( "secret_attributes_build" );
-
     va_list args;
     va_start( args, aSchema );
+
+    if( !g.armed )
+    {
+        GHashTable* attributes = forwardedAttributes( aSchema, args );
+        va_end( args );
+        return attributes;
+    }
+
     JSON call = passwordCall( "secret_attributes_build", aSchema );
     call["attributes"] = attributesOf( args );
     va_end( args );
@@ -1901,12 +2042,17 @@ GHashTable* __wrap_secret_attributes_build( const SecretSchema* aSchema, ... )
     return static_cast<GHashTable*>( newHandle( "table" ) );
 }
 
+GList* __real_secret_service_search_sync( SecretService* aService, const SecretSchema* aSchema,
+                                          GHashTable* aAttributes, SecretSearchFlags aFlags,
+                                          GCancellable* aCancellable, GError** aError );
+
 GList* __wrap_secret_service_search_sync( SecretService* aService, const SecretSchema* aSchema,
                                           GHashTable* aAttributes, SecretSearchFlags aFlags,
                                           GCancellable* aCancellable, GError** aError )
 {
     if( !g.armed )
-        unarmed( "secret_service_search_sync" );
+        return __real_secret_service_search_sync( aService, aSchema, aAttributes, aFlags,
+                                                  aCancellable, aError );
 
     JSON call = passwordCall( "secret_service_search_sync", aSchema );
     call["service_null"] = aService == nullptr;
@@ -1964,19 +2110,23 @@ GList* __wrap_secret_service_search_sync( SecretService* aService, const SecretS
     return list;
 }
 
+gboolean __real_secret_item_get_locked( SecretItem* aItem );
+
 gboolean __wrap_secret_item_get_locked( SecretItem* aItem )
 {
     if( !g.armed )
-        unarmed( "secret_item_get_locked" );
+        return __real_secret_item_get_locked( aItem );
 
     record( { { "fn", "secret_item_get_locked" }, { "item", nameOf( aItem ) } } );
     return g.items.at( aItem ).locked;
 }
 
+SecretValue* __real_secret_item_get_secret( SecretItem* aItem );
+
 SecretValue* __wrap_secret_item_get_secret( SecretItem* aItem )
 {
     if( !g.armed )
-        unarmed( "secret_item_get_secret" );
+        return __real_secret_item_get_secret( aItem );
 
     record( { { "fn", "secret_item_get_secret" }, { "item", nameOf( aItem ) } } );
     const ITEM& item = g.items.at( aItem );
@@ -1989,20 +2139,27 @@ SecretValue* __wrap_secret_item_get_secret( SecretItem* aItem )
     return static_cast<SecretValue*>( value );
 }
 
+const gchar* __real_secret_value_get_text( SecretValue* aValue );
+
 const gchar* __wrap_secret_value_get_text( SecretValue* aValue )
 {
     if( !g.armed )
-        unarmed( "secret_value_get_text" );
+        return __real_secret_value_get_text( aValue );
 
     record( { { "fn", "secret_value_get_text" }, { "value", nameOf( aValue ) } } );
     const ITEM* item = g.values.at( aValue );
     return item->hasText ? item->text.c_str() : nullptr;
 }
 
+void __real_secret_value_unref( gpointer aValue );
+
 void __wrap_secret_value_unref( gpointer aValue )
 {
     if( !g.armed )
-        unarmed( "secret_value_unref" );
+    {
+        __real_secret_value_unref( aValue );
+        return;
+    }
 
     record( { { "fn", "secret_value_unref" }, { "value", nameOf( aValue ) } } );
 }
@@ -2010,11 +2167,23 @@ void __wrap_secret_value_unref( gpointer aValue )
 gboolean __wrap_secret_password_clear_sync( const SecretSchema* aSchema,
                                             GCancellable* aCancellable, GError** aError, ... )
 {
-    if( !g.armed )
-        unarmed( "secret_password_clear_sync" );
-
     va_list args;
     va_start( args, aError );
+
+    if( !g.armed )
+    {
+        GHashTable* attributes = forwardedAttributes( aSchema, args );
+        va_end( args );
+
+        if( !attributes )
+            return FALSE;
+
+        const gboolean result = secret_password_clearv_sync( aSchema, attributes, aCancellable,
+                                                             aError );
+        __real_g_hash_table_unref( attributes );
+        return result;
+    }
+
     JSON call = passwordCall( "secret_password_clear_sync", aSchema );
     call["cancellable_null"] = aCancellable == nullptr;
     call["error_null"] = aError == nullptr;
@@ -2033,11 +2202,14 @@ gboolean __wrap_secret_password_clear_sync( const SecretSchema* aSchema,
 }
 
 // poppler.
+PopplerDocument* __real_poppler_document_new_from_file( const char* aUri, const char* aPassword,
+                                                        GError** aError );
+
 PopplerDocument* __wrap_poppler_document_new_from_file( const char* aUri, const char* aPassword,
                                                         GError** aError )
 {
     if( !g.armed )
-        unarmed( "poppler_document_new_from_file" );
+        return __real_poppler_document_new_from_file( aUri, aPassword, aError );
 
     record( { { "fn", "poppler_document_new_from_file" },
               { "uri", hexOf( aUri, std::strlen( aUri ) ) },
@@ -2056,19 +2228,23 @@ PopplerDocument* __wrap_poppler_document_new_from_file( const char* aUri, const 
     return doc;
 }
 
+int __real_poppler_document_get_n_pages( PopplerDocument* aDocument );
+
 int __wrap_poppler_document_get_n_pages( PopplerDocument* aDocument )
 {
     if( !g.armed )
-        unarmed( "poppler_document_get_n_pages" );
+        return __real_poppler_document_get_n_pages( aDocument );
 
     record( { { "fn", "poppler_document_get_n_pages" }, { "document", nameOf( aDocument ) } } );
     return static_cast<int>( replyInteger( "poppler_document_get_n_pages", INT32_MIN, INT32_MAX ) );
 }
 
+PopplerPage* __real_poppler_document_get_page( PopplerDocument* aDocument, int aIndex );
+
 PopplerPage* __wrap_poppler_document_get_page( PopplerDocument* aDocument, int aIndex )
 {
     if( !g.armed )
-        unarmed( "poppler_document_get_page" );
+        return __real_poppler_document_get_page( aDocument, aIndex );
 
     record( { { "fn", "poppler_document_get_page" },
               { "document", nameOf( aDocument ) },
@@ -2085,10 +2261,15 @@ PopplerPage* __wrap_poppler_document_get_page( PopplerDocument* aDocument, int a
     return static_cast<PopplerPage*>( page );
 }
 
+void __real_poppler_page_get_size( PopplerPage* aPage, double* aWidth, double* aHeight );
+
 void __wrap_poppler_page_get_size( PopplerPage* aPage, double* aWidth, double* aHeight )
 {
     if( !g.armed )
-        unarmed( "poppler_page_get_size" );
+    {
+        __real_poppler_page_get_size( aPage, aWidth, aHeight );
+        return;
+    }
 
     record( { { "fn", "poppler_page_get_size" }, { "page", nameOf( aPage ) } } );
     const PAGE& page = g.pages.at( aPage );
@@ -2100,49 +2281,72 @@ void __wrap_poppler_page_get_size( PopplerPage* aPage, double* aWidth, double* a
     *aHeight = page.height;
 }
 
+void __real_poppler_page_render( PopplerPage* aPage, cairo_t* aCairo );
+
 void __wrap_poppler_page_render( PopplerPage* aPage, cairo_t* aCairo )
 {
     if( !g.armed )
-        unarmed( "poppler_page_render" );
+    {
+        __real_poppler_page_render( aPage, aCairo );
+        return;
+    }
 
     record( { { "fn", "poppler_page_render" }, { "page", nameOf( aPage ) }, { "cairo", nameOf( aCairo ) } } );
 }
 
 // GTK printing.
+GtkPrintOperation* __real_gtk_print_operation_new();
+
 GtkPrintOperation* __wrap_gtk_print_operation_new()
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_new" );
+        return __real_gtk_print_operation_new();
 
     record( { { "fn", "gtk_print_operation_new" } } );
     return static_cast<GtkPrintOperation*>( optionalHandle( "gtk_print_operation_new", "op" ) );
 }
 
+void __real_gtk_print_operation_set_use_full_page( GtkPrintOperation* aOp, gboolean aFullPage );
+
 void __wrap_gtk_print_operation_set_use_full_page( GtkPrintOperation* aOp, gboolean aFullPage )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_set_use_full_page" );
+    {
+        __real_gtk_print_operation_set_use_full_page( aOp, aFullPage );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_set_use_full_page" },
               { "op", nameOf( aOp ) },
               { "full_page", aFullPage != FALSE } } );
 }
 
+void __real_gtk_print_operation_set_unit( GtkPrintOperation* aOp, GtkUnit aUnit );
+
 void __wrap_gtk_print_operation_set_unit( GtkPrintOperation* aOp, GtkUnit aUnit )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_set_unit" );
+    {
+        __real_gtk_print_operation_set_unit( aOp, aUnit );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_set_unit" },
               { "op", nameOf( aOp ) },
               { "unit", static_cast<int>( aUnit ) } } );
 }
 
+void __real_gtk_print_operation_set_print_settings( GtkPrintOperation* aOp,
+                                                    GtkPrintSettings*  aSettings );
+
 void __wrap_gtk_print_operation_set_print_settings( GtkPrintOperation* aOp,
                                                     GtkPrintSettings*  aSettings )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_set_print_settings" );
+    {
+        __real_gtk_print_operation_set_print_settings( aOp, aSettings );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_set_print_settings" },
               { "op", nameOf( aOp ) },
@@ -2150,38 +2354,58 @@ void __wrap_gtk_print_operation_set_print_settings( GtkPrintOperation* aOp,
     g.opSettings[aOp] = aSettings;
 }
 
+void __real_gtk_print_operation_set_job_name( GtkPrintOperation* aOp, const gchar* aJobName );
+
 void __wrap_gtk_print_operation_set_job_name( GtkPrintOperation* aOp, const gchar* aJobName )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_set_job_name" );
+    {
+        __real_gtk_print_operation_set_job_name( aOp, aJobName );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_set_job_name" },
               { "op", nameOf( aOp ) },
               { "job_name", hexOf( aJobName, std::strlen( aJobName ) ) } } );
 }
 
+void __real_gtk_print_operation_set_current_page( GtkPrintOperation* aOp, gint aCurrentPage );
+
 void __wrap_gtk_print_operation_set_current_page( GtkPrintOperation* aOp, gint aCurrentPage )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_set_current_page" );
+    {
+        __real_gtk_print_operation_set_current_page( aOp, aCurrentPage );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_set_current_page" },
               { "op", nameOf( aOp ) },
               { "current_page", aCurrentPage } } );
 }
 
+void __real_gtk_print_operation_set_n_pages( GtkPrintOperation* aOp, gint aPages );
+
 void __wrap_gtk_print_operation_set_n_pages( GtkPrintOperation* aOp, gint aPages )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_set_n_pages" );
+    {
+        __real_gtk_print_operation_set_n_pages( aOp, aPages );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_set_n_pages" }, { "op", nameOf( aOp ) }, { "n_pages", aPages } } );
 }
 
+void __real_gtk_print_operation_cancel( GtkPrintOperation* aOp );
+
 void __wrap_gtk_print_operation_cancel( GtkPrintOperation* aOp )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_cancel" );
+    {
+        __real_gtk_print_operation_cancel( aOp );
+        return;
+    }
 
     record( { { "fn", "gtk_print_operation_cancel" }, { "op", nameOf( aOp ) } } );
 }
@@ -2211,12 +2435,16 @@ static SETTINGS readSettings( const JSON& aValue, const std::string& aName )
     return out;
 }
 
+GtkPrintOperationResult __real_gtk_print_operation_run( GtkPrintOperation*      aOp,
+                                                        GtkPrintOperationAction aAction,
+                                                        GtkWindow* aParent, GError** aError );
+
 GtkPrintOperationResult __wrap_gtk_print_operation_run( GtkPrintOperation*      aOp,
                                                         GtkPrintOperationAction aAction,
                                                         GtkWindow* aParent, GError** aError )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_run" );
+        return __real_gtk_print_operation_run( aOp, aAction, aParent, aError );
 
     record( { { "fn", "gtk_print_operation_run" },
               { "op", nameOf( aOp ) },
@@ -2305,10 +2533,12 @@ GtkPrintOperationResult __wrap_gtk_print_operation_run( GtkPrintOperation*      
     return static_cast<GtkPrintOperationResult>( result );
 }
 
+GtkPrintSettings* __real_gtk_print_operation_get_print_settings( GtkPrintOperation* aOp );
+
 GtkPrintSettings* __wrap_gtk_print_operation_get_print_settings( GtkPrintOperation* aOp )
 {
     if( !g.armed )
-        unarmed( "gtk_print_operation_get_print_settings" );
+        return __real_gtk_print_operation_get_print_settings( aOp );
 
     record( { { "fn", "gtk_print_operation_get_print_settings" }, { "op", nameOf( aOp ) } } );
     auto it = g.opSettings.find( aOp );
@@ -2317,28 +2547,34 @@ GtkPrintSettings* __wrap_gtk_print_operation_get_print_settings( GtkPrintOperati
                    : static_cast<GtkPrintSettings*>( const_cast<void*>( it->second ) );
 }
 
+GtkPrintSettings* __real_gtk_print_settings_new();
+
 GtkPrintSettings* __wrap_gtk_print_settings_new()
 {
     if( !g.armed )
-        unarmed( "gtk_print_settings_new" );
+        return __real_gtk_print_settings_new();
 
     record( { { "fn", "gtk_print_settings_new" } } );
     return newSettings( {} );
 }
 
+GtkPrintSettings* __real_gtk_print_settings_copy( GtkPrintSettings* aOther );
+
 GtkPrintSettings* __wrap_gtk_print_settings_copy( GtkPrintSettings* aOther )
 {
     if( !g.armed )
-        unarmed( "gtk_print_settings_copy" );
+        return __real_gtk_print_settings_copy( aOther );
 
     record( { { "fn", "gtk_print_settings_copy" }, { "other", nameOf( aOther ) } } );
     return newSettings( g.settings.at( aOther ) );
 }
 
+const gchar* __real_gtk_print_settings_get( GtkPrintSettings* aSettings, const gchar* aKey );
+
 const gchar* __wrap_gtk_print_settings_get( GtkPrintSettings* aSettings, const gchar* aKey )
 {
     if( !g.armed )
-        unarmed( "gtk_print_settings_get" );
+        return __real_gtk_print_settings_get( aSettings, aKey );
 
     record( { { "fn", "gtk_print_settings_get" },
               { "settings", nameOf( aSettings ) },
@@ -2348,11 +2584,17 @@ const gchar* __wrap_gtk_print_settings_get( GtkPrintSettings* aSettings, const g
     return it == entries.end() ? nullptr : it->second.c_str();
 }
 
+void __real_gtk_print_settings_set( GtkPrintSettings* aSettings, const gchar* aKey,
+                                    const gchar* aValue );
+
 void __wrap_gtk_print_settings_set( GtkPrintSettings* aSettings, const gchar* aKey,
                                     const gchar* aValue )
 {
     if( !g.armed )
-        unarmed( "gtk_print_settings_set" );
+    {
+        __real_gtk_print_settings_set( aSettings, aKey, aValue );
+        return;
+    }
 
     record( { { "fn", "gtk_print_settings_set" },
               { "settings", nameOf( aSettings ) },
@@ -2361,10 +2603,15 @@ void __wrap_gtk_print_settings_set( GtkPrintSettings* aSettings, const gchar* aK
     g.settings.at( aSettings )[aKey] = aValue;
 }
 
+void __real_gtk_print_settings_unset( GtkPrintSettings* aSettings, const gchar* aKey );
+
 void __wrap_gtk_print_settings_unset( GtkPrintSettings* aSettings, const gchar* aKey )
 {
     if( !g.armed )
-        unarmed( "gtk_print_settings_unset" );
+    {
+        __real_gtk_print_settings_unset( aSettings, aKey );
+        return;
+    }
 
     record( { { "fn", "gtk_print_settings_unset" },
               { "settings", nameOf( aSettings ) },
@@ -2372,20 +2619,27 @@ void __wrap_gtk_print_settings_unset( GtkPrintSettings* aSettings, const gchar* 
     g.settings.at( aSettings ).erase( aKey );
 }
 
+void __real_gtk_print_settings_set_print_pages( GtkPrintSettings* aSettings, GtkPrintPages aPages );
+
 void __wrap_gtk_print_settings_set_print_pages( GtkPrintSettings* aSettings, GtkPrintPages aPages )
 {
     if( !g.armed )
-        unarmed( "gtk_print_settings_set_print_pages" );
+    {
+        __real_gtk_print_settings_set_print_pages( aSettings, aPages );
+        return;
+    }
 
     record( { { "fn", "gtk_print_settings_set_print_pages" },
               { "settings", nameOf( aSettings ) },
               { "pages", static_cast<int>( aPages ) } } );
 }
 
+cairo_t* __real_gtk_print_context_get_cairo_context( GtkPrintContext* aContext );
+
 cairo_t* __wrap_gtk_print_context_get_cairo_context( GtkPrintContext* aContext )
 {
     if( !g.armed )
-        unarmed( "gtk_print_context_get_cairo_context" );
+        return __real_gtk_print_context_get_cairo_context( aContext );
 
     record( { { "fn", "gtk_print_context_get_cairo_context" }, { "context", nameOf( aContext ) } } );
     CONTEXT& context = g.contexts.at( aContext );
@@ -2399,89 +2653,127 @@ cairo_t* __wrap_gtk_print_context_get_cairo_context( GtkPrintContext* aContext )
     return static_cast<cairo_t*>( context.cairo );
 }
 
+double __real_gtk_print_context_get_width( GtkPrintContext* aContext );
+
 double __wrap_gtk_print_context_get_width( GtkPrintContext* aContext )
 {
     if( !g.armed )
-        unarmed( "gtk_print_context_get_width" );
+        return __real_gtk_print_context_get_width( aContext );
 
     record( { { "fn", "gtk_print_context_get_width" }, { "context", nameOf( aContext ) } } );
     return g.contexts.at( aContext ).width;
 }
 
+double __real_gtk_print_context_get_height( GtkPrintContext* aContext );
+
 double __wrap_gtk_print_context_get_height( GtkPrintContext* aContext )
 {
     if( !g.armed )
-        unarmed( "gtk_print_context_get_height" );
+        return __real_gtk_print_context_get_height( aContext );
 
     record( { { "fn", "gtk_print_context_get_height" }, { "context", nameOf( aContext ) } } );
     return g.contexts.at( aContext ).height;
 }
 
+void __real_gtk_page_setup_set_orientation( GtkPageSetup* aSetup, GtkPageOrientation aOrientation );
+
 void __wrap_gtk_page_setup_set_orientation( GtkPageSetup* aSetup, GtkPageOrientation aOrientation )
 {
     if( !g.armed )
-        unarmed( "gtk_page_setup_set_orientation" );
+    {
+        __real_gtk_page_setup_set_orientation( aSetup, aOrientation );
+        return;
+    }
 
     record( { { "fn", "gtk_page_setup_set_orientation" },
               { "setup", nameOf( aSetup ) },
               { "orientation", static_cast<int>( aOrientation ) } } );
 }
 
+GtkWidget* __real_gtk_widget_get_toplevel( GtkWidget* aWidget );
+
 GtkWidget* __wrap_gtk_widget_get_toplevel( GtkWidget* aWidget )
 {
     if( !g.armed )
-        unarmed( "gtk_widget_get_toplevel" );
+        return __real_gtk_widget_get_toplevel( aWidget );
 
     record( { { "fn", "gtk_widget_get_toplevel" }, { "widget", nameOf( aWidget ) } } );
     return static_cast<GtkWidget*>( optionalHandle( "gtk_widget_get_toplevel", "widget" ) );
 }
 
+gboolean __real_gtk_widget_is_toplevel( GtkWidget* aWidget );
+
 gboolean __wrap_gtk_widget_is_toplevel( GtkWidget* aWidget )
 {
     if( !g.armed )
-        unarmed( "gtk_widget_is_toplevel" );
+        return __real_gtk_widget_is_toplevel( aWidget );
 
     record( { { "fn", "gtk_widget_is_toplevel" }, { "widget", nameOf( aWidget ) } } );
     return replyBool( "gtk_widget_is_toplevel" );
 }
 
 // cairo.
+void __real_cairo_save( cairo_t* aCr );
+
 void __wrap_cairo_save( cairo_t* aCr )
 {
     if( !g.armed )
-        unarmed( "cairo_save" );
+    {
+        __real_cairo_save( aCr );
+        return;
+    }
 
     record( { { "fn", "cairo_save" }, { "cr", nameOf( aCr ) } } );
 }
 
+void __real_cairo_restore( cairo_t* aCr );
+
 void __wrap_cairo_restore( cairo_t* aCr )
 {
     if( !g.armed )
-        unarmed( "cairo_restore" );
+    {
+        __real_cairo_restore( aCr );
+        return;
+    }
 
     record( { { "fn", "cairo_restore" }, { "cr", nameOf( aCr ) } } );
 }
 
+void __real_cairo_translate( cairo_t* aCr, double aX, double aY );
+
 void __wrap_cairo_translate( cairo_t* aCr, double aX, double aY )
 {
     if( !g.armed )
-        unarmed( "cairo_translate" );
+    {
+        __real_cairo_translate( aCr, aX, aY );
+        return;
+    }
 
     record( { { "fn", "cairo_translate" }, { "cr", nameOf( aCr ) }, { "tx", bitsOf( aX ) }, { "ty", bitsOf( aY ) } } );
 }
 
+void __real_cairo_scale( cairo_t* aCr, double aX, double aY );
+
 void __wrap_cairo_scale( cairo_t* aCr, double aX, double aY )
 {
     if( !g.armed )
-        unarmed( "cairo_scale" );
+    {
+        __real_cairo_scale( aCr, aX, aY );
+        return;
+    }
 
     record( { { "fn", "cairo_scale" }, { "cr", nameOf( aCr ) }, { "sx", bitsOf( aX ) }, { "sy", bitsOf( aY ) } } );
 }
 
+void __real_cairo_set_source_rgb( cairo_t* aCr, double aRed, double aGreen, double aBlue );
+
 void __wrap_cairo_set_source_rgb( cairo_t* aCr, double aRed, double aGreen, double aBlue )
 {
     if( !g.armed )
-        unarmed( "cairo_set_source_rgb" );
+    {
+        __real_cairo_set_source_rgb( aCr, aRed, aGreen, aBlue );
+        return;
+    }
 
     record( { { "fn", "cairo_set_source_rgb" },
               { "cr", nameOf( aCr ) },
@@ -2490,10 +2782,15 @@ void __wrap_cairo_set_source_rgb( cairo_t* aCr, double aRed, double aGreen, doub
               { "blue", bitsOf( aBlue ) } } );
 }
 
+void __real_cairo_paint( cairo_t* aCr );
+
 void __wrap_cairo_paint( cairo_t* aCr )
 {
     if( !g.armed )
-        unarmed( "cairo_paint" );
+    {
+        __real_cairo_paint( aCr );
+        return;
+    }
 
     record( { { "fn", "cairo_paint" }, { "cr", nameOf( aCr ) } } );
 }

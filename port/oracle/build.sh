@@ -34,7 +34,8 @@ cmake -S "$work/oracle-src/overlay" -B "$work/oracle-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="${CC:-gcc}" \
     -DCMAKE_CXX_COMPILER="${CXX:-g++}" \
     -DKICAD_REFERENCE_SOURCE="$work/oracle-src/reference"
-cmake --build "$work/oracle-build" --target kicad-oracle oracle-dispatch-test -- -j"$jobs"
+cmake --build "$work/oracle-build" --target kicad-oracle oracle-dispatch-test \
+    oracle-kiplatform-unix-ui-p001-unarmed -- -j"$jobs"
 ctest --test-dir "$work/oracle-build" --output-on-failure
 sha256sum "$work/oracle-build/kicad-oracle" > "$work/oracle-build/binary.sha256"
 echo "Oracle: $work/oracle-build/kicad-oracle"

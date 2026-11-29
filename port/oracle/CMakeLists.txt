@@ -130,12 +130,11 @@ target_link_libraries( font-reference PUBLIC kimath fmt::fmt nlohmann_json Freet
 # The genuine pinned Linux kiplatform bodies of unit libs.kiplatform.os.unix.application.ui.p001,
 # unchanged: app.cpp, environment.cpp, io.cpp, printing.cpp and secrets.cpp, with os/common/io.cpp
 # for MAPPED_FILE::readIntoBuffer (its other bodies are unused and dropped by the final link).
-# Every call they make into libsecret, poppler, cairo, GTK printing and GIO is a --wrap fake in
-# shims/kiplatform_unix_ui_p001.cpp, so those libraries contribute headers only; GLib, GObject,
-# GIO and GTK are linked for the real functions an unarmed fake forwards to.
+# Every call they make into GLib/GIO, GTK printing, libsecret, poppler and cairo is a --wrap fake
+# in shims/kiplatform_unix_ui_p001.cpp. The libraries are linked for the real functions a fake
+# forwards to outside a case, so another adapter that calls one is unaffected.
 pkg_check_modules( ORACLE_UNIX_UI_LINKED REQUIRED IMPORTED_TARGET glib-2.0 gobject-2.0 gio-2.0
-                   gtk+-3.0 )
-pkg_check_modules( ORACLE_UNIX_UI_FAKED REQUIRED libsecret-1 poppler-glib cairo )
+                   gtk+-3.0 libsecret-1 poppler-glib cairo )
 add_library( kiplatform-unix-ui-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/app.cpp"
     "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/environment.cpp"
@@ -144,11 +143,11 @@ add_library( kiplatform-unix-ui-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/secrets.cpp"
     "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/common/io.cpp" )
 target_include_directories( kiplatform-unix-ui-reference PUBLIC
-    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" ${ORACLE_UNIX_UI_FAKED_INCLUDE_DIRS} )
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_compile_options( kiplatform-unix-ui-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( kiplatform-unix-ui-reference PUBLIC PkgConfig::ORACLE_UNIX_UI_LINKED )
 # The calls the unix application ui adapter fakes: C functions by name, wxWidgets functions by
-# their mangled names. An unarmed C library, GLib or wx fake forwards to the real function.
+# their mangled names. Every fake forwards to the real function when no case is armed.
 set( KIPLATFORM_UNIX_UI_WRAPPED
      _Z8wxGetEnvRK8wxStringPS_ _Z8wxSetEnvRK8wxStringS1_ _Z17wxGetActiveWindowv
      _Z19wxGetTopLevelParentP12wxWindowBase
@@ -487,6 +486,22 @@ add_test( NAME oracle-kiplatform-unix-ui-p001-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_unix_ui_p001_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-kiplatform-unix-ui-p001-inputs PROPERTIES TIMEOUT 120 )
+# The unix application ui adapter linked with the oracle's wraps, every wrapped function called
+# outside a case: each must reach the real function. The static check requires that test, and
+# an unarmed forward in the adapter, for every wrapped symbol.
+add_executable( oracle-kiplatform-unix-ui-p001-unarmed EXCLUDE_FROM_ALL
+                test_kiplatform_unix_ui_p001_unarmed.cpp "${KIPLATFORM_UNIX_UI_P001_SHIM}" )
+target_include_directories( oracle-kiplatform-unix-ui-p001-unarmed PRIVATE "${ORACLE_OVERLAY}"
+                            "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
+target_link_libraries( oracle-kiplatform-unix-ui-p001-unarmed PRIVATE kimath nlohmann_json
+                       kiplatform-unix-ui-reference )
+target_link_options( oracle-kiplatform-unix-ui-p001-unarmed PRIVATE -Wl,--gc-sections
+                     ${KIPLATFORM_UNIX_UI_WRAPS} )
+add_test( NAME oracle-kiplatform-unix-ui-p001-unarmed
+          COMMAND oracle-kiplatform-unix-ui-p001-unarmed )
+set_tests_properties( oracle-kiplatform-unix-ui-p001-unarmed PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-kiplatform-unix-ui-p001-forwarding
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_unix_ui_p001_forwarding.py" )
 add_test( NAME oracle-wx-stl-compat-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_wx_stl_compat_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
