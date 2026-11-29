@@ -2,9 +2,8 @@
 use super::*;
 use std::collections::BTreeMap;
 
-const CASES: usize = 4255;
-const CONTROLS: usize = 484;
-const ARC: &str = "libs.kimath.src.geometry.shape_arc.application.ui.p001";
+const CASES: usize = 4459;
+const CONTROLS: usize = 488;
 const COMPOUND: &str = "libs.kimath.src.geometry.shape_compound.application.ui.p001";
 const ELLIPSE: &str = "libs.kimath.src.geometry.shape_ellipse.application.ui.p001";
 
@@ -29,13 +28,8 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
             .or_default() += 1;
     }
     let expected: BTreeMap<(String, String), usize> = [
-        (ARC, "SHAPE_ARC::SHAPE_ARC(const SHAPE_ARC&)", 71),
-        (
-            ARC,
-            "SHAPE_ARC::SHAPE_ARC(const VECTOR2I&, const VECTOR2I&, const VECTOR2I&, int)",
-            30,
-        ),
-        (ARC, "SHAPE_ARC::BBox", 2),
+        // shape_arc.cpp is ported: its former 103 deferrals (71 copy constructor, 30
+        // three-point constructor, 2 BBox) now compare.
         (
             "libs.kimath.src.geometry.shape_collisions.application.ui.p001",
             "SHAPE::Collide(const SHAPE*, int, int*, VECTOR2I*)",
@@ -67,7 +61,7 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
     .map(|(u, s, n)| ((u.to_string(), s.to_string()), n))
     .collect();
     assert_eq!(deferred, expected);
-    assert_eq!(ok, 4068);
+    assert_eq!(ok, 4375);
     assert_eq!(ok + deferred.values().sum::<usize>(), CASES);
 }
 
@@ -204,12 +198,16 @@ fn malformed_requests_are_refused_before_any_operation() {
 
 #[test]
 fn out_of_domain_calls_are_refused_before_the_call() {
-    // An arc's out-of-line Collide is never in the verified domain.
+    // An arc's out-of-line Collide is shape_arc.cpp's (ported, exactly guarded): no domain.
     let reply = request(
         json!({"op": "shape", "shape": {"kind": "arc", "ctor": "default"},
                                "calls": [{"call": "collide_point", "point": [0, 0]}]}),
     );
-    assert_eq!(reply["error"]["message"], OUTSIDE, "{reply}");
+    assert_eq!(
+        reply["result"]["calls"][0]["returned"],
+        json!(true),
+        "{reply}"
+    );
     // A compound holding an arc.
     let reply = request(json!({"op": "shape", "shape": {"kind": "compound", "add": [
         {"shape": {"kind": "arc", "ctor": "default"}, "shared": false}]},
