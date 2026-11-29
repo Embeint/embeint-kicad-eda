@@ -11,6 +11,7 @@
 // ConstructFromTanTanPt is guarded operation by operation too (guardTanTanPt), through its SEG,
 // CalcArcMid and RotatePoint callees, so a request is refused exactly when its pinned
 // evaluation reaches undefined behaviour.
+#include "kimath_log.h"
 #include "registry.h"
 #include <geometry/circle.h>
 #include <geometry/eda_angle.h>
@@ -215,6 +216,9 @@ int64_t crossL( const VECTOR2L& aA, const VECTOR2L& aB )
 // saturates and logs), the negation of its non-negative result and * sign() are defined.
 void guardResize( const VECTOR2I& aVec, int aLength )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     if( aVec.x == 0 && aVec.y == 0 )
         return;
     if( aVec.x == INT_MIN || aVec.y == INT_MIN )
@@ -227,6 +231,9 @@ void guardResize( const VECTOR2I& aVec, int aLength )
 // SEG::LineProject (seg.cpp): VECTOR2I d = B - A, two Dots and the final int64 sums.
 void guardLineProject( const SEG& aSeg, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2I d = subI( aSeg.B, aSeg.A );
     const int64_t  lSquared = dotI( d, d );
 
@@ -242,6 +249,9 @@ void guardLineProject( const SEG& aSeg, const VECTOR2I& aP )
 // SEG::SquaredDistance( const VECTOR2I& ), reached through SEG::Contains.
 void guardSquaredDistance( const SEG& aSeg, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2L ab = wideSub( aSeg.B, aSeg.A );
     const VECTOR2L ap = wideSub( aP, aSeg.A );
     const int64_t  e = dotL( ap, ab );
@@ -263,6 +273,9 @@ void guardSquaredDistance( const SEG& aSeg, const VECTOR2I& aP )
 // NearestPoint / FurthestPoint( const VECTOR2I& ): the subtraction, Resize and the final sum.
 void guardNearOrFar( const CIRCLE& aCircle, const VECTOR2I& aP, bool aFurthest )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     VECTOR2I vec = aFurthest ? subI( aCircle.Center, aP ) : subI( aP, aCircle.Center );
 
     if( vec.x == 0 && vec.y == 0 )
@@ -277,6 +290,9 @@ void guardNearOrFar( const CIRCLE& aCircle, const VECTOR2I& aP, bool aFurthest )
 // int sum with Center. The rotation is the genuine trigo.h RotatePoint.
 void guardIntersectCircle( const CIRCLE& aThis, const CIRCLE& aOther )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2L vecCtoC = VECTOR2L( aOther.Center ) - aThis.Center;
     const int64_t  d = vecCtoC.EuclideanNorm();
     const int64_t  r1 = aThis.Radius;
@@ -316,6 +332,9 @@ void guardIntersectCircle( const CIRCLE& aThis, const CIRCLE& aOther )
 // and both int sums with m. -mTo1vec cannot overflow: |Resize| <= |mTo1dist| < 2^31.
 void guardIntersectLine( const CIRCLE& aCircle, const SEG& aLine )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     guardLineProject( aLine, aCircle.Center );
     const VECTOR2I m = aLine.LineProject( aCircle.Center );
     const int64_t  omDist = ( VECTOR2L( m ) - aCircle.Center ).EuclideanNorm();
@@ -341,6 +360,9 @@ void guardIntersectLine( const CIRCLE& aCircle, const SEG& aLine )
 // Intersect( const SEG& ): IntersectLine, then SEG::Contains (SquaredDistance) of each point.
 void guardIntersectSeg( const CIRCLE& aCircle, const SEG& aSeg )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     guardIntersectLine( aCircle, aSeg );
     for( const VECTOR2I& p : aCircle.IntersectLine( aSeg ) )
         guardSquaredDistance( aSeg, p );
@@ -355,6 +377,9 @@ void guardIntersectSeg( const CIRCLE& aCircle, const SEG& aSeg )
 // (|dist| <= 3037000499) and the int conversion (C++20 modular) are defined.
 void guardLineDistance( const SEG& aSeg, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const int64_t p = int64_t( aSeg.A.y ) - aSeg.B.y;
     const int64_t q = int64_t( aSeg.B.x ) - aSeg.A.x;
     const int64_t r = L( __int128( L( __int128( -p ) * aSeg.A.x ) ) - L( __int128( q ) * aSeg.A.y ) );
@@ -370,6 +395,9 @@ void guardLineDistance( const SEG& aSeg, const VECTOR2I& aP )
 // std::abs( d1_sq - d2_sq ).
 void guardApproxParallel( const SEG& aThis, const SEG& aSeg )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     SEG a( aThis );
     SEG b( aSeg );
 
@@ -412,6 +440,9 @@ void guardApproxParallel( const SEG& aThis, const SEG& aSeg )
 // defined KiROUND), and the rescaled int64 sum, whose range is checked before the narrowing.
 void guardIntersectLines( const SEG& aThis, const SEG& aSeg )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2L dir1 = wideSub( aThis.B, aThis.A );
     const VECTOR2L dir2 = wideSub( aSeg.B, aSeg.A );
     const VECTOR2L offset = wideSub( aSeg.A, aThis.A );
@@ -438,6 +469,9 @@ void guardIntersectLines( const SEG& aThis, const SEG& aSeg )
 // SEG::PerpendicularSeg: B - A, Perpendicular's -y, and the sum with aP.
 void guardPerpendicular( const SEG& aSeg, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2I slope = subI( aSeg.B, aSeg.A );
 
     if( slope.y == INT_MIN )
@@ -450,6 +484,9 @@ void guardPerpendicular( const SEG& aSeg, const VECTOR2I& aP )
 // SEG::ParallelSeg: B - A and the sum with aP.
 void guardParallel( const SEG& aSeg, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     addI( subI( aSeg.B, aSeg.A ), aP );
 }
 
@@ -457,6 +494,9 @@ void guardParallel( const SEG& aSeg, const VECTOR2I& aP )
 // SEG::Center (seg.h): A + ( B - A ) / 2; the division rounds through a defined KiROUND.
 void guardCenter( const SEG& aSeg )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     addI( aSeg.A, subI( aSeg.B, aSeg.A ) / 2 );
 }
 
@@ -469,6 +509,9 @@ void guardCenter( const SEG& aSeg )
 // RotatePoint( int*, int*, const EDA_ANGLE& ), called only after its negations are checked.
 void guardCalcArcMid( const VECTOR2I& aStart, const VECTOR2I& aEnd, const VECTOR2I& aCenter )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2I startVector = subI( aStart, aCenter );
     const VECTOR2I endVector = subI( aEnd, aCenter );
 
@@ -517,6 +560,9 @@ VECTOR2I closestTo( const VECTOR2I& aIntersect, const VECTOR2I& aPt1, const VECT
 // from the genuine call, which runs afterwards on the caller's circle.
 void guardTanTanPt( const SEG& aLineA, const SEG& aLineB, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     guardApproxParallel( aLineA, aLineB );
 
     if( aLineA.ApproxParallel( aLineB ) )
@@ -719,6 +765,6 @@ namespace oracle
 {
 void RegisterCircle( REGISTRY& aRegistry )
 {
-    aRegistry.Add( CIRCLE_UNIT, "geometry/circle.cpp", run );
+    aRegistry.Add( CIRCLE_UNIT, "geometry/circle.cpp", kimath_log::Logged<run> );
 }
 } // namespace oracle

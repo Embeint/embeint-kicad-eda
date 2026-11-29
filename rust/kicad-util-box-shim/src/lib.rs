@@ -6,8 +6,12 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
+use kicad_math::math_util::KimathLog;
 use kicad_math::vector::VectorComponent;
 use kicad_math::{box2::*, util, Vector2, VectorDomainError};
+use kimath_log::LogHost;
 use serde_json::{json, Value};
 type R<T> = Result<T, Error>;
 #[derive(Debug)]
@@ -124,7 +128,7 @@ where
 {
     json!({"pos":vec(b.origin()),"size":vec(b.size()),"valid":b.is_valid()})
 }
-fn box_read<T: BoxCoord + Scalar>(v: &Value) -> R<Box2<T>>
+fn box_read<T: BoxCoord + Scalar>(v: &Value, log: &dyn KimathLog) -> R<Box2<T>>
 where
     T::Extended: Scalar,
 {
@@ -154,7 +158,7 @@ where
                 b.set_size(s);
                 Ok(b)
             } else if mode == "center" {
-                Ok(Box2::by_center(p, s)?)
+                Ok(Box2::by_center_with(p, s, log)?)
             } else {
                 Ok(Box2::new(p, s)?)
             }
@@ -187,12 +191,12 @@ macro_rules! mutate {
         result
     }};
 }
-fn boxes<T: BoxCoord + Scalar>(v: &Value) -> R<Value>
+fn boxes<T: BoxCoord + Scalar>(v: &Value, log: &dyn KimathLog) -> R<Value>
 where
     T::Extended: Scalar,
     <T::Extended as VectorComponent>::Extended: Scalar,
 {
-    let mut a = box_read::<T>(&v["a"])?;
+    let mut a = box_read::<T>(&v["a"], log)?;
     let k = text(v, "kind")?;
     let required = &["op", "type", "kind", "a"];
     let extras = match k {
@@ -238,11 +242,11 @@ where
             let p = point(&v["p"])?;
             json!(a.contains_xy(p.x, p.y)?)
         }
-        "contains_box" => json!(a.contains_box(&box_read(&v["b"])?)?),
-        "intersects" => json!(a.intersects(&box_read(&v["b"])?)?),
-        "intersect" => state(a.intersect(&box_read(&v["b"])?)?),
+        "contains_box" => json!(a.contains_box(&box_read(&v["b"], log)?)?),
+        "intersects" => json!(a.intersects(&box_read(&v["b"], log)?)?),
+        "intersect" => state(a.intersect(&box_read(&v["b"], log)?)?),
         "merge" => {
-            mutate!(a, a.merge(&box_read(&v["b"])?))
+            mutate!(a, a.merge(&box_read(&v["b"], log)?))
         }
         "merge_point" => {
             mutate!(a, a.merge_point(point(&v["p"])?))
@@ -256,17 +260,19 @@ where
             mutate!(a, a.merge_point_operand(p))
         }
         "compare" => {
-            let b = box_read(&v["b"])?;
+            let b = box_read(&v["b"], log)?;
             json!([a.equals(&b)?, a.not_equals(&b)?])
         }
         "segment" => json!(a.intersects_segment(point(&v["p"])?, point(&v["q"])?)?),
-        "rotated" => json!(a.intersects_rotated(
-            &box_read(&v["b"])?,
-            kicad_math::eda_angle::EdaAngle::degrees(f64::read(&v["angle"])?)
+        "rotated" => json!(a.intersects_rotated_with(
+            &box_read(&v["b"], log)?,
+            kicad_math::eda_angle::EdaAngle::degrees(f64::read(&v["angle"])?),
+            log,
         )?),
-        "rotated_bbox" => state(a.bounding_box_rotated(
+        "rotated_bbox" => state(a.bounding_box_rotated_with(
             point(&v["p"])?,
             kicad_math::eda_angle::EdaAngle::degrees(f64::read(&v["angle"])?),
+            log,
         )?),
         "circle" => json!(a.intersects_circle(point(&v["p"])?, i32::read(&v["radius"])?)?),
         "circle_edge" => json!(a.intersects_circle_edge(
@@ -276,10 +282,10 @@ where
         )?),
         "nearest" => vec(a.nearest_point(point(&v["p"])?)?),
         "farthest" => vec(a.farthest_point(point(&v["p"])?)?),
-        "distance" => a.distance(point(&v["p"])?)?.out(),
+        "distance" => a.distance_with(point(&v["p"])?, log)?.out(),
         "squared_distance" => a.squared_distance(point(&v["p"])?)?.out(),
-        "distance_box" => a.distance_box(&box_read(&v["b"])?)?.out(),
-        "squared_distance_box" => a.squared_distance_box(&box_read(&v["b"])?)?.out(),
+        "distance_box" => a.distance_box_with(&box_read(&v["b"], log)?, log)?.out(),
+        "squared_distance_box" => a.squared_distance_box(&box_read(&v["b"], log)?)?.out(),
         "area" => a.area()?.out(),
         "diagonal" => a.diagonal()?.out(),
         "squared_diagonal" => a.squared_diagonal()?.out(),
@@ -358,29 +364,30 @@ where
         _ => return Err(Error::Input("unknown box operation".into())),
     })
 }
-fn round<S: util::RoundSource + Scalar>(v: &Value) -> R<Value> {
+fn round<S: util::RoundSource + Scalar>(v: &Value, log: &dyn KimathLog) -> R<Value> {
     let x = S::read(&v["a"])?;
     let quiet = v["quiet"]
         .as_bool()
         .ok_or_else(|| Error::Input("expected bool".into()))?;
     Ok(match text(v, "target")? {
-        "i8" => util::ki_round::<_, i8>(x, quiet)?.out(),
-        "u8" => util::ki_round::<_, u8>(x, quiet)?.out(),
-        "i16" => util::ki_round::<_, i16>(x, quiet)?.out(),
-        "u16" => util::ki_round::<_, u16>(x, quiet)?.out(),
-        "i32" => util::ki_round::<_, i32>(x, quiet)?.out(),
-        "u32" => util::ki_round::<_, u32>(x, quiet)?.out(),
-        "i64" => util::ki_round::<_, i64>(x, quiet)?.out(),
-        "ll" => util::ki_round::<_, util::LongLong>(x, quiet)?.out(),
+        "i8" => util::ki_round_with::<_, i8>(x, quiet, log)?.out(),
+        "u8" => util::ki_round_with::<_, u8>(x, quiet, log)?.out(),
+        "i16" => util::ki_round_with::<_, i16>(x, quiet, log)?.out(),
+        "u16" => util::ki_round_with::<_, u16>(x, quiet, log)?.out(),
+        "i32" => util::ki_round_with::<_, i32>(x, quiet, log)?.out(),
+        "u32" => util::ki_round_with::<_, u32>(x, quiet, log)?.out(),
+        "i64" => util::ki_round_with::<_, i64>(x, quiet, log)?.out(),
+        "ll" => util::ki_round_with::<_, util::LongLong>(x, quiet, log)?.out(),
         _ => return Err(Error::Input("unknown target".into())),
     })
 }
 fn integers<T: Scalar + util::SqrtInteger + util::RoundSource + Default + PartialOrd>(
     v: &Value,
+    log: &dyn KimathLog,
 ) -> R<Value> {
     let a = T::read(&v["a"])?;
     Ok(match text(v, "op")? {
-        "round" => return round::<T>(v),
+        "round" => return round::<T>(v, log),
         "sign" => json!(util::sign(a)),
         "isqrt" => util::isqrt(a)?.out(),
         "ct_sqrt" => util::ct_sqrt(a)?.out(),
@@ -389,13 +396,13 @@ fn integers<T: Scalar + util::SqrtInteger + util::RoundSource + Default + Partia
         _ => return Err(Error::Input("unknown operation".into())),
     })
 }
-fn run(v: &Value) -> R<Value> {
+fn run(v: &Value, log: &dyn KimathLog) -> R<Value> {
     let op = text(v, "op")?;
     if op == "box" {
         return match text(v, "type")? {
-            "i32" => boxes::<i32>(v),
-            "i64" => boxes::<i64>(v),
-            "f64" => boxes::<f64>(v),
+            "i32" => boxes::<i32>(v, log),
+            "i64" => boxes::<i64>(v, log),
+            "f64" => boxes::<f64>(v, log),
             _ => Err(Error::Input("unknown box type".into())),
         };
     }
@@ -443,7 +450,7 @@ fn run(v: &Value) -> R<Value> {
                 json!([a.left, a.top, a.right, a.bottom])
             }
             "from_box" => {
-                a = Box2IMinMax::from_box(&box_read(&v["b"])?)?;
+                a = Box2IMinMax::from_box(&box_read(&v["b"], log)?)?;
                 json!([a.left, a.top, a.right, a.bottom])
             }
             "arc" => {
@@ -465,7 +472,7 @@ fn run(v: &Value) -> R<Value> {
                 json!([a.left, a.top, a.right, a.bottom])
             }
             "intersects" => {
-                let b = Box2IMinMax::from_box(&box_read(&v["b"])?)?;
+                let b = Box2IMinMax::from_box(&box_read(&v["b"], log)?)?;
                 json!(a.intersects(&b))
             }
             _ => return Err(Error::Input("unknown minmax operation".into())),
@@ -488,21 +495,21 @@ fn run(v: &Value) -> R<Value> {
     }
     if op == "safe_box" || op == "round_box" {
         shape(v, &["op", "a"], &[])?;
-        let a = box_read(&v["a"])?;
+        let a = box_read(&v["a"], log)?;
         return Ok(state(if op == "safe_box" {
             box2i_safe(&a)?
         } else {
-            ki_round_box(&a)?
+            ki_round_box_with(&a, log)?
         }));
     }
     if op == "round_default" {
         shape(v, &["op", "type", "a"], &[])?;
         return Ok(match text(v, "type")? {
-            "f64" => util::ki_round_default(f64::read(&v["a"])?)?.out(),
-            "f32" => util::ki_round_default(f32::read(&v["a"])?)?.out(),
-            "i32" => util::ki_round_default(i32::read(&v["a"])?)?.out(),
-            "i64" => util::ki_round_default(i64::read(&v["a"])?)?.out(),
-            "ll" => util::ki_round_default(util::LongLong::read(&v["a"])?)?.out(),
+            "f64" => util::ki_round_default_with(f64::read(&v["a"])?, log)?.out(),
+            "f32" => util::ki_round_default_with(f32::read(&v["a"])?, log)?.out(),
+            "i32" => util::ki_round_default_with(i32::read(&v["a"])?, log)?.out(),
+            "i64" => util::ki_round_default_with(i64::read(&v["a"])?, log)?.out(),
+            "ll" => util::ki_round_default_with(util::LongLong::read(&v["a"])?, log)?.out(),
             _ => return Err(Error::Input("unknown type".into())),
         });
     }
@@ -518,7 +525,7 @@ fn run(v: &Value) -> R<Value> {
     fields.extend(extra);
     shape(v, &fields, &[])?;
     if op == "checked_cast" {
-        return Ok(util::checked_cast_long_long_to_int(i64::read(&v["a"])?)?.out());
+        return Ok(util::checked_cast_long_long_to_int_with(i64::read(&v["a"])?, log)?.out());
     }
     if op == "narrow_float" {
         return Ok(util::ki_checked_cast::<f64, f32>(f64::read(&v["a"])?)?.out());
@@ -563,7 +570,7 @@ fn run(v: &Value) -> R<Value> {
         ($t:ty,$equals:path) => {{
             let a = <$t>::read(&v["a"])?;
             Ok(match op {
-                "round" => return round::<$t>(v),
+                "round" => return round::<$t>(v, log),
                 "sign" => json!(util::sign(a)),
                 "equals" => json!($equals(
                     a,
@@ -582,19 +589,24 @@ fn run(v: &Value) -> R<Value> {
     match ty {
         "f64" => float!(f64, util::equals_f64),
         "f32" => float!(f32, util::equals_f32),
-        "i8" => integers::<i8>(v),
-        "u8" => integers::<u8>(v),
-        "i16" => integers::<i16>(v),
-        "u16" => integers::<u16>(v),
-        "i32" => integers::<i32>(v),
-        "u32" => integers::<u32>(v),
-        "i64" => integers::<i64>(v),
-        "ll" if op == "round" => round::<util::LongLong>(v),
-        "u64" => integers::<u64>(v),
+        "i8" => integers::<i8>(v, log),
+        "u8" => integers::<u8>(v, log),
+        "i16" => integers::<i16>(v, log),
+        "u16" => integers::<u16>(v, log),
+        "i32" => integers::<i32>(v, log),
+        "u32" => integers::<u32>(v, log),
+        "i64" => integers::<i64>(v, log),
+        "ll" if op == "round" => round::<util::LongLong>(v, log),
+        "u64" => integers::<u64>(v, log),
         _ => Err(Error::Input("unknown type".into())),
     }
 }
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let failure = |u: Value, c: Value, kind: &str, message: &str| json!({"unit":u,"case":c,"error":{"kind":kind,"message":message}});
     let request = match kicad_difftest::request::parse(line) {
         Ok(v) => v,
@@ -627,7 +639,7 @@ pub fn dispatch(line: &str) -> Value {
     if u != util::UNIT {
         return failure(u, c, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"unit":u,"case":c,"result":result}),
         Err(Error::Input(m)) => failure(u, c, "invalid_input", &m),
         Err(Error::Domain(VectorDomainError::Unported { upstream, unit })) => {
@@ -661,7 +673,18 @@ mod tests {
         // trigo.h port returns the 78 former `RotatePoint` deferrals (rotated Intersects and
         // GetBoundingBoxRotated). The shape_arc.cpp port returns the 4 former `SHAPE_ARC::BBox`
         // deferrals of `BOX2I_MINMAX( const SHAPE_ARC& )`.
-        assert_eq!(counts, [14609, 1457]);
+        // The math util logging host returns the 1447 former kimathLogOverflow deferrals.
+        assert_eq!(counts, [16064, 10]);
+    }
+    /// The KiROUND, KiCheckedCast and BOX2 cases that log an overflow.
+    #[test]
+    fn logging_cases_continue_or_defer_with_the_selected_host() {
+        let logged = kimath_log::check_hosts(
+            include_str!("../../../port/cases/libs.kimath.include.math.application.ui.p001.jsonl"),
+            dispatch_with,
+        );
+        // 1447 former kimathLogOverflow deferrals and 8 log-order continuations.
+        assert_eq!(logged, 1455);
     }
     #[test]
     fn undefined_controls_refuse_and_next_request_survives() -> Result<(), serde_json::Error> {

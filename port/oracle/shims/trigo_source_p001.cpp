@@ -14,6 +14,7 @@
 // values violates that library precondition, so the adapter refuses such a triple
 // (breaksStrictWeakOrder); a NaN with equivalent values, or only NaNs, is defined and accepted.
 // Every other double input is accepted (the arithmetic is defined).
+#include "kimath_log.h"
 #include "registry.h"
 #include <geometry/eda_angle.h>
 #include <geometry/seg.h>
@@ -180,6 +181,9 @@ int64_t dotL( const VECTOR2L& aA, const VECTOR2L& aB )
 // product and squared norm sums of int64 products, each of which can reach 2^63.
 void guardPointOnSegment( const VECTOR2I& aStart, const VECTOR2I& aEnd, const VECTOR2I& aPoint )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2I seg = subI( aEnd, aStart );
     const VECTOR2I point = subI( aPoint, aStart );
 
@@ -197,6 +201,9 @@ void guardPointOnSegment( const VECTOR2I& aStart, const VECTOR2I& aEnd, const VE
 void guardSegmentIntersects( const VECTOR2I& aP1L1, const VECTOR2I& aP2L1, const VECTOR2I& aP1L2,
                              const VECTOR2I& aP2L2, bool aPoint )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const int64_t dX_a = int64_t{ aP2L1.x } - aP1L1.x;
     const int64_t dY_a = int64_t{ aP2L1.y } - aP1L1.y;
     const int64_t dX_b = int64_t{ aP2L2.x } - aP1L2.x;
@@ -228,6 +235,9 @@ void guardSegmentIntersects( const VECTOR2I& aP1L1, const VECTOR2I& aP2L1, const
 // int64 Dot products and sums; SquaredEuclideanNorm saturates and the rest is wide or floating.
 void guardSquaredDistance( const SEG& aSeg, const VECTOR2I& aP )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2L ab = wideSub( aSeg.B, aSeg.A );
     const VECTOR2L ap = wideSub( aP, aSeg.A );
     const int64_t  e = dotL( ap, ab );
@@ -250,6 +260,9 @@ void guardSquaredDistance( const SEG& aSeg, const VECTOR2I& aP )
 // both always evaluated).
 void guardSegmentHit( const VECTOR2I& aRef, const VECTOR2I& aStart, const VECTOR2I& aEnd, int aDist )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2I delta = subI( aStart, aRef );
     const int      xmin = std::min( aStart.x, aEnd.x );
     const int      xmax = std::max( aStart.x, aEnd.x );
@@ -285,6 +298,9 @@ void guardSegmentHit( const VECTOR2I& aRef, const VECTOR2I& aStart, const VECTOR
 // The general branch is double arithmetic and KiROUND, which saturates.
 void guardRotate( int aX, int aY, const EDA_ANGLE& aAngle )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     EDA_ANGLE angle = aAngle;
     angle.Normalize();
 
@@ -299,6 +315,9 @@ void guardRotate( int aX, int aY, const EDA_ANGLE& aAngle )
 // (the genuine function, called after its own guard) and both sums.
 void guardRotateAbout( int aX, int aY, int aCx, int aCy, const EDA_ANGLE& aAngle )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     int ox = I( int64_t( aX ) - aCx );
     int oy = I( int64_t( aY ) - aCy );
 
@@ -315,6 +334,9 @@ void guardRotateAbout( int aX, int aY, int aCx, int aCy, const EDA_ANGLE& aAngle
 void guardCalcArcMid( const VECTOR2I& aStart, const VECTOR2I& aEnd, const VECTOR2I& aCenter,
                       bool aMinArcAngle )
 {
+    // Guards evaluate pinned bodies only to decide definedness; their logging is not the
+    // request's.
+    oracle::kimath_log::PAUSE pause;
     const VECTOR2I startVector = subI( aStart, aCenter );
     const VECTOR2I endVector = subI( aEnd, aCenter );
 
@@ -502,6 +524,6 @@ namespace oracle
 {
 void RegisterTrigoSource( REGISTRY& aRegistry )
 {
-    aRegistry.Add( TRIGO_UNIT, "trigo.cpp", run );
+    aRegistry.Add( TRIGO_UNIT, "trigo.cpp", kimath_log::Logged<run> );
 }
 } // namespace oracle

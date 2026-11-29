@@ -38,7 +38,9 @@ INT_MIN, INT_MAX = -2**31, 2**31 - 1
 I64_MIN, I64_MAX = -2**63, 2**63 - 1
 M_SQRT1_2 = float.fromhex('0x1.6a09e667f3bcdp-1')
 UNDEFINED = {'kind': 'invalid_input', 'message': 'undefined trigo operation'}
-LOG_OVERFLOW = {'upstream': 'kimathLogOverflow', 'unit': 'libs.kimath.src.math.util.application.ui.p001'}
+# A KiROUND overflow log no longer stops the Rust port: its shim supplies the recording wx
+# host (libs.kimath.src.math.util.application.ui.p001), so an undefined operation after a
+# logging KiROUND is refused at the same operation by both programs.
 SEED = 20261127
 
 
@@ -185,13 +187,8 @@ def add_rotated(rotated, c):
 
 
 def logged_then(log, fn):
-    """Runs a replay step; an undefined operation after a logging KiROUND is a Rust deferral."""
-    try:
-        return fn()
-    except Undefined:
-        if log.logged:
-            raise DeferredUndefined(LOG_OVERFLOW)
-        raise
+    """Runs a replay step after a KiROUND that may have logged; both programs continue."""
+    return fn()
 
 
 class DeferredUndefined(Exception):
@@ -228,8 +225,6 @@ def replay_segment_intersects(a1, a2, b1, b2, point):
         ry = kiround(float(dya) * float(num_b) / float(den), log)
         logged_then(log, lambda: I(a1[1] + ry))
     if den < 0 and I64_MIN in (den, num_a, num_b):
-        if log.logged:
-            raise DeferredUndefined(LOG_OVERFLOW)
         raise Undefined
 
 

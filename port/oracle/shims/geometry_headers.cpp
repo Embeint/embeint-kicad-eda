@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Genuine pinned APIs; arithmetic below guards undefined inputs, never computes replies.
+#include "kimath_log.h"
 #include "registry.h"
 #include <geometry/eda_angle.h>
 #include <geometry/ellipse.h>
@@ -501,6 +502,7 @@ namespace oracle
 {
 void RegisterGeometryHeaders( REGISTRY& aRegistry )
 {
-    aRegistry.Add( GEOMETRY_UNIT, "geometry/{eda_angle,ellipse,grid_geometry,poly_ystripes_index}.h", run );
+    aRegistry.Add( GEOMETRY_UNIT, "geometry/{eda_angle,ellipse,grid_geometry,poly_ystripes_index}.h",
+                   kimath_log::Logged<run> );
 }
 } // namespace oracle

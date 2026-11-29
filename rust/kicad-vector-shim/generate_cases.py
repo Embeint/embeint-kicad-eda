@@ -189,7 +189,21 @@ for n in range(64):
   a=[hy_rng.randrange(lo,hi+1),hy_rng.randrange(lo,hi+1)]
   b=[hy_rng.randrange(lo,hi+1),hy_rng.randrange(lo,hi+1)]
   case(f'hypot-random-{n}-{typ}-distance',2,typ,'distance',a,b=b)
+# Continuations after util.cpp's kimathLogOverflow: both components log, with distinct values or
+# NaN signs, so the order of the logged calls is observable.
+nan,nnan='7ff8000000000000','fff8000000000000'
+for n,a in enumerate([[bits(3e9),bits(-4e9)],[nan,nnan],[nnan,nan],[bits(float('inf')),bits(5e9)]]):
+ for op in ['ki_round','ki_round_xy']:
+  case(f'log-order-{n}-{op}',2,'f64',op,a)
+for typ,a in [('i32',[2**31-1,-2**31]),('i64',[2**62,-2**61])]:
+ for op,s in [('divide',0.25),('divide',-0.125),('add_float',1e10),('sub_float',1e10),('add_float',-7e9)]:
+  case(f'log-order-{typ}-{op}-{bits(s)}',2,typ,op,a,scalar=bits(s))
+# Resize logs at most one component in its defined domain (newX^2 + newY^2 = length^2 < 2^63):
+# a logging component followed by the negation and the sign multiplication.
+for a,length in [([2,1],3_000_000_000),([-2,1],3_000_000_000),([1,-3],-3_000_000_000),([-3,-1],-3_037_000_499)]:
+ case(f'log-order-i64-resize-{a}-{length}',2,'i64','resize',a,scalar=length)
 assert len({c['case'] for c in CASES+REFUSALS})==len(CASES)+len(REFUSALS)
 for p,rs in [(ROOT/f'port/cases/{UNIT}.jsonl',CASES),(ROOT/'port/oracle/vector-refusals.jsonl',REFUSALS)]:
- p.write_text(''.join(json.dumps(r,separators=(',',':'))+'\n' for r in rs))
+ # LF on every host, so a Windows checkout regenerates the same bytes.
+ p.write_bytes(''.join(json.dumps(r,separators=(',',':'))+'\n' for r in rs).encode())
 print(len(CASES),'cases;',len(REFUSALS),'refusals')

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from KiCad eda_angle.h, copyright The KiCad Developers.
 //! Angle magnitudes and normalized orientations at pin 4cf939778df04d2b747bb2c4714fc5014a7565c7.
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::{fp, glibc_libm, glibc_trig, StreamError, StreamInsert, StreamState, Vector2D};
 use core::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
@@ -94,7 +95,11 @@ impl EdaAngle {
         fp::mul(self.value, Self::DEGREES_TO_RADIANS)
     }
     pub fn as_tenths_of_degree(self) -> GeometryResult<i32> {
-        round_i32(fp::mul(self.value, 10.0))
+        self.as_tenths_of_degree_with(&PINNED_LOG)
+    }
+    /// [`as_tenths_of_degree`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn as_tenths_of_degree_with(self, log: &dyn KimathLog) -> GeometryResult<i32> {
+        round_i32_with(fp::mul(self.value, 10.0), log)
     }
     pub fn is_zero(self) -> bool {
         self.value == 0.0
@@ -231,23 +236,31 @@ impl EdaAngle {
         *self
     }
     pub fn snapped(self, step: Self) -> GeometryResult<Self> {
+        self.snapped_with(step, &PINNED_LOG)
+    }
+    /// [`snapped`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn snapped_with(self, step: Self, log: &dyn KimathLog) -> GeometryResult<Self> {
         let step = step.value;
         if step <= 0.0 {
             return Ok(self);
         }
-        let rounded = round_i32(div(self.value, step))?;
+        let rounded = round_i32_with(div(self.value, step), log)?;
         Ok(Self::degrees(fp::mul(step, f64::from(rounded))))
     }
     pub fn reflect(self, axis: Self) -> Self {
         Self::degrees(fp::sub(fp::mul(2.0, axis.value), self.value))
     }
     pub fn round(self, digits: i32) -> GeometryResult<Self> {
+        self.round_with(digits, &PINNED_LOG)
+    }
+    /// [`round`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn round_with(self, digits: i32, log: &dyn KimathLog) -> GeometryResult<Self> {
         // C++ evaluates pow( 10.0, aDigits ) (std::pow promotes the int to
         // double), then KiROUND, then a second pow and the division, in that
         // order. pow is the pinned glibc 2.39 SSE2 port; host pow is not used,
         // because glibc, Apple libm and wasm need not agree on inexact powers.
         let scale = glibc_libm::pow(10.0, f64::from(digits));
-        let rounded = round_i32(fp::mul(self.value, scale))?;
+        let rounded = round_i32_with(fp::mul(self.value, scale), log)?;
         let divisor = glibc_libm::pow(10.0, f64::from(digits));
         Ok(Self::degrees(div(f64::from(rounded), divisor)))
     }
@@ -265,8 +278,8 @@ impl EdaAngle {
         Self::degrees(self.value.abs())
     }
 }
-fn round_i32(value: f64) -> GeometryResult<i32> {
-    crate::util::round_i32(value).map_err(|e| match e {
+fn round_i32_with(value: f64, log: &dyn KimathLog) -> GeometryResult<i32> {
+    crate::util::round_i32_with(value, log).map_err(|e| match e {
         crate::VectorDomainError::Unported { upstream, unit } => {
             GeometryError::Unported { upstream, unit }
         }

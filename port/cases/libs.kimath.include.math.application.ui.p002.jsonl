@@ -12206,3 +12206,25 @@
 {"unit":"libs.kimath.include.math.application.ui.p002","case":"hypot-random-62-i64-distance","input":{"dim":2,"type":"i64","op":"distance","a":[3379266513473270507,-744594329958053343],"b":[1976960145633687534,-4374601331590046932]}}
 {"unit":"libs.kimath.include.math.application.ui.p002","case":"hypot-random-63-i32-distance","input":{"dim":2,"type":"i32","op":"distance","a":[-1528220446,-1822702612],"b":[-1579721297,-1771524214]}}
 {"unit":"libs.kimath.include.math.application.ui.p002","case":"hypot-random-63-i64-distance","input":{"dim":2,"type":"i64","op":"distance","a":[-3762445886584564890,-3400639227436390830],"b":[-3223058941107949415,2429453705909068214]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-0-ki_round","input":{"dim":2,"type":"f64","op":"ki_round","a":["41e65a0bc0000000","c1edcd6500000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-0-ki_round_xy","input":{"dim":2,"type":"f64","op":"ki_round_xy","a":["41e65a0bc0000000","c1edcd6500000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-1-ki_round","input":{"dim":2,"type":"f64","op":"ki_round","a":["7ff8000000000000","fff8000000000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-1-ki_round_xy","input":{"dim":2,"type":"f64","op":"ki_round_xy","a":["7ff8000000000000","fff8000000000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-2-ki_round","input":{"dim":2,"type":"f64","op":"ki_round","a":["fff8000000000000","7ff8000000000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-2-ki_round_xy","input":{"dim":2,"type":"f64","op":"ki_round_xy","a":["fff8000000000000","7ff8000000000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-3-ki_round","input":{"dim":2,"type":"f64","op":"ki_round","a":["7ff0000000000000","41f2a05f20000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-3-ki_round_xy","input":{"dim":2,"type":"f64","op":"ki_round_xy","a":["7ff0000000000000","41f2a05f20000000"]}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i32-divide-3fd0000000000000","input":{"dim":2,"type":"i32","op":"divide","a":[2147483647,-2147483648],"scalar":"3fd0000000000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i32-divide-bfc0000000000000","input":{"dim":2,"type":"i32","op":"divide","a":[2147483647,-2147483648],"scalar":"bfc0000000000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i32-add_float-4202a05f20000000","input":{"dim":2,"type":"i32","op":"add_float","a":[2147483647,-2147483648],"scalar":"4202a05f20000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i32-sub_float-4202a05f20000000","input":{"dim":2,"type":"i32","op":"sub_float","a":[2147483647,-2147483648],"scalar":"4202a05f20000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i32-add_float-c1fa13b860000000","input":{"dim":2,"type":"i32","op":"add_float","a":[2147483647,-2147483648],"scalar":"c1fa13b860000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-divide-3fd0000000000000","input":{"dim":2,"type":"i64","op":"divide","a":[4611686018427387904,-2305843009213693952],"scalar":"3fd0000000000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-divide-bfc0000000000000","input":{"dim":2,"type":"i64","op":"divide","a":[4611686018427387904,-2305843009213693952],"scalar":"bfc0000000000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-add_float-4202a05f20000000","input":{"dim":2,"type":"i64","op":"add_float","a":[4611686018427387904,-2305843009213693952],"scalar":"4202a05f20000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-sub_float-4202a05f20000000","input":{"dim":2,"type":"i64","op":"sub_float","a":[4611686018427387904,-2305843009213693952],"scalar":"4202a05f20000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-add_float-c1fa13b860000000","input":{"dim":2,"type":"i64","op":"add_float","a":[4611686018427387904,-2305843009213693952],"scalar":"c1fa13b860000000"}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-resize-[2, 1]-3000000000","input":{"dim":2,"type":"i64","op":"resize","a":[2,1],"scalar":3000000000}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-resize-[-2, 1]-3000000000","input":{"dim":2,"type":"i64","op":"resize","a":[-2,1],"scalar":3000000000}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-resize-[1, -3]--3000000000","input":{"dim":2,"type":"i64","op":"resize","a":[1,-3],"scalar":-3000000000}}
+{"unit":"libs.kimath.include.math.application.ui.p002","case":"log-order-i64-resize-[-3, -1]--3037000499","input":{"dim":2,"type":"i64","op":"resize","a":[-3,-1],"scalar":-3037000499}}

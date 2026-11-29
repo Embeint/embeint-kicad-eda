@@ -52,6 +52,7 @@ void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
 void RegisterHalfLineSource( REGISTRY& aRegistry );
 void RegisterShapeArcSource( REGISTRY& aRegistry );
+void RegisterBezierCurves( REGISTRY& aRegistry );
 void RegisterKiplatformUnixUiP001( REGISTRY& aRegistry );
 
 
@@ -117,6 +118,7 @@ REGISTRY MakeRegistry()
     RegisterGridGeometry( registry );
     RegisterHalfLineSource( registry );
     RegisterShapeArcSource( registry );
+    RegisterBezierCurves( registry );
     RegisterKiplatformUnixUiP001( registry );
     return registry;
 }

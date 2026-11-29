@@ -59,3 +59,17 @@ operation") by both programs. Everything else is defined for every input.
 
 `git grep` on accepted `rust` (`a8c7c72535`) finds no `UNPORTED` tag or `Unported` error naming
 this unit: 0 deferrals before, 0 after.
+
+## Math util logging wiring
+
+`apply_i_with`, `inverse_apply_i_with` and `rescale_around_with` take the util.cpp logging host
+(`KimathLog`); `round_xy` rounds and logs `y` before `x`. The shim runs with the recording host by
+default (`src/kimath_log.rs` of `kicad-math-util-shim`, `--kimath-log=deferred` for the production
+host), as the oracle adapter, registered through `kimath_log::Logged`, reports the `wxOnAssert`
+calls its requests make. The 1,609 former `kimathLogOverflow` deferrals (759 `apply_i`, 694
+`inverse_apply_i`, 156 `rescale_around`) now compare with their saturated coordinates and logged
+calls: 8,332 of 8,332 cases. With the production host exactly those 1,609 defer at util.cpp's
+`wxOnAssert`; `logging_cases_continue_or_defer_with_the_selected_host` replays the corpus with
+both hosts. The controls are unchanged (their undefined `int` difference precedes any rounding).
+Earlier counts in this file are historical. Local GCC 13.3 diagnostic run; hosted CI is the
+reference. See `port/findings/transform-trs-logging-wiring-addendum.md`.

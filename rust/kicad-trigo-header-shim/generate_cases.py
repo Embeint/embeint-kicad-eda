@@ -49,8 +49,9 @@ LOOP_BOUND = 3600 * PASS_BUDGET
 M_SQRT1_2 = float.fromhex('0x1.6a09e667f3bcdp-1')
 UNDEFINED = {'kind': 'invalid_input', 'message': 'undefined trigo.h operation'}
 OUTSIDE = {'kind': 'invalid_input', 'message': 'outside the verified domain'}
-LOG_OVERFLOW = {'upstream': 'kimathLogOverflow',
-                'unit': 'libs.kimath.src.math.util.application.ui.p001'}
+# A KiROUND overflow log no longer stops the Rust port: its shim supplies the recording wx
+# host (libs.kimath.src.math.util.application.ui.p001), so an undefined operation after a
+# logging KiROUND is refused at the same operation by both programs.
 SEED = 20261128
 # The double template cases, added after the first corpus, use their own seed.
 DOUBLE_SEED = 20261129
@@ -203,13 +204,8 @@ def replay_rotate_about(p, c, angle):
             if not (INT_MIN <= c[k] - bound and c[k] + bound <= INT_MAX):
                 raise Unknown
         return
-    try:
-        I(rotated[0] + c[0])
-        I(rotated[1] + c[1])
-    except Undefined:
-        if log.logged:
-            raise DeferredUndefined(LOG_OVERFLOW)
-        raise
+    I(rotated[0] + c[0])
+    I(rotated[1] + c[1])
 
 
 # ---------------------------------------------------------------------------------------------

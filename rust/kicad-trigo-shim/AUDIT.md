@@ -84,3 +84,7 @@ bound keeps the sums in range; the generator drops the rest rather than guess.
 - `CIRCLE::ConstructFromTanTanPt` (`libs.kimath.src.geometry.circle.application.ui.p001`): the 70
   cases and 2 controls deferred at `CalcArcMid` deferred at its trigo.h wrapper until the trigo.h
   unit ported it; they now complete or reach CIRCLE's own `wxOnAssert`.
+
+## Math util logging wiring
+
+56 former `kimathLogOverflow` deferrals compare: 5,953 of 5,987 (34 vector NaN deferrals remain). The 13 controls undefined after a logging KiROUND now refuse identically. `CalcArcCenter( VECTOR2I, VECTOR2I, VECTOR2I )` rounds y before x, the reference order. The shim now runs with the recording util.cpp logging host by default (`src/kimath_log.rs` of `kicad-math-util-shim`, `--kimath-log=deferred` for the production host), as the oracle adapter, registered through `kimath_log::Logged`, reports the `wxOnAssert` calls its requests make. A reply whose request logged gains `kimath_log`, the calls in order. The unit test `logging_cases_continue_or_defer_with_the_selected_host` replays the corpus with both hosts. Earlier counts in this file are historical. Local GCC 13.3 diagnostic run; hosted CI is the reference. See `port/findings/math-util-logging-callers.md`.

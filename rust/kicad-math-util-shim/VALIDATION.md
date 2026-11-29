@@ -77,6 +77,104 @@ Rust 1.96.1; the same full scoped command passes under Rust 1.99.1, used for the
 accepted matrix implementation. No matrix source was changed to address this
 tool-version difference. Combined current-head native CI remains pending.
 
-The unit stays partial even if every arithmetic comparison succeeds. wx logging,
-MSVC/fallback profiles and downstream vector/header wiring remain unqualified.
-There is no golden. See AUDIT.md for the per-symbol evidence/gap table.
+## Logging bodies and caller wiring
+
+Base: accepted `origin/rust@a8c7c72535`. Local diagnostic run in WSL with the extracted Ubuntu
+GCC 13.3 toolchain (`13.3.0-6ubuntu2~24.04.1`), the host's wx 3.2.9 and glibc 2.43, the hosted
+`GLIBC_TUNABLES` and `fma` bound to the locked glibc 2.39 libm. Hosted CI (GCC 13.3, glibc 2.39,
+wx 3.2.4) is the reference; these counts are diagnostic.
+
+- This unit: 11,605 cases, 11,605 compared (10,656 arithmetic, 949 logging), 0 deferred, 0
+  failures; CTest `oracle-math-util-inputs` and `test_math_util_inputs.py` on both programs:
+  453 refusals, 0 host deferrals, 453 continuations. The oracle's and Rust's replies to the
+  logging cases are byte-identical.
+- Callers, `kimathLogOverflow` deferrals before and after: trigo.h
+  (`libs.kimath.include.application.ui.p001`) 109 -> 0, 4,693 of 4,693 compared; EDA_ANGLE
+  header (`libs.kimath.include.geometry.application.ui.p001`) 1,096 -> 0, 22,151 of 22,199
+  compared (48 `GRID_GEOMETRY::Area` remain); util/BOX2 (`libs.kimath.include.math.application.ui.p001`)
+  1,447 -> 0, 16,060 of 16,074 (8 new continuation cases; 14 other-owner deferrals remain);
+  VECTOR2 (`libs.kimath.include.math.application.ui.p002`) 40 -> 0, 11,799 of 12,230 (22 new;
+  431 other-owner deferrals remain); CIRCLE 6 -> 0, 4,883 of 4,978 (95 other remain); ELLIPSE
+  100 -> 0, 2,224 of 2,224; trigo.cpp 56 -> 0, 5,953 of 5,987 (34 other remain). Every caller
+  has zero failures. 2,854 deferrals in all now compare, with their logged calls.
+- Controls: trigo.h 397 and trigo.cpp 260 (18 that were "after Rust deferral" now refuse
+  identically), CIRCLE 84, ELLIPSE 249, shape headers 484, seg 1,887, distribute 679, util/BOX2
+  19, geometry 7 + 6: all agree on both programs. Every generator's `--check` passes.
+- Shim tests replay each caller corpus with both hosts: replies without logged calls are
+  identical, and each reply with calls defers at this unit's `wxOnAssert` under the production
+  host.
+- `cargo +1.85 check --locked --workspace --all-targets`, workspace clippy with warnings denied,
+  `cargo test` of every affected crate and `kicad-math` for wasm32 pass.
+
+The unit stays partial: the production wx host defers (no unit ports it), and the MSVC and
+no-int128 `rescale<int64_t>` profiles remain unported. There is no golden. See AUDIT.md for the
+per-symbol evidence/gap table and `port/findings/math-util-logging-callers.md` for the orders
+the caller comparison exposed.
+
+## Debug format review follow-up
+
+The independent review of `8ffd220e98` found that the adapters refused defined `kimathLogDebug`
+calls and the portable formatter called them undefined. The bodies now format through glibc's
+`vswprintf` as wx 3.2.4 does (`port/findings/math-util-debug-format.md`). Base: accepted
+`origin/rust@bfd1ff35e8` (PR #107 merged with a merge commit). Tested commit:
+`59e3242486`; the commit after it adds only records.
+
+- Reference harness (diagnostic): the oracle adapter and the pinned util.cpp compiled with the
+  extracted Ubuntu GCC 13.3 against wx `3.2.4+dfsg-4build1`, run under the extracted glibc
+  `2.39-0ubuntu8.12` (libc SHA-256 `755a371e...e09a`) with the hosted `GLIBC_TUNABLES`: all 24,828
+  cases and 548 controls give the Rust shim's replies.
+- Local oracle build (WSL, extracted GCC 13.3, host wx 3.2.9 and glibc 2.43, hosted
+  `GLIBC_TUNABLES`, `fma` bound to the locked glibc 2.39 libm; oracle SHA-256
+  `8a4586364e45...d1b8`): CTest 17 of 17. This unit: 24,828 of 24,828 compared, 0 deferred, 0
+  failures; `test_math_util_inputs.py` on the oracle, debug and release shims: 548 refusals and
+  548 continuations each; oracle, debug and release replies byte-identical; every case and
+  control replays identically in import-free wasm (`examples/corpus_parity.rs`, Node 22).
+- Callers rerun with the same oracle, unchanged from the previous head: trigo.h 4,693 of 4,693
+  (397 controls); EDA_ANGLE header 22,151 of 22,199 (48 `GRID_GEOMETRY::Area`; 7 controls);
+  util/BOX2 16,060 of 16,074 (19 controls); VECTOR2 11,799 of 12,230; CIRCLE 4,883 of 4,978
+  (39 `wxOnAssert`, 56 vector NaN; 84 controls); ELLIPSE 2,224 of 2,224 (249 controls);
+  trigo.cpp 5,953 of 5,987 (34 vector NaN; 260 controls); shape headers 4,068 of 4,255 (484
+  controls); seg 9,503 of 9,503 debug and release (1,887 controls); distribute 2,758 of 2,758
+  (679 controls); geometry pure p001 (PR #107) 7,269 of 7,635 (366 `SHAPE_ARC` constructor; 1,127
+  controls). Zero failures throughout; no caller defers at `kimathLogOverflow`;
+  `check_caller_regressions.py` retains every accepted VECTOR2 and EDA_ANGLE result. Every
+  caller's wasm replay agrees.
+- The five touched generators pass `--check` and rewrite byte-identical files on Windows (Python
+  3.12) and Linux (Python 3.14). `check_goldens_policy.py --base origin/rust` passes.
+- On the full archived tree in WSL with the CI toolchain (Rust 1.99.1): workspace `cargo fmt
+  --check`, clippy with warnings denied and `cargo test` (659 passed, 0 failed, 6
+  reference-dependent tests ignored); `cargo +1.85 check --locked --workspace --all-targets`;
+  `check_goldens_policy.py --wasm` and `--ci --require-phase0` (43 unit reports, 0 failures;
+  phase 0 complete, 1,801 validated records).
+
+Hosted CI on the pushed head is the reference; these runs are diagnostic.
+
+## transform_trs.cpp integration
+
+Base: accepted `origin/rust@fb52681bc7` (PR #114, the transform_trs.cpp source port, merged after
+this change was approved). Tested commit: `3f8d61ed1f`; the commit after it adds only records.
+Local diagnostic run in WSL: extracted Ubuntu GCC 13.3 (`13.3.0-6ubuntu2~24.04.1`), host wx 3.2.9
+and glibc 2.43, hosted `GLIBC_TUNABLES`, `fma` bound to the locked glibc 2.39 libm (oracle SHA-256
+`8aa55e93f76b...f309`, CTest 17 of 17). Hosted CI is the reference.
+
+- transform_trs (`libs.kimath.src.geometry.transform_trs.application.ui.p001`):
+  `kimathLogOverflow` deferrals 1,609 -> 0 (759 Apply, 694 InverseApply, 156 RescaleAround);
+  8,332 of 8,332 compared, 0 failures; 142 controls agree on both programs; wasm replay agrees.
+  With `--kimath-log=deferred` the same 1,609 defer at `wxOnAssert` and 6,723 compare. 682
+  replies log two calls, 510 of them two different messages, all y before x.
+- This unit: 24,828 of 24,828 compared, 0 deferred; `test_math_util_inputs.py`: 548 refusals,
+  548 continuations.
+- Callers rerun with the same oracle, unchanged from the previous head: trigo.h 4,693 of 4,693
+  (397 controls); EDA_ANGLE header 22,151 of 22,199 (7 controls); util/BOX2 16,060 of 16,074
+  (19 controls); VECTOR2 11,799 of 12,230; CIRCLE 4,883 of 4,978 (84 controls); ELLIPSE 2,224 of
+  2,224 (249 controls); trigo.cpp 5,953 of 5,987 (260 controls); shape headers 4,068 of 4,255
+  (484 controls); seg 9,503 of 9,503 (1,887 controls); distribute 2,758 of 2,758 (679 controls).
+  The units merged since the approval reach no logging KiROUND and are unchanged: geometry pure
+  p001 7,269 of 7,635 (366 `SHAPE_ARC` constructor; 1,127 controls), shape_line_chain headers
+  4,053 of 4,256 (203 shape_line_chain/collision owners; 1,548 controls), line.cpp 3,888 of
+  3,888 (489 controls). Zero failures throughout; every remaining deferral names another owner.
+- Workspace (Rust 1.99.1): `cargo fmt --check`, clippy with warnings denied, `cargo test` (696
+  passed, 0 failed, 6 reference-dependent ignored); `cargo +1.85 check --locked --workspace
+  --all-targets`; `check_goldens_policy.py --base origin/rust` and `--wasm` pass;
+  `validate_units.py` passes; `check_goldens_policy.py --ci --require-phase0` (45 unit reports, 0
+  failures; phase 0 complete, 1,801 validated records).

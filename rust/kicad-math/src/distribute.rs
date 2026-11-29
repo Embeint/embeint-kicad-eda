@@ -5,8 +5,10 @@
 //!
 //! Unit `libs.kimath.src.geometry.distribute.application.ui.p001` owns both bodies. Rounding is
 //! the accepted `KiROUND<double, int>` with its omitted `aQuiet = false` argument
-//! ([`crate::util::ki_round_default`]); its overflow branch calls `kimathLogOverflow`, which stays
-//! an explicit deferral to `libs.kimath.src.math.util.application.ui.p001`.
+//! ([`crate::util::ki_round_default`]) with the production wx host. Its overflow branch, which
+//! would call `kimathLogOverflow` (`libs.kimath.src.math.util.application.ui.p001`) and defer at
+//! that host, is unreachable on defined inputs: `|i * gap|` never exceeds the total gap, which is
+//! an `int`.
 //!
 //! Both functions compute in `int`. Every signed `int` operation of the pinned source that can
 //! overflow is checked in source order, and the first overflow is reported as
@@ -72,7 +74,8 @@ impl core::fmt::Display for Overflow {
 pub enum DistributeError {
     /// The input reaches undefined signed `int` overflow in the pinned C++.
     SignedOverflow(Overflow),
-    /// `KiROUND` reached its non-quiet overflow branch, whose `kimathLogOverflow` is unported.
+    /// `KiROUND` reached its non-quiet overflow branch, whose wx host defers (unreachable on
+    /// defined inputs).
     Unported {
         upstream: &'static str,
         unit: &'static str,

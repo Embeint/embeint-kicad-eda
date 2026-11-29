@@ -14,10 +14,14 @@
     clippy::panic,
     clippy::unreachable
 )]
+#[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
+pub mod kimath_log;
 use kicad_math::eda_angle::{AngleUnit, EdaAngle};
+use kicad_math::math_util::KimathLog;
 use kicad_math::trigo::TrigoError;
 use kicad_math::trigo_header::{self as header, UNIT};
 use kicad_math::{Vector2, Vector2D, Vector2I};
+use kimath_log::LogHost;
 use serde_json::{json, Map, Value};
 
 const UNDEFINED: &str = "undefined trigo.h operation";
@@ -219,7 +223,7 @@ fn template_d(op: &str, angle: f64) -> Result<f64, TrigoError> {
     }
 }
 
-fn run(input: &Value) -> Result<Value, Error> {
+fn run(input: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
     let v = object(input)?;
     let op = text(v, "op")?;
     match op {
@@ -228,9 +232,9 @@ fn run(input: &Value) -> Result<Value, Error> {
             let mut p = read_point_i(get(v, "point")?)?;
             let angle = read_angle(get(v, "angle")?)?;
             if op == "get_rotated_i" {
-                return Ok(json!({"point": point_i(header::get_rotated(p, angle)?)}));
+                return Ok(json!({"point": point_i(header::get_rotated_with(p, angle, log)?)}));
             }
-            header::rotate_point(&mut p, angle)?;
+            header::rotate_point_with(&mut p, angle, log)?;
             Ok(json!({"point": point_i(p)}))
         }
         "rotate_i_about" | "get_rotated_i_about" => {
@@ -239,9 +243,11 @@ fn run(input: &Value) -> Result<Value, Error> {
             let c = read_point_i(get(v, "center")?)?;
             let angle = read_angle(get(v, "angle")?)?;
             if op == "get_rotated_i_about" {
-                return Ok(json!({"point": point_i(header::get_rotated_about(p, c, angle)?)}));
+                return Ok(
+                    json!({"point": point_i(header::get_rotated_about_with(p, c, angle, log)?)}),
+                );
             }
-            header::rotate_point_about(&mut p, c, angle)?;
+            header::rotate_point_about_with(&mut p, c, angle, log)?;
             Ok(json!({"point": point_i(p)}))
         }
         "rotate_d" | "get_rotated_d" => {
@@ -316,6 +322,11 @@ fn run(input: &Value) -> Result<Value, Error> {
 
 /// One request line to one reply value, in the shared shim protocol.
 pub fn dispatch(line: &str) -> Value {
+    dispatch_with(line, LogHost::default())
+}
+
+/// [`dispatch`] with the selected util.cpp logging host.
+pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     let mut unit = Value::Null;
     let mut case = Value::Null;
     let failure = |unit: Value, case: Value, kind: &str, message: &str| json!({"case":case,"error":{"kind":kind,"message":message},"unit":unit});
@@ -354,7 +365,7 @@ pub fn dispatch(line: &str) -> Value {
     if unit != UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {
