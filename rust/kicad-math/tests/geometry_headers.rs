@@ -56,11 +56,20 @@ fn default_ellipse_endpoints_are_its_center_and_callee_owners_are_preserved() {
         ..GridGeometry::default()
     };
     assert_eq!(a.takes_precedence_over(&GridGeometry::default()), Ok(true));
+    // Equal priorities compare the two areas, GRID_GEOMETRY::Area
+    // (libs.kimath.src.geometry.grid_geometry.application.ui.p001, wired): 0 < 0 is false.
+    assert_eq!(a.takes_precedence_over(&a), Ok(false));
+    // An unnamed KIND reaches Area's wxFAIL_MSG, whose production host defers.
+    let unnamed = GridGeometry {
+        priority: 1,
+        kind: GridKind::from_underlying(2),
+        ..GridGeometry::default()
+    };
     assert!(matches!(
-        a.takes_precedence_over(&a),
+        unnamed.takes_precedence_over(&a),
         Err(GeometryError::Unported {
+            upstream: "wxOnAssert",
             unit: "libs.kimath.src.geometry.grid_geometry.application.ui.p001",
-            ..
         })
     ));
     assert_eq!(

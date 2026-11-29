@@ -49,6 +49,7 @@ void RegisterGeometryHeadersP001( REGISTRY& aRegistry );
 void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 void RegisterTransformTrs( REGISTRY& aRegistry );
+void RegisterGridGeometry( REGISTRY& aRegistry );
 void RegisterBezierCurves( REGISTRY& aRegistry );
 
 
@@ -111,6 +112,7 @@ REGISTRY MakeRegistry()
     RegisterLineSource( registry );
     RegisterShapeLineChainHeaders( registry );
     RegisterTransformTrs( registry );
+    RegisterGridGeometry( registry );
     RegisterBezierCurves( registry );
     return registry;
 }

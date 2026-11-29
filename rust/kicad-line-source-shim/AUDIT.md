@@ -2,16 +2,16 @@
 
 Unit `libs.kimath.src.geometry.line.application.ui.p001`: `libs/kimath/src/geometry/line.cpp` at
 pin `4cf939778df04d2b747bb2c4714fc5014a7565c7`, ported in `kicad_math::line_source`
-(`rust/kicad-math/src/line_source.rs`).
+(`rust/kicad-math/src/line_source.rs`) as methods of `kicad_math::line::Line`.
 
 ## Owned bodies
 
 | Upstream | Rust | Branches and operations |
 | --- | --- | --- |
-| `LINE::Intersect( const SEG& aSeg )` | `intersect_seg` | `aSeg.Intersect( m_seg, false, true )`; no intersection returns `nullopt`; an intersection is returned only when `aSeg.Contains( *intersection )` (default threshold 3), else `nullopt` |
-| `LINE::Intersect( const LINE& aOther )` | `intersect_line` | `aOther.m_seg.Intersect( m_seg, false, true )`, unchanged |
-| `LINE::Distance( const VECTOR2I& )` | `distance` | `m_seg.LineDistance( aPoint )`, `aDetermineSide` defaulted to false |
-| `LINE::NearestPoint( const VECTOR2I& )` | `nearest_point` | `int` differences `B - A` (x then y), `int64_t` `l_squared`, early return of `A` for a zero length, `int` difference `aPoint - A` widened to `VECTOR2L` for `Dot`, two `rescale<int64_t>`, `int64_t` sums, clamping `VECTOR2<int64_t> -> VECTOR2I` return conversion |
+| `LINE::Intersect( const SEG& aSeg )` | `Line::intersect_seg` | `aSeg.Intersect( m_seg, false, true )`; no intersection returns `nullopt`; an intersection is returned only when `aSeg.Contains( *intersection )` (default threshold 3), else `nullopt` |
+| `LINE::Intersect( const LINE& aOther )` | `Line::intersect_line` | `aOther.m_seg.Intersect( m_seg, false, true )`, unchanged |
+| `LINE::Distance( const VECTOR2I& )` | `Line::distance` | `m_seg.LineDistance( aPoint )`, `aDetermineSide` defaulted to false |
+| `LINE::NearestPoint( const VECTOR2I& )` | `Line::nearest_point` | `int` differences `B - A` (x then y), `int64_t` `l_squared`, early return of `A` for a zero length, `int` difference `aPoint - A` widened to `VECTOR2L` for `Dot`, two `rescale<int64_t>`, `int64_t` sums, clamping `VECTOR2<int64_t> -> VECTOR2I` return conversion |
 
 Every branch is constructed by the corpus: crossings on and off the segment (including the
 threshold-3 boundary at squared distances 1 to 8 from a segment end), parallel non-collinear
@@ -28,11 +28,12 @@ projections clamped by the return conversion.
   `__int128` branch of the reference).
 - `VECTOR2I`/`VECTOR2L` arithmetic: accepted vector port (`libs.kimath.include.math.application.ui.p002`).
 - `LINE` type, constructors, `operator==`, `GetContainedSeg` (geometry/line.h): owned by
-  `libs.kimath.include.geometry.application.pure.p001`, which is in open PR #107 and not on `rust`.
-  No owned body calls an inline `LINE` member; each reads only `m_seg`. The port therefore takes
-  that segment as the receiver instead of duplicating the type. The oracle adapter constructs a
-  genuine `LINE( const SEG& )` from the same segment. Attaching the four bodies as `Line` methods
-  (`body( line.get_contained_seg(), ... )`) is the remaining step once that unit lands.
+  `libs.kimath.include.geometry.application.pure.p001` (`kicad_math::line::Line`, #107). No owned
+  body calls an inline `LINE` member; each reads only `m_seg` (and `aOther.m_seg`), through
+  `Line::get_contained_seg`. The bodies are methods of that type, not a duplicate of it; both
+  adapters construct a genuine `LINE( const SEG& )` (`Line::from_seg` in Rust) from the request's
+  segment. The first merge (#112) took the segment as receiver because the type was not yet on
+  `rust`; the follow-up attached the same bodies as methods and removed those functions.
 
 No `UNPORTED` deferral remains in these bodies or their callees on the corpus paths.
 

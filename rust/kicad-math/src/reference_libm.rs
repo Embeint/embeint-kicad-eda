@@ -30,6 +30,18 @@ pub fn cos(x: f64) -> f64 {
     crate::glibc_trig::cos(x)
 }
 
+/// `std::sin(x)` and `std::cos(x)` of one argument, which GCC merges into one call of glibc
+/// 2.39's `sincos` (`__sincos_sse2`): `(sin, cos)`. glibc's `sincos` is its own body, not two
+/// calls of `sin` and `cos`.
+pub fn sincos(x: f64) -> (f64, f64) {
+    crate::glibc_trig::sincos(x)
+}
+
+/// `std::hypot(double, double)`: glibc 2.39 `__hypot` (`hypot@@GLIBC_2.35`).
+pub fn hypot(x: f64, y: f64) -> f64 {
+    crate::hypot::hypot(x, y)
+}
+
 /// `std::acos(double)`: glibc 2.39 `__ieee754_acos`.
 pub fn acos(x: f64) -> f64 {
     crate::glibc_libm::acos(x)
@@ -49,19 +61,6 @@ pub fn pow(x: f64, y: f64) -> f64 {
 /// `std::tan(double)`: glibc 2.39 `__tan_sse2`, the body `EDA_ANGLE::Tan` already uses.
 pub fn tan(x: f64) -> f64 {
     crate::glibc_libm::tan(x)
-}
-
-/// `std::hypot(double x, double y)`: glibc 2.39 `hypot@@GLIBC_2.35`, the body
-/// `VECTOR2<double>::EuclideanNorm` already uses.
-pub fn hypot(x: f64, y: f64) -> f64 {
-    crate::hypot::hypot(x, y)
-}
-
-/// glibc 2.39 `__sincos_sse2`, returned as `(sin(x), cos(x))`: the one call GCC makes for a
-/// `std::sin(x)` and `std::cos(x)` of the same argument (as in `ELLIPSE::GetPointAtAngle` and
-/// `MATRIX3x3::SetRotation`, which already use it).
-pub fn sincos(x: f64) -> (f64, f64) {
-    crate::glibc_trig::sincos(x)
 }
 
 /// `std::fma(double x, double y, double z)`: glibc 2.39 `fma@@GLIBC_2.2.5` (`__fma_sse2`), in
