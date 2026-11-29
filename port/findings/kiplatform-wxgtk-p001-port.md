@@ -21,7 +21,7 @@ so it is a typed host boundary, not a re-implementation.
 | five `wl_message` arrays | `ZWP_*_REQUESTS`, `ZWP_*_EVENTS` | `tables`: name, signature, `types` offset of every message | none |
 | three `wl_interface` tables | `ZWP_*_INTERFACE` | `tables`: name, version, counts, `NULL` events of `zwp_pointer_constraints_v1` | none |
 | enums `error`, `lifetime`; 20 opcode and since-version macros | enums with `value()`, `u32` constants | `constants`: every value | none |
-| 19 inline wrappers | functions of the same names over `WaylandClient` | 697 wrapper cases (every one of the 19): every call, its order and every argument, and the return value | none |
+| 19 inline wrappers | functions of the same names over `WaylandClient` | 727 wrapper cases (every one of the 19): every call, its order and every argument, and the return value | none |
 | `wl_proxy_set_user_data`, `wl_proxy_get_user_data`, `wl_proxy_get_version`, `wl_proxy_marshal_flags`, `wl_proxy_add_listener` | `WaylandClient` trait; `NoLibwayland` defers with `Unported{<symbol>, this unit}` | recorded through both adapters' scripted host; deferral covered by a unit test | libwayland-client's own behaviour (marshalling, proxy lifetime, dispatch) is not ported, by design |
 
 Wrapper details compared: `get_version` is read before marshalling and passed as the version;
@@ -30,11 +30,15 @@ returned proxy; `lock_pointer` and `confine_pointer` pass opcodes 1 and 2, the c
 flags 0 and `NULL, surface, pointer, region, lifetime`, and return the marshalled proxy;
 `set_cursor_position_hint` passes two `wl_fixed_t`; the `set_region` opcodes are 2 (locked) and 1
 (confined); `add_listener` passes the listener's slots in declaration order and the data and
-returns the library's `int`. Null handles everywhere, values a wrapper must ignore, `-0`, and the
+returns the library's `int`. A null listener pointer is forwarded unread as a null
+implementation (`Option<&Listener>` in the wrappers, `Option<&[Callback]>` in `WaylandClient`),
+distinct from a listener whose two slots are null; 30 cases cover it for both wrappers, and the
+recorders report it as `null` without reading a slot. Null handles everywhere, values a wrapper must ignore, `-0`, and the
 `uint32_t`/`int32_t` bounds are in the corpus.
 
 No input is refused for undefined behaviour: with the scripted host, every wrapper is defined for
-every pointer and integer. The 215 controls are malformed requests only.
+every pointer and integer, a null listener pointer included. The 216 controls are malformed
+requests only.
 
 ## Oracle and packages
 
@@ -66,20 +70,26 @@ to the image lock is a shared policy change, so it is not done here. Instead:
 Own WSL tree (`~/kicad-port-wxgtk-p001`), Ubuntu 26.04 with the extracted Ubuntu g++-13 13.3.0
 and the hosted `GLIBC_TUNABLES`; local libwayland-client headers and library 1.24.0 and wx 3.2.9,
 not the hosted 1.22.0 / wx 3.2.4 target. Oracle sha256
-`5bfdeb0ee0ca6e61009453d1b40b7e59532071e268d0cf94675009c6c9f01c90`, overlay revision
-`e73ccf26965357e7a29f73bb5adcb3f87012da29`, clean at export. The hosted run is the evidence
-that counts.
+`bea4880ec8f34897b7ceb43e7609b37b4f60802e389f031c2e42838226a1724a`, exported from the committed
+overlay `28762411aa908343b79380b3eb402e0176f05523` (the null-listener fix), clean at export. The
+hosted run is the evidence that counts.
 
-- `kicad-difftest compare --partial`: 701 cases, 701 compared exactly, 0 deferred, 0 failures.
-- Reply streams byte-identical, sha256 `17fd4847a3b6d44902ae183a3dcc331de2d0be491fc7594e3950c6c7f618579a`.
-- 215 controls refused identically by both programs, each followed by a successful
+- `kicad-difftest compare --partial`: 731 cases, 731 compared exactly, 0 deferred, 0 failures.
+- Reply streams byte-identical, sha256 `2d81afd4cbde93caa77937ef5c6aa9a86f7c4ddf07388e5e13bc43d354541775`.
+  The first 701 replies (the cases before the null-listener fix) still hash to the earlier
+  stream's `17fd4847a3b6d44902ae183a3dcc331de2d0be491fc7594e3950c6c7f618579a`; the 30 appended
+  null-listener replies record `"implementation":null`.
+- 216 controls refused identically by both programs, each followed by a successful
   `lock_pointer` (also run by the oracle's ctest).
 - Import-free wasm32 equals the native C++ replies on every case.
-- `check_goldens_policy.py --ci` with this oracle over all 47 live corpora: exit 0, this unit
-  701 cases compared, 0 deferred (the trig units ran with the locked glibc 2.39 `fma`
+- `check_goldens_policy.py --ci` with this oracle over all 48 live corpora: exit 0, this unit
+  731 cases compared, 0 deferred (the trig units ran with the locked glibc 2.39 `fma`
   preload this glibc 2.43 host needs, as their own records describe).
 - `nm`: the three zwp interface tables and the five recording functions are defined; no real
   `wl_proxy_*` function is referenced; the `wl_*_interface` entries bind to libwayland-client.
+
+Earlier run (overlay `e73ccf2`, oracle `5bfdeb0e...1c90`, before the null-listener fix): 701
+cases, 701 compared, 215 controls; historical.
 
 ## Callers
 

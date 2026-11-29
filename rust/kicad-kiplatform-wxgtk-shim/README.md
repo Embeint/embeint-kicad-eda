@@ -42,35 +42,38 @@ arguments and `host`:
 | `proxy`, `surface`, `pointer`, `region`, `lifetime` (uint32) | `zwp_pointer_constraints_v1_lock_pointer`, `..._confine_pointer` |
 | `proxy`, `surface_x`, `surface_y` (int32 `wl_fixed_t`) | `zwp_locked_pointer_v1_set_cursor_position_hint` |
 | `proxy`, `region` | `zwp_locked_pointer_v1_set_region`, `zwp_confined_pointer_v1_set_region` |
-| `proxy`, `listener` (`{locked, unlocked}` or `{confined, unconfined}`), `data` | `*_add_listener` |
+| `proxy`, `listener` (`null`, `{locked, unlocked}` or `{confined, unconfined}`), `data` | `*_add_listener` |
 
 Objects and user data are handles: `null` (the null pointer) or `0`..`7` (the addresses of
-eight adapter objects). A listener slot is `null` or one of two distinct handlers, `"a"` and
-`"b"`. `host` is `version` (uint32, returned by `wl_proxy_get_version`), `user_data` (handle,
+eight adapter objects). `listener: null` is the null listener pointer, which both wrappers
+forward unread; it is distinct from a listener whose slots are null. A listener slot is `null` or
+one of two distinct handlers, `"a"` and `"b"`. `host` is `version` (uint32, returned by `wl_proxy_get_version`), `user_data` (handle,
 returned by `wl_proxy_get_user_data`), `returns` (handle, returned by `wl_proxy_marshal_flags`)
 and `listener_result` (int32, returned by `wl_proxy_add_listener`).
 
 The reply is `calls`, every libwayland-client call in order with its arguments
 (`wl_proxy_marshal_flags`: `proxy`, `opcode`, `interface` symbol or `null`, `version`,
 `flags` and `args` as `[kind, value]` pairs: `new_id`, `object`, `uint`, `fixed`;
-`wl_proxy_add_listener`: `proxy`, `implementation` slots in event order and `data`), and
+`wl_proxy_add_listener`: `proxy`, `implementation` (`null` for a null listener pointer, else
+its slots in event order) and `data`), and
 `returned`, the wrapper's return value, absent for a `void` wrapper.
 
 ## Refusals
 
 Validation order: `op` (`expected string: op`, `unknown operation`); exact keys
 (`unexpected or missing field`); `proxy`; the operation's fields in the order above (handles
-`expected handle: <field>`, integers `integer out of range: <field>`, the listener's keys
+`expected handle: <field>`, integers `integer out of range: <field>`, a non-null listener's keys
 `unexpected or missing field: listener` and slots `expected callback: listener.<slot>`); then
 `host` (`unexpected or missing field: host`) and its fields in order (`host.<field>`). Every
-JSON integer in range is accepted, `-0` included; non-integers are refused. The 215 controls in
+JSON integer in range is accepted, `-0` included; non-integers are refused. The 216 controls in
 `port/oracle/fixtures/kiplatform-wxgtk-p001-controls.jsonl` are replayed on both programs by
 `port/oracle/test_kiplatform_wxgtk_p001_inputs.py`, each followed by a successful
 `lock_pointer`.
 
 ## Corpus
 
-`generate_cases.py` writes 701 fixed-seed public cases (`--check` verifies them): the tables and
+`generate_cases.py` writes 731 fixed-seed public cases (`--check` verifies them): the tables and
 constants, every wrapper over every handle (null included), host versions, results and listener
 results at their bounds, `lifetime` and `wl_fixed_t` boundaries, every listener slot pair, script
-values a wrapper must ignore, and 240 splitmix64 requests over all 19 wrappers. No case defers.
+values a wrapper must ignore, 240 splitmix64 requests over all 19 wrappers, and a null listener
+pointer for both `add_listener` wrappers over every proxy/data handle and listener result. No case defers.
