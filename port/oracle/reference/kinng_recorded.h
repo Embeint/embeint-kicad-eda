@@ -118,6 +118,9 @@ public:
     /// the step's barriers.
     const char* TakeUnreached();
     void     SetCallback( std::function<void( std::string* )> aCallback );
+    /// SetCallback() called by the running callback on the listener thread, through the server
+    /// the listener runs in (still valid while ~KINNG_REQUEST_SERVER's Stop() joins).
+    void     SetCallbackFromListener( std::function<void( std::string* )> aCallback );
     /// Reply() called by a callback on the listener thread (no rescheduling; its unlock of
     /// m_mutex is the callback's, not the listener loop's).
     void     ReplyFromListener( const std::string& aReply );

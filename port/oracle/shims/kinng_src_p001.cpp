@@ -11,6 +11,7 @@
 #include "kinng_recorded.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -34,6 +35,7 @@ constexpr size_t      MAX_BYTES = 4096;
 constexpr size_t      MAX_STEPS = 64;
 constexpr int64_t     MAX_TAG = 7;
 constexpr size_t      MAX_OPS = 8;
+constexpr size_t      MAX_CHAIN = 4;
 
 
 bool hasKeys( const JSON& aInput, std::initializer_list<const char*> aFields )
@@ -232,37 +234,140 @@ std::deque<RECV_REPLY> readRecvList( const JSON& aValue )
 }
 
 
+/// A scripted callback target: its tag, optional reply, and the SetCallback it makes on its own
+/// server from the listener thread (none, an empty function, or the target at index next).
 struct TARGET
 {
+    enum class THEN
+    {
+        NONE,
+        CLEAR,
+        REPLACE
+    };
+
     int                        tag;
     std::optional<std::string> reply;
+    THEN                       then = THEN::NONE;
+    size_t                     next = 0;
 };
 
+/// Every step's target chain: MAX_STEPS steps of at most MAX_CHAIN targets.
+constexpr size_t MAX_TARGETS = MAX_STEPS * MAX_CHAIN;
 
-std::optional<TARGET> readCallback( const JSON& aValue )
+/// The running scenario's targets, filled while it is read and unchanged while it runs.
+std::vector<TARGET> g_targets;
+
+/// The running scenario's driver, set before any target can run.
+oracle_kinng::DRIVER* g_driver = nullptr;
+
+using CALLBACK_FN = void ( * )( std::string* );
+
+void runTarget( size_t aIndex, std::string* aMessage );
+
+
+/// The target at index I as a plain function, so m_callback stores only a function pointer:
+/// when the running target clears or replaces m_callback, nothing it still uses is destroyed
+/// (no closure state; the table and the driver are globals that outlive the call).
+template <size_t I>
+void scriptedTarget( std::string* aMessage )
+{
+    runTarget( I, aMessage );
+}
+
+
+template <size_t... I>
+constexpr std::array<CALLBACK_FN, sizeof...( I )> targetTable( std::index_sequence<I...> )
+{
+    return { &scriptedTarget<I>... };
+}
+
+
+constexpr std::array<CALLBACK_FN, MAX_TARGETS> TARGETS =
+        targetTable( std::make_index_sequence<MAX_TARGETS>() );
+
+
+std::function<void( std::string* )> callbackAt( std::optional<size_t> aIndex )
+{
+    if( !aIndex )
+        return std::function<void( std::string* )>();
+
+    return std::function<void( std::string* )>( TARGETS.at( *aIndex ) );
+}
+
+
+/// Records the message; makes the target's SetCallback on the server running it (the stored
+/// function pointer is replaced while this function, which it pointed to, keeps running); holds
+/// at the callback barrier; replies from the listener; holds at callback_end.
+void runTarget( size_t aIndex, std::string* aMessage )
+{
+    const TARGET& target = g_targets.at( aIndex );
+    g_driver->Record( { { "call", "callback" },
+                        { "tag", target.tag },
+                        { "message", hex( *aMessage ) } } );
+
+    if( target.then == TARGET::THEN::CLEAR )
+        g_driver->SetCallbackFromListener( callbackAt( std::nullopt ) );
+    else if( target.then == TARGET::THEN::REPLACE )
+        g_driver->SetCallbackFromListener( callbackAt( target.next ) );
+
+    oracle_kinng::DRIVER::Hold( HOLD_AT::IN_CALLBACK );
+
+    if( target.reply )
+        g_driver->ReplyFromListener( *target.reply );
+
+    oracle_kinng::DRIVER::Hold( HOLD_AT::CALLBACK_END );
+}
+
+
+/// null (an empty function) or a target {"tag":T} with optional "reply" and "set_callback"
+/// (null or a target), added to g_targets; aDepth is the target's place in its chain, from 1.
+/// Checked in order: the keys, tag, reply, then set_callback.
+std::optional<size_t> readCallback( const JSON& aValue, size_t aDepth )
 {
     if( aValue.is_null() )
         return std::nullopt;
 
-    if( !aValue.is_object() )
-        throw std::invalid_argument( "invalid callback" );
+    const auto invalid = [] { return std::invalid_argument( "invalid callback" ); };
 
-    bool withReply = false;
+    if( !aValue.is_object() || !aValue.contains( "tag" ) )
+        throw invalid();
 
-    if( aValue.size() == 1 && aValue.contains( "tag" ) )
-        withReply = false;
-    else if( aValue.size() == 2 && aValue.contains( "tag" ) && aValue.contains( "reply" ) )
-        withReply = true;
-    else
-        throw std::invalid_argument( "invalid callback" );
+    for( const auto& [key, value] : aValue.items() )
+    {
+        if( key != "tag" && key != "reply" && key != "set_callback" )
+            throw invalid();
+    }
 
     TARGET target{ static_cast<int>( readInteger( aValue.at( "tag" ), 0, MAX_TAG, "invalid tag" ) ),
                    std::nullopt };
 
-    if( withReply )
+    if( aValue.contains( "reply" ) )
         target.reply = readBytes( aValue.at( "reply" ), "invalid bytes: reply" );
 
-    return target;
+    if( aValue.contains( "set_callback" ) )
+    {
+        const JSON& next = aValue.at( "set_callback" );
+
+        if( next.is_null() )
+        {
+            target.then = TARGET::THEN::CLEAR;
+        }
+        else if( aDepth >= MAX_CHAIN )
+        {
+            throw invalid();
+        }
+        else if( const std::optional<size_t> index = readCallback( next, aDepth + 1 ) )
+        {
+            target.then = TARGET::THEN::REPLACE;
+            target.next = *index;
+        }
+    }
+
+    if( g_targets.size() >= MAX_TARGETS )
+        throw std::logic_error( "too many callback targets" );
+
+    g_targets.push_back( std::move( target ) );
+    return g_targets.size() - 1;
 }
 
 
@@ -284,7 +389,7 @@ struct STEP
     RECV_REPLY             recv;
     std::deque<RECV_REPLY> recvList;
     std::string            data;
-    std::optional<TARGET>  callback;
+    std::optional<size_t>  callback; ///< index in g_targets; none is an empty function
     std::vector<BARRIER>   during;
 };
 
@@ -441,7 +546,7 @@ STEP readStep( const JSON& aValue )
     {
         keys( { "do", "callback" } );
         step.kind = KIND::SET_CALLBACK;
-        step.callback = readCallback( aValue.at( "callback" ) );
+        step.callback = readCallback( aValue.at( "callback" ), 1 );
     }
     else if( kind == "stop" || kind == "destroy" )
     {
@@ -482,6 +587,7 @@ JSON runSource( const JSON& aInput )
     if( !hasKeys( aInput, { "op", "url", "host", "steps" } ) )
         throw std::invalid_argument( "unexpected or missing field" );
 
+    g_targets.clear();
     const std::string url = readBytes( aInput.at( "url" ), "invalid bytes: url" );
     const JSON&       host = aInput.at( "host" );
 
@@ -517,8 +623,15 @@ JSON runSource( const JSON& aInput )
     if( destroys != 1 || steps.back().kind != KIND::DESTROY )
         throw std::invalid_argument( "destroy must be the last step" );
 
+    // g_driver outlives the driver: its destructor's Stop can still run a target.
+    struct CURRENT_DRIVER
+    {
+        ~CURRENT_DRIVER() { g_driver = nullptr; }
+    } current;
+
     oracle_kinng::DRIVER driver( url, std::move( script ) );
-    JSON                 replies = JSON::array();
+    g_driver = &driver;
+    JSON replies = JSON::array();
 
     for( const STEP& step : steps )
     {
@@ -557,29 +670,7 @@ JSON runSource( const JSON& aInput )
         case KIND::SET_CALLBACK:
             reply["do"] = "set_callback";
 
-            if( !step.callback )
-            {
-                driver.SetCallback( std::function<void( std::string* )>() );
-            }
-            else
-            {
-                const TARGET          target = *step.callback;
-                oracle_kinng::DRIVER* recorder = &driver;
-                driver.SetCallback(
-                        [target, recorder]( std::string* aMessage )
-                        {
-                            recorder->Record( { { "call", "callback" },
-                                                { "tag", target.tag },
-                                                { "message", hex( *aMessage ) } } );
-                            oracle_kinng::DRIVER::Hold( HOLD_AT::IN_CALLBACK );
-
-                            if( target.reply )
-                                recorder->ReplyFromListener( *target.reply );
-
-                            oracle_kinng::DRIVER::Hold( HOLD_AT::CALLBACK_END );
-                        } );
-            }
-
+            driver.SetCallback( callbackAt( step.callback ) );
             break;
 
         case KIND::STOP:

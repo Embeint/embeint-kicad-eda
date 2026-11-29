@@ -13,7 +13,9 @@ use std::num::NonZeroI32;
 use std::rc::Rc;
 
 use kicad_kinng::nng::{LogTrace, NngHost, NngSize, NngStatus, Received};
-use kicad_kinng::server::{reply, request_shutdown, KinngRequestServer, Park, RequestCallback};
+use kicad_kinng::server::{
+    reply, request_shutdown, CallbackControl, KinngRequestServer, Park, RequestCallback,
+};
 use serde_json::{json, Map, Value};
 
 use crate::common::{
@@ -26,6 +28,8 @@ use crate::sync::LocalSync;
 pub const NNG_ECLOSED: i32 = 7;
 /// The most operations one barrier runs.
 pub const MAX_OPS: usize = 8;
+/// The most targets in one callback chain (a target and the replacements it sets in turn).
+pub const MAX_CHAIN: usize = 4;
 /// The trace after which the `started` barrier holds the listener.
 const STARTED_TRACE: &str = "KINNG_REQUEST_SERVER listener has started";
 
@@ -308,23 +312,49 @@ impl LogTrace for ScriptHost {
     }
 }
 
-/// A callback target: records each message it receives and, if scripted, replies from the
-/// listener through the server it captured, as a C++ callback calling `Reply` would.
-pub struct ShimCallback {
+/// A scripted callback target: its tag, optional reply, and the `SetCallback` it makes on its
+/// own server (`Some(None)` clears the callback, `Some(Some(t))` replaces it with `t`).
+#[derive(Clone, Debug)]
+pub struct TargetSpec {
     tag: u8,
     reply: Option<Vec<u8>>,
+    set_callback: Option<Option<Box<TargetSpec>>>,
+}
+
+/// A callback target: records each message it receives; if scripted, calls `SetCallback` on
+/// the server running it (clearing or replacing itself; the replacement is what the next
+/// request calls), then replies from the listener through the server it captured, as a C++
+/// callback calling `Reply` would.
+pub struct ShimCallback {
+    spec: TargetSpec,
     host: Rc<RefCell<HostState>>,
     sync: LocalSync,
 }
 
+impl ShimCallback {
+    fn new(spec: TargetSpec, host: &Rc<RefCell<HostState>>, sync: &LocalSync) -> Self {
+        Self {
+            spec,
+            host: Rc::clone(host),
+            sync: sync.clone(),
+        }
+    }
+}
+
 impl RequestCallback for ShimCallback {
-    fn call(&mut self, message: &mut Vec<u8>) {
+    fn call(&mut self, message: &mut Vec<u8>, control: &mut CallbackControl<Self>) {
         self.host
             .borrow_mut()
             .events
-            .push(json!({"call": "callback", "tag": self.tag, "message": hex(message)}));
+            .push(json!({"call": "callback", "tag": self.spec.tag, "message": hex(message)}));
+        if let Some(next) = &self.spec.set_callback {
+            let next = next
+                .as_deref()
+                .map(|spec| ShimCallback::new(spec.clone(), &self.host, &self.sync));
+            control.set_callback(next);
+        }
         hold(&self.host, Point::Callback);
-        if let Some(data) = &self.reply {
+        if let Some(data) = &self.spec.reply {
             // The callback's own Reply, not the listener loop's unlock.
             let listener = self.sync.set_listener(false);
             reply(&self.sync, data);
@@ -336,8 +366,8 @@ impl RequestCallback for ShimCallback {
 
 type Server = KinngRequestServer<ScriptHost, ShimCallback, LocalSync>;
 
-/// A callback step's target: tag and optional reply.
-type Target = Option<(u8, Option<Vec<u8>>)>;
+/// A callback step's target, or `None` for an empty function.
+type Target = Option<TargetSpec>;
 
 enum Step {
     Start(Vec<Barrier>),
@@ -425,25 +455,38 @@ fn read_recv_list(value: &Value) -> Result<Vec<RecvReply>> {
         .collect()
 }
 
-fn read_callback(value: &Value) -> Result<Target> {
+/// `null` (an empty function) or a target `{"tag":T}` with optional `reply` and
+/// `set_callback` (`null` or a target); `depth` is the target's place in its chain, from 1.
+/// Checked in order: the keys, `tag`, `reply`, then `set_callback`.
+fn read_callback(value: &Value, depth: usize) -> Result<Target> {
     if value.is_null() {
         return Ok(None);
     }
     let invalid = || Refusal::Input("invalid callback".into());
     let object = value.as_object().ok_or_else(invalid)?;
-    let with_reply = match object.len() {
-        1 if object.contains_key("tag") => false,
-        2 if object.contains_key("tag") && object.contains_key("reply") => true,
-        _ => return Err(invalid()),
-    };
+    let known = object
+        .keys()
+        .all(|key| matches!(key.as_str(), "tag" | "reply" | "set_callback"));
+    if !object.contains_key("tag") || !known {
+        return Err(invalid());
+    }
     let tag = read_integer(&value["tag"], 0, MAX_TAG as i64, "invalid tag")?;
     let tag = u8::try_from(tag).map_err(|_| Refusal::Input("invalid tag".into()))?;
-    let reply = if with_reply {
-        Some(read_bytes(&value["reply"], "reply")?)
-    } else {
-        None
+    let reply = match object.get("reply") {
+        Some(reply) => Some(read_bytes(reply, "reply")?),
+        None => None,
     };
-    Ok(Some((tag, reply)))
+    let set_callback = match object.get("set_callback") {
+        None => None,
+        Some(next) if next.is_null() => Some(None),
+        Some(_) if depth >= MAX_CHAIN => return Err(invalid()),
+        Some(next) => Some(read_callback(next, depth + 1)?.map(Box::new)),
+    };
+    Ok(Some(TargetSpec {
+        tag,
+        reply,
+        set_callback,
+    }))
 }
 
 fn invalid_during() -> Refusal {
@@ -554,7 +597,7 @@ fn read_step(value: &Value) -> Result<Step> {
         }
         "set_callback" => {
             keys(&["do", "callback"])?;
-            Ok(Step::SetCallback(read_callback(&value["callback"])?))
+            Ok(Step::SetCallback(read_callback(&value["callback"], 1)?))
         }
         "stop" => {
             keys(&["do", "recv"])?;
@@ -676,12 +719,7 @@ pub fn run(input: &Value) -> Result<Value> {
             }
             Step::SetCallback(target) => {
                 reply.insert("do".into(), json!("set_callback"));
-                live.set_callback(target.map(|(tag, reply)| ShimCallback {
-                    tag,
-                    reply,
-                    host: Rc::clone(&shared),
-                    sync: sync.clone(),
-                }));
+                live.set_callback(target.map(|spec| ShimCallback::new(spec, &shared, &sync)));
             }
             Step::Stop(recv) => {
                 reply.insert("do".into(), json!("stop"));

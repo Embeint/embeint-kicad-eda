@@ -171,7 +171,9 @@ INT32_MIN, INT32_MAX = -2**31, 2**31 - 1
 U32_MAX = 2**32 - 1
 SIZE_MAX = 2**64 - 1   # size_t on the reference target
 MAX_OPS = 8
+MAX_CHAIN = 4      # targets in one callback chain
 STOP = {'do': 'stop'}
+KEEP = object()    # a callback target that makes no SetCallback of its own
 
 
 def op_reply(data):
@@ -196,7 +198,7 @@ class Schedule:
 
     def __init__(self):
         self.state = 'none'       # none | recv | wait | exited
-        self.callback = None      # None | (tag, reply bytes or None)
+        self.callback = None      # None | (tag, reply bytes or None, then: KEEP, None or a target)
         self.has_reply = False
         self.host = {'open': [], 'listener_create': [], 'socket_set_ms': [], 'listener_start': [],
                      'send': [], 'close': []}
@@ -283,6 +285,7 @@ class Schedule:
             if self.callback[1] is not None:
                 self.has_reply = True
             stopped |= self._ops(held.get('callback_end'))
+            self._called()
         if stopped:
             # The wait sees m_shutdown: `break` unlocks, then the loop is left.
             self._ops(held.get('unlocked'))
@@ -307,14 +310,22 @@ class Schedule:
         self.has_reply = True
         return self
 
-    def set_callback(self, tag=None, reply=None):
+    def _called(self):
+        """The callback has run: its own SetCallback, if any, is what the next request calls."""
+        then = self.callback[2]
+        if then is not KEEP:
+            self.callback = None if then is None else _target(*then)
+
+    def set_callback(self, tag=None, reply=None, then=KEEP):
+        """SetCallback from the driver: empty (tag None) or a target that replies if reply is
+        set and, with then, calls SetCallback on its own server with None (clear) or another
+        target (tag, reply[, then])."""
         if tag is None:
             self.callback = None
             self.steps.append({'do': 'set_callback', 'callback': None})
         else:
-            self.callback = (tag, reply)
-            target = {'tag': tag} if reply is None else {'tag': tag, 'reply': reply.hex()}
-            self.steps.append({'do': 'set_callback', 'callback': target})
+            self.callback = _target(tag, reply, then)
+            self.steps.append({'do': 'set_callback', 'callback': _target_json(self.callback)})
         return self
 
     def query(self, kind):
@@ -327,8 +338,10 @@ class Schedule:
             first = replies[0] if replies else None
             # With no answer the scenario exhausts nng_recv: a control, never a public case.
             assert first is not None
-            if first['ret'] == 0 and self.callback and self.callback[1] is not None:
-                self.has_reply = True
+            if first['ret'] == 0 and self.callback:
+                if self.callback[1] is not None:
+                    self.has_reply = True
+                self._called()
             self._close()
         elif self.state == 'wait':
             self._close()
@@ -346,6 +359,20 @@ class Schedule:
         for k, v in (extra or {}).items():
             host[k] += v
         return {'op': 'scenario', 'url': url.hex(), 'host': host, 'steps': self.steps}
+
+
+def _target(tag, reply=None, then=KEEP):
+    return (tag, reply, then)
+
+
+def _target_json(target):
+    tag, reply, then = target
+    value = {'tag': tag}
+    if reply is not None:
+        value['reply'] = reply.hex()
+    if then is not KEEP:
+        value['set_callback'] = None if then is None else _target_json(_target(*then))
+    return value
 
 
 def source_cases():
@@ -457,7 +484,7 @@ def source_cases():
     rng = SplitMix64(SEED ^ 0x5EED)
     for index in range(120):
         cases.append(line(SOURCE_UNIT, f'random-{index}', _random_scenario(rng)))
-    return cases + size_cases() + barrier_cases()
+    return cases + size_cases() + barrier_cases() + self_set_cases()
 
 
 def size_cases():
@@ -632,6 +659,120 @@ def barrier_cases():
     rng = SplitMix64(SEED ^ 0xBA221E2)
     for index in range(60):
         cases.append(line(SOURCE_UNIT, f'barrier-random-{index}', _random_barrier_scenario(rng)))
+    return cases
+
+
+def self_set_cases():
+    """The running callback calls SetCallback on its own server from the listener thread: the
+    replacement (or an empty function) is what the listener calls for the next request, and the
+    running call completes. Defined for the C++ adapter's plain function-pointer targets."""
+    cases = []
+
+    def add(case, schedule):
+        cases.append(line(SOURCE_UNIT, f'self-set-{case}', schedule.request()))
+
+    S = Schedule
+    timeout = recv(ETIMEDOUT, None)
+    r = op_reply
+    m1, m2, m3, m4 = (recv(0, f'request {i}'.encode()) for i in range(1, 5))
+
+    # The reviewer's schedule: clear, reply; the next request has no callback and waits.
+    add('clear-then-reply',
+        S().set_callback(1, b'ok', then=None).start().deliver(m1).deliver(m2).query('running')
+        .reply(b'second').destroy([timeout]))
+    add('replace-then-reply',
+        S().set_callback(1, b'one', then=(2, b'two')).start().deliver(m1).deliver(m2).deliver(m3)
+        .destroy([timeout]))
+    add('replace-without-reply',
+        S().set_callback(1, None, then=(2,)).start().deliver(m1).reply(b'external').deliver(m2)
+        .reply(b'external 2').destroy([timeout]))
+    add('clear-without-reply',
+        S().set_callback(6, None, then=None).start().deliver(m1).reply(b'r1').deliver(m2)
+        .reply(b'r2').destroy([timeout]))
+    add('replace-with-itself',
+        S().set_callback(5, b'same', then=(5, b'same')).start().deliver(m1).deliver(m2)
+        .destroy([timeout]))
+    add('replace-with-replacing-target',
+        S().set_callback(1, b'a', then=(2, b'b', (3, b'c'))).start().deliver(m1).deliver(m2)
+        .deliver(m3).deliver(m4).destroy([timeout]))
+    add('chain-of-four-then-clear',
+        S().set_callback(1, b'a', then=(2, b'b', (3, None, (4, b'd', None)))).start()
+        .deliver(m1).deliver(m2).deliver(m3).reply(b'for 3').deliver(m4).deliver(m1)
+        .reply(b'after clear').destroy([timeout]))
+    # No further request: Stop finds the listener in nng_recv (or waiting) with the callback
+    # already cleared or replaced.
+    add('clear-then-stop',
+        S().set_callback(3, b'a', then=None).start().deliver(m1).stop([timeout]).query('running')
+        .destroy())
+    add('clear-then-stop-while-waiting',
+        S().set_callback(3, None, then=None).start().deliver(m1).stop().destroy())
+    add('replace-persists-across-restart',
+        S().set_callback(1, b'a', then=(2, b'b')).start().deliver(m1).stop([timeout]).start()
+        .deliver(m2).destroy([timeout]))
+    add('clear-persists-across-restart',
+        S().set_callback(1, b'a', then=None).start().deliver(m1).stop([timeout]).start()
+        .deliver(m2).reply(b'external').destroy([timeout]))
+    add('driver-sets-after-self-clear',
+        S().set_callback(1, b'a', then=None).start().deliver(m1).set_callback(4, b'four')
+        .deliver(m2).destroy([timeout]))
+    add('driver-sets-while-waiting-after-self-replace',
+        S().set_callback(1, None, then=(2, b'b')).start().deliver(m1).set_callback(3)
+        .reply(b'external').deliver(m2).reply(b'for 3').destroy([timeout]))
+    # The callback runs for the request nng_recv returns after m_shutdown is set (Stop's join,
+    # or ~KINNG_REQUEST_SERVER's): its own SetCallback still applies.
+    add('replace-during-stop',
+        S().set_callback(2, b'z', then=(4, b'four')).start().stop([m1]).start().deliver(m2)
+        .destroy([timeout]))
+    add('clear-during-stop',
+        S().set_callback(2, None, then=None).start().stop([m1]).start().deliver(m2)
+        .reply(b'external').destroy([timeout]))
+    add('clear-during-destroy', S().set_callback(2, b'z', then=None).start().destroy([m1]))
+    add('replace-during-destroy', S().set_callback(2, None, then=(3,)).start().destroy([m1]))
+    add('timeout-does-not-run-it',
+        S().set_callback(1, b'a', then=None).start().deliver(timeout).deliver(m1).deliver(m2)
+        .reply(b'r').destroy([timeout]))
+    add('receive-error-does-not-run-it',
+        S().set_callback(1, b'a', then=(2, b'b')).start().deliver(recv(2, None)).stop().start()
+        .deliver(m1).deliver(m2).destroy([timeout]))
+    add('send-error-after-self-clear',
+        S().set_callback(1, b'a', then=None).start().deliver(m1, send_ret=3).deliver(m2)
+        .reply(b'r', send_ret=1).destroy([timeout]))
+    # With barriers: other threads' Reply and Stop around the self-clear or self-replace.
+    add('clear-external-reply-in-callback',
+        S().set_callback(1, b'A', then=None).start().deliver(m1, during=[at('callback', r(b'B'))])
+        .deliver(m2).reply(b'C').destroy([timeout]))
+    add('replace-external-reply-at-callback-end',
+        S().set_callback(1, b'A', then=(2,)).start()
+        .deliver(m1, during=[at('callback_end', r(b'B'))]).deliver(m2).reply(b'C')
+        .destroy([timeout]))
+    add('replace-without-reply-external-reply-in-callback',
+        S().set_callback(1, None, then=(2, b'two')).start()
+        .deliver(m1, during=[at('callback', r(b'from main'))]).deliver(m2).destroy([timeout]))
+    add('clear-early-reply-at-recv',
+        S().set_callback(1, None, then=None).start().deliver(m1, during=[at('recv', r(b'early'))])
+        .deliver(m2).reply(b'late').destroy([timeout]))
+    add('replace-stop-in-callback-then-restart',
+        S().set_callback(1, b'A', then=(2, b'B')).start().deliver(m1, during=[at('callback', STOP)])
+        .query('running').start().deliver(m2).destroy([timeout]))
+    add('clear-stop-at-callback-end-then-restart',
+        S().set_callback(1, b'A', then=None).start()
+        .deliver(m1, during=[at('callback_end', STOP)]).start().deliver(m2).reply(b'r')
+        .destroy([timeout]))
+    add('clear-reply-blocked-in-send',
+        S().set_callback(1, b'A', then=None).start().deliver(m1, during=[at('send', r(b'next'))])
+        .deliver(m2).destroy([timeout]))
+    add('replace-reply-after-unlock',
+        S().set_callback(1, b'A', then=(2,)).start().deliver(m1, during=[at('unlocked', r(b'B'))])
+        .deliver(m2).destroy([timeout]))
+    add('replace-stop-after-unlock',
+        S().set_callback(1, b'A', then=(2, b'B')).start()
+        .deliver(m1, during=[at('unlocked', STOP)]).start().deliver(m2).destroy([timeout]))
+    add('clear-every-barrier',
+        S().set_callback(1, b'A', then=None).start()
+        .deliver(m1, during=[at('recv', r(b'0')), at('callback', r(b'1')),
+                             at('callback_end', r(b'2')), at('send', r(b'3')),
+                             at('unlocked', r(b'4'))])
+        .deliver(m2).deliver(m3).reply(b'5').destroy([timeout]))
     return cases
 
 
@@ -980,6 +1121,46 @@ def barrier_controls():
     refuse('unreached-reply-not-waiting', s, 'barrier not reached: send')
     refuse('unreached-reply-unstarted', raw([{'do': 'reply', 'data': '00', 'during': [at('send', r)]}]),
            'barrier not reached: send')
+    result += self_set_controls()
+    return result
+
+
+def self_set_controls():
+    """Malformed callback targets that call SetCallback on their own server."""
+    result = []
+
+    def refuse(case, callback, message):
+        result.append(json.dumps({
+            'request': {'unit': SOURCE_UNIT, 'case': f'control-self-set-{case}',
+                        'input': Schedule().request() | {
+                            'steps': [{'do': 'set_callback', 'callback': callback},
+                                      {'do': 'destroy', 'recv': []}]}},
+            'error': {'kind': 'invalid_input', 'message': message},
+        }, separators=(',', ':'), ensure_ascii=False))
+
+    def chain(length, last=None):
+        target = last
+        for tag in range(length, 0, -1):
+            target = {'tag': tag % 8, 'set_callback': target}
+        return target
+
+    refuse('string', {'tag': 1, 'set_callback': 'x'}, 'invalid callback')
+    refuse('array', {'tag': 1, 'set_callback': []}, 'invalid callback')
+    refuse('number', {'tag': 1, 'reply': '', 'set_callback': 0}, 'invalid callback')
+    refuse('nested-empty', {'tag': 1, 'set_callback': {}}, 'invalid callback')
+    refuse('nested-extra', {'tag': 1, 'set_callback': {'tag': 2, 'x': 0}}, 'invalid callback')
+    refuse('nested-tag', {'tag': 1, 'set_callback': {'tag': 8}}, 'invalid tag')
+    refuse('nested-reply-odd', {'tag': 1, 'set_callback': {'tag': 2, 'reply': 'a'}},
+           'invalid bytes: reply')
+    refuse('extra-beside', {'tag': 1, 'set_callback': None, 'x': 0}, 'invalid callback')
+    # MAX_CHAIN targets are admitted (the last may still clear); a fifth is refused.
+    refuse('too-long', chain(MAX_CHAIN, {'tag': 0}), 'invalid callback')
+    refuse('too-long-deep-error', chain(MAX_CHAIN, {'tag': 9}), 'invalid callback')
+    # Checked in order: the target's own tag and reply before its set_callback.
+    refuse('tag-before-chain', {'tag': 9, 'set_callback': chain(MAX_CHAIN, {'tag': 0})},
+           'invalid tag')
+    refuse('reply-before-chain', {'tag': 1, 'reply': 'a', 'set_callback': {'tag': 9}},
+           'invalid bytes: reply')
     return result
 
 

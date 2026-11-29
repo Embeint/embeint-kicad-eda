@@ -158,6 +158,29 @@ fn controls_are_refused_with_the_recorded_message() -> Result<(), serde_json::Er
     Ok(())
 }
 
+/// Every event of `case` with call `call`, as `field` (all steps, in order).
+fn calls(case: &str, call: &str, field: &str) -> Vec<Value> {
+    let line = SOURCE_CASES
+        .lines()
+        .find(|line| line.contains(&format!("\"case\":\"{case}\"")))
+        .unwrap_or_default();
+    assert!(!line.is_empty(), "{case}");
+    let reply = dispatch(line);
+    let mut found = Vec::new();
+    for step in reply["result"]["steps"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+    {
+        for event in step["events"].as_array().cloned().unwrap_or_default() {
+            if event["call"] == call {
+                found.push(event[field].clone());
+            }
+        }
+    }
+    found
+}
+
 /// The send each step of `case` made, in order.
 fn sends(case: &str) -> Result<Vec<Value>, serde_json::Error> {
     let line = SOURCE_CASES
@@ -208,4 +231,41 @@ fn barrier_schedules_reach_the_shared_control_state() -> Result<(), serde_json::
         [json!("7231"), json!("43")]
     );
     Ok(())
+}
+
+#[test]
+fn a_callback_clears_or_replaces_itself_for_the_next_request() {
+    // Clear, then reply "ok": the next request runs no callback and waits for "second".
+    assert_eq!(
+        calls("self-set-clear-then-reply", "callback", "tag"),
+        [json!(1)]
+    );
+    assert_eq!(
+        calls("self-set-clear-then-reply", "nng_send", "data"),
+        [json!("6f6b"), json!("7365636f6e64")]
+    );
+    // Replace with tag 2: requests two and three run it.
+    assert_eq!(
+        calls("self-set-replace-then-reply", "callback", "tag"),
+        [json!(1), json!(2), json!(2)]
+    );
+    // A chain of four targets, the last clearing: the fifth request runs none.
+    assert_eq!(
+        calls("self-set-chain-of-four-then-clear", "callback", "tag"),
+        [json!(1), json!(2), json!(3), json!(4)]
+    );
+    // The replacement made during ~KINNG_REQUEST_SERVER's join runs nowhere, but the target ran.
+    assert_eq!(
+        calls("self-set-replace-during-destroy", "callback", "tag"),
+        [json!(2)]
+    );
+    // Across Stop and Start, the replacement stays.
+    assert_eq!(
+        calls(
+            "self-set-replace-persists-across-restart",
+            "callback",
+            "tag"
+        ),
+        [json!(1), json!(2)]
+    );
 }

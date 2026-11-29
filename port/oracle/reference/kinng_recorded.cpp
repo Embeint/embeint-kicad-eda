@@ -606,6 +606,12 @@ void DRIVER::SetCallback( std::function<void( std::string* )> aCallback )
 }
 
 
+void DRIVER::SetCallbackFromListener( std::function<void( std::string* )> aCallback )
+{
+    g_shared.server->SetCallback( std::move( aCallback ) );
+}
+
+
 size_t DRIVER::stopWith( std::deque<RECV_REPLY> aReplies, bool aDestroy )
 {
     {
