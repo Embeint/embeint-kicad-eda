@@ -11,7 +11,8 @@
 //! Portable port of KiCad's `libs/kiplatform` platform layer at pin
 //! 4cf939778df04d2b747bb2c4714fc5014a7565c7.
 //!
-//! - [`policy`]: the Unix policy source (`libs/kiplatform/os/unix/policy.cpp`, unit [`UNIT`]).
+//! - [`policy`]: the header `kiplatform/policy.h` (unit [`HEADER_UNIT`]) and its Unix source
+//!   `libs/kiplatform/os/unix/policy.cpp` (unit [`UNIT`]).
 //! - [`app`], [`environment`], [`io`], [`secrets`], [`touchpad`], [`ui`] and [`webview`]: the
 //!   public headers `kiplatform/{app,environment,io,secrets,touchpad,ui,webview}.h` (unit
 //!   [`INCLUDE_UNIT`]). `drivers.h`, `sysinfo.h` and `sysinfo_gtk.h` of the same unit are in
@@ -38,7 +39,7 @@ pub mod webview;
 
 /// The unit that owns `libs/kiplatform/os/unix/policy.cpp`.
 pub const UNIT: &str = "libs.kiplatform.os.unix.application.thin.replacement.p001";
-/// The unit that owns `libs/kiplatform/include/kiplatform/policy.h` (`PBOOL`).
+/// The unit that owns `libs/kiplatform/include/kiplatform/policy.h` (`PBOOL`, `GetPolicyEnum<T>`).
 pub const HEADER_UNIT: &str =
     "libs.kiplatform.include.kiplatform.application.thin.replacement.p001";
 /// The unit that owns the public headers

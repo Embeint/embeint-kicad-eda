@@ -13,10 +13,11 @@ is `port/oracle/shims/kiplatform_policy.cpp`, which calls the unchanged pinned
 | `PBOOL KIPLATFORM::POLICY::GetPolicyBool( const wxString& aKey )` | `kicad_kiplatform::policy::get_policy_bool` | `PBOOL::NOT_CONFIGURED` |
 | `std::optional<std::uint32_t> KIPLATFORM::POLICY::GetPolicyEnumUInt( const wxString& aKey )` | `kicad_kiplatform::policy::get_policy_enum_uint` | `std::nullopt` |
 
-Both keep their key argument and ignore it, as the reference does. `PBOOL` is a
-minimum co-port from the header unit
-`libs.kiplatform.include.kiplatform.application.thin.replacement.p001` (recorded in
-its notes); `GetPolicyEnum<T>` and the Windows/macOS policy sources are not ported.
+Both keep their key argument and ignore it, as the reference does. `PBOOL` was first
+co-ported here from the header unit
+`libs.kiplatform.include.kiplatform.application.thin.replacement.p001`, which now owns it
+in the same module together with `GetPolicyEnum<T>` and the `PolicyPlatform` host trait
+(`UnixPolicy` calls these two bodies); the Windows/macOS policy sources are not ported.
 
 ## Key boundary contract
 
