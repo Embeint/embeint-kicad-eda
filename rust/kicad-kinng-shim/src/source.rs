@@ -2,32 +2,92 @@
 //! Operations of unit `libs.kinng.src.application.ui.p001` (`kinng.cpp`): a scenario of calls
 //! on one server against a scripted nng host, with the listener run to its next blocking point
 //! after every step, the schedule the C++ adapter enforces on the real listener thread.
+//!
+//! A step may hold the listener at named points of its stretch (barriers) and run `Reply` or
+//! `Stop` there, as another thread does while the C++ listener is held at that point. Here
+//! those calls go to the shared control state from the host call or callback at that point.
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::num::NonZeroI32;
 use std::rc::Rc;
 
-use kicad_kinng::nng::{LogTrace, NngHost, NngStatus, Received};
-use kicad_kinng::server::{KinngRequestServer, Park, ReplySlot, RequestCallback};
+use kicad_kinng::nng::{LogTrace, NngHost, NngSize, NngStatus, Received};
+use kicad_kinng::server::{reply, request_shutdown, KinngRequestServer, Park, RequestCallback};
 use serde_json::{json, Map, Value};
 
 use crate::common::{
-    check_keys, hex, member, read_bytes, read_integer, read_steps, refuse, Refusal, Result,
-    MAX_STEPS, MAX_TAG,
+    check_keys, hex, member, read_bytes, read_integer, read_steps, read_u64, refuse, Refusal,
+    Result, MAX_STEPS, MAX_TAG,
 };
+use crate::sync::LocalSync;
 
 /// `NNG_ECLOSED`: what an exhausted host script answers (the case then fails).
 pub const NNG_ECLOSED: i32 = 7;
-/// The largest `size` an `nng_recv` reply may report.
-pub const MAX_SIZE: u64 = u32::MAX as u64;
+/// The most operations one barrier runs.
+pub const MAX_OPS: usize = 8;
+/// The trace after which the `started` barrier holds the listener.
+const STARTED_TRACE: &str = "KINNG_REQUEST_SERVER listener has started";
 
-/// One scripted `nng_recv` result.
+/// One scripted `nng_recv` result. `size` is the reference's 64-bit `size_t`, unrestricted.
 #[derive(Clone, Debug)]
 pub struct RecvReply {
     ret: i32,
     data: Option<Vec<u8>>,
-    size: usize,
+    size: NngSize,
+}
+
+/// A point of a listener stretch where a barrier can hold it, in the order it passes them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Point {
+    /// In `wxLogTrace( "... listener has started" )`, before the first `m_shutdown` test.
+    Started,
+    /// In `nng_recv`, once it has its result, before it returns.
+    Recv,
+    /// In the callback, after it records the message, before its own `Reply`.
+    Callback,
+    /// At the end of the callback, after its own `Reply`; the listener locks `m_mutex` next.
+    CallbackEnd,
+    /// In `nng_send`, with `m_mutex` held by the listener.
+    Send,
+}
+
+impl Point {
+    fn named(name: &str) -> Option<Point> {
+        match name {
+            "started" => Some(Point::Started),
+            "recv" => Some(Point::Recv),
+            "callback" => Some(Point::Callback),
+            "callback_end" => Some(Point::CallbackEnd),
+            "send" => Some(Point::Send),
+            _ => None,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Point::Started => "started",
+            Point::Recv => "recv",
+            Point::Callback => "callback",
+            Point::CallbackEnd => "callback_end",
+            Point::Send => "send",
+        }
+    }
+}
+
+/// What another thread does while the listener is held.
+#[derive(Clone, Debug)]
+enum Op {
+    /// `Reply( data )`.
+    Reply(Vec<u8>),
+    /// `Stop()`: its signalling half runs at the barrier; its join completes with the step.
+    Stop,
+}
+
+#[derive(Clone, Debug)]
+struct Barrier {
+    at: Point,
+    ops: Vec<Op>,
 }
 
 /// The scripted nng library and everything it observed, shared with the adapter.
@@ -43,6 +103,12 @@ pub struct HostState {
     buffers: u32,
     events: Vec<Value>,
     exhausted: Option<&'static str>,
+    /// The server's control state, for the operations barriers run.
+    sync: LocalSync,
+    /// The current step's barriers, in point order; only the first can hold.
+    barriers: VecDeque<Barrier>,
+    /// A barrier ran `Stop` in the current step.
+    stop_signalled: bool,
 }
 
 impl HostState {
@@ -54,6 +120,30 @@ impl HostState {
 
 fn status(ret: i32) -> NngStatus {
     NonZeroI32::new(ret).map_or(Ok(()), Err)
+}
+
+/// Holds the listener at `point` if the current step's next barrier is there: runs its
+/// operations as another thread would, then lets the listener continue. A `Reply` while the
+/// listener holds `m_mutex` (in `nng_send`) blocks until it unlocks.
+fn hold(shared: &Rc<RefCell<HostState>>, point: Point) {
+    let (barrier, sync) = {
+        let mut s = shared.borrow_mut();
+        if s.barriers.front().map(|b| b.at) != Some(point) {
+            return;
+        }
+        (s.barriers.pop_front(), s.sync.clone())
+    };
+    for op in barrier.map(|b| b.ops).unwrap_or_default() {
+        match op {
+            Op::Reply(data) if point == Point::Send => sync.reply_when_unlocked(data),
+            Op::Reply(data) => reply(&sync, &data),
+            Op::Stop => {
+                // Stop(): the thread is joinable (the listener is running), so it signals.
+                request_shutdown(&sync);
+                shared.borrow_mut().stop_signalled = true;
+            }
+        }
+    }
 }
 
 /// A buffer `nng_recv` allocated: its allocation index and its bytes.
@@ -120,35 +210,42 @@ impl NngHost for ScriptHost {
     }
 
     fn recv(&mut self, socket: u32, flags: i32) -> Received<ShimBuffer> {
-        let mut s = self.0.borrow_mut();
-        s.events
-            .push(json!({"call": "nng_recv", "socket": socket, "flags": flags}));
-        let reply = match s.recv.pop_front() {
-            Some(reply) => reply,
-            None => RecvReply {
-                ret: s.exhaust("nng_recv"),
-                data: None,
-                size: 0,
-            },
+        let received = {
+            let mut s = self.0.borrow_mut();
+            s.events
+                .push(json!({"call": "nng_recv", "socket": socket, "flags": flags}));
+            let reply = match s.recv.pop_front() {
+                Some(reply) => reply,
+                None => RecvReply {
+                    ret: s.exhaust("nng_recv"),
+                    data: None,
+                    size: 0,
+                },
+            };
+            let buffer = reply.data.map(|bytes| {
+                let index = s.buffers;
+                s.buffers = s.buffers.saturating_add(1);
+                ShimBuffer { index, bytes }
+            });
+            Received {
+                status: status(reply.ret),
+                buffer,
+                size: reply.size,
+            }
         };
-        let buffer = reply.data.map(|bytes| {
-            let index = s.buffers;
-            s.buffers = s.buffers.saturating_add(1);
-            ShimBuffer { index, bytes }
-        });
-        Received {
-            status: status(reply.ret),
-            buffer,
-            size: reply.size,
-        }
+        hold(&self.0, Point::Recv);
+        received
     }
 
-    fn buffer_bytes<'a>(&'a self, buffer: &'a ShimBuffer, size: usize) -> &'a [u8] {
+    fn buffer_bytes<'a>(&'a self, buffer: &'a ShimBuffer, size: NngSize) -> &'a [u8] {
         // The adapter admits a successful reply only with `size` <= its byte count.
-        buffer.bytes.get(..size).unwrap_or(&buffer.bytes)
+        usize::try_from(size)
+            .ok()
+            .and_then(|size| buffer.bytes.get(..size))
+            .unwrap_or(&buffer.bytes)
     }
 
-    fn free(&mut self, buffer: Option<ShimBuffer>, size: usize) {
+    fn free(&mut self, buffer: Option<ShimBuffer>, size: NngSize) {
         let index = buffer.map(|b| b.index);
         self.0
             .borrow_mut()
@@ -157,13 +254,17 @@ impl NngHost for ScriptHost {
     }
 
     fn send(&mut self, socket: u32, data: &[u8], flags: i32) -> NngStatus {
-        let mut s = self.0.borrow_mut();
-        s.events
-            .push(json!({"call": "nng_send", "socket": socket, "data": hex(data), "flags": flags}));
-        let ret = match s.send.pop_front() {
-            Some(ret) => ret,
-            None => s.exhaust("nng_send"),
+        let ret = {
+            let mut s = self.0.borrow_mut();
+            s.events.push(
+                json!({"call": "nng_send", "socket": socket, "data": hex(data), "flags": flags}),
+            );
+            match s.send.pop_front() {
+                Some(ret) => ret,
+                None => s.exhaust("nng_send"),
+            }
         };
+        hold(&self.0, Point::Send);
         status(ret)
     }
 
@@ -185,40 +286,46 @@ impl LogTrace for ScriptHost {
             .borrow_mut()
             .events
             .push(json!({"call": "wxLogTrace", "mask": mask, "message": message}));
-    }
-}
-
-/// A callback target: records each message it receives and, if scripted, replies from the
-/// listener as a C++ callback calling `Reply` would.
-pub struct ShimCallback {
-    tag: u8,
-    reply: Option<Vec<u8>>,
-    host: Rc<RefCell<HostState>>,
-}
-
-impl RequestCallback for ShimCallback {
-    fn call(&mut self, message: &mut Vec<u8>, replies: &mut ReplySlot) {
-        self.host
-            .borrow_mut()
-            .events
-            .push(json!({"call": "callback", "tag": self.tag, "message": hex(message)}));
-        if let Some(reply) = &self.reply {
-            replies.reply(reply);
+        if message == STARTED_TRACE {
+            hold(&self.0, Point::Started);
         }
     }
 }
 
-type Server = KinngRequestServer<ScriptHost, ShimCallback>;
+/// A callback target: records each message it receives and, if scripted, replies from the
+/// listener through the server it captured, as a C++ callback calling `Reply` would.
+pub struct ShimCallback {
+    tag: u8,
+    reply: Option<Vec<u8>>,
+    host: Rc<RefCell<HostState>>,
+    sync: LocalSync,
+}
+
+impl RequestCallback for ShimCallback {
+    fn call(&mut self, message: &mut Vec<u8>) {
+        self.host
+            .borrow_mut()
+            .events
+            .push(json!({"call": "callback", "tag": self.tag, "message": hex(message)}));
+        hold(&self.host, Point::Callback);
+        if let Some(data) = &self.reply {
+            reply(&self.sync, data);
+        }
+        hold(&self.host, Point::CallbackEnd);
+    }
+}
+
+type Server = KinngRequestServer<ScriptHost, ShimCallback, LocalSync>;
 
 /// A callback step's target: tag and optional reply.
 type Target = Option<(u8, Option<Vec<u8>>)>;
 
 enum Step {
-    Start,
+    Start(Vec<Barrier>),
     Running,
     SocketPath,
-    Deliver(RecvReply),
-    Reply(Vec<u8>),
+    Deliver(RecvReply, Vec<Barrier>),
+    Reply(Vec<u8>, Vec<Barrier>),
     SetCallback(Target),
     Stop(Vec<RecvReply>),
     Destroy(Vec<RecvReply>),
@@ -275,12 +382,12 @@ fn read_recv(value: &Value) -> Result<RecvReply> {
     } else {
         Some(read_bytes(&value["data"], "data").map_err(|_| invalid())?)
     };
-    let size = read_integer(&value["size"], 0, MAX_SIZE as i64, "invalid recv")?;
-    let size = usize::try_from(size).map_err(|_| invalid())?;
-    // m_sharedMessage.assign( buf, sz ) reads sz bytes from buf after a successful receive.
+    let size = read_u64(&value["size"], "invalid recv")?;
+    // m_sharedMessage.assign( buf, sz ) reads sz bytes from buf after a successful receive;
+    // after an error the size is only passed to nng_free.
     let defined = ret != 0
         || match &data {
-            Some(bytes) => size <= bytes.len(),
+            Some(bytes) => u64::try_from(bytes.len()).is_ok_and(|len| size <= len),
             None => size == 0,
         };
     if !defined {
@@ -320,6 +427,71 @@ fn read_callback(value: &Value) -> Result<Target> {
     Ok(Some((tag, reply)))
 }
 
+fn invalid_during() -> Refusal {
+    Refusal::Input("invalid during".into())
+}
+
+fn read_op(value: &Value) -> Result<Op> {
+    match value.get("do").and_then(Value::as_str) {
+        Some("reply") => {
+            check_keys(value, &["do", "data"]).map_err(|_| invalid_during())?;
+            let data = read_bytes(&value["data"], "data").map_err(|_| invalid_during())?;
+            Ok(Op::Reply(data))
+        }
+        Some("stop") => {
+            check_keys(value, &["do"]).map_err(|_| invalid_during())?;
+            Ok(Op::Stop)
+        }
+        _ => Err(invalid_during()),
+    }
+}
+
+/// The barriers of a step whose stretch can pass `allowed`, from its optional `during` list.
+///
+/// Refused as racy (the C++ outcome is not determined by the schedule): two `Stop`s in one
+/// step (both would join the thread), and anything but a single `Reply` in `nng_send` (two
+/// replies blocked on the mutex race for it; a blocked `Stop`'s store races with the
+/// listener's unlocked `m_shutdown` test once it unlocks).
+fn read_during(value: &Value, allowed: &[Point]) -> Result<Vec<Barrier>> {
+    let Some(list) = value.get("during") else {
+        return Ok(Vec::new());
+    };
+    let list = list
+        .as_array()
+        .filter(|list| list.len() <= allowed.len())
+        .ok_or_else(invalid_during)?;
+    let mut barriers: Vec<Barrier> = Vec::new();
+    for entry in list {
+        check_keys(entry, &["at", "ops"]).map_err(|_| invalid_during())?;
+        let after = barriers.last().map(|last| last.at);
+        let at = entry["at"]
+            .as_str()
+            .and_then(Point::named)
+            .filter(|at| allowed.contains(at) && after.is_none_or(|after| after < *at))
+            .ok_or_else(invalid_during)?;
+        let ops = entry["ops"]
+            .as_array()
+            .filter(|ops| (1..=MAX_OPS).contains(&ops.len()))
+            .ok_or_else(invalid_during)?
+            .iter()
+            .map(read_op)
+            .collect::<Result<Vec<Op>>>()?;
+        barriers.push(Barrier { at, ops });
+    }
+    let stops = barriers
+        .iter()
+        .flat_map(|b| &b.ops)
+        .filter(|op| matches!(op, Op::Stop))
+        .count();
+    let racy_send = barriers
+        .iter()
+        .any(|b| b.at == Point::Send && !matches!(b.ops.as_slice(), [Op::Reply(_)]));
+    if stops > 1 || racy_send {
+        return refuse("racy schedule");
+    }
+    Ok(barriers)
+}
+
 fn read_step(value: &Value) -> Result<Step> {
     let invalid = || Refusal::Input("invalid step".into());
     let kind = value
@@ -327,17 +499,36 @@ fn read_step(value: &Value) -> Result<Step> {
         .and_then(Value::as_str)
         .ok_or_else(invalid)?;
     let keys = |fields: &[&str]| check_keys(value, fields).map_err(|_| invalid());
+    // start, deliver and reply may also have a `during` list.
+    let keys_during = |fields: &[&str]| {
+        let mut all = fields.to_vec();
+        if value.get("during").is_some() {
+            all.push("during");
+        }
+        keys(&all)
+    };
     match kind {
-        "start" => keys(&["do"]).map(|()| Step::Start),
+        "start" => {
+            keys_during(&["do"])?;
+            Ok(Step::Start(read_during(value, &[Point::Started])?))
+        }
         "running" => keys(&["do"]).map(|()| Step::Running),
         "socket_path" => keys(&["do"]).map(|()| Step::SocketPath),
         "deliver" => {
-            keys(&["do", "recv"])?;
-            Ok(Step::Deliver(read_recv(&value["recv"])?))
+            keys_during(&["do", "recv"])?;
+            let recv = read_recv(&value["recv"])?;
+            let points = [
+                Point::Recv,
+                Point::Callback,
+                Point::CallbackEnd,
+                Point::Send,
+            ];
+            Ok(Step::Deliver(recv, read_during(value, &points)?))
         }
         "reply" => {
-            keys(&["do", "data"])?;
-            Ok(Step::Reply(read_bytes(&value["data"], "data")?))
+            keys_during(&["do", "data"])?;
+            let data = read_bytes(&value["data"], "data")?;
+            Ok(Step::Reply(data, read_during(value, &[Point::Send])?))
         }
         "set_callback" => {
             keys(&["do", "callback"])?;
@@ -380,6 +571,7 @@ pub fn run(input: &Value) -> Result<Value> {
         "close",
     ];
     check_keys(host, &fields).map_err(|_| invalid_host())?;
+    let sync = LocalSync::default();
     let state = HostState {
         open: read_pairs(host, "open")?,
         create: read_pairs(host, "listener_create")?,
@@ -387,6 +579,7 @@ pub fn run(input: &Value) -> Result<Value> {
         start: read_rets(host, "listener_start")?,
         send: read_rets(host, "send")?,
         close: read_rets(host, "close")?,
+        sync: sync.clone(),
         ..HostState::default()
     };
     let steps = read_steps(member(input, "steps")?)?
@@ -402,7 +595,11 @@ pub fn run(input: &Value) -> Result<Value> {
     }
 
     let shared = Rc::new(RefCell::new(state));
-    let mut server = Some(Server::new(ScriptHost(Rc::clone(&shared)), &url));
+    let mut server = Some(Server::new(
+        ScriptHost(Rc::clone(&shared)),
+        sync.clone(),
+        &url,
+    ));
     let mut listener: Option<Park> = None;
     let mut replies = Vec::new();
     for step in steps {
@@ -411,8 +608,9 @@ pub fn run(input: &Value) -> Result<Value> {
         };
         let mut reply = Map::new();
         match step {
-            Step::Start => {
+            Step::Start(during) => {
                 reply.insert("do".into(), json!("start"));
+                shared.borrow_mut().barriers = during.into();
                 let was_running = live.running();
                 reply.insert("returned".into(), json!(live.start()));
                 if !was_running {
@@ -427,16 +625,21 @@ pub fn run(input: &Value) -> Result<Value> {
                 reply.insert("do".into(), json!("socket_path"));
                 reply.insert("socket_path".into(), json!(hex(live.socket_path())));
             }
-            Step::Deliver(recv) => {
+            Step::Deliver(recv, during) => {
                 reply.insert("do".into(), json!("deliver"));
                 if listener != Some(Park::Recv) {
                     return refuse("deliver needs a pending nng_recv");
                 }
-                shared.borrow_mut().recv.push_back(recv);
+                {
+                    let mut s = shared.borrow_mut();
+                    s.recv.push_back(recv);
+                    s.barriers = during.into();
+                }
                 listener = live.run_listener();
             }
-            Step::Reply(data) => {
+            Step::Reply(data, during) => {
                 reply.insert("do".into(), json!("reply"));
+                shared.borrow_mut().barriers = during.into();
                 live.reply(&data);
                 if listener == Some(Park::Reply) {
                     listener = live.run_listener();
@@ -448,6 +651,7 @@ pub fn run(input: &Value) -> Result<Value> {
                     tag,
                     reply,
                     host: Rc::clone(&shared),
+                    sync: sync.clone(),
                 }));
             }
             Step::Stop(recv) => {
@@ -467,6 +671,22 @@ pub fn run(input: &Value) -> Result<Value> {
                 let unused = shared.borrow_mut().recv.drain(..).count();
                 reply.insert("unused_recv".into(), json!(unused));
             }
+        }
+        // A barrier's Stop() returns from its join once the listener has run to its exit.
+        if std::mem::take(&mut shared.borrow_mut().stop_signalled) {
+            if let Some(live) = server.as_mut() {
+                live.join();
+            }
+            listener = None;
+        }
+        let unreached = {
+            let mut s = shared.borrow_mut();
+            let first = s.barriers.front().map(|b| b.at);
+            s.barriers.clear();
+            first
+        };
+        if let Some(at) = unreached {
+            return refuse(format!("barrier not reached: {}", at.name()));
         }
         let events = std::mem::take(&mut shared.borrow_mut().events);
         reply.insert("events".into(), Value::Array(events));

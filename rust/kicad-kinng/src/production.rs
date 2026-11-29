@@ -10,7 +10,7 @@
 
 use core::num::NonZeroI32;
 
-use crate::nng::{LogTrace, NngHost, NngStatus, Received};
+use crate::nng::{LogTrace, NngHost, NngSize, NngStatus, Received};
 
 /// A call the portable build cannot make.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,10 +54,10 @@ impl NngHost for NativeRep0Host {
     fn recv(&mut self, _: u32, _: i32) -> Received<Self::Buffer> {
         match *self {}
     }
-    fn buffer_bytes<'a>(&'a self, _: &'a Self::Buffer, _: usize) -> &'a [u8] {
+    fn buffer_bytes<'a>(&'a self, _: &'a Self::Buffer, _: NngSize) -> &'a [u8] {
         match *self {}
     }
-    fn free(&mut self, _: Option<Self::Buffer>, _: usize) {
+    fn free(&mut self, _: Option<Self::Buffer>, _: NngSize) {
         match *self {}
     }
     fn send(&mut self, _: u32, _: &[u8], _: i32) -> NngStatus {

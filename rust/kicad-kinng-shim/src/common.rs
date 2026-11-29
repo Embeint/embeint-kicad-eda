@@ -93,6 +93,20 @@ pub fn read_integer(value: &Value, min: i64, max: i64, message: &str) -> Result<
         .ok_or_else(refused)
 }
 
+/// A JSON integer in `[0, u64::MAX]` (a `size_t` on the reference target); like nlohmann,
+/// `-0` is an integer zero.
+pub fn read_u64(value: &Value, message: &str) -> Result<u64> {
+    let refused = || Refusal::Input(message.into());
+    let number = value.as_number().ok_or_else(refused)?;
+    if let Some(n) = number.as_u64() {
+        return Ok(n);
+    }
+    match number.as_i64() {
+        Some(0) => Ok(0),
+        _ => Err(refused()),
+    }
+}
+
 /// The step list: an array of at most `MAX_STEPS` entries.
 pub fn read_steps(value: &Value) -> Result<&Vec<Value>> {
     value

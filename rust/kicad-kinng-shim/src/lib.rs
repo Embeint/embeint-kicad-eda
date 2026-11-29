@@ -15,6 +15,7 @@
 pub mod common;
 pub mod header;
 pub mod source;
+pub mod sync;
 
 use serde_json::{json, Value};
 

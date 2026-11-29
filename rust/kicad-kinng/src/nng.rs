@@ -27,18 +27,25 @@ pub const NNG_OPT_RECVTIMEO: &str = "recv-timeout";
 /// An nng call's status: `Ok` for 0, otherwise the nonzero `nng_errno` value it returned.
 pub type NngStatus = Result<(), NonZeroI32>;
 
+/// `size_t` on the reference target (LP64 Linux; also LLP64 Windows): the size `nng_recv`
+/// reports and `nng_free` receives, carried losslessly on every Rust target. On a 32-bit target
+/// such as wasm32 a size above `usize::MAX` is still reported, compared and passed back; only a
+/// read of that many bytes is impossible there, and the host contract excludes it.
+pub type NngSize = u64;
+
 /// What `nng_recv( socket, &buf, &sz, NNG_FLAG_ALLOC )` left: its return value and the two
 /// output parameters. KiCad declares `buf = nullptr` and `sz = 0` before the call, so a host that
 /// writes neither leaves `buffer: None` and `size: 0`.
 ///
 /// Host contract (the C++ evaluation is undefined otherwise): when `status` is `Ok`, either
 /// `buffer` is `Some` with at least `size` readable bytes, or `buffer` is `None` and `size` is 0.
-/// On an error status the buffer, if any, is only passed back to [`NngHost::free`].
+/// On an error status the buffer, if any, is only passed back to [`NngHost::free`], with any
+/// `size` (KiCad neither reads it nor allocates by it).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Received<B> {
     pub status: NngStatus,
     pub buffer: Option<B>,
-    pub size: usize,
+    pub size: NngSize,
 }
 
 /// The nng functions `kinng.cpp` calls. Each method names its C function and the KiCad call.
@@ -73,11 +80,11 @@ pub trait NngHost {
 
     /// The `size` bytes at `buffer` (what `m_sharedMessage.assign( buf, sz )` reads). Called
     /// only for a successful [`NngHost::recv`], which guarantees at least `size` bytes.
-    fn buffer_bytes<'a>(&'a self, buffer: &'a Self::Buffer, size: usize) -> &'a [u8];
+    fn buffer_bytes<'a>(&'a self, buffer: &'a Self::Buffer, size: NngSize) -> &'a [u8];
 
     /// `nng_free( buf, sz )`. `None` is a null `buf`, which KiCad passes after a successful
     /// receive that left it null.
-    fn free(&mut self, buffer: Option<Self::Buffer>, size: usize);
+    fn free(&mut self, buffer: Option<Self::Buffer>, size: NngSize);
 
     /// `nng_send( socket, data, length, 0 )` with the pending reply's bytes.
     fn send(&mut self, socket: Self::Socket, data: &[u8], flags: i32) -> NngStatus;

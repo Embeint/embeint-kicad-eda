@@ -4,31 +4,48 @@
 //! The header ([`crate::HEADER_UNIT`]) declares the class, its members (with the
 //! `m_hasReply = false` default member initializer) and two inline bodies, `SetCallback` and
 //! `SocketPath`. The source ([`crate::SOURCE_UNIT`]) has the constructor (co-ported with the
-//! header and adopted unchanged), the destructor, `Running`, `Start`, `Stop`, `Reply` and
-//! `listenThread`.
+//! header and adopted), the destructor, `Running`, `Start`, `Stop`, `Reply` and `listenThread`.
 //!
-//! # Threads
+//! # Threads and the shared control state
 //!
-//! The C++ `Start` runs `listenThread()` on a new `std::thread`, which blocks in `nng_recv` and
-//! on `m_replyReady` while the caller's thread calls `Reply` and `Stop`. Portable code has no
-//! threads, so the listener is a resumable state: `Start` creates it (the thread object, joinable
-//! from then on) and the host runs it with [`KinngRequestServer::run_listener`], which executes
-//! `listenThread()`'s body until the point where the C++ thread would block and reports that
-//! point ([`Park`]):
+//! The C++ `Start` runs `listenThread()` on a new `std::thread`. That thread blocks in
+//! `nng_recv` and on `m_replyReady`, and runs the callback, while other threads call `Reply` and
+//! `Stop` on the same object. `Reply` and `Stop` touch only the control state: `m_shutdown` (an
+//! atomic) and, under `m_mutex`, `m_pendingReply` and `m_hasReply`, with `m_replyReady` to wake
+//! the listener. The listener holds `m_mutex` only from its `std::unique_lock` after the callback
+//! to the end of the loop body (the wait, the shutdown test, `nng_send` and the clear), so a
+//! `Reply` or `Stop` may run while it receives, runs the callback, or waits.
+//!
+//! That control state is [`ServerSync`], a host-provided handle with C++'s primitives and
+//! protocol: `load_shutdown`/`store_shutdown` are the atomic, `lock` is `m_mutex` (its guard
+//! derefs to the members it protects, [`ReplySlot`]), and `wait`/`notify_all` are
+//! `m_replyReady`. [`reply`] and [`request_shutdown`] are the bodies of `Reply` and of `Stop`'s
+//! signalling half; they take only the handle, so any thread holding one can call them while
+//! the listener runs, exactly where C++ allows it. The listener keeps the guard from its lock
+//! through `nng_send` and the clear, as C++ keeps `m_mutex`.
+//!
+//! Portable code starts no thread. The listener is a resumable state: `Start` creates it (the
+//! thread object, joinable from then on) and the host runs it with
+//! [`KinngRequestServer::run_listener`], which executes `listenThread()`'s body until the point
+//! where the C++ thread would block and reports that point ([`Park`]):
 //!
 //! - [`Park::Recv`]: the loop has tested `m_shutdown` and is about to block in `nng_recv`; the
-//!   next run makes that call.
-//! - [`Park::Reply`]: waiting on `m_replyReady` for `m_shutdown || m_hasReply`; a run after
-//!   `Reply` or `Stop` continues.
+//!   next run makes that call (a native host blocks in it).
+//! - [`Park::Reply`]: the host's [`ServerSync::wait`] suspended the listener in the wait with
+//!   `m_mutex` released (a single-threaded host); the next run re-locks and re-tests
+//!   `m_shutdown || m_hasReply`, as a woken C++ waiter does. A host whose `wait` blocks never
+//!   reports it.
 //! - [`Park::Exited`]: `listenThread()` returned; the thread stays joinable until `Stop`.
 //!
-//! `Stop` sets `m_shutdown`, then joins: it runs the listener to its exit, exactly as the C++
-//! join waits for the thread to finish. A native host gives the listener its own thread and
-//! serializes access to the server (the `m_mutex` role); the results the C++ code can produce
-//! under any schedule are reproduced by the corresponding sequence of calls here.
+//! A native host moves the server to its own thread and runs it there; other threads keep a
+//! clone of the [`ServerSync`] handle for `Reply` and `Stop` (`request_shutdown`, then wait for
+//! that thread and call [`KinngRequestServer::join`]). A single-threaded host replays any
+//! interleaving by calling `reply`/`request_shutdown` from the callback or from host calls at
+//! the point it chooses.
 
 use alloc::format;
 use alloc::vec::Vec;
+use core::ops::DerefMut;
 
 use crate::nng::{LogTrace, NngHost, NNG_ETIMEDOUT, NNG_FLAG_ALLOC, NNG_OPT_RECVTIMEO};
 
@@ -41,41 +58,73 @@ pub const RECV_TIMEOUT_MS: i32 = 500;
 /// `std::function<void( std::string* )> m_callback`: called on the listener with a pointer to
 /// `m_sharedMessage`.
 ///
-/// A C++ callback can reach the server through its captures and call `Reply` (KiCad's own
-/// caller posts an event and replies later from the main thread instead). Here that server
-/// state is `replies`, the members `Reply` writes, so a callback can reply the same way.
+/// A C++ callback reaches the server through its captures and may call `Reply` (KiCad's own
+/// caller posts an event and replies later from the main thread instead). A Rust callback does
+/// the same with a captured [`ServerSync`] handle and [`reply`].
 pub trait RequestCallback {
-    fn call(&mut self, message: &mut Vec<u8>, replies: &mut ReplySlot);
+    fn call(&mut self, message: &mut Vec<u8>);
 }
 
-/// The members `Reply` writes and the listener waits on, guarded by `m_mutex` in C++:
-/// `std::string m_pendingReply` and `bool m_hasReply = false` ("an empty reply is valid, so
-/// emptiness cannot signal readiness").
+/// The members `m_mutex` guards: `std::string m_pendingReply` and `bool m_hasReply = false`
+/// ("an empty reply is valid, so emptiness cannot signal readiness").
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ReplySlot {
-    pub(crate) pending_reply: Vec<u8>,
-    pub(crate) has_reply: bool,
+    pub pending_reply: Vec<u8>,
+    pub has_reply: bool,
 }
 
-impl ReplySlot {
-    /// `m_pendingReply`.
-    pub fn pending_reply(&self) -> &[u8] {
-        &self.pending_reply
-    }
+/// The server's control state and its synchronization: `std::atomic<bool> m_shutdown`,
+/// `std::mutex m_mutex` with the [`ReplySlot`] it guards, and `std::condition_variable
+/// m_replyReady`. Shared by the listener and every thread that calls `Reply` or `Stop`, so
+/// the methods take `&self`.
+pub trait ServerSync {
+    /// A held `m_mutex`: dropping it unlocks.
+    type Guard<'a>: DerefMut<Target = ReplySlot>
+    where
+        Self: 'a;
 
-    /// `m_hasReply`.
-    pub fn has_reply(&self) -> bool {
-        self.has_reply
-    }
+    /// `m_shutdown.load()` (sequentially consistent).
+    fn load_shutdown(&self) -> bool;
 
-    /// The body of `KINNG_REQUEST_SERVER::Reply( const std::string& aReply )`: under the lock,
-    /// `m_pendingReply = aReply; m_hasReply = true;` then `m_replyReady.notify_all()` (a waiting
-    /// listener continues at its next run).
-    pub fn reply(&mut self, reply: &[u8]) {
-        self.pending_reply.clear();
-        self.pending_reply.extend_from_slice(reply);
-        self.has_reply = true;
+    /// `m_shutdown.store( value )` (sequentially consistent).
+    fn store_shutdown(&self, value: bool);
+
+    /// Locks `m_mutex` (`std::lock_guard` / `std::unique_lock` construction), blocking while
+    /// another thread holds it.
+    fn lock(&self) -> Self::Guard<'_>;
+
+    /// One `m_replyReady.wait( lock )`: atomically unlocks and blocks until notified (or a
+    /// spurious wakeup), then relocks and returns the guard. A single-threaded host, which has
+    /// no thread to notify it, returns `None` instead: the listener is suspended in the wait
+    /// with the mutex released, and its next run relocks as a woken waiter does.
+    fn wait<'a>(&'a self, guard: Self::Guard<'a>) -> Option<Self::Guard<'a>>;
+
+    /// `m_replyReady.notify_all()`.
+    fn notify_all(&self);
+}
+
+/// The body of `KINNG_REQUEST_SERVER::Reply( const std::string& aReply )`:
+/// `std::lock_guard<std::mutex> lock( m_mutex ); m_pendingReply = aReply; m_hasReply = true;
+/// m_replyReady.notify_all();` (the notify happens with the lock held).
+pub fn reply<S: ServerSync + ?Sized>(sync: &S, data: &[u8]) {
+    let mut guard = sync.lock();
+    guard.pending_reply.clear();
+    guard.pending_reply.extend_from_slice(data);
+    guard.has_reply = true;
+    sync.notify_all();
+    drop(guard);
+}
+
+/// `Stop()`'s signalling half, after its joinability test: `{ std::lock_guard<std::mutex>
+/// lock( m_mutex ); m_shutdown.store( true ); } m_replyReady.notify_all();` ("set under the
+/// lock so the listener cannot test the flag and then miss this wakeup"). The join follows
+/// ([`KinngRequestServer::join`]).
+pub fn request_shutdown<S: ServerSync + ?Sized>(sync: &S) {
+    {
+        let _guard = sync.lock();
+        sync.store_shutdown(true);
     }
+    sync.notify_all();
 }
 
 /// Where the listener stopped: the point at which the C++ thread blocks.
@@ -83,7 +132,7 @@ impl ReplySlot {
 pub enum Park {
     /// About to block in `nng_recv`.
     Recv,
-    /// Waiting on `m_replyReady` for `m_shutdown || m_hasReply`.
+    /// Suspended in `m_replyReady.wait` with `m_mutex` released (single-threaded hosts only).
     Reply,
     /// `listenThread()` has returned.
     Exited,
@@ -98,7 +147,9 @@ enum ListenAt<S> {
     LoopHead(S),
     /// The `nng_recv` call.
     Recv(S),
-    /// The `m_replyReady.wait( lock, [&]() { return m_shutdown.load() || m_hasReply; } )`.
+    /// `std::unique_lock<std::mutex> lock( m_mutex )` and the
+    /// `m_replyReady.wait( lock, [&]() { return m_shutdown.load() || m_hasReply; } )`, also the
+    /// relock of a suspended waiter.
     AwaitReply(S),
     /// Returned.
     Exited,
@@ -110,32 +161,31 @@ pub struct ListenThread<S> {
     at: ListenAt<S>,
 }
 
-/// `KINNG_REQUEST_SERVER`. `H` is the nng library ([`NngHost`]) and the trace sink; `C` the
-/// callback type.
+/// `KINNG_REQUEST_SERVER`. `H` is the nng library ([`NngHost`]) and the trace sink, `C` the
+/// callback type and `S` the shared control state ([`ServerSync`]).
 ///
-/// Members, in the header's order: `m_thread` (`thread`, `Some` while joinable), `m_shutdown`,
-/// `m_socketUrl`, `m_callback` (`None` is an empty `std::function`), `m_sharedMessage`,
-/// `m_pendingReply` and `m_hasReply` (`replies`). `m_replyReady` and `m_mutex` have no state of
-/// their own here: the listener is resumed rather than woken, and nothing runs concurrently.
-pub struct KinngRequestServer<H: NngHost + LogTrace, C: RequestCallback> {
+/// Members, in the header's order: `m_thread` (`thread`, `Some` while joinable), `m_shutdown`
+/// (in `sync`), `m_socketUrl`, `m_callback` (`None` is an empty `std::function`),
+/// `m_sharedMessage`, `m_pendingReply` and `m_hasReply` (in `sync`, under its lock), and
+/// `m_replyReady` and `m_mutex` (`sync`).
+pub struct KinngRequestServer<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> {
     pub(crate) host: H,
     pub(crate) thread: Option<ListenThread<H::Socket>>,
-    pub(crate) shutdown: bool,
+    pub(crate) sync: S,
     pub(crate) socket_url: Vec<u8>,
     pub(crate) callback: Option<C>,
     pub(crate) shared_message: Vec<u8>,
-    pub(crate) replies: ReplySlot,
 }
 
-/// A read-only view of every member, for tests (the oracle reads the same members).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A view of every member, for tests (the oracle reads the same members).
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Members<'a> {
     pub joinable: bool,
     pub shutdown: bool,
     pub socket_url: &'a [u8],
     pub callback_set: bool,
     pub shared_message: &'a [u8],
-    pub pending_reply: &'a [u8],
+    pub pending_reply: Vec<u8>,
     pub has_reply: bool,
 }
 
@@ -147,23 +197,23 @@ fn c_str(bytes: &[u8]) -> &[u8] {
     }
 }
 
-impl<H: NngHost + LogTrace, C: RequestCallback> KinngRequestServer<H, C> {
+impl<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> KinngRequestServer<H, C, S> {
     /// `KINNG_REQUEST_SERVER( const std::string& aSocketUrl ) : m_socketUrl( aSocketUrl ),
     /// m_callback() {}`. The other members take their declarations' initialization: no thread,
     /// empty strings, `m_hasReply = false`, and `m_shutdown` value-initialized to false (C++20
-    /// `std::atomic` default construction).
+    /// `std::atomic` default construction). `sync` is the new object's control state, in that
+    /// initial state (`load_shutdown()` false, an empty pending reply, `has_reply` false).
     ///
     /// Owned by [`crate::SOURCE_UNIT`]; first co-ported with [`crate::HEADER_UNIT`] so an object
-    /// can exist, and adopted unchanged.
-    pub fn new(host: H, socket_url: &[u8]) -> Self {
+    /// can exist, and adopted here (the control members moved into `sync`).
+    pub fn new(host: H, sync: S, socket_url: &[u8]) -> Self {
         Self {
             host,
             thread: None,
-            shutdown: false,
+            sync,
             socket_url: socket_url.to_vec(),
             callback: None,
             shared_message: Vec::new(),
-            replies: ReplySlot::default(),
         }
     }
 
@@ -179,43 +229,61 @@ impl<H: NngHost + LogTrace, C: RequestCallback> KinngRequestServer<H, C> {
         &self.socket_url
     }
 
+    /// The control state `Reply` and `Stop` use; a host clones its handle for other threads.
+    pub fn sync(&self) -> &S {
+        &self.sync
+    }
+
     /// `bool Running() const { return m_thread.joinable(); }`: true from `Start` until `Stop`
     /// joins, including after the listener has returned on its own.
     pub fn running(&self) -> bool {
         self.thread.is_some()
     }
 
-    /// `bool Start()`: a joinable thread is left alone; otherwise `m_shutdown = false`, the
-    /// pending reply is cleared, `m_hasReply = false` and the listener thread is created (it
+    /// `bool Start()`: a joinable thread is left alone; otherwise `m_shutdown.store( false )`,
+    /// `m_pendingReply.clear()`, `m_hasReply = false` and the listener thread is created (it
     /// runs when the host runs it). Always returns true.
+    ///
+    /// C++ writes the two reply members without `m_mutex`; any concurrent `Reply` would be a
+    /// data race, so taking the lock here is not observable.
     pub fn start(&mut self) -> bool {
         if self.thread.is_some() {
             return true;
         }
-        self.shutdown = false;
-        self.replies.pending_reply.clear();
-        self.replies.has_reply = false;
+        self.sync.store_shutdown(false);
+        {
+            let mut guard = self.sync.lock();
+            guard.pending_reply.clear();
+            guard.has_reply = false;
+        }
         self.thread = Some(ListenThread {
             at: ListenAt::Begin,
         });
         true
     }
 
-    /// `void Stop()`: with no joinable thread, nothing. Otherwise `m_shutdown = true` (under the
-    /// lock), `notify_all`, and `m_thread.join()`: the listener runs to its exit (at most one more
-    /// `nng_recv`, since the loop and the wait both test `m_shutdown`) and the thread is gone.
+    /// `void Stop()`: with no joinable thread, nothing. Otherwise [`request_shutdown`] and
+    /// `m_thread.join()` ([`Self::join`]).
     pub fn stop(&mut self) {
         if self.thread.is_none() {
             return;
         }
-        self.shutdown = true;
+        request_shutdown(&self.sync);
+        self.join();
+    }
+
+    /// `m_thread.join()`, `Stop`'s second half: the listener runs to its exit (at most one more
+    /// `nng_recv` once `m_shutdown` is set, since the loop and the wait both test it) and the
+    /// thread is gone. A host that ran the listener on its own thread calls this after that
+    /// thread has finished. Nothing when no thread exists.
+    pub fn join(&mut self) {
         while let Some(Park::Recv | Park::Reply) = self.run_listener() {}
         self.thread = None;
     }
 
-    /// `void Reply( const std::string& aReply )` ([`ReplySlot::reply`]).
-    pub fn reply(&mut self, reply: &[u8]) {
-        self.replies.reply(reply);
+    /// `void Reply( const std::string& aReply )` ([`reply`] on this server's control state).
+    pub fn reply(&self, data: &[u8]) {
+        reply(&self.sync, data);
     }
 
     /// Runs `listenThread()` from where it is to the next point at which the C++ thread
@@ -283,7 +351,7 @@ impl<H: NngHost + LogTrace, C: RequestCallback> KinngRequestServer<H, C> {
                 (ListenAt::LoopHead(socket), None)
             }
             ListenAt::LoopHead(socket) => {
-                if self.shutdown {
+                if self.sync.load_shutdown() {
                     (self.shut_down(socket), None)
                 } else {
                     (ListenAt::Recv(socket), Some(Park::Recv))
@@ -309,40 +377,63 @@ impl<H: NngHost + LogTrace, C: RequestCallback> KinngRequestServer<H, C> {
                         }
                         self.host.free(received.buffer, received.size);
                         if let Some(callback) = self.callback.as_mut() {
-                            callback.call(&mut self.shared_message, &mut self.replies);
+                            callback.call(&mut self.shared_message);
                         }
                         (ListenAt::AwaitReply(socket), None)
                     }
                 }
             }
-            ListenAt::AwaitReply(socket) => {
-                if !(self.shutdown || self.replies.has_reply) {
-                    return (ListenAt::AwaitReply(socket), Some(Park::Reply));
-                }
-                if self.shutdown {
-                    return (self.shut_down(socket), None);
-                }
-                if let Err(code) = self.host.send(socket, &self.replies.pending_reply, 0) {
-                    self.trace(&format!("Got error code {code} from nng_send!"));
-                }
-                self.replies.pending_reply.clear();
-                self.replies.has_reply = false;
-                (ListenAt::LoopHead(socket), None)
-            }
+            ListenAt::AwaitReply(socket) => self.await_reply(socket),
             ListenAt::Exited => (ListenAt::Exited, Some(Park::Exited)),
         }
     }
 
+    /// From `std::unique_lock<std::mutex> lock( m_mutex )` to the end of the loop body, with
+    /// the lock held throughout except inside the wait:
+    ///
+    /// ```text
+    /// m_replyReady.wait( lock, [&]() { return m_shutdown.load() || m_hasReply; } );
+    /// if( m_shutdown.load() ) break;
+    /// retCode = nng_send( socket, m_pendingReply.c_str(), m_pendingReply.length(), 0 );
+    /// if( retCode != 0 ) wxLogTrace( ... "from nng_send!" );
+    /// m_pendingReply.clear(); m_hasReply = false;
+    /// ```
+    fn await_reply(&mut self, socket: H::Socket) -> (ListenAt<H::Socket>, Option<Park>) {
+        let sync = &self.sync;
+        let mut guard = sync.lock();
+        while !(sync.load_shutdown() || guard.has_reply) {
+            guard = match sync.wait(guard) {
+                Some(guard) => guard,
+                None => return (ListenAt::AwaitReply(socket), Some(Park::Reply)),
+            };
+        }
+        if sync.load_shutdown() {
+            // `break` destroys the lock before the shutdown trace.
+            drop(guard);
+            return (self.shut_down(socket), None);
+        }
+        if let Err(code) = self.host.send(socket, &guard.pending_reply, 0) {
+            self.host
+                .log_trace(TRACE_NNG, &format!("Got error code {code} from nng_send!"));
+        }
+        guard.pending_reply.clear();
+        guard.has_reply = false;
+        drop(guard);
+        (ListenAt::LoopHead(socket), None)
+    }
+
     /// Every member's value.
     pub fn members(&self) -> Members<'_> {
+        let shutdown = self.sync.load_shutdown();
+        let guard = self.sync.lock();
         Members {
             joinable: self.thread.is_some(),
-            shutdown: self.shutdown,
+            shutdown,
             socket_url: &self.socket_url,
             callback_set: self.callback.is_some(),
             shared_message: &self.shared_message,
-            pending_reply: &self.replies.pending_reply,
-            has_reply: self.replies.has_reply,
+            pending_reply: guard.pending_reply.clone(),
+            has_reply: guard.has_reply,
         }
     }
 
@@ -351,7 +442,7 @@ impl<H: NngHost + LogTrace, C: RequestCallback> KinngRequestServer<H, C> {
     pub fn invoke_callback(&mut self, message: &mut Vec<u8>) -> bool {
         match self.callback.as_mut() {
             Some(callback) => {
-                callback.call(message, &mut self.replies);
+                callback.call(message);
                 true
             }
             None => false,
@@ -365,7 +456,9 @@ impl<H: NngHost + LogTrace, C: RequestCallback> KinngRequestServer<H, C> {
 }
 
 /// `~KINNG_REQUEST_SERVER() { Stop(); }`.
-impl<H: NngHost + LogTrace, C: RequestCallback> Drop for KinngRequestServer<H, C> {
+impl<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> Drop
+    for KinngRequestServer<H, C, S>
+{
     fn drop(&mut self) {
         self.stop();
     }
