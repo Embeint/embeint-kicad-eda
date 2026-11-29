@@ -66,6 +66,51 @@ waits. The main thread reads the request through the pointer the callback passed
 does not touch `m_sharedMessage` again until its next receive's `assign`, so a native host that
 copies the message out of the callback is indistinguishable.
 
+## `SetCallback` from the running callback (re-check fix)
+
+The previous revision called `SetCallback` from inside the callback undefined. That was too
+broad (re-check of `1eed0c8e6e`): a target that is a plain function pointer, reaching the server
+through a global, may clear or replace `m_callback` and then reply. `std::function`'s call has
+already loaded the pointer, the assignment destroys nothing the executing function uses, and it
+happens on the listener thread, the only reader of `m_callback`. The reviewer ran
+`server->SetCallback( {} ); server->Reply( "ok" ); return;` through the unchanged pinned body
+under ASan/UBSan: the first request runs the callback once and sends `ok`, the second runs none
+and waits, an external `Reply` sends `second`, and `Stop` completes.
+
+The listener reads the field at `if( m_callback ) m_callback( &m_sharedMessage );` (kinng.cpp
+line 158), once per received request, after `nng_free` and before taking `m_mutex`: an empty
+function is skipped, and whatever the field holds then is what is called. So a replacement takes
+effect for the next request (also across `Stop` and `Start`, which leave `m_callback` alone), the
+running call completes, and a cleared callback leaves the listener waiting for an external
+`Reply`.
+
+Rust cannot let the running target reach `set_callback`, which needs the exclusive borrow the
+listener holds while it calls the target. `RequestCallback::call` now receives a
+`CallbackControl`, whose `set_callback( Option<C> )` is that call. The listener (and the
+`invoke_callback` probe) apply it as soon as the target returns, before anything else can read
+the field, so every read of `m_callback` sees the C++ value; the last request in one call wins,
+as successive assignments do. The control is a plain value: `no_std`, no thread, and the same
+for a native REP0 host running the server on its own thread (`tests/threads.rs`:
+`a_callback_replaces_and_then_clears_itself_from_the_listener_thread`, with a real listener
+thread and `std::sync`, replaces A by B, B clears itself, and the third request is answered by
+the test thread's `Reply`).
+
+Both adapters' callback targets take an optional `set_callback` (`null` clears, a nested target
+replaces; up to four targets in a chain), made right after the target records the message and
+before its own `Reply` (the order is not observable: `SetCallback` touches no state `Reply`,
+`Stop` or a barrier reads). The C++ adapter stores every target as a plain function pointer from
+a fixed template table (`scriptedTarget<I>`), with the target table and driver as globals that
+outlive the call, so clearing or replacing `m_callback` destroys nothing the running target uses;
+a target running during `~KINNG_REQUEST_SERVER`'s join reaches the server through the pointer the
+listener runs in (`DRIVER::SetCallbackFromListener`). Cases `self-set-*` (30) compare: clear then
+reply; replace then reply; replace or clear without a reply (an external `Reply` answers);
+replacement by itself and by a target that replaces itself again; a four-target chain ending in a
+clear; `Stop` with no further request, in `nng_recv` and in the wait; persistence across `Stop`
+and `Start`; the driver's `SetCallback` after a self-clear and while waiting; the callback run for
+the request received during `Stop`'s and the destructor's join; timeouts, receive and send errors
+around it; and each barrier point (`recv`, `callback`, `callback_end`, `send`, `unlocked`) with
+`Reply` or `Stop`. Twelve controls refuse malformed or overlong chains.
+
 ## What is compared, exactly
 
 The C++ listener is a real thread, so the adapter fixes the schedule and both programs follow
@@ -112,18 +157,29 @@ before and after it, and restarts afterwards; and 60 fixed-seed barrier schedule
   schedules (`racy schedule`), and every outcome is compared on its own: `Stop` at `unlocked`
   (seen at the loop head) or at the next `nng_recv`, and the replies at `unlocked` in either
   order.
-- **C++ data races (undefined behaviour).** `SetCallback` while the listener tests or calls
-  `m_callback`; `Reply` concurrent with `Start`'s unlocked writes; two concurrent `Stop`s (both
+- **C++ data races (undefined behaviour).** `SetCallback` from another thread while the listener
+  tests or calls `m_callback`; `Reply` concurrent with `Start`'s unlocked writes; two concurrent `Stop`s (both
   join); destroying the server while another thread calls it. Steps never overlap the listener
   except through barriers, which offer only `Reply` and one `Stop` per step.
 - **Real time.** The 500 ms receive timeout and blocking are nng's behaviour (the host's); the
   `NNG_ETIMEDOUT` branch is compared.
-- **Calls from the callback into the server other than `Reply`.** `Stop` there joins its own
-  thread, which throws out of the thread function (`std::terminate`, which the oracle protocol
-  cannot report); `SetCallback` destroys the running `std::function` (undefined); `Running`,
-  `SocketPath` and `Start` return fixed values while the listener runs (true, the URL, true with
-  no effect), which a Rust callback obtains by capturing them. A Rust callback reaches only the
-  control state (`reply`, `request_shutdown`); KiCad's callback calls only `Reply`.
+- **Calls from the callback into the server other than `Reply` and `SetCallback`.** `Stop` there
+  joins its own thread, which throws out of the thread function (`std::terminate`, which the
+  oracle protocol cannot report); `Running`, `SocketPath` and `Start` return fixed values while
+  the listener runs (true, the URL, true with no effect), which a Rust callback obtains by
+  capturing them. A Rust callback reaches the control state (`reply`, `request_shutdown`) and its
+  own `SetCallback` (`CallbackControl`); KiCad's callback calls only `Reply`.
+- **A target that `SetCallback` destroys while it still uses it.** A lambda (or other functor)
+  that replaces or clears `m_callback` destroys its own captures; using them afterwards is
+  undefined. Only that use is excluded; the defined self-clear and self-replace are compared
+  above.
+- **When a replaced target object is destroyed.** That is `SetCallback`'s `m_callback = aFunc`
+  (the header unit) and `std::function`'s value semantics, which also copy the target: C++
+  destroys the old target inside the assignment, Rust (which cannot destroy a running target)
+  drops it when its call returns. kinng.cpp never observes it, and destroying a function pointer
+  has no effect; a Rust target whose state must be released at the `SetCallback` point releases
+  it itself (for example by taking it out of its fields) before calling `set_callback`. This is
+  recorded as a difference of the language's object model, not as undefined behaviour.
 - **Interleavings equivalent to compared ones.** A `Reply` or `Stop` at another point before the
   first `m_shutdown` test is the `started` schedule (no shared state is touched in between); a
   `Reply` during a `stop`/`destroy` step changes only reply state nothing reads afterwards

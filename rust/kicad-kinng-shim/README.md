@@ -63,9 +63,13 @@ Steps (at most 64; the last, and only the last, is `destroy`):
 - `start`, `deliver` and `reply` may add `"during":[{"at":P,"ops":[O...]}...]`: barriers that
   hold the listener at point `P` of that step's stretch while other threads run the operations
   `O`, then release it (see below).
-- `{"do":"set_callback","callback":null|{"tag":T}|{"tag":T,"reply":B}}`: an empty function or
-  a target that records the message it receives and, with `reply`, calls `Reply` from the
-  listener.
+- `{"do":"set_callback","callback":null|C}`: an empty function or a target
+  `C = {"tag":T,"reply"?:B,"set_callback"?:null|C}` that records the message it receives; with
+  `set_callback`, calls `SetCallback` on the server running it from the listener thread (`null`
+  clears the callback, a nested target replaces it; at most 4 targets in a chain), which is what
+  the listener calls for the next request; then, with `reply`, calls `Reply` from the listener.
+  C++: each target is a plain function pointer from a fixed table, so the running target
+  destroys nothing it still uses when it replaces itself. Rust: the target's `CallbackControl`.
 - `{"do":"stop","recv":[R...]}` and `{"do":"destroy","recv":[R...]}`: `Stop()` or
   `~KINNG_REQUEST_SERVER`; any `nng_recv` the listener makes once `m_shutdown` is set takes the
   next `R` (C++: the gate releases only after it sees `m_shutdown`). `unused_recv` counts the rest.
@@ -124,8 +128,9 @@ numbered in allocation order; `nng_free` reports the number (`null` for a null b
 What is compared is therefore KiCad's own logic under those schedules: every call, argument,
 return-value branch, trace text, state change and the order of all of them. Not compared: which
 outcome a genuine race picks (each outcome is compared, above); C++ data races, which are
-undefined (`SetCallback` while the listener runs, `Reply` concurrent with `Start`'s unlocked
-writes, two `Stop`s, destruction concurrent with other calls); and real time (the 500 ms
+undefined (`SetCallback` from another thread while the listener runs, `Reply` concurrent with
+`Start`'s unlocked writes, two `Stop`s, destruction concurrent with other calls; a callback
+target that uses state its own `SetCallback` destroyed); and real time (the 500 ms
 timeout and blocking are nng's; the `NNG_ETIMEDOUT` branch is compared). See
 `port/findings/kinng-src-p001-port.md` for the full list.
 
@@ -138,8 +143,9 @@ every step in order before any runs (`invalid step`, `invalid tag`, `invalid byt
 Scenario validation order: `op`; exact keys; `url`; `host` (exact keys, then `open`,
 `listener_create`, `socket_set_ms`, `listener_start`, `send`, `close`: `invalid host`);
 `steps` (`invalid steps`); every step in order (`invalid step`; `invalid recv`,
-`undefined nng_recv reply`, `invalid bytes: data`, `invalid callback`, `invalid tag`,
-`invalid bytes: reply`; then its `during` list: `invalid during` for its shape, points and
+`undefined nng_recv reply`, `invalid bytes: data`; a target's keys, `tag`, `reply`, then its
+`set_callback` (`invalid callback` for the shape, a non-target or a fifth target in the chain,
+`invalid tag`, `invalid bytes: reply`); then its `during` list: `invalid during` for its shape, points and
 operations, then `racy schedule`); the `destroy` position (`destroy must be the last step`).
 While running: `deliver needs a pending nng_recv`, after each step
 `barrier not reached: <point>`; after running: `host replies exhausted: <call>`.
@@ -162,4 +168,6 @@ URLs with NULs and 120 splitmix64 schedules; receive sizes beyond 32 bits up to 
 error and timeout results; and barrier schedules: `Reply` before, during and after the callback
 and its own reply, after the receive, during `nng_send` and after the unlock, several in order,
 `Stop` at every point (with replies before and after it, then restarts), and 60 splitmix64
-barrier schedules. No case defers.
+barrier schedules; and callbacks that clear or replace themselves (`self-set-*`), with and
+without their own reply, in chains, across `Stop`/`Start`, during `Stop`'s and the destructor's
+join, and at every barrier point. No case defers.
