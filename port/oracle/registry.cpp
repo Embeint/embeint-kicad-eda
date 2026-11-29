@@ -50,6 +50,7 @@ void RegisterLineSource( REGISTRY& aRegistry );
 void RegisterShapeLineChainHeaders( REGISTRY& aRegistry );
 void RegisterTransformTrs( REGISTRY& aRegistry );
 void RegisterGridGeometry( REGISTRY& aRegistry );
+void RegisterHalfLineSource( REGISTRY& aRegistry );
 #ifdef ORACLE_KIPLATFORM_WXGTK_P001
 // Built only with the system libwayland-client headers (see CMakeLists.txt).
 void RegisterKiplatformWxgtkP001( REGISTRY& aRegistry );
@@ -116,6 +117,7 @@ REGISTRY MakeRegistry()
     RegisterShapeLineChainHeaders( registry );
     RegisterTransformTrs( registry );
     RegisterGridGeometry( registry );
+    RegisterHalfLineSource( registry );
 #ifdef ORACLE_KIPLATFORM_WXGTK_P001
     RegisterKiplatformWxgtkP001( registry );
 #endif
