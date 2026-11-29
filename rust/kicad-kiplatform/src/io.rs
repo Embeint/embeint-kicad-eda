@@ -17,8 +17,9 @@
 use alloc::vec::Vec;
 use kicad_map_helpers::WxString;
 
-/// `static constexpr size_t CLOUD_SYNC_BUFFER_SIZE = 512 * 1024`.
-pub const CLOUD_SYNC_BUFFER_SIZE: usize = 512 * 1024;
+/// `static constexpr size_t CLOUD_SYNC_BUFFER_SIZE = 512 * 1024`: `size_t` is 64 bits on the
+/// reference target, whatever the execution target's pointer width.
+pub const CLOUD_SYNC_BUFFER_SIZE: u64 = 512 * 1024;
 
 /// `KIPLATFORM::IO::TARGET_ATTRS`: `std::uint32_t value = 0; bool captured = false;`.
 ///
@@ -138,10 +139,13 @@ pub enum MappedData {
 /// are host operations ([`IoPlatform::mapped_file_open`], [`IoPlatform::mapped_file_close`]);
 /// they build the members with [`MappedFile::from_members`]. Copying is deleted in C++, so
 /// this type has no `Clone`.
+///
+/// `m_size` is the reference's 64-bit `size_t` on every execution target: a wasm32 `usize`
+/// would truncate a file size of 4 GiB or more.
 #[derive(Debug, PartialEq, Eq)]
 pub struct MappedFile {
     data: MappedData,
-    size: usize,
+    size: u64,
     is_mapped: bool,
     fallback_buffer: Vec<u8>,
 }
@@ -150,7 +154,7 @@ impl MappedFile {
     /// The members as the constructor leaves them.
     pub fn from_members(
         data: MappedData,
-        size: usize,
+        size: u64,
         is_mapped: bool,
         fallback_buffer: Vec<u8>,
     ) -> Self {
@@ -178,7 +182,7 @@ impl MappedFile {
     }
 
     /// `size_t Size() const { return m_size; }`.
-    pub const fn size(&self) -> usize {
+    pub const fn size(&self) -> u64 {
         self.size
     }
 

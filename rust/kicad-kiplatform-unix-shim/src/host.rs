@@ -683,7 +683,7 @@ impl UnixHost for ScriptedHost {
         }
     }
 
-    fn g_log_set_writer_func(&mut self, writer: fn(u32, usize) -> u32) -> HostResult<()> {
+    fn g_log_set_writer_func(&mut self, writer: fn(u32, u64) -> u32) -> HostResult<()> {
         // The fake calls the writer with G_LOG_LEVEL_MESSAGE, no fields and null user data.
         let result = writer(1 << 5, 0);
         self.record(json!({
@@ -967,7 +967,7 @@ impl UnixHost for ScriptedHost {
         self.reply_i32("closedir")
     }
 
-    fn readlink(&mut self, path: &[u8], bufsiz: usize) -> HostResult<(isize, Vec<u8>)> {
+    fn readlink(&mut self, path: &[u8], bufsiz: u64) -> HostResult<(i64, Vec<u8>)> {
         self.record(json!({"fn": "readlink", "path": hex(path), "bufsiz": bufsiz}));
         let value = self.reply("readlink")?;
         self.checked(&value, &["result", "bytes"], "reply readlink")?;
@@ -975,13 +975,14 @@ impl UnixHost for ScriptedHost {
             &value["result"],
             "reply readlink",
             -1,
-            bufsiz as i64,
+            i64::try_from(bufsiz).unwrap_or(i64::MAX),
         ))?;
         let bytes = lift(read_hex(&value["bytes"], "reply readlink"))?;
-        if bytes.len() > bufsiz || (result > 0 && bytes.len() != result as usize) {
+        let written = bytes.len() as u64;
+        if written > bufsiz || (result > 0 && i64::try_from(written) != Ok(result)) {
             return Err(host_refusal("bad reply readlink".into()));
         }
-        Ok((result as isize, bytes))
+        Ok((result, bytes))
     }
 
     fn fnmatch(&mut self, pattern: &[u8], string: &[u8], flags: i32) -> HostResult<i32> {
@@ -1006,7 +1007,7 @@ impl UnixHost for ScriptedHost {
 
     fn mmap(
         &mut self,
-        length: usize,
+        length: u64,
         prot: i32,
         flags: i32,
         fd: i32,
@@ -1026,7 +1027,7 @@ impl UnixHost for ScriptedHost {
             return Ok(None);
         }
         let bytes = lift(read_hex(&value, "reply mmap"))?;
-        if bytes.len() != length {
+        if bytes.len() as u64 != length {
             return Err(host_refusal("bad reply mmap".into()));
         }
         Ok(Some(Mapping {
@@ -1035,12 +1036,12 @@ impl UnixHost for ScriptedHost {
         }))
     }
 
-    fn madvise(&mut self, addr: Ptr, length: usize, advice: i32) -> HostResult<i32> {
+    fn madvise(&mut self, addr: Ptr, length: u64, advice: i32) -> HostResult<i32> {
         self.record(json!({"fn": "madvise", "addr": self.name(Some(addr)), "length": length, "advice": advice}));
         self.reply_i32("madvise")
     }
 
-    fn munmap(&mut self, addr: Ptr, length: usize) -> HostResult<i32> {
+    fn munmap(&mut self, addr: Ptr, length: u64) -> HostResult<i32> {
         self.record(json!({"fn": "munmap", "addr": self.name(Some(addr)), "length": length}));
         self.reply_i32("munmap")
     }

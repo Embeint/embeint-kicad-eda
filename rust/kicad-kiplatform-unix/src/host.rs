@@ -227,7 +227,7 @@ pub trait UnixHost {
 
     /// `g_log_set_writer_func( func, user_data, user_data_free )`. `writer` is the function
     /// the C++ passes (`nullLogWriter`); the user data and its destroy notify are null.
-    fn g_log_set_writer_func(&mut self, writer: fn(u32, usize) -> u32) -> Result<()>;
+    fn g_log_set_writer_func(&mut self, writer: fn(u32, u64) -> u32) -> Result<()>;
 
     /// `err->message` of a `GError*` the host returned.
     fn g_error_message(&mut self, error: Ptr) -> Result<Vec<u8>>;
@@ -359,8 +359,9 @@ pub trait UnixHost {
     /// `closedir( dir )`.
     fn closedir(&mut self, dir: Ptr) -> Result<i32>;
 
-    /// `readlink( path, buf, bufsiz )`: the result and the bytes it wrote.
-    fn readlink(&mut self, path: &[u8], bufsiz: usize) -> Result<(isize, Vec<u8>)>;
+    /// `readlink( path, buf, bufsiz )`: the `ssize_t` result and the bytes it wrote. `bufsiz`
+    /// is the reference's 64-bit `size_t`.
+    fn readlink(&mut self, path: &[u8], bufsiz: u64) -> Result<(i64, Vec<u8>)>;
 
     /// `fnmatch( pattern, string, flags )`.
     fn fnmatch(&mut self, pattern: &[u8], string: &[u8], flags: i32) -> Result<i32>;
@@ -374,10 +375,11 @@ pub trait UnixHost {
     /// `close( fd )`.
     fn close(&mut self, fd: i32) -> Result<i32>;
 
-    /// `mmap( NULL, length, prot, flags, fd, offset )`: `None` is `MAP_FAILED`.
+    /// `mmap( NULL, length, prot, flags, fd, offset )`: `None` is `MAP_FAILED`. `length` is the
+    /// reference's 64-bit `size_t`, as for `madvise` and `munmap`.
     fn mmap(
         &mut self,
-        length: usize,
+        length: u64,
         prot: i32,
         flags: i32,
         fd: i32,
@@ -385,10 +387,10 @@ pub trait UnixHost {
     ) -> Result<Option<Mapping>>;
 
     /// `madvise( addr, length, advice )`.
-    fn madvise(&mut self, addr: Ptr, length: usize, advice: i32) -> Result<i32>;
+    fn madvise(&mut self, addr: Ptr, length: u64, advice: i32) -> Result<i32>;
 
     /// `munmap( addr, length )`.
-    fn munmap(&mut self, addr: Ptr, length: usize) -> Result<i32>;
+    fn munmap(&mut self, addr: Ptr, length: u64) -> Result<i32>;
 
     /// `access( path, mode )`.
     fn access(&mut self, path: &[u8], mode: i32) -> Result<i32>;

@@ -18,8 +18,8 @@ pub const POSIX_FADV_SEQUENTIAL: i32 = 2;
 pub const FNM_PERIOD: i32 = 1 << 2;
 /// `FNM_CASEFOLD`.
 pub const FNM_CASEFOLD: i32 = 1 << 4;
-/// `PATH_MAX`.
-pub const PATH_MAX: usize = 4096;
+/// `PATH_MAX` (an `int` macro).
+pub const PATH_MAX: i32 = 4096;
 /// `O_RDONLY`.
 pub const O_RDONLY: i32 = 0;
 /// `PROT_READ`.
@@ -147,10 +147,15 @@ pub fn timestamp_dir<H: UnixHost + ?Sized>(
         let (rc, mut entry_stat) = host.lstat(&entry_path)?;
         if rc == 0 {
             if entry_stat.mode & S_IFMT == S_IFLNK {
-                let (path_len, buffer) = host.readlink(&entry_path, PATH_MAX)?;
+                // readlink( path, buffer, PATH_MAX ): the int converts to size_t.
+                let bufsiz = u64::from(PATH_MAX.unsigned_abs());
+                let (path_len, buffer) = host.readlink(&entry_path, bufsiz)?;
                 if path_len > 0 {
+                    if path_len > i64::from(PATH_MAX) {
+                        return Err(UnixError::Host("readlink wrote more than PATH_MAX bytes"));
+                    }
                     let len = usize::try_from(path_len).map_err(|_| UnixError::Host("readlink"))?;
-                    if len > PATH_MAX || len > buffer.len() {
+                    if len > buffer.len() {
                         return Err(UnixError::Host("readlink wrote more than PATH_MAX bytes"));
                     }
                     // buffer[pathLen] = '\0'; dir_path + '/' + buffer reads up to the first NUL.
@@ -231,8 +236,9 @@ pub fn mapped_file_open<H: UnixHost + ?Sized>(
         host.close(fd)?;
         return Ok(Err(runtime_error(host, b"Cannot stat file: ", file_name)?));
     }
-    // m_size = static_cast<size_t>( st.st_size ): modulo 2^64.
-    let size = st.size as u64 as usize;
+    // m_size = static_cast<size_t>( st.st_size ): modulo 2^64, in a 64-bit size_t on every
+    // execution target (a wasm32 usize would turn 2^32 into an empty file).
+    let size = st.size as u64;
     if size == 0 {
         host.close(fd)?;
         return Ok(Ok(MappedFile::from_members(

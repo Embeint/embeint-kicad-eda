@@ -231,9 +231,14 @@ fn mapped_file(args: &Value, host: ScriptedHost) -> Result<Value> {
     let mut extra = Map::new();
     match p.mapped_file_open(&name).map_err(port_error)? {
         Ok(file) => {
-            let data = file
-                .data()
-                .map(|bytes| hex(bytes.get(..file.size()).unwrap_or(bytes)));
+            // Data() shown to Size() bytes; a mapping's bytes always number Size().
+            let shown = |bytes: &[u8]| {
+                usize::try_from(file.size())
+                    .ok()
+                    .and_then(|size| bytes.get(..size))
+                    .map_or_else(|| hex(bytes), hex)
+            };
+            let data = file.data().map(shown);
             let points_to = match file.data_member() {
                 MappedData::Mapping { address, .. } => p.host.name(Some(Ptr(*address))),
                 MappedData::FallbackBuffer if file.data().is_some() => {

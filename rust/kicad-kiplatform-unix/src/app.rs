@@ -14,7 +14,7 @@ pub const PRIO_PROCESS: i32 = 0;
 
 /// `static GLogWriterOutput nullLogWriter( log_level, fields, n_fields, user_data )`: eats
 /// every GLib log message.
-pub fn null_log_writer(_log_level: u32, _n_fields: usize) -> u32 {
+pub fn null_log_writer(_log_level: u32, _n_fields: u64) -> u32 {
     G_LOG_WRITER_HANDLED
 }
 

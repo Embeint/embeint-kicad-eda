@@ -468,7 +468,7 @@ fn mapped_file(input: &Value) -> Result<Value> {
         return refuse("mapped state needs at least one byte");
     }
     // The members the constructor leaves (the host's side of MAPPED_FILE).
-    let length = bytes.len();
+    let length = bytes.len() as u64;
     let file = match state {
         "empty_file" => MappedFile::from_members(MappedData::Null, 0, false, Vec::new()),
         "mapped" => MappedFile::from_members(
@@ -483,8 +483,9 @@ fn mapped_file(input: &Value) -> Result<Value> {
     let (data, points_to) = match file.data() {
         None => (Value::Null, "null"),
         Some(view) => {
-            let shown = view
-                .get(..size)
+            let shown = usize::try_from(size)
+                .ok()
+                .and_then(|size| view.get(..size))
                 .ok_or_else(|| Refusal::Execution("Data() is shorter than Size()".into()))?;
             let target = match file.data_member() {
                 MappedData::Mapping { .. } => "mapping",
