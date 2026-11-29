@@ -849,6 +849,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-gal"
+version = "0.1.0"
+dependencies = [
+ "kicad-hash",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-gal-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-hash",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-geometry-pure-shim"
 version = "0.1.0"
 dependencies = [

@@ -61,6 +61,7 @@ void RegisterKiplatformWxgtkP001( REGISTRY& aRegistry );
 void RegisterSnapHeaders( REGISTRY& aRegistry );
 void RegisterKiplatformPrintingP001( REGISTRY& aRegistry );
 void RegisterKiplatformPolicyHeaderP001( REGISTRY& aRegistry );
+void RegisterColor4D( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -133,6 +134,7 @@ REGISTRY MakeRegistry()
     RegisterSnapHeaders( registry );
     RegisterKiplatformPrintingP001( registry );
     RegisterKiplatformPolicyHeaderP001( registry );
+    RegisterColor4D( registry );
     return registry;
 }
 

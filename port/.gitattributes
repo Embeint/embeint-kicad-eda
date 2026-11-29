@@ -47,3 +47,6 @@ cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
 oracle/fixtures/kiplatform-policy-header-p001-controls.jsonl text eol=lf
 goldens/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl text eol=lf
 goldens/evidence/libs.kiplatform.include.kiplatform.application.thin.replacement.p001*.json text eol=lf
+# The include/gal/color4d.h header corpus and controls: --check compares exact bytes on every host.
+cases/include.gal.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/color4d-controls.jsonl text eol=lf
