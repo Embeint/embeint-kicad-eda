@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::*;
-use std::collections::BTreeMap;
 
 const CASES: usize = 7635;
 const CONTROLS: usize = 1127;
-/// Public cases whose DIRECTION_45 is built from a three-point SHAPE_ARC.
-const DEFERRED: usize = 366;
+/// Public cases whose DIRECTION_45 is built from a three-point SHAPE_ARC (no longer deferred:
+/// shape_arc.cpp is ported).
+const THROUGH_ARC: usize = 366;
 
 fn cases() -> impl Iterator<Item = &'static str> {
     include_str!("../../../port/cases/libs.kimath.include.geometry.application.pure.p001.jsonl")
@@ -19,40 +19,19 @@ fn controls() -> Vec<Value> {
         .collect()
 }
 
-/// Every public case either succeeds or defers to exactly this owner, this many times.
+/// Every public case succeeds, the ones through a three-point SHAPE_ARC included.
 #[test]
-fn public_cases_succeed_or_defer_to_their_actual_owners() {
-    let mut deferred: BTreeMap<(String, String), usize> = BTreeMap::new();
+fn public_cases_all_succeed() {
     let mut ok = 0;
+    let mut through_arc = 0;
     for line in cases() {
         let reply = dispatch(line);
-        if reply.get("result").is_some() {
-            ok += 1;
-            continue;
-        }
-        assert_eq!(reply["error"]["kind"], "unported", "{reply}");
-        let key = (
-            reply["error"]["unit"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string(),
-            reply["error"]["upstream"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string(),
-        );
-        *deferred.entry(key).or_default() += 1;
+        assert!(reply.get("result").is_some(), "{reply}");
+        ok += 1;
+        through_arc += usize::from(line.contains("\"three_point\""));
     }
-    let expected: BTreeMap<(String, String), usize> = [(
-        "libs.kimath.src.geometry.shape_arc.application.ui.p001".to_string(),
-        "SHAPE_ARC::SHAPE_ARC(const VECTOR2I&, const VECTOR2I&, const VECTOR2I&, int)".to_string(),
-        DEFERRED,
-    )]
-    .into_iter()
-    .map(|(u, s, n)| ((u, s), n))
-    .collect();
-    assert_eq!(deferred, expected);
-    assert_eq!(ok + DEFERRED, CASES);
+    assert_eq!(ok, CASES);
+    assert_eq!(through_arc, THROUGH_ARC);
 }
 
 /// Every control gives its recorded refusal, or the recorded deferral first.
@@ -138,28 +117,28 @@ fn compass_directions() {
     }
 }
 
-/// Every three-point arc defers to the constructor's owner, with no harness bound: collinear,
-/// closed, repeated and beyond-2^20 arcs and any width (the review's reproducers).
+/// Three-point arcs construct through the ported shape_arc.cpp constructor, with no harness
+/// bound: collinear, closed, repeated and beyond-2^20 arcs and any width (the review's
+/// reproducers); an undefined construction is refused.
 #[test]
-fn three_point_arcs_defer_without_a_domain() {
+fn three_point_arcs_construct_without_a_domain() {
     let arcs = [
-        ([0, 0], [1, 0], [2, 0], 0),
-        ([0, 0], [5, 5], [0, 0], 0),
-        ([1048577, 0], [0, 1048576], [-1048576, 0], 0),
-        ([0, 0], [5, 5], [10, 0], 1048577),
-        ([0, 0], [0, 0], [10, 0], 0),
-        ([i32::MIN, 0], [i32::MAX, 1], [0, 5], i32::MIN),
+        ([0, 0], [1, 0], [2, 0], 0, json!(2)),
+        ([0, 0], [5, 5], [0, 0], 0, json!(-1)),
+        ([1048577, 0], [0, 1048576], [-1048576, 0], 0, json!(6)),
+        ([0, 0], [5, 5], [10, 0], 1048577, json!(2)),
+        ([0, 0], [0, 0], [10, 0], 0, json!(2)),
     ];
-    for (start, mid, end, width) in arcs {
+    for (start, mid, end, width, dir) in arcs {
         let reply = request(json!({"op": "direction45", "member": "state",
             "dir": {"ctor": "arc", "arc": {"ctor": "three_point", "start": start, "mid": mid,
                                            "end": end, "width": width}}}));
-        assert_eq!(reply["error"]["kind"], "unported", "{reply}");
-        assert_eq!(
-            reply["error"]["unit"],
-            "libs.kimath.src.geometry.shape_arc.application.ui.p001"
-        );
+        assert_eq!(reply["result"]["state"]["dir"], dir, "{reply}");
     }
+    let reply = request(json!({"op": "direction45", "member": "state",
+        "dir": {"ctor": "arc", "arc": {"ctor": "three_point", "start": [i32::MIN, 0],
+                                       "mid": [i32::MAX, 1], "end": [0, 5], "width": i32::MIN}}}));
+    assert_eq!(reply["error"]["message"], UNDEFINED, "{reply}");
 }
 
 /// A NaN coordinate is refused for every padding below INT_MAX and compared at INT_MAX.

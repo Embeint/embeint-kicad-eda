@@ -176,3 +176,10 @@ former header `RotatePoint` deferrals compare exactly. Local diagnostic difftest
 oracle build: 16,066 cases, 14,605 compared, 1,461 deferred (1,447 kimathLogOverflow, 10 vector
 formatting, 4 SHAPE_ARC::BBox), 0 failures, all 19 controls as recorded; the vector and geometry
 callers are unchanged with 0 failures. See `port/findings/trigo-header-port.md`.
+
+## Addendum: shape_arc.cpp port
+
+`BOX2I_MINMAX( const SHAPE_ARC& )` builds its arc with the ported shape_arc.cpp three-point
+constructor and takes `BBox()` through `impl ArcBoundingBox for ShapeArc`
+(`libs.kimath.src.geometry.shape_arc.application.ui.p001`). The 4 former `SHAPE_ARC::BBox`
+deferrals compare; locally 16066 cases, 14609 compared, 1457 deferred.
