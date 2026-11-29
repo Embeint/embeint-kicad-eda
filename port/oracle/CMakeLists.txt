@@ -484,4 +484,16 @@ if( KINNG_SOURCES )
         COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kinng_inputs.py"
                 "$<TARGET_FILE:kicad-oracle>" )
     set_tests_properties( oracle-kinng-inputs PROPERTIES TIMEOUT 120 )
+    # The C++ side of a recorded coverage gap of libs.kinng.include.application.pure.p001:
+    # SetCallback takes its std::function by value, so a copy of a target whose destructor
+    # replies is destroyed at the call boundary and its reply overwrites the one before it
+    # (test_kinng_setcallback_copy.cpp). Built with kicad-oracle so ctest always runs it; it is
+    # no corpus case and has no golden.
+    add_executable( oracle-kinng-setcallback-copy test_kinng_setcallback_copy.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-setcallback-copy PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-setcallback-copy PRIVATE ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-setcallback-copy )
+    add_test( NAME oracle-kinng-setcallback-copy COMMAND oracle-kinng-setcallback-copy )
+    set_tests_properties( oracle-kinng-setcallback-copy PROPERTIES TIMEOUT 60 )
 endif()
