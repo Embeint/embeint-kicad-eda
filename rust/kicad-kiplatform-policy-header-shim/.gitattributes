@@ -1,0 +1,3 @@
+# generate_cases.py --check compares these exact bytes on every host.
+expected-replies.json text eol=lf
+generate_cases.py text eol=lf

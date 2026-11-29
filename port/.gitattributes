@@ -42,3 +42,8 @@ cases/libs.kiplatform.include.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/kiplatform-printing-p001-controls.jsonl text eol=lf
 goldens/libs.kiplatform.include.application.ui.p001.jsonl text eol=lf
 goldens/evidence/libs.kiplatform.include.application.ui.p001*.json text eol=lf
+# The policy.h header corpus, controls and golden: --check compares exact bytes on every host.
+cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-policy-header-p001-controls.jsonl text eol=lf
+goldens/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl text eol=lf
+goldens/evidence/libs.kiplatform.include.kiplatform.application.thin.replacement.p001*.json text eol=lf
