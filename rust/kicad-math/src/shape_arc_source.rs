@@ -19,11 +19,17 @@
 //!
 //! Calls into units that are not ported return [`ShapeError::Unported`] naming their owner:
 //! `GetArcToSegmentCount` and `CircleToEndSegmentDeltaRadius` (geometry_utils.cpp, in
-//! `ConvertToPolyline` once the arc is not approximated by one segment), `SHAPE_RECT::Outline`
-//! (shape_rect.cpp, the first call of `NearestPoints( const SHAPE_RECT& )`) and
-//! `TransformArcToPolygon` (convert_basic_shapes_to_polygon.cpp, the whole body of
-//! `TransformToPolygon`). `SHAPE_RECT` and `SHAPE_POLY_SET` have no Rust type yet, so those two
-//! bodies take no such argument; their continuations are written out.
+//! `ConvertToPolyline` once the arc is not approximated by one segment; the radius argument is
+//! converted to `int` first), `SHAPE::NearestPoints` (shape_nearest_points.cpp, called on the
+//! rectangle's outline in `NearestPoints( const SHAPE_RECT& )`) and `TransformArcToPolygon`
+//! (convert_basic_shapes_to_polygon.cpp, the whole body of `TransformToPolygon`, which takes no
+//! `SHAPE_POLY_SET` argument because that type has no Rust port yet).
+//!
+//! `SHAPE_RECT` has no Rust type yet either. `NearestPoints( const SHAPE_RECT& )` uses only
+//! `aRect.Outline()` (shape_rect.cpp), so it takes the rectangle as [`RectOutline`]; an
+//! implementation without that unit defers through [`deferred_rect_outline`]. Its
+//! `SHAPE::NearestPoints` callee is [`LineChainNearestPoints`], [`deferred_line_chain_nearest_points`]
+//! in production; the rest of the body runs once both return.
 //!
 //! The failed `wxASSERT_MSG` of the two-segment constructor first calls the wx assertion
 //! handler, a host effect: the caller supplies it as `on_assert` ([`OnAssert`]), which receives
@@ -56,6 +62,9 @@ pub const UNIT: &str = "libs.kimath.src.geometry.shape_arc.application.ui.p001";
 pub const GEOMETRY_UTILS_UNIT: &str = "libs.kimath.src.geometry.geometry_utils.application.ui.p001";
 /// Owner of shape_rect.cpp (`SHAPE_RECT::Outline`).
 pub const SHAPE_RECT_UNIT: &str = "libs.kimath.src.geometry.shape_rect.application.ui.p001";
+/// Owner of shape_nearest_points.cpp (`SHAPE::NearestPoints( const SHAPE*, ... )`).
+pub const SHAPE_NEAREST_POINTS_UNIT: &str =
+    "libs.kimath.src.geometry.shape_nearest_points.application.ui.p001";
 /// Owner of convert_basic_shapes_to_polygon.cpp (`TransformArcToPolygon`).
 pub const CONVERT_UNIT: &str =
     "libs.kimath.src.convert_basic_shapes_to_polygon.application.ui.p001";
@@ -111,6 +120,42 @@ impl crate::box2::ArcBoundingBox for ShapeArc {
             ShapeError::Undefined => VectorDomainError::IntegerOverflow,
         })
     }
+}
+
+/// The `const SHAPE_RECT& aRect` of `NearestPoints( const SHAPE_RECT& )`, which calls only
+/// `aRect.Outline()`. `SHAPE_RECT` (shape_rect.h) has no Rust type yet and its out-of-line
+/// `Outline` (shape_rect.cpp) builds a `SHAPE_POLY_SET`; the shape_rect unit implements this on
+/// its type, and until then an implementation returns [`deferred_rect_outline`].
+pub trait RectOutline {
+    /// `const SHAPE_LINE_CHAIN SHAPE_RECT::Outline() const`.
+    fn outline(&self) -> ShapeResult<ShapeLineChain>;
+}
+
+/// `SHAPE_RECT::Outline` without the shape_rect unit: deferred.
+pub fn deferred_rect_outline() -> ShapeResult<ShapeLineChain> {
+    // UNPORTED(libs.kimath.src.geometry.shape_rect.application.ui.p001): SHAPE_RECT::Outline
+    unported("SHAPE_RECT::Outline", SHAPE_RECT_UNIT)
+}
+
+/// `bool SHAPE::NearestPoints( const SHAPE* aOther, VECTOR2I& aPtThis, VECTOR2I& aPtOther )
+/// const` (shape_nearest_points.cpp), as `NearestPoints( const SHAPE_RECT& )` calls it: `this`
+/// is the rectangle's outline, `aOther` the arc.
+pub type LineChainNearestPoints<'c> =
+    dyn FnMut(&ShapeLineChain, &dyn Shape, &mut Vector2I, &mut Vector2I) -> ShapeResult<bool> + 'c;
+
+/// The production `SHAPE::NearestPoints` callee: deferred until shape_nearest_points.cpp is
+/// ported.
+pub fn deferred_line_chain_nearest_points(
+    _this: &ShapeLineChain,
+    _other: &dyn Shape,
+    _pt_this: &mut Vector2I,
+    _pt_other: &mut Vector2I,
+) -> ShapeResult<bool> {
+    // UNPORTED(libs.kimath.src.geometry.shape_nearest_points.application.ui.p001): SHAPE::NearestPoints
+    unported(
+        "SHAPE::NearestPoints(const SHAPE*, VECTOR2I&, VECTOR2I&) const",
+        SHAPE_NEAREST_POINTS_UNIT,
+    )
 }
 
 impl From<TrigoError> for ShapeError {
@@ -203,9 +248,10 @@ fn adjust_towards(a: &mut Vector2I, b: Vector2I, length: i32) -> ShapeResult<()>
     Ok(())
 }
 
-/// `GetArcToSegmentCount( aRadius, aErrorMax, aArcAngle )` (geometry_utils.cpp).
+/// `GetArcToSegmentCount( int aRadius, int aErrorMax, const EDA_ANGLE& aArcAngle )`
+/// (geometry_utils.cpp). The caller converts its `double` radius to `int` before the call.
 fn get_arc_to_segment_count(
-    _radius: f64,
+    _radius: i32,
     _error_max: i32,
     _arc_angle: EdaAngle,
 ) -> ShapeResult<i32> {
@@ -216,8 +262,9 @@ fn get_arc_to_segment_count(
     )
 }
 
-/// `CircleToEndSegmentDeltaRadius( aInnerCircleRadius, aSegCount )` (geometry_utils.cpp).
-fn circle_to_end_segment_delta_radius(_radius: f64, _seg_count: i32) -> ShapeResult<f64> {
+/// `CircleToEndSegmentDeltaRadius( int aInnerCircleRadius, int aSegCount )`
+/// (geometry_utils.cpp). The caller converts its `double` radius to `int` before the call.
+fn circle_to_end_segment_delta_radius(_radius: i32, _seg_count: i32) -> ShapeResult<f64> {
     // UNPORTED(libs.kimath.src.geometry.geometry_utils.application.ui.p001): CircleToEndSegmentDeltaRadius
     unported(
         "CircleToEndSegmentDeltaRadius(int, int)",
@@ -897,20 +944,47 @@ impl ShapeArc {
     }
 
     /// `NearestPoints( const SHAPE_RECT& aRect, VECTOR2I& aPtA, VECTOR2I& aPtB,
-    /// int64_t& aDistSq )`. `SHAPE_RECT` has no Rust type yet; the body's first call,
-    /// `aRect.Outline()` (shape_rect.cpp), defers after `aDistSq` is set. The continuation,
-    /// `lineChain.NearestPoints( this, aPtB, aPtA )` (shape_line_chain.cpp) and
-    /// `aDistSq = aPtA.SquaredDistance( aPtB )`, follows once both exist.
+    /// int64_t& aDistSq )`, with the production `SHAPE::NearestPoints` callee
+    /// ([`deferred_line_chain_nearest_points`]).
     pub fn nearest_points_rect(
         &self,
-        _pt_a: &mut Vector2I,
-        _pt_b: &mut Vector2I,
+        rect: &dyn RectOutline,
+        pt_a: &mut Vector2I,
+        pt_b: &mut Vector2I,
+        dist_sq: &mut i64,
+    ) -> ShapeResult<bool> {
+        self.nearest_points_rect_with(
+            rect,
+            &mut deferred_line_chain_nearest_points,
+            pt_a,
+            pt_b,
+            dist_sq,
+        )
+    }
+
+    /// The body of `NearestPoints( const SHAPE_RECT& )` with its `SHAPE::NearestPoints` callee
+    /// supplied: `aDistSq` is set to `INT64_MAX` before `aRect.Outline()`, so it keeps that
+    /// value at a deferral in either call.
+    pub fn nearest_points_rect_with(
+        &self,
+        rect: &dyn RectOutline,
+        nearest_points: &mut LineChainNearestPoints<'_>,
+        pt_a: &mut Vector2I,
+        pt_b: &mut Vector2I,
         dist_sq: &mut i64,
     ) -> ShapeResult<bool> {
         *dist_sq = i64::MAX;
 
-        // UNPORTED(libs.kimath.src.geometry.shape_rect.application.ui.p001): SHAPE_RECT::Outline
-        unported("SHAPE_RECT::Outline", SHAPE_RECT_UNIT)
+        // `SHAPE_LINE_CHAIN lineChain( aRect.Outline() )` is initialised from a prvalue of its
+        // own type (the `const` is dropped), so C++17 elides the copy: `lineChain` is the object
+        // `Outline()` returns and no constructor of this unit runs.
+        let line_chain = rect.outline()?;
+
+        // Reverse the output points to match the rect_outline/arc order
+        // (the returned bool is discarded, as in the C++)
+        let _found: bool = nearest_points(&line_chain, self, pt_b, pt_a)?;
+        *dist_sq = pt_a.squared_distance(*pt_b)?;
+        Ok(true)
     }
 
     /// `NearestPoints( const SHAPE_ARC& aArc, VECTOR2I& aPtA, VECTOR2I& aPtB,
@@ -1325,12 +1399,15 @@ impl ShapeArc {
             n = 0;
             effective_error = external_radius;
         } else {
-            n = get_arc_to_segment_count(external_radius, max_error, ca)?;
+            // The implicit `double -> int` conversion of the radius argument is evaluated, and
+            // is undefined for a value outside `int`, before the call.
+            n = get_arc_to_segment_count(double_to_int(external_radius)?, max_error, ca)?;
 
             // Recalculate the effective error of approximation, that can be < aMaxError
             let seg360 =
                 double_to_int(eda_div(fp::mul(f64::from(n), 360.0), ca.as_degrees().abs()))?;
-            effective_error = circle_to_end_segment_delta_radius(external_radius, seg360)?;
+            effective_error =
+                circle_to_end_segment_delta_radius(double_to_int(external_radius)?, seg360)?;
         }
 
         // Split the error on either side of the arc.  Since we want the start and end points
