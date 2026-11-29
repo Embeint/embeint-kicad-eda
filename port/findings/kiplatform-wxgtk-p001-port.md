@@ -66,14 +66,18 @@ to the image lock is a shared policy change, so it is not done here. Instead:
 Own WSL tree (`~/kicad-port-wxgtk-p001`), Ubuntu 26.04 with the extracted Ubuntu g++-13 13.3.0
 and the hosted `GLIBC_TUNABLES`; local libwayland-client headers and library 1.24.0 and wx 3.2.9,
 not the hosted 1.22.0 / wx 3.2.4 target. Oracle sha256
-`97f4f4f619effaecfe6e9c82749c048b9f831e91f51e17a873731a8fb0af75ba` (overlay exported before the
-commits; the hosted run is the evidence that counts).
+`5bfdeb0ee0ca6e61009453d1b40b7e59532071e268d0cf94675009c6c9f01c90`, overlay revision
+`e73ccf26965357e7a29f73bb5adcb3f87012da29`, clean at export. The hosted run is the evidence
+that counts.
 
 - `kicad-difftest compare --partial`: 701 cases, 701 compared exactly, 0 deferred, 0 failures.
 - Reply streams byte-identical, sha256 `17fd4847a3b6d44902ae183a3dcc331de2d0be491fc7594e3950c6c7f618579a`.
 - 215 controls refused identically by both programs, each followed by a successful
   `lock_pointer` (also run by the oracle's ctest).
 - Import-free wasm32 equals the native C++ replies on every case.
+- `check_goldens_policy.py --ci` with this oracle over all 47 live corpora: exit 0, this unit
+  701 cases compared, 0 deferred (the trig units ran with the locked glibc 2.39 `fma`
+  preload this glibc 2.43 host needs, as their own records describe).
 - `nm`: the three zwp interface tables and the five recording functions are defined; no real
   `wl_proxy_*` function is referenced; the `wl_*_interface` entries bind to libwayland-client.
 
