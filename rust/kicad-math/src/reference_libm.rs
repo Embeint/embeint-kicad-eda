@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Public facade over the private `glibc_trig` and `glibc_libm` backends, for ports in other
-//! crates whose pinned C++ calls `std::sin`, `std::cos`, `std::acos`, `std::atan2`,
-//! `std::pow` or `std::fma` on a `double` (first user: the Clipper2 `ClipperOffset` port in
+//! crates whose pinned C++ calls `std::sin`, `std::cos` (alone or merged into `sincos`),
+//! `std::hypot`, `std::acos`, `std::atan2`, `std::pow` or `std::fma` on a `double` (first user: the Clipper2 `ClipperOffset` port in
 //! `kicad-clipper2`; `pow` is `std::pow(10, precision)` in the Clipper2 `clipper.h` and
 //! `clipper.minkowski.h` wrappers; `fma` is the explicit `std::fma` of trigo.cpp's three-point
 //! `CalcArcCenter`, which GCC calls in libm on the baseline x86-64 target).
@@ -26,6 +26,18 @@ pub fn sin(x: f64) -> f64 {
 /// `std::cos(double)`: glibc 2.39 `__cos_sse2`.
 pub fn cos(x: f64) -> f64 {
     crate::glibc_trig::cos(x)
+}
+
+/// `std::sin(x)` and `std::cos(x)` of one argument, which GCC merges into one call of glibc
+/// 2.39's `sincos` (`__sincos_sse2`): `(sin, cos)`. glibc's `sincos` is its own body, not two
+/// calls of `sin` and `cos`.
+pub fn sincos(x: f64) -> (f64, f64) {
+    crate::glibc_trig::sincos(x)
+}
+
+/// `std::hypot(double, double)`: glibc 2.39 `__hypot` (`hypot@@GLIBC_2.35`).
+pub fn hypot(x: f64, y: f64) -> f64 {
+    crate::hypot::hypot(x, y)
 }
 
 /// `std::acos(double)`: glibc 2.39 `__ieee754_acos`.
@@ -75,12 +87,16 @@ mod tests {
             assert_eq!(sin(x).to_bits(), crate::glibc_trig::sin(x).to_bits());
             assert_eq!(cos(x).to_bits(), crate::glibc_trig::cos(x).to_bits());
             assert_eq!(acos(x).to_bits(), crate::glibc_libm::acos(x).to_bits());
+            let (s, c) = sincos(x);
+            let (gs, gc) = crate::glibc_trig::sincos(x);
+            assert_eq!((s.to_bits(), c.to_bits()), (gs.to_bits(), gc.to_bits()));
             for &y in &samples {
                 assert_eq!(
                     atan2(y, x).to_bits(),
                     crate::glibc_libm::atan2(y, x).to_bits()
                 );
                 assert_eq!(pow(x, y).to_bits(), crate::glibc_libm::pow(x, y).to_bits());
+                assert_eq!(hypot(x, y).to_bits(), crate::hypot::hypot(x, y).to_bits());
                 for &z in &samples {
                     assert_eq!(
                         fma(x, y, z).to_bits(),

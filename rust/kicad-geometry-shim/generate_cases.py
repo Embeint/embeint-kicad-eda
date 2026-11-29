@@ -187,6 +187,18 @@ def generate(include_undefined=False):
                 dict(polygons=[poly(square,[hole])], point=[50,50], accuracy=30),
                 dict(polygons=[], point=[11,5], accuracy=2),
                 dict(polygons=small, point=[13,5], accuracy=3)])
+    # GRID_GEOMETRY::Area continuations, reached now that grid_geometry.cpp is ported
+    # (libs.kimath.src.geometry.grid_geometry.application.ui.p001): equal priorities, so both
+    # Area calls and the strict comparison decide; ties, signed extents, infinities, NaNs and
+    # both kinds on each side. Appended without randomness, so every case above is unchanged.
+    extents=[(1.,1.),(2.,.5),(-2.,.5),(2.,-.5),(0.,5.),(-0.,5.),(3.,math.pi),(3.,-math.pi),
+             (math.inf,1.),(math.inf,0.),(1e300,1e300),(1e-300,1e-300),(math.nan,1.),(1.,-math.nan),
+             (4.,2.)]
+    for i,(ax,ay) in enumerate(extents):
+        for j,(bx,by) in enumerate(extents):
+            if (i+j)%3: continue
+            for ka,kb in [('cartesian','polar'),('polar','cartesian'),('polar','polar'),('cartesian','cartesian')]:
+                add(f'grid-area-{i}-{j}-{ka}-{kb}',op='grid',a=dict(priority=5,kind=ka,x=bits(ax),y=bits(ay)),b=dict(priority=5,kind=kb,x=bits(bx),y=bits(by)))
     assert len({c['case'] for c in cases}) == len(cases)
     if include_undefined: return undefined
     return ''.join(json.dumps(c,separators=(',',':'),allow_nan=False)+'\n' for c in cases)

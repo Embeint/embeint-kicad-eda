@@ -279,8 +279,8 @@ fn run(v: &Value, log: &dyn KimathLog) -> Result<Value, Error> {
                 Ok(GridGeometry {
                     priority: p,
                     kind: match text(v, "kind")? {
-                        "cartesian" => GridKind::Cartesian,
-                        "polar" => GridKind::Polar,
+                        "cartesian" => GridKind::CARTESIAN,
+                        "polar" => GridKind::POLAR,
                         _ => return Err("unknown grid kind".into()),
                     },
                     extent: Vector2::new(number(v, "x")?, number(v, "y")?),
@@ -415,9 +415,10 @@ mod tests {
                 counts[1] += 1;
             }
         }
-        // The 1096 tenths, snapped and round cases that deferred at kimathLogOverflow now
-        // continue; the 48 GRID_GEOMETRY::Area deferrals remain.
-        assert_eq!(counts, [22151, 48]);
+        // 48 equal-priority grid cases deferred at GRID_GEOMETRY::Area until grid_geometry.cpp
+        // was ported; they and 300 Area continuation cases now succeed. The 1096 tenths, snapped
+        // and round cases that deferred at kimathLogOverflow continue with the logging host.
+        assert_eq!(counts, [22499, 0]);
     }
     /// The 1096 EDA_ANGLE cases whose KiROUND logs an overflow.
     #[test]
