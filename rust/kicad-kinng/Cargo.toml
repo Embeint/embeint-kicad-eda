@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-kinng"
+description = "Portable port of KiCad libs/kinng: KINNG_REQUEST_SERVER behind a typed nng host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# No nng binding: the nng library is a typed host (src/nng.rs). The production host is a native
+# Rust REP0 listener over the IPC transport, not the C library.
+[dependencies]
