@@ -13,6 +13,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -45,6 +46,33 @@ struct RECV_REPLY
     size_t      size = 0;
 };
 
+/// A point of a listener stretch where a barrier can hold the listener thread, in the order it
+/// passes them.
+enum class HOLD_AT
+{
+    STARTED,      ///< in wxLogTrace( "... listener has started" ), before the first m_shutdown test
+    RECV,         ///< in nng_recv once it has its result, before it returns
+    IN_CALLBACK,  ///< in the callback after it records the message, before its own Reply
+    CALLBACK_END, ///< at the end of the callback; the listener locks m_mutex next
+    SEND          ///< in nng_send, with m_mutex held by the listener
+};
+
+const char* PointName( HOLD_AT aPoint );
+
+/// What another thread does while the listener is held: Reply( data ), or Stop().
+struct OP
+{
+    bool        stop = false;
+    std::string data;
+};
+
+/// Hold the listener at a point and run operations from other threads there.
+struct BARRIER
+{
+    HOLD_AT         at;
+    std::vector<OP> ops;
+};
+
 /// The scripted results of the other nng calls, consumed in call order.
 struct HOST_SCRIPT
 {
@@ -67,19 +95,27 @@ enum class LISTENER
 
 /// Runs one scenario. Every listener event (nng call, trace, callback) is recorded in order.
 /// After each step the listener is let run until it blocks again, so what each step records is
-/// fixed. One driver exists at a time.
+/// fixed. A step's barriers hold the listener at their points on the way; their operations run
+/// on other threads (Reply on the driver thread, or on a helper when the listener holds
+/// m_mutex; Stop on a helper, which joins) before the listener is released. One driver exists
+/// at a time.
 class DRIVER
 {
 public:
     DRIVER( const std::string& aUrl, HOST_SCRIPT aScript );
     ~DRIVER();
 
-    bool     Start();
+    bool     Start( std::vector<BARRIER> aDuring = {} );
     bool     Running();
     const std::string& SocketPath();
     /// Answers the pending nng_recv with aReply; false if the listener is not in nng_recv.
-    bool     Deliver( const RECV_REPLY& aReply );
-    void     Reply( const std::string& aReply );
+    bool     Deliver( const RECV_REPLY& aReply, std::vector<BARRIER> aDuring = {} );
+    void     Reply( const std::string& aReply, std::vector<BARRIER> aDuring = {} );
+    /// Holds the calling listener thread at aPoint if the step's next barrier is there.
+    static void Hold( HOLD_AT aPoint );
+    /// The point of the first barrier of the last step that was not reached, or null; clears
+    /// the step's barriers.
+    const char* TakeUnreached();
     void     SetCallback( std::function<void( std::string* )> aCallback );
     /// Reply() called by a callback on the listener thread (no rescheduling).
     void     ReplyFromListener( const std::string& aReply );
@@ -103,9 +139,14 @@ private:
     friend struct DRIVER_ACCESS;
     size_t   stopWith( std::deque<RECV_REPLY> aReplies, bool aDestroy );
     LISTENER settle( bool aAllowWait );
+    void     setBarriers( std::vector<BARRIER> aDuring );
+    void     runBarrier( const BARRIER& aBarrier );
+    void     joinHelpers();
 
     std::unique_ptr<KINNG_REQUEST_SERVER> m_server;
     HOST_SCRIPT                           m_script;
     LISTENER                              m_state = LISTENER::NONE;
+    std::thread                           m_stopHelper;  ///< a barrier's Stop(), joining
+    std::thread                           m_replyHelper; ///< a barrier's Reply() blocked on m_mutex
 };
 } // namespace oracle_kinng

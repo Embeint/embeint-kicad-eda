@@ -4,11 +4,13 @@
 // operation, a scenario of calls on a genuine KINNG_REQUEST_SERVER whose genuine listener thread
 // runs against a scripted nng host. After each step the driver lets the listener run until it
 // blocks again (in nng_recv, on m_replyReady, or by returning), so the events each step records
-// are fixed. The schema is in rust/kicad-kinng-shim/README.md; validation order and messages
-// match the Rust adapter.
+// are fixed. A step's barriers hold the listener at named points on the way while other threads
+// call Reply or Stop. The schema is in rust/kicad-kinng-shim/README.md; validation order and
+// messages match the Rust adapter.
 #include "registry.h"
 #include "kinng_recorded.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -23,12 +25,15 @@
 namespace
 {
 using oracle::JSON;
+using oracle_kinng::BARRIER;
+using oracle_kinng::HOLD_AT;
+using oracle_kinng::OP;
 using oracle_kinng::RECV_REPLY;
 constexpr const char* KINNG_SRC_UNIT = "libs.kinng.src.application.ui.p001";
 constexpr size_t      MAX_BYTES = 4096;
 constexpr size_t      MAX_STEPS = 64;
 constexpr int64_t     MAX_TAG = 7;
-constexpr uint64_t    MAX_SIZE = std::numeric_limits<uint32_t>::max();
+constexpr size_t      MAX_OPS = 8;
 
 
 bool hasKeys( const JSON& aInput, std::initializer_list<const char*> aFields )
@@ -124,6 +129,19 @@ int64_t readInteger( const JSON& aValue, int64_t aMin, int64_t aMax, const char*
 }
 
 
+/// A JSON integer in [0, UINT64_MAX] (a size_t on the reference target); -0 is an integer zero.
+uint64_t readU64( const JSON& aValue, const char* aMessage )
+{
+    if( aValue.is_number_unsigned() )
+        return aValue.get<uint64_t>();
+
+    if( aValue.is_number_integer() && aValue.get<int64_t>() == 0 )
+        return 0;
+
+    throw std::invalid_argument( aMessage );
+}
+
+
 int readI32( const JSON& aValue, const char* aMessage )
 {
     return static_cast<int>( readInteger( aValue, std::numeric_limits<int32_t>::min(),
@@ -186,10 +204,10 @@ RECV_REPLY readRecv( const JSON& aValue )
         reply.data = readBytes( aValue.at( "data" ), "invalid recv" );
     }
 
-    reply.size = static_cast<size_t>(
-            readInteger( aValue.at( "size" ), 0, static_cast<int64_t>( MAX_SIZE ), "invalid recv" ) );
+    reply.size = readU64( aValue.at( "size" ), "invalid recv" );
 
-    // m_sharedMessage.assign( buf, sz ) reads sz bytes from buf after a successful receive.
+    // m_sharedMessage.assign( buf, sz ) reads sz bytes from buf after a successful receive;
+    // after an error the size is only passed to nng_free.
     const bool defined = reply.ret != 0
                          || ( reply.hasData ? reply.size <= reply.data.size() : reply.size == 0 );
 
@@ -267,7 +285,99 @@ struct STEP
     std::deque<RECV_REPLY> recvList;
     std::string            data;
     std::optional<TARGET>  callback;
+    std::vector<BARRIER>   during;
 };
+
+
+std::optional<HOLD_AT> pointNamed( const JSON& aValue )
+{
+    if( !aValue.is_string() )
+        return std::nullopt;
+
+    const std::string& name = aValue.get_ref<const std::string&>();
+
+    for( HOLD_AT point : { HOLD_AT::STARTED, HOLD_AT::RECV, HOLD_AT::IN_CALLBACK,
+                           HOLD_AT::CALLBACK_END, HOLD_AT::SEND } )
+    {
+        if( name == oracle_kinng::PointName( point ) )
+            return point;
+    }
+
+    return std::nullopt;
+}
+
+
+/// The barriers of a step whose stretch can pass aAllowed, from its optional "during" list.
+/// Refused as racy (the C++ outcome is not determined by the schedule): two Stops in one step
+/// (both would join the thread), and anything but a single Reply in nng_send (two replies
+/// blocked on m_mutex race for it; a blocked Stop's store races with the listener's unlocked
+/// m_shutdown test once it unlocks).
+std::vector<BARRIER> readDuring( const JSON& aStep, std::initializer_list<HOLD_AT> aAllowed )
+{
+    std::vector<BARRIER> barriers;
+
+    if( !aStep.contains( "during" ) )
+        return barriers;
+
+    const auto invalid = [] { return std::invalid_argument( "invalid during" ); };
+    const JSON& list = aStep.at( "during" );
+
+    if( !list.is_array() || list.size() > aAllowed.size() )
+        throw invalid();
+
+    for( const JSON& entry : list )
+    {
+        if( !hasKeys( entry, { "at", "ops" } ) )
+            throw invalid();
+
+        const std::optional<HOLD_AT> at = pointNamed( entry.at( "at" ) );
+
+        if( !at || std::find( aAllowed.begin(), aAllowed.end(), *at ) == aAllowed.end()
+            || ( !barriers.empty() && !( barriers.back().at < *at ) ) )
+        {
+            throw invalid();
+        }
+
+        const JSON& ops = entry.at( "ops" );
+
+        if( !ops.is_array() || ops.empty() || ops.size() > MAX_OPS )
+            throw invalid();
+
+        BARRIER barrier{ *at, {} };
+
+        for( const JSON& op : ops )
+        {
+            const JSON* kind = op.is_object() && op.contains( "do" ) ? &op.at( "do" ) : nullptr;
+            const std::string name = kind && kind->is_string() ? kind->get<std::string>() : "";
+
+            if( name == "reply" && hasKeys( op, { "do", "data" } ) )
+                barrier.ops.push_back( OP{ false, readBytes( op.at( "data" ), "invalid during" ) } );
+            else if( name == "stop" && hasKeys( op, { "do" } ) )
+                barrier.ops.push_back( OP{ true, {} } );
+            else
+                throw invalid();
+        }
+
+        barriers.push_back( std::move( barrier ) );
+    }
+
+    size_t stops = 0;
+    bool   racySend = false;
+
+    for( const BARRIER& barrier : barriers )
+    {
+        for( const OP& op : barrier.ops )
+            stops += op.stop ? 1 : 0;
+
+        if( barrier.at == HOLD_AT::SEND && ( barrier.ops.size() != 1 || barrier.ops[0].stop ) )
+            racySend = true;
+    }
+
+    if( stops > 1 || racySend )
+        throw std::invalid_argument( "racy schedule" );
+
+    return barriers;
+}
 
 
 STEP readStep( const JSON& aValue )
@@ -286,23 +396,44 @@ STEP readStep( const JSON& aValue )
             throw invalid();
     };
 
-    if( kind == "start" || kind == "running" || kind == "socket_path" )
+    // start, deliver and reply may also have a "during" list.
+    const auto keysDuring = [&]( std::initializer_list<const char*> aFields )
+    {
+        const size_t during = aValue.contains( "during" ) ? 1 : 0;
+        bool         ok = aValue.size() == aFields.size() + during;
+
+        for( const char* field : aFields )
+            ok = ok && aValue.contains( field );
+
+        if( !ok )
+            throw invalid();
+    };
+
+    if( kind == "start" )
+    {
+        keysDuring( { "do" } );
+        step.kind = KIND::START;
+        step.during = readDuring( aValue, { HOLD_AT::STARTED } );
+    }
+    else if( kind == "running" || kind == "socket_path" )
     {
         keys( { "do" } );
-        step.kind = kind == "start" ? KIND::START : kind == "running" ? KIND::RUNNING
-                                                                       : KIND::SOCKET_PATH;
+        step.kind = kind == "running" ? KIND::RUNNING : KIND::SOCKET_PATH;
     }
     else if( kind == "deliver" )
     {
-        keys( { "do", "recv" } );
+        keysDuring( { "do", "recv" } );
         step.kind = KIND::DELIVER;
         step.recv = readRecv( aValue.at( "recv" ) );
+        step.during = readDuring( aValue, { HOLD_AT::RECV, HOLD_AT::IN_CALLBACK,
+                                            HOLD_AT::CALLBACK_END, HOLD_AT::SEND } );
     }
     else if( kind == "reply" )
     {
-        keys( { "do", "data" } );
+        keysDuring( { "do", "data" } );
         step.kind = KIND::REPLY;
         step.data = readBytes( aValue.at( "data" ), "invalid bytes: data" );
+        step.during = readDuring( aValue, { HOLD_AT::SEND } );
     }
     else if( kind == "set_callback" )
     {
@@ -395,7 +526,7 @@ JSON runSource( const JSON& aInput )
         {
         case KIND::START:
             reply["do"] = "start";
-            reply["returned"] = driver.Start();
+            reply["returned"] = driver.Start( step.during );
             break;
 
         case KIND::RUNNING:
@@ -411,14 +542,14 @@ JSON runSource( const JSON& aInput )
         case KIND::DELIVER:
             reply["do"] = "deliver";
 
-            if( !driver.Deliver( step.recv ) )
+            if( !driver.Deliver( step.recv, step.during ) )
                 throw std::invalid_argument( "deliver needs a pending nng_recv" );
 
             break;
 
         case KIND::REPLY:
             reply["do"] = "reply";
-            driver.Reply( step.data );
+            driver.Reply( step.data, step.during );
             break;
 
         case KIND::SET_CALLBACK:
@@ -438,9 +569,12 @@ JSON runSource( const JSON& aInput )
                             recorder->Record( { { "call", "callback" },
                                                 { "tag", target.tag },
                                                 { "message", hex( *aMessage ) } } );
+                            oracle_kinng::DRIVER::Hold( HOLD_AT::IN_CALLBACK );
 
                             if( target.reply )
                                 recorder->ReplyFromListener( *target.reply );
+
+                            oracle_kinng::DRIVER::Hold( HOLD_AT::CALLBACK_END );
                         } );
             }
 
@@ -456,6 +590,9 @@ JSON runSource( const JSON& aInput )
             reply["unused_recv"] = driver.Destroy( step.recvList );
             break;
         }
+
+        if( const char* point = driver.TakeUnreached() )
+            throw std::invalid_argument( std::string( "barrier not reached: " ) + point );
 
         reply["events"] = driver.TakeEvents();
         reply["listener"] = listenerName( driver.State() );

@@ -117,16 +117,14 @@ fn every_source_case_succeeds_step_for_step() -> Result<(), serde_json::Error> {
                     assert_eq!(result["returned"], true, "{id}");
                     // A new listener exactly when none was joinable.
                     assert_eq!(opens(&events), !running, "{id}");
-                    running = true;
                 }
                 "running" => assert_eq!(result["returned"], running, "{id}"),
                 "socket_path" => assert_eq!(result["socket_path"], request["input"]["url"], "{id}"),
-                "stop" | "destroy" => {
-                    assert_eq!(result["listener"], "none", "{id}");
-                    running = false;
-                }
+                "stop" | "destroy" => assert_eq!(result["listener"], "none", "{id}"),
                 _ => {}
             }
+            // A barrier's Stop() joins the listener within its step.
+            running = result["listener"] != "none";
             for event in &events {
                 if event["call"] == "wxLogTrace" {
                     assert_eq!(event["mask"], "KINNG", "{id}");
@@ -157,5 +155,50 @@ fn controls_are_refused_with_the_recorded_message() -> Result<(), serde_json::Er
         count += 1;
     }
     assert_eq!(Some(count), expected["controls"].as_u64());
+    Ok(())
+}
+
+/// The send each step of `case` made, in order.
+fn sends(case: &str) -> Result<Vec<Value>, serde_json::Error> {
+    let line = SOURCE_CASES
+        .lines()
+        .find(|line| line.contains(&format!("\"case\":\"{case}\"")))
+        .unwrap_or_default();
+    let reply = dispatch(line);
+    let mut sent = Vec::new();
+    for step in reply["result"]["steps"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+    {
+        for event in step["events"].as_array().cloned().unwrap_or_default() {
+            if event["call"] == "nng_send" {
+                sent.push(event["data"].clone());
+            }
+        }
+    }
+    assert!(!line.is_empty(), "{case}");
+    Ok(sent)
+}
+
+#[test]
+fn barrier_schedules_reach_the_shared_control_state() -> Result<(), serde_json::Error> {
+    // The callback replies A; another thread replies B while it is held: B is sent.
+    assert_eq!(
+        sends("barrier-callback-reply-then-external-reply")?,
+        [json!("42")]
+    );
+    // B before the callback's own reply: A is sent.
+    assert_eq!(
+        sends("barrier-external-reply-then-callback-reply")?,
+        [json!("41")]
+    );
+    // A Reply blocked on m_mutex during nng_send is the next request's reply.
+    assert_eq!(
+        sends("barrier-reply-during-send-is-next")?,
+        [json!("41"), json!("42")]
+    );
+    // Stop while the callback runs wins over its reply.
+    assert!(sends("barrier-stop-in-callback-before-its-reply")?.is_empty());
     Ok(())
 }

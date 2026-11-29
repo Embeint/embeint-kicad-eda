@@ -46,6 +46,7 @@ void Trace( const wxChar* aMask, const wxString& aMessage );
 #include <cstring>
 #include <map>
 #include <mutex>
+#include <iterator>
 #include <optional>
 #include <pthread.h>
 #include <thread>
@@ -138,6 +139,9 @@ struct SHARED
     std::string           exhausted;
     std::map<void*, int>  buffers;
     int                   nextBuffer = 0;
+
+    std::deque<oracle_kinng::BARRIER>     barriers; ///< the step's barriers; only the first holds
+    std::optional<oracle_kinng::HOLD_AT>  held;     ///< where the listener is held, if it is
 };
 
 SHARED g_shared;
@@ -227,6 +231,35 @@ unsigned replyWaiters( KINNG_REQUEST_SERVER& aServer )
     pthread_cond_t* cond = ( aServer.*Get( ReadyTag{} ) ).native_handle();
     return __atomic_load_n( &cond->__data.__wrefs, __ATOMIC_SEQ_CST ) >> 3;
 }
+
+
+/// Whether a thread is blocked locking m_mutex: glibc's lock word is 2 once a locker has found
+/// it held and waits (1 while held without waiters).
+bool mutexContended( KINNG_REQUEST_SERVER& aServer )
+{
+    pthread_mutex_t* mutex = ( aServer.*Get( MutexTag{} ) ).native_handle();
+    return __atomic_load_n( &mutex->__data.__lock, __ATOMIC_SEQ_CST ) > 1;
+}
+
+
+/// Polls aDone for at most 30 s (the listener is held, so it only waits for the operation the
+/// driver started on another thread).
+template <typename F>
+void await( F aDone, const char* aWhat )
+{
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds( 30 );
+
+    while( !aDone() )
+    {
+        if( std::chrono::steady_clock::now() > deadline )
+        {
+            std::fprintf( stderr, "kinng oracle: %s did not happen within 30 s\n", aWhat );
+            std::_Exit( 4 );
+        }
+
+        std::this_thread::sleep_for( std::chrono::milliseconds( 1 ) );
+    }
+}
 } // namespace
 
 
@@ -256,13 +289,47 @@ bool InvokeCallback( KINNG_REQUEST_SERVER& aServer, std::string* aMessage )
 }
 
 
+const char* PointName( HOLD_AT aPoint )
+{
+    switch( aPoint )
+    {
+    case HOLD_AT::STARTED: return "started";
+    case HOLD_AT::RECV: return "recv";
+    case HOLD_AT::IN_CALLBACK: return "callback";
+    case HOLD_AT::CALLBACK_END: return "callback_end";
+    case HOLD_AT::SEND: break;
+    }
+
+    return "send";
+}
+
+
 void Trace( const wxChar* aMask, const wxString& aMessage )
 {
     enterListener( "wxLogTrace" );
-    std::lock_guard<std::mutex> lock( g_shared.mutex );
-    record( { { "call", "wxLogTrace" },
-              { "mask", std::string( wxString( aMask ).ToUTF8().data() ) },
-              { "message", std::string( aMessage.ToUTF8().data() ) } } );
+
+    {
+        std::lock_guard<std::mutex> lock( g_shared.mutex );
+        record( { { "call", "wxLogTrace" },
+                  { "mask", std::string( wxString( aMask ).ToUTF8().data() ) },
+                  { "message", std::string( aMessage.ToUTF8().data() ) } } );
+    }
+
+    if( aMessage == wxS( "KINNG_REQUEST_SERVER listener has started" ) )
+        DRIVER::Hold( HOLD_AT::STARTED );
+}
+
+
+void DRIVER::Hold( HOLD_AT aPoint )
+{
+    std::unique_lock<std::mutex> lock( g_shared.mutex );
+
+    if( g_shared.barriers.empty() || g_shared.barriers.front().at != aPoint )
+        return;
+
+    g_shared.held = aPoint;
+    g_shared.changed.notify_all();
+    g_shared.changed.wait( lock, [] { return !g_shared.held.has_value(); } );
 }
 
 
@@ -291,6 +358,13 @@ DRIVER::DRIVER( const std::string& aUrl, HOST_SCRIPT aScript ) :
 
 DRIVER::~DRIVER()
 {
+    {
+        std::lock_guard<std::mutex> lock( g_shared.mutex );
+        g_shared.barriers.clear();
+    }
+
+    joinHelpers();
+
     // A scenario refused part-way: stop the listener; any nng_recv it still makes is answered
     // as exhausted.
     if( m_server )
@@ -307,29 +381,125 @@ DRIVER::~DRIVER()
 }
 
 
+void DRIVER::setBarriers( std::vector<BARRIER> aDuring )
+{
+    std::lock_guard<std::mutex> lock( g_shared.mutex );
+    g_shared.barriers.assign( std::make_move_iterator( aDuring.begin() ),
+                              std::make_move_iterator( aDuring.end() ) );
+}
+
+
+const char* DRIVER::TakeUnreached()
+{
+    std::lock_guard<std::mutex> lock( g_shared.mutex );
+    const char* point = g_shared.barriers.empty() ? nullptr
+                                                  : PointName( g_shared.barriers.front().at );
+    g_shared.barriers.clear();
+    return point;
+}
+
+
+void DRIVER::runBarrier( const BARRIER& aBarrier )
+{
+    for( const OP& op : aBarrier.ops )
+    {
+        if( op.stop )
+        {
+            // Stop() on another thread: it sets m_shutdown under m_mutex, notifies and blocks in
+            // join until the listener exits. Any nng_recv the listener still made would be
+            // answered as exhausted.
+            {
+                std::lock_guard<std::mutex> lock( g_shared.mutex );
+                g_shared.stopping = true;
+                g_shared.stopReplies.clear();
+            }
+
+            m_stopHelper = std::thread( [this] { m_server->Stop(); } );
+            await( [] { return shutdownSet(); }, "Stop() setting m_shutdown" );
+        }
+        else if( aBarrier.at == HOLD_AT::SEND )
+        {
+            // The listener holds m_mutex in nng_send: Reply() on another thread blocks on it.
+            m_replyHelper = std::thread( [this, data = op.data] { m_server->Reply( data ); } );
+            await( [this] { return mutexContended( *m_server ); }, "Reply() blocking on m_mutex" );
+        }
+        else
+        {
+            m_server->Reply( op.data );
+        }
+    }
+}
+
+
+void DRIVER::joinHelpers()
+{
+    if( m_replyHelper.joinable() )
+        m_replyHelper.join();
+
+    if( m_stopHelper.joinable() )
+        m_stopHelper.join();
+}
+
+
 LISTENER DRIVER::settle( bool aAllowWait )
 {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds( 30 );
     std::unique_lock<std::mutex> lock( g_shared.mutex );
 
+    // Ends the step once the helpers have returned (a blocked Reply returns once the listener
+    // unlocks m_mutex; a Stop once the listener has exited).
+    const auto finish = [&]( LISTENER aState )
+    {
+        lock.unlock();
+        joinHelpers();
+        return aState;
+    };
+
     for( ;; )
     {
-        if( !( m_server.get()->*Get( ThreadTag{} ) ).joinable() )
-            return LISTENER::NONE;
-
-        if( g_shared.exited )
-            return LISTENER::EXITED;
-
-        if( g_shared.atGate )
-            return LISTENER::RECV;
-
-        if( aAllowWait && replyWaiters( *m_server ) > 0 )
+        if( g_shared.held )
         {
+            BARRIER barrier = std::move( g_shared.barriers.front() );
+            g_shared.barriers.pop_front();
             lock.unlock();
-            // The waiter released m_mutex inside the wait: taking it orders everything the
-            // listener did before (its m_callback test included) before this thread's next step.
-            std::lock_guard<std::mutex> serverLock( m_server.get()->*Get( MutexTag{} ) );
-            return LISTENER::WAIT;
+            runBarrier( barrier );
+            lock.lock();
+            g_shared.held.reset();
+            g_shared.changed.notify_all();
+            continue;
+        }
+
+        if( m_stopHelper.joinable() )
+        {
+            // m_thread belongs to the joining Stop() until it returns; the step ends when the
+            // listener has exited.
+            if( g_shared.exited )
+            {
+                g_shared.stopping = false;
+                return finish( LISTENER::NONE );
+            }
+        }
+        else
+        {
+            if( !( m_server.get()->*Get( ThreadTag{} ) ).joinable() )
+                return finish( LISTENER::NONE );
+
+            if( g_shared.exited )
+                return finish( LISTENER::EXITED );
+
+            if( g_shared.atGate )
+                return finish( LISTENER::RECV );
+
+            if( aAllowWait && replyWaiters( *m_server ) > 0 )
+            {
+                lock.unlock();
+                joinHelpers();
+                // The waiter released m_mutex inside the wait: taking it orders everything the
+                // listener did before (its m_callback test included) before this thread's next
+                // step.
+                std::lock_guard<std::mutex> serverLock( m_server.get()->*Get( MutexTag{} ) );
+                return LISTENER::WAIT;
+            }
         }
 
         if( std::chrono::steady_clock::now() > deadline )
@@ -343,9 +513,10 @@ LISTENER DRIVER::settle( bool aAllowWait )
 }
 
 
-bool DRIVER::Start()
+bool DRIVER::Start( std::vector<BARRIER> aDuring )
 {
     const bool wasJoinable = ( m_server.get()->*Get( ThreadTag{} ) ).joinable();
+    setBarriers( std::move( aDuring ) );
 
     if( !wasJoinable )
     {
@@ -375,10 +546,12 @@ const std::string& DRIVER::SocketPath()
 }
 
 
-bool DRIVER::Deliver( const RECV_REPLY& aReply )
+bool DRIVER::Deliver( const RECV_REPLY& aReply, std::vector<BARRIER> aDuring )
 {
     if( m_state != LISTENER::RECV )
         return false;
+
+    setBarriers( std::move( aDuring ) );
 
     {
         std::unique_lock<std::mutex> lock( g_shared.mutex );
@@ -392,8 +565,9 @@ bool DRIVER::Deliver( const RECV_REPLY& aReply )
 }
 
 
-void DRIVER::Reply( const std::string& aReply )
+void DRIVER::Reply( const std::string& aReply, std::vector<BARRIER> aDuring )
 {
+    setBarriers( std::move( aDuring ) );
     m_server->Reply( aReply );
 
     // A waiting listener wakes, sends and blocks in its next nng_recv; anywhere else it does
@@ -579,6 +753,8 @@ int oracle_kinng_nng_recv( nng_socket aSocket, void* aBuffer, size_t* aSize, int
     }
 
     *aSize = reply.size;
+    lock.unlock();
+    oracle_kinng::DRIVER::Hold( oracle_kinng::HOLD_AT::RECV );
     return reply.ret;
 }
 
@@ -606,12 +782,19 @@ void oracle_kinng_nng_free( void* aBuffer, size_t aSize )
 int oracle_kinng_nng_send( nng_socket aSocket, void* aData, size_t aSize, int aFlags )
 {
     enterListener( "nng_send" );
-    std::lock_guard<std::mutex> lock( g_shared.mutex );
-    record( { { "call", "nng_send" },
-              { "socket", aSocket.id },
-              { "data", hex( static_cast<const char*>( aData ), aSize ) },
-              { "flags", aFlags } } );
-    return next( g_shared.script->send, "nng_send", static_cast<int>( NNG_ECLOSED ) );
+    int ret = 0;
+
+    {
+        std::lock_guard<std::mutex> lock( g_shared.mutex );
+        record( { { "call", "nng_send" },
+                  { "socket", aSocket.id },
+                  { "data", hex( static_cast<const char*>( aData ), aSize ) },
+                  { "flags", aFlags } } );
+        ret = next( g_shared.script->send, "nng_send", static_cast<int>( NNG_ECLOSED ) );
+    }
+
+    oracle_kinng::DRIVER::Hold( oracle_kinng::HOLD_AT::SEND );
+    return ret;
 }
 
 int oracle_kinng_nng_close( nng_socket aSocket )
