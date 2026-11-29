@@ -130,10 +130,10 @@ logged error or trace is not in the corpus.
 
 ## Evidence (local, diagnostic)
 
-Tree `f4d90a398a`, own WSL tree, extracted Ubuntu `g++-13` 13.3.0, local wx 3.2.9, glibc 2.43 and
+Tree `84d9e11378` (merged with `rust` `2e8c72c981`), own WSL tree, extracted Ubuntu `g++-13` 13.3.0, local wx 3.2.9, glibc 2.43 and
 poppler 26.01 (the hosted target is wx 3.2.4, glibc 2.39 and poppler 24.02; hosted CI is the
-reference). Oracle sha256 `2d3ceddb0f2ec7675c38123ca8a7bc32311f2ac8312e09e3590edfdef2def499`
-(provenance: overlay `f4d90a398a`, not dirty). `kicad-difftest compare --partial`: 670 cases,
+reference). Oracle sha256 `af8f1a4cee0f3e995752169f77bff8026c7c6832e7f5d9bdf11bfff48e7896f9`
+(provenance: overlay `84d9e11378`, not dirty). `kicad-difftest compare --partial`: 670 cases,
 657 compared exactly, 13 deferred, 0 failures, 0 unprocessed (oracle replies sha256
 `be052aaf…1221`, Rust replies `23154059…1810`). The seven large-size cases reach the oracle's
 `mmap` with lengths 2147483648 to 18446744073709551615. Two oracle runs from different working
@@ -141,8 +141,8 @@ directories give identical replies. 58 controls refused identically by both prog
 followed by a successful request. Import-free wasm32 agrees with every native reply (9
 `TerminateWithCode` cases are native only). Oracle ctest 20/20, including the unarmed forwarding
 program (109 checks, 0 failures, 36 expected library criticals) and the static forwarding guard
-(112 wrapped symbols). The isolation replay of the 43 other units' corpora (198907 requests)
-through an oracle built from `rust` (`ea02fc4f1d`) and this one is byte-identical. Every other
+(112 wrapped symbols). The isolation replay of the 44 other units' corpora (203163 requests)
+through an oracle built from `rust` (`2e8c72c981`) and this one is byte-identical. Every other
 unit's live comparison on this oracle passes except `libs.kimath.src.trigo.application.ui.p001`,
 whose 150 failures are this host's glibc 2.43 `fma` (that unit's record documents the locked-libm
 preload it needs locally); its replies are identical on the base oracle. `generate_cases.py
