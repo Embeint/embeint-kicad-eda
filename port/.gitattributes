@@ -10,3 +10,6 @@ cases/libs.kimath.src.geometry.line.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/line-source-controls.jsonl text eol=lf
 # The generated p004 corpus: generate_cases.py writes LF and --check compares its lines.
 cases/libs.kimath.include.geometry.application.ui.p004.jsonl text eol=lf
+# The shape_arc.cpp source corpus and controls: generate_cases.py writes LF and --check compares lines.
+cases/libs.kimath.src.geometry.shape_arc.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/shape-arc-controls.jsonl text eol=lf
