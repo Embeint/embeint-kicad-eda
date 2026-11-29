@@ -134,6 +134,17 @@ target that uses state its own `SetCallback` destroyed); and real time (the 500 
 timeout and blocking are nng's; the `NNG_ETIMEDOUT` branch is compared). See
 `port/findings/kinng-src-p001-port.md` for the full list.
 
+One defined input is outside the compared domain, so `libs.kinng.src.application.ui.p001` is
+`partial` and has no golden (CI compares every case live, `kicad-difftest compare --partial`):
+a callback target with an observable destructor that replaces or clears itself from inside its
+own call. C++ runs the old target's destructor during the `SetCallback` assignment, Rust drops
+it when the call returns. The reviewer's target, whose destructor calls `Reply( "D" )` and
+whose call clears the callback and then calls `Reply( "B" )`, makes the C++ listener send B and
+the Rust listener send D. The scenario targets here are plain function pointers (C++) whose
+destruction has no effect, and for them the comparison is exact. The gap is recorded in
+`rust/kicad-kinng/tests/threads.rs` (Rust sends D) and
+`port/oracle/test_kinng_destructor_order.cpp` (C++ sends B), not in the corpus.
+
 ## Refusals
 
 Header validation order: `op` (missing, non-string or unknown: `unknown op`); exact keys

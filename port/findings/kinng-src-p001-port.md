@@ -173,13 +173,8 @@ before and after it, and restarts afterwards; and 60 fixed-seed barrier schedule
   that replaces or clears `m_callback` destroys its own captures; using them afterwards is
   undefined. Only that use is excluded; the defined self-clear and self-replace are compared
   above.
-- **When a replaced target object is destroyed.** That is `SetCallback`'s `m_callback = aFunc`
-  (the header unit) and `std::function`'s value semantics, which also copy the target: C++
-  destroys the old target inside the assignment, Rust (which cannot destroy a running target)
-  drops it when its call returns. kinng.cpp never observes it, and destroying a function pointer
-  has no effect; a Rust target whose state must be released at the `SetCallback` point releases
-  it itself (for example by taking it out of its fields) before calling `set_callback`. This is
-  recorded as a difference of the language's object model, not as undefined behaviour.
+- **A target with an observable destructor that replaces or clears itself.** Not an exclusion:
+  a recorded coverage gap, for which the unit is `partial` (next section).
 - **Interleavings equivalent to compared ones.** A `Reply` or `Stop` at another point before the
   first `m_shutdown` test is the `started` schedule (no shared state is touched in between); a
   `Reply` during a `stop`/`destroy` step changes only reply state nothing reads afterwards
@@ -195,6 +190,54 @@ target (`kicad_kinng::nng::NngSize`): an error or timeout result with any size, 
 control is now `recv-fails-size-null-2pow32`). Steps with no C++ meaning (`deliver` when nothing
 is in `nng_recv`, a barrier the listener does not reach), racy schedules and scripts too short
 for the calls the listener makes are refused as malformed scenarios.
+
+## Coverage gap: when a self-replaced target is destroyed (the unit is partial)
+
+The confirmation of `2ed585aacc` (P2) showed that the point at which a replaced target is
+destroyed is observable through this unit, and the earlier claim that kinng.cpp never observes
+it was wrong. `SetCallback` accepts any copyable `std::function<void( std::string* )>` target,
+and a functor whose destructor calls the thread-safe public `Reply` on the still-live server is a
+defined input. The reviewer's target (`armed` is a global, false while the target is installed
+and copied):
+
+```cpp
+struct Target {
+    ~Target() { if( armed ) { armed = false; server->Reply( "D" ); } }
+    void operator()( std::string* ) const {
+        armed = true;
+        server->SetCallback( {} );
+        server->Reply( "B" ); // only globals from here on
+    }
+};
+```
+
+C++ destroys the stored target inside `SetCallback`'s assignment, so the writes to
+`m_pendingReply` are **D, then B**, and `listenThread` sends **B**. The Rust equivalent copies its
+`ServerSync` handle, calls `control.set_callback( None )` and replies B; `call_callback` applies
+the clear and drops the old target only after `call` returns, so the writes are **B, then D**,
+and the listener sends **D**. Both end with an empty callback; the sent byte differs.
+
+Safe Rust cannot destroy a closure while it is executing, so the generic deferred drop stays.
+The compared domain is the pinned plain function-pointer targets (`scriptedTarget<I>`), whose
+destruction has no effect; there the deferred drop is exact, and every corpus case is compared.
+Outside it, a target whose destructor has an observable effect and which replaces or clears
+itself differs as above: C++ runs the destructor during the assignment, Rust when the call
+returns. A Rust target that must release state at the `SetCallback` point can release it itself
+before calling `set_callback`; that is an adaptation a caller makes, not equivalence.
+
+The gap is recorded, not blessed, and no corpus case or golden contains it:
+
+- `rust/kicad-kinng/tests/threads.rs`,
+  `a_self_clearing_target_with_a_replying_drop_sends_its_drop_reply`, asserts that Rust currently
+  sends D, so changing that order is deliberate;
+- `port/oracle/test_kinng_destructor_order.cpp` (ctest `oracle-kinng-destructor-order`, built
+  with `kicad-oracle`) runs the reviewer's target against the unchanged pinned kinng.cpp through
+  the recording driver and asserts that C++ sends B.
+
+Partial units carry no golden, so this unit's golden and its three evidence artifacts were
+withdrawn with the status change (they were added on this branch and never reached a base);
+`rust-kinng-live.yml` compares every case live with `kicad-difftest compare --partial`, and the
+header unit keeps its strict `check` against its golden.
 
 ## The nng host and the production follow-up
 
