@@ -7,9 +7,9 @@ KiCad pin `4cf939778df04d2b747bb2c4714fc5014a7565c7` (byte identical to the fork
 
 | Definition | Rust (`kicad_kinng::server`) |
 | --- | --- |
-| `class KINNG_REQUEST_SERVER` and its members, in order | `KinngRequestServer<H, C>` fields |
-| `bool m_hasReply = false` (default member initializer) | `ReplySlot::has_reply`, false in `new` |
-| `std::atomic<bool> m_shutdown` (C++20: value-initialized, false) | `shutdown`, false in `new` |
+| `class KINNG_REQUEST_SERVER` and its members, in order | `KinngRequestServer<H, C, S>` fields |
+| `bool m_hasReply = false` (default member initializer) | `ReplySlot::has_reply` in the `S: ServerSync` control state, false initially |
+| `std::atomic<bool> m_shutdown` (C++20: value-initialized, false) | `ServerSync::load_shutdown`, false initially |
 | inline `SetCallback( std::function<void(std::string*)> aFunc ) { m_callback = aFunc; }` | `set_callback(Option<C>)` (`None` is an empty function) |
 | inline `const std::string& SocketPath() const { return m_socketUrl; }` | `socket_path() -> &[u8]` |
 | `m_callback`'s type `std::function<void(std::string*)>` | `RequestCallback` trait |
@@ -30,10 +30,13 @@ Mapping notes, each a deliberate shape rather than a behaviour change:
   here. Copy counts of a user's callable are not observable through KiCad's code and are not
   compared.
 - A C++ callback may reach the server through its captures and call `Reply`. The Rust callback
-  receives `&mut ReplySlot` (the `m_mutex`-guarded `m_pendingReply`/`m_hasReply`) for that.
+  captures a handle to the server's control state and calls `server::reply` on it.
 - `m_thread` is `Option<ListenThread>` (`Some` while joinable). Portable code starts no thread;
-  the listener is a resumable state the host runs (the source unit's design). `m_mutex` and
-  `m_replyReady` have no separate state.
+  the listener is a resumable state the host runs (the source unit's design).
+- Amended by the source unit's review fix: `m_shutdown`, `m_mutex` with the members it guards
+  (`m_pendingReply`, `m_hasReply`) and `m_replyReady` are one host-provided handle,
+  `S: ServerSync`, which `new` takes, so `Reply` and `Stop` reach them while the listener runs.
+  This unit's corpus and golden are unchanged by it.
 
 ## The nng host (`kicad_kinng::nng`)
 
