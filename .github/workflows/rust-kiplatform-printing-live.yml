@@ -5,7 +5,22 @@ on:
     paths:
       - rust/kicad-kiplatform-printing-shim/**
       - rust/kicad-kiplatform/**
+      # The rest of the shim's workspace dependency closure (cargo tree), kicad-difftest's
+      # request decoding, the manifest, lock file and vendored crates.
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-boost-random/**
+      - rust/kicad-rtree/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-difftest/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - .gitattributes
+      - port/.gitattributes
       - port/oracle/**
+      - port/goldens/evidence/libs.kiplatform.include.application.ui.p001*.json
       - port/cases/libs.kiplatform.include.application.ui.p001.jsonl
       - port/goldens/libs.kiplatform.include.application.ui.p001.jsonl
       - port/units/libs.kiplatform.include.application.ui.p001.toml
