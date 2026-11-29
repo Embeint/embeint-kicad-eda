@@ -7,8 +7,15 @@ Unit `libs.kimath.src.geometry.grid_geometry.application.ui.p001`
 
 `GRID_GEOMETRY::KIND` is an `enum class` over `int`, so any `int` is a valid value; one other
 than `CARTESIAN` (0) or `POLAR` (1) takes each body's `default:` branch, `wxFAIL_MSG`. The
-accepted header port's `GridKind` held only the two named values; it gains `Unnamed(i32)`
-(`GridKind::from_underlying`), which only the out-of-line bodies distinguish. `wxFAIL_MSG` calls
+accepted header port's `GridKind` held only the two named values; it becomes a newtype over a
+private underlying `int` with the constants `CARTESIAN` and `POLAR` (`GridKind::from_underlying`,
+`underlying`), which only the out-of-line bodies distinguish. The private field gives each C++
+value one Rust value: the first draft's public `GridKind::Unnamed(i32)` let a safe caller build
+`Unnamed(0)` and `Unnamed(1)`, which reported the underlying values 0 and 1 but took the
+`default:` branch (deferring at `wxOnAssert`, or returning 0 / false / the unchanged point with a
+returning host) where C++ selects `CARTESIAN` and `POLAR`, and compared unequal to the named
+kinds. The JSON shims always build kinds with `from_underlying`, so no corpus could reach it;
+`rust/kicad-math/tests/grid_geometry_kind.rs` checks every public construction of 0 and 1. `wxFAIL_MSG` calls
 `wxOnAssert` when a handler is installed (the oracle's default handler returns). As in the
 include/font port, the production Rust host defers there (30 public cases), and a returning host
 records the exact arguments (line 86/119/136, function `Snap`/`Contains`/`Area`, condition
@@ -44,3 +51,9 @@ oracle's `hypot`, `atan2`, `sin`, `cos`, `sincos` and `fma` bound to the locked 
 host 3943 compared; 1622 controls refused identically by both programs and both hosts. The same
 comparison with the host's glibc 2.43 libm also matched. Hosted CI on the PR head is the
 reference.
+
+After the `GridKind` correction and the merge of `origin/rust` `ea02fc4f1d` (the same local
+setup, oracle `a4427e3389...`): grid 3943 cases (SHA-256 `3406519c46...`, unchanged), 3913
+compared, 30 deferred at `wxOnAssert`, 0 failures; 3943 compared with the returning host; 1622
+controls; geometry header unit 22499 cases, 21403 compared, 1096 deferred (`kimathLogOverflow`),
+0 failures, 13 controls; import-free wasm replay of both units identical to native.

@@ -36,7 +36,14 @@ and only feeds an `int` cast, so `f64::round` (half away from zero) is equivalen
 ## Callees and ownership
 
 - `GridGeometry`, `GridKind`, `TakesPrecedenceOver`: `libs.kimath.include.geometry.application.ui.p001`
-  (accepted). `GridKind` gains `Unnamed(i32)` so the type holds every value of the C++ `KIND`.
+  (accepted). `GridKind` becomes a newtype over a private underlying `int` (`CARTESIAN`, `POLAR`,
+  `from_underlying`, `underlying`), so it holds every value of the C++ `KIND` with exactly one
+  representation: every public construction of 0 and 1 (the constants, `from_underlying`, also
+  in a `const`, `Default`, the default `GridGeometry`) is the named kind, compares and hashes
+  equal, and takes the named branches; only other values reach `default:`
+  (`rust/kicad-math/tests/grid_geometry_kind.rs`; `compile_fail` examples show the constructor
+  and field are private). Review of e313f986f4 found the earlier public `GridKind::Unnamed(i32)`
+  allowed `Unnamed(0)`/`Unnamed(1)`, which deferred at `wxOnAssert` where C++ is defined.
 - `GetRotated( const VECTOR2D&, const EDA_ANGLE& )`: trigo.h port; `RotatePoint( double*, double*,
   const EDA_ANGLE& )`: trigo.cpp port (accepted).
 - `EDA_ANGLE` construction and `Normalize` (a non-finite angle folds to 0): geometry header port.
