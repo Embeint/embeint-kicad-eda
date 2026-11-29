@@ -1,0 +1,2 @@
+# The generator compares these bytes on every checkout (generate_cases.py --check).
+expected-replies.json text eol=lf
