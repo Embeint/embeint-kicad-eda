@@ -33,6 +33,18 @@ explicit-instantiation member access.
 `B` is lower-case, even-length hex of at most 4096 bytes. At most 64 steps. A tag is a JSON
 integer; `-0` is an accepted zero (nlohmann stores it as an integer).
 
+One defined input is outside the compared domain, so `libs.kinng.include.application.pure.p001`
+is `partial` and has no golden (CI compares every case live, `kicad-difftest compare --partial`):
+a copyable callback target whose copy constructor or destructor has an observable effect.
+C++'s `SetCallback` takes its `std::function` by value, copies the target into `m_callback` and
+destroys the parameter's copy when the call ends; Rust moves the target into storage. The
+reviewer's schedule, a callback that replies B and then installs a target whose destructor
+replies D, leaves D for the C++ listener and B for the Rust one. The targets here (C++ lambdas
+capturing the tag and a log reference) are copied and destroyed with no effect, and for them
+the comparison is exact. The gap is recorded in `rust/kicad-kinng/tests/set_callback.rs`
+(Rust keeps B) and `port/oracle/test_kinng_setcallback_copy.cpp` (C++ leaves D), not in the
+corpus.
+
 ## Operations (`libs.kinng.src.application.ui.p001`)
 
 `{"op":"scenario","url":B,"host":H,"steps":[S...]}` constructs `KINNG_REQUEST_SERVER( url )` and

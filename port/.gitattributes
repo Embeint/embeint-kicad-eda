@@ -19,6 +19,12 @@ oracle/fixtures/grid-geometry-controls.jsonl text eol=lf
 # The half_line.cpp source corpus and controls: --check compares exact bytes on every host.
 cases/libs.kimath.src.geometry.half_line.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/half-line-source-controls.jsonl text eol=lf
+# The shape_arc.cpp source corpus and controls: generate_cases.py writes LF and --check compares lines.
+cases/libs.kimath.src.geometry.shape_arc.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/shape-arc-controls.jsonl text eol=lf
+# The geometry pure p001 corpus and controls: generate_cases.py --check compares exact bytes.
+cases/libs.kimath.include.geometry.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/geometry-pure-p001-controls.jsonl text eol=lf
 # The libs/kinng corpora, goldens and controls: --check compares exact bytes on every host.
 cases/libs.kinng.*.jsonl text eol=lf
 goldens/libs.kinng.*.jsonl text eol=lf

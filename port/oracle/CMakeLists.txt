@@ -308,7 +308,12 @@ list( REMOVE_ITEM ORACLE_SHIMS "${GRID_GEOMETRY_P001_SHIM}" )
 # HALF_LINE, JSON helpers) is selected ahead of an earlier adapter's.
 set( HALF_LINE_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/half_line_source_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${HALF_LINE_SOURCE_P001_SHIM}" )
-# The libs/kinng adapter follows every previously qualified object, the half_line.cpp
+# The shape_arc.cpp source adapter follows every previously qualified object, the
+# half_line.cpp source adapter included, so none of its weak template copies (VECTOR2, SEG, BOX2,
+# CIRCLE, SHAPE_ARC, SHAPE_LINE_CHAIN, JSON helpers) is selected ahead of an earlier adapter's.
+set( SHAPE_ARC_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_arc.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_ARC_SOURCE_P001_SHIM}" )
+# The libs/kinng adapter follows every previously qualified object, the shape_arc.cpp
 # source adapter included, so none of its weak template copies (JSON helpers) is selected ahead
 # of an earlier adapter's. reference/kinng_recorded.cpp compiles the pinned, unchanged
 # libs/kinng/src/kinng.cpp against the system nng headers (libnng-dev) with its nng calls and
@@ -357,6 +362,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
+                "${SHAPE_ARC_SOURCE_P001_SHIM}"
                 ${KINNG_SOURCES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -412,6 +418,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${TRANSFORM_TRS_P001_SHIM}"
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
+                "${SHAPE_ARC_SOURCE_P001_SHIM}"
                 ${KINNG_SOURCES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -486,6 +493,18 @@ if( KINNG_SOURCES )
         COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kinng_inputs.py"
                 "$<TARGET_FILE:kicad-oracle>" )
     set_tests_properties( oracle-kinng-inputs PROPERTIES TIMEOUT 120 )
+    # The C++ side of a recorded coverage gap of libs.kinng.include.application.pure.p001:
+    # SetCallback takes its std::function by value, so a copy of a target whose destructor
+    # replies is destroyed at the call boundary and its reply overwrites the one before it
+    # (test_kinng_setcallback_copy.cpp). Built with kicad-oracle so ctest always runs it; it is
+    # no corpus case and has no golden.
+    add_executable( oracle-kinng-setcallback-copy test_kinng_setcallback_copy.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-setcallback-copy PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-setcallback-copy PRIVATE nlohmann_json ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-setcallback-copy )
+    add_test( NAME oracle-kinng-setcallback-copy COMMAND oracle-kinng-setcallback-copy )
+    set_tests_properties( oracle-kinng-setcallback-copy PROPERTIES TIMEOUT 60 )
     # The C++ side of a recorded coverage gap of libs.kinng.src.application.ui.p001: a target
     # whose destructor replies, clearing itself, is destroyed inside SetCallback, so the listener
     # sends the reply written after it (test_kinng_destructor_order.cpp). Built with kicad-oracle

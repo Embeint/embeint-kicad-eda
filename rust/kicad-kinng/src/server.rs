@@ -278,6 +278,14 @@ impl<H: NngHost + LogTrace, C: RequestCallback, S: ServerSync> KinngRequestServe
     /// `void SetCallback( std::function<void(std::string*)> aFunc ) { m_callback = aFunc; }`.
     /// `None` is an empty function, which clears the callback. The running callback calls it
     /// through its [`CallbackControl`] instead.
+    ///
+    /// The target is moved into `m_callback`, here and through [`CallbackControl`]. C++ takes the
+    /// `std::function` by value, copies its target into `m_callback` and destroys the
+    /// parameter's copy when the call ends; nothing here copies or drops the new target. That is
+    /// equivalent only for targets whose copy and destruction have no observable effect, such as
+    /// a function pointer (the compared domain). It is a recorded coverage gap of the header unit
+    /// otherwise: a callback that replies B and then installs a copyable target whose destructor
+    /// replies D leaves D for the listener to send in C++ and B here (`tests/set_callback.rs`).
     pub fn set_callback(&mut self, func: Option<C>) {
         self.callback = func;
     }

@@ -75,15 +75,20 @@ jobs:
           nm "$out/kicad-oracle" | grep ' T pthread_mutex_unlock$' > /dev/null
           if nm -u "$out/kicad-oracle" | grep -E ' nng_'; then echo 'real nng symbol referenced'; exit 1; fi
           if ldd "$out/kicad-oracle" | grep -i nng; then echo 'libnng linked'; exit 1; fi
+          # build.sh's ctest ran it: the pinned kinng.h's side of the recorded coverage gap.
+          test -x "$out/oracle-kinng-setcallback-copy"
           # build.sh's ctest ran it: the pinned kinng.cpp's side of the recorded coverage gap.
           test -x "$out/oracle-kinng-destructor-order"
-      - name: Check every public case against the oracle (and the header unit's golden), and the refusal controls
+      - name: Check every public case against the oracle, and the refusal controls
         run: |
           out="$RUNNER_TEMP/kinng-native"
-          rust/target/debug/kicad-difftest check \
+          # kinng.h is partial (a recorded coverage gap) and has no golden: every case is
+          # compared live against the oracle.
+          rust/target/debug/kicad-difftest compare --partial \
             --unit libs.kinng.include.application.pure.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-kinng-shim" \
             --report "$out/compare-include.json"
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ('status','cases','compared','deferred','failures','unprocessed')})" "$out/compare-include.json"
           # kinng.cpp is partial (a recorded coverage gap) and has no golden: every case is
           # compared live against the oracle.
           rust/target/debug/kicad-difftest compare --partial \
