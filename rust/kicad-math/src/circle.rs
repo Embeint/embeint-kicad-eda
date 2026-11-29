@@ -20,8 +20,7 @@
 //! `SEG::Square` (through `SEG::ApproxParallel`), `SEG::Center` and `SEG::IntersectLines` are
 //! the seg.h bodies of [`crate::seg_header`]. `CalcArcMid` is the trigo.cpp port
 //! ([`crate::trigo`]) and `RotatePoint( VECTOR2I&, const EDA_ANGLE& )` the trigo.h port
-//! ([`crate::trigo_header`]). A `KiROUND` overflow keeps the math util unit's
-//! `kimathLogOverflow` deferral.
+//! ([`crate::trigo_header`]).
 //!
 //! Signed overflow, `std::abs` of the minimum and out-of-range floating-to-integer conversions
 //! are undefined in the C++ and are refused with [`CircleError::Undefined`] at the first such
@@ -32,10 +31,16 @@
 //! of that `wxOnAssert` call ([`WxCheck`]). The production [`Pinned`] has no host and defers
 //! with [`WX_ON_ASSERT`]. Only when a host returns does the body continue to `return *this`.
 //! Either way the circle keeps the members already assigned at that point, as in C++.
+//!
+//! A `KiROUND` overflow calls util.cpp's `kimathLogOverflow` with the wx host of
+//! [`Callees::log`]: [`Pinned`] supplies the production host (which defers), and the `_with`
+//! entry points take the caller's host (for example a recording one, as in the reference
+//! process) through [`Logged`].
 use crate::eda_angle::{EdaAngle, GeometryError};
 use crate::fp;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::seg::{OptVector2I, Seg, SegError};
-use crate::util::round_i32;
+use crate::util::round_i32_with;
 use crate::vector::{Vector2, Vector2D, Vector2I, Vector2L, VectorDomainError};
 
 /// This unit.
@@ -202,6 +207,8 @@ pub(crate) trait Callees {
     /// handler set `wxTrapInAssert`. `Ok` means that effect completed and the check's
     /// `return *this` follows.
     fn wx_check_failed(&self, check: &WxCheck) -> CircleResult<()>;
+    /// The wx host of util.cpp's `kimathLogOverflow`, reached by a `KiROUND` overflow.
+    fn log(&self) -> &dyn KimathLog;
 }
 
 /// The pinned callees: the accepted SEG source and header bodies, and typed deferrals for the
@@ -231,18 +238,23 @@ impl Callees for Pinned {
     ) -> CircleResult<Vector2I> {
         // The trigo.cpp body (libs.kimath.src.trigo.application.ui.p001), which calls the trigo.h
         // RotatePoint( VECTOR2I&, const VECTOR2I&, const EDA_ANGLE& ) wrapper.
-        Ok(crate::trigo::calc_arc_mid(
+        Ok(crate::trigo::calc_arc_mid_with(
             start,
             end,
             center,
             min_arc_angle,
+            self.log(),
         )?)
     }
 
     fn rotate_point(&self, point: &mut Vector2I, angle: EdaAngle) -> CircleResult<()> {
         // The trigo.h wrapper (libs.kimath.include.application.ui.p001), forwarding to the
         // trigo.cpp RotatePoint( int*, int*, const EDA_ANGLE& ).
-        Ok(crate::trigo_header::rotate_point(point, angle)?)
+        Ok(crate::trigo_header::rotate_point_with(
+            point,
+            angle,
+            self.log(),
+        )?)
     }
 
     fn wx_check_failed(&self, _check: &WxCheck) -> CircleResult<()> {
@@ -253,6 +265,57 @@ impl Callees for Pinned {
             upstream: WX_ON_ASSERT,
             unit: UNIT,
         })
+    }
+
+    fn log(&self) -> &dyn KimathLog {
+        &PINNED_LOG
+    }
+}
+
+/// [`Pinned`] with the caller's wx host for util.cpp's logging.
+pub(crate) struct Logged<'a>(&'a dyn KimathLog);
+
+impl Callees for Logged<'_> {
+    fn approx_parallel(&self, line_a: &Seg, line_b: &Seg) -> CircleResult<bool> {
+        Pinned.approx_parallel(line_a, line_b)
+    }
+
+    fn seg_center(&self, seg: &Seg) -> CircleResult<Vector2I> {
+        Pinned.seg_center(seg)
+    }
+
+    fn intersect_lines(&self, seg: &Seg, other: &Seg) -> CircleResult<OptVector2I> {
+        Pinned.intersect_lines(seg, other)
+    }
+
+    fn calc_arc_mid(
+        &self,
+        start: Vector2I,
+        end: Vector2I,
+        center: Vector2I,
+        min_arc_angle: bool,
+    ) -> CircleResult<Vector2I> {
+        Ok(crate::trigo::calc_arc_mid_with(
+            start,
+            end,
+            center,
+            min_arc_angle,
+            self.0,
+        )?)
+    }
+
+    fn rotate_point(&self, point: &mut Vector2I, angle: EdaAngle) -> CircleResult<()> {
+        Ok(crate::trigo_header::rotate_point_with(
+            point, angle, self.0,
+        )?)
+    }
+
+    fn wx_check_failed(&self, check: &WxCheck) -> CircleResult<()> {
+        Pinned.wx_check_failed(check)
+    }
+
+    fn log(&self) -> &dyn KimathLog {
+        self.0
     }
 }
 
@@ -351,10 +414,22 @@ impl Circle {
         line_b: &Seg,
         p: Vector2I,
     ) -> CircleResult<&mut Self> {
-        self.construct_from_tan_tan_pt_with(&Pinned, line_a, line_b, p)
+        self.construct_from_tan_tan_pt_via(&Pinned, line_a, line_b, p)
     }
 
-    pub(crate) fn construct_from_tan_tan_pt_with(
+    /// [`Self::construct_from_tan_tan_pt`] with `log` as the wx host of its `KiROUND` overflow
+    /// logs.
+    pub fn construct_from_tan_tan_pt_with(
+        &mut self,
+        line_a: &Seg,
+        line_b: &Seg,
+        p: Vector2I,
+        log: &dyn KimathLog,
+    ) -> CircleResult<&mut Self> {
+        self.construct_from_tan_tan_pt_via(&Logged(log), line_a, line_b, p)
+    }
+
+    pub(crate) fn construct_from_tan_tan_pt_via(
         &mut self,
         callees: &impl Callees,
         line_a: &Seg,
@@ -506,6 +581,10 @@ impl Circle {
 
     /// `CIRCLE::NearestPoint( const VECTOR2I& aP ) const`.
     pub fn nearest_point(&self, p: Vector2I) -> CircleResult<Vector2I> {
+        self.nearest_point_with(p, &PINNED_LOG)
+    }
+    /// [`nearest_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn nearest_point_with(&self, p: Vector2I, log: &dyn KimathLog) -> CircleResult<Vector2I> {
         let mut vec = p.try_sub(self.center)?;
 
         // Handle special case where aP is equal to this circle's center
@@ -513,7 +592,7 @@ impl Circle {
             vec.x = 1; // Arbitrary, to ensure the return value is always on the circumference
         }
 
-        Ok(vec.resize(self.radius)?.try_add(self.center)?)
+        Ok(vec.resize_with(self.radius, log)?.try_add(self.center)?)
     }
 
     /// `CIRCLE::NearestPoint( const VECTOR2D& aP ) const`.
@@ -530,13 +609,17 @@ impl Circle {
 
     /// `CIRCLE::FurthestPoint( const VECTOR2I& aP ) const`.
     pub fn furthest_point(&self, p: Vector2I) -> CircleResult<Vector2I> {
+        self.furthest_point_with(p, &PINNED_LOG)
+    }
+    /// [`furthest_point`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn furthest_point_with(&self, p: Vector2I, log: &dyn KimathLog) -> CircleResult<Vector2I> {
         let mut vec = self.center.try_sub(p)?;
 
         if vec.x == 0 && vec.y == 0 {
             vec.x = 1;
         }
 
-        Ok(vec.resize(self.radius)?.try_add(self.center)?)
+        Ok(vec.resize_with(self.radius, log)?.try_add(self.center)?)
     }
 
     /// `CIRCLE::FurthestPoint( const VECTOR2D& aP ) const`.
@@ -552,10 +635,19 @@ impl Circle {
 
     /// `CIRCLE::Intersect( const CIRCLE& aCircle ) const`: zero, one (tangent) or two points.
     pub fn intersect_circle(&self, circle: &Circle) -> CircleResult<Vec<Vector2I>> {
-        self.intersect_circle_with(&Pinned, circle)
+        self.intersect_circle_via(&Pinned, circle)
     }
 
-    pub(crate) fn intersect_circle_with(
+    /// [`Self::intersect_circle`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn intersect_circle_with(
+        &self,
+        circle: &Circle,
+        log: &dyn KimathLog,
+    ) -> CircleResult<Vec<Vector2I>> {
+        self.intersect_circle_via(&Logged(log), circle)
+    }
+
+    pub(crate) fn intersect_circle_via(
         &self,
         callees: &impl Callees,
         circle: &Circle,
@@ -601,7 +693,10 @@ impl Circle {
         }
 
         // Equation (4): the integral sqrt overload converts to double; KiROUND gives an int.
-        let y = i64::from(round_i32((r1sq_minus_xsq as f64).sqrt())?);
+        let y = i64::from(round_i32_with(
+            (r1sq_minus_xsq as f64).sqrt(),
+            callees.log(),
+        )?);
 
         // Now correct back to original coordinates
         let rot_angle =
@@ -624,10 +719,18 @@ impl Circle {
     /// `CIRCLE::Intersect( const SEG& aSeg ) const`: the line intersections that `aSeg`
     /// contains (`SEG::Contains` with its default threshold of 3).
     pub fn intersect_seg(&self, seg: &Seg) -> CircleResult<Vec<Vector2I>> {
+        self.intersect_seg_with(seg, &PINNED_LOG)
+    }
+    /// [`intersect_seg`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn intersect_seg_with(
+        &self,
+        seg: &Seg,
+        log: &dyn KimathLog,
+    ) -> CircleResult<Vec<Vector2I>> {
         let mut retval = Vec::new();
 
-        for intersection in self.intersect_line(seg)? {
-            if seg.contains_point(intersection, 3)? {
+        for intersection in self.intersect_line_with(seg, log)? {
+            if seg.contains_point_with(intersection, 3, log)? {
                 retval.push(intersection);
             }
         }
@@ -638,6 +741,14 @@ impl Circle {
     /// `CIRCLE::IntersectLine( const SEG& aLine ) const`: zero, one (tangent) or two points of
     /// the infinite line through `aLine`.
     pub fn intersect_line(&self, line: &Seg) -> CircleResult<Vec<Vector2I>> {
+        self.intersect_line_with(line, &PINNED_LOG)
+    }
+    /// [`intersect_line`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn intersect_line_with(
+        &self,
+        line: &Seg,
+        log: &dyn KimathLog,
+    ) -> CircleResult<Vec<Vector2I>> {
         let mut retval = Vec::new();
 
         // Let O be the center of this circle, 1 and 2 the intersection points of the line and
@@ -664,7 +775,7 @@ impl Circle {
         let m_to_1_dist =
             truncate_to_int((checked(radius_squared.checked_sub(om_dist_squared))? as f64).sqrt())?;
 
-        let m_to_1_vec = line.b.try_sub(line.a)?.resize(m_to_1_dist)?;
+        let m_to_1_vec = line.b.try_sub(line.a)?.resize_with(m_to_1_dist, log)?;
         let m_to_2_vec = m_to_1_vec.try_neg()?;
 
         retval.push(m_to_1_vec.try_add(m)?);
@@ -756,6 +867,9 @@ mod tests {
                 }
                 None => Pinned.wx_check_failed(check),
             }
+        }
+        fn log(&self) -> &dyn KimathLog {
+            Pinned.log()
         }
     }
 
@@ -856,14 +970,14 @@ mod tests {
         let t = Transcribed::new(false);
         let a = Circle::with_center_radius(v(0, 0), 5);
         // vecCtoC along +x: angle 0. x = 4, y = 3.
-        let points = a.intersect_circle_with(&t, &Circle::with_center_radius(v(8, 0), 5))?;
+        let points = a.intersect_circle_via(&t, &Circle::with_center_radius(v(8, 0), 5))?;
         assert_eq!(points, vec![v(4, 3), v(4, -3)]);
         // External tangency: y == 0, one point.
-        let points = a.intersect_circle_with(&t, &Circle::with_center_radius(v(10, 0), 5))?;
+        let points = a.intersect_circle_via(&t, &Circle::with_center_radius(v(10, 0), 5))?;
         assert_eq!(points, vec![v(5, 0)]);
         // vecCtoC along +y: rotation by -90 degrees, then translation.
         let b = Circle::with_center_radius(v(100, 100), 5);
-        let points = b.intersect_circle_with(&t, &Circle::with_center_radius(v(100, 108), 5))?;
+        let points = b.intersect_circle_via(&t, &Circle::with_center_radius(v(100, 108), 5))?;
         assert_eq!(points, vec![v(97, 104), v(103, 104)]);
         Ok(())
     }
@@ -912,7 +1026,7 @@ mod tests {
         let mut c = Circle::new();
         let a = Seg::new(v(0, 0), v(100, 0));
         let b = Seg::new(v(0, 50), v(100, 50));
-        let out = *c.construct_from_tan_tan_pt_with(&t, &a, &b, v(40, 10))?;
+        let out = *c.construct_from_tan_tan_pt_via(&t, &a, &b, v(40, 10))?;
         // Radius is half the separation; the centre is on y = 25 at distance 25 from aP,
         // the one closer to aLineA.A.
         assert_eq!(out, c);
@@ -931,16 +1045,16 @@ mod tests {
         let b = Seg::new(v(0, 0), v(0, 100));
         // aP at the intersection: centre aP, radius 0.
         let mut c = Circle::with_center_radius(v(7, 7), 9);
-        c.construct_from_tan_tan_pt_with(&t, &a, &b, v(0, 0))?;
+        c.construct_from_tan_tan_pt_via(&t, &a, &b, v(0, 0))?;
         assert_eq!(c, Circle::with_center_radius(v(0, 0), 0));
         // Otherwise CalcArcMid runs and the construction completes.
         let mut c = Circle::new();
-        c.construct_from_tan_tan_pt_with(&t, &a, &b, v(10, 20))?;
+        c.construct_from_tan_tan_pt_via(&t, &a, &b, v(10, 20))?;
         assert_eq!(c, Circle::with_center_radius(v(50, 50), 50));
         let a = Seg::new(v(0, 0), v(1000, 300));
         let b = Seg::new(v(0, 0), v(-200, 900));
         let mut c = Circle::new();
-        c.construct_from_tan_tan_pt_with(&t, &a, &b, v(150, 400))?;
+        c.construct_from_tan_tan_pt_via(&t, &a, &b, v(150, 400))?;
         assert_eq!(c, Circle::with_center_radius(v(657, 1121), 884));
         Ok(())
     }
@@ -982,7 +1096,7 @@ mod tests {
 
         let t = Transcribed::with_host(true);
         let mut c = initial;
-        let returned: *const Circle = c.construct_from_tan_tan_pt_with(&t, &a, &b, v(-40, 60))?;
+        let returned: *const Circle = c.construct_from_tan_tan_pt_via(&t, &a, &b, v(-40, 60))?;
         assert!(core::ptr::eq(returned, &c));
         assert_eq!(c, partial);
         assert_eq!(t.assertions(), [WX_CHECK_POSSIBLE_CENTERS]);
@@ -991,7 +1105,7 @@ mod tests {
         let t = Transcribed::new(true);
         let mut c = initial;
         assert_eq!(
-            c.construct_from_tan_tan_pt_with(&t, &a, &b, v(-40, 60))
+            c.construct_from_tan_tan_pt_via(&t, &a, &b, v(-40, 60))
                 .map(|c| *c),
             Err(unported(WX_ON_ASSERT, UNIT))
         );
@@ -1007,7 +1121,7 @@ mod tests {
         let initial = Circle::with_center_radius(v(11, -13), 17);
         let t = Transcribed::with_host(false);
         let mut c = initial;
-        c.construct_from_tan_tan_pt_with(&t, &a, &b, v(5, 5))?;
+        c.construct_from_tan_tan_pt_via(&t, &a, &b, v(5, 5))?;
         assert_eq!(c, initial);
         assert_eq!(t.assertions(), [WX_CHECK_INTERSECT_CALC]);
         Ok(())

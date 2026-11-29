@@ -5,6 +5,7 @@ on:
     paths:
       - rust/kicad-geometry-shim/**
       - rust/kicad-math/**
+      - rust/kicad-math-util-shim/src/kimath_log.rs
       - port/oracle/**
       - port/cases/libs.kimath.include.geometry.application.ui.p001.jsonl
       - port/units/libs.kimath.include.geometry.application.ui.p001.toml

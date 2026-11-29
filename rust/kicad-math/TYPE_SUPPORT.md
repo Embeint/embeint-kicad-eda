@@ -81,7 +81,7 @@ remains `todo`, so its helpers keep their owner deferrals.
 | RoundedHypotWide | `libs.kimath.src.math.util.application.ui.p001` (accepted: `math_util::rounded_hypot_wide`) | reached only inside RoundedHypot, whose header body (narrow isqrt path and wide dispatch) is still missing, so it is not called directly; no DotWide/CrossWide dependency invented |
 | scalar KiROUND (NaN -> zero, saturating with logging), sign, generic rescale, scalar equals | `libs.kimath.include.math.application.ui.p001` | vector x/y calls, sign/abs branches, scalar default-int round, equals x-false/y continuation retained; sign call has its own precise owner deferral |
 | rescale<int64_t> | `libs.kimath.src.math.util.application.ui.p001` | **wired**: general Resize squares, then `math_util::rescale_i64_int128` (Linux `__int128` profile, matching the oracle) and sqrt for x then y; the following KiROUND call still defers; no invented numerator<=denominator guard |
-| kimathLogOverflow | `libs.kimath.src.math.util.application.ui.p001` (accepted as a host-boundary deferral) | not called by vector bodies directly; reached only inside the missing KiROUND |
+| kimathLogOverflow | `libs.kimath.src.math.util.application.ui.p001` (ported; its wx host is a `KimathLog` the `_with` entry points take) | not called by vector bodies directly; reached inside KiROUND, which then returns its clamp |
 
 KiCheckedCast is not called by vectors. RoundedHypotWide's KI_UINT128 implementation belongs
 to the helper owner. The owned squared-norm body uses unsigned magnitudes and saturates
@@ -222,3 +222,7 @@ before it are unchanged. errno, exception flags and non-default rounding are out
 value contract. The vector corpus gains 1,922 additive `hypot-*` cases; the C++ comparison
 is the hosted util-box live gate. f64 stream formatting and ambiguous NaN sites remain
 deferred, so the unit stays partial.
+
+## Math util logging wiring
+
+The vector bodies that round (`operator/( double )`, the floating scalar operators, integral `Resize` and both `KiROUND` overloads) take util.cpp's logging host (`_with` entry points) and evaluate the y component first, as the reference build does. The vector shim supplies the recording host: the 40 former `kimathLogOverflow` deferrals and 22 new log-order continuations compare (11,799 of 12,230 locally; 431 other-owner deferrals remain). See `port/findings/math-util-logging-callers.md`.

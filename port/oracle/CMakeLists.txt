@@ -313,7 +313,12 @@ list( REMOVE_ITEM ORACLE_SHIMS "${HALF_LINE_SOURCE_P001_SHIM}" )
 # CIRCLE, SHAPE_ARC, SHAPE_LINE_CHAIN, JSON helpers) is selected ahead of an earlier adapter's.
 set( SHAPE_ARC_SOURCE_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_arc.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_ARC_SOURCE_P001_SHIM}" )
-# The libs/snap header adapter follows every previously qualified object, the shape_arc.cpp
+# The bezier_curves.cpp adapter follows every previously qualified object, the shape_arc.cpp
+# source adapter included, so none of its weak template copies (VECTOR2, EDA_ANGLE, ELLIPSE,
+# BEZIER, JSON and wxString helpers) is selected ahead of an earlier adapter's.
+set( BEZIER_CURVES_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_bezier_curves.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${BEZIER_CURVES_P001_SHIM}" )
+# The libs/snap header adapter follows every previously qualified object, the bezier_curves.cpp
 # source adapter included, so none of its weak template copies (VECTOR2, BOX2, SEG, LINE,
 # HALF_LINE, std::function, JSON helpers) is selected ahead of an earlier adapter's. Only this
 # adapter reads the pinned libs/snap headers.
@@ -345,6 +350,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_ARC_SOURCE_P001_SHIM}"
+                "${BEZIER_CURVES_P001_SHIM}"
                 "${SNAP_HEADERS_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -401,6 +407,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_ARC_SOURCE_P001_SHIM}"
+                "${BEZIER_CURVES_P001_SHIM}"
                 "${SNAP_HEADERS_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )

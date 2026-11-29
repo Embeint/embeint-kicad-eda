@@ -177,9 +177,15 @@ oracle build: 16,066 cases, 14,605 compared, 1,461 deferred (1,447 kimathLogOver
 formatting, 4 SHAPE_ARC::BBox), 0 failures, all 19 controls as recorded; the vector and geometry
 callers are unchanged with 0 failures. See `port/findings/trigo-header-port.md`.
 
+## Math util logging wiring
+
+1,447 former `kimathLogOverflow` deferrals and 8 new log-order continuation cases compare: 16,060 of 16,074 (10 `VECTOR stream<double> defaultfloat` and 4 `SHAPE_ARC::BBox` deferrals remained before the shape_arc.cpp port). BOX2D KiROUND rounds the size before the origin, the reference order. The shim now runs with the recording util.cpp logging host by default (`src/kimath_log.rs` of `kicad-math-util-shim`, `--kimath-log=deferred` for the production host), as the oracle adapter, registered through `kimath_log::Logged`, reports the `wxOnAssert` calls its requests make. A reply whose request logged gains `kimath_log`, the calls in order. The unit test `logging_cases_continue_or_defer_with_the_selected_host` replays the corpus with both hosts. Earlier counts in this file are historical. Local GCC 13.3 diagnostic run; hosted CI is the reference. See `port/findings/math-util-logging-callers.md`.
+
 ## Addendum: shape_arc.cpp port
 
 `BOX2I_MINMAX( const SHAPE_ARC& )` builds its arc with the ported shape_arc.cpp three-point
 constructor and takes `BBox()` through `impl ArcBoundingBox for ShapeArc`
 (`libs.kimath.src.geometry.shape_arc.application.ui.p001`). The 4 former `SHAPE_ARC::BBox`
-deferrals compare; locally 16066 cases, 14609 compared, 1457 deferred.
+deferrals compare; locally 16066 cases, 14609 compared, 1457 deferred. Combined with the math util
+logging wiring above: 16,074 cases, 16,064 compared, 10 deferred (`VECTOR stream<double>
+defaultfloat`).

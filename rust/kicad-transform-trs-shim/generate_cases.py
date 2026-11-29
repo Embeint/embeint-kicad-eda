@@ -9,7 +9,8 @@ refusal: an undefined evaluation or a malformed input). No result is written any
 The only undefined operation of these bodies is RescaleAround's int difference
 m_translate - aFixedPoint, decided with Python integers. Every other request is defined: the
 bodies are double arithmetic, trigo.cpp's RotatePoint and a saturating KiROUND (which logs
-through kimathLogOverflow, where the Rust port defers to the math util unit). No floating-point
+through the math util unit's kimathLogOverflow; both programs return the saturated value and
+report the logged calls, and the Rust production host defers instead). No floating-point
 value is evaluated by the split, so the output is identical on every host.
 
 --check verifies the committed files equal the generator output.

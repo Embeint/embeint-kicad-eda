@@ -18,8 +18,10 @@
 //! `operator!=` (`!( *this == aOther )`) does.
 //!
 //! `RotatePoint( VECTOR2D&, ... )` is the trigo.h port over trigo.cpp ([`crate::trigo_header`]);
-//! `KiROUND` the util.h port, whose saturating, logging overflow defers to the math util unit's
-//! `kimathLogOverflow`. The only undefined operation is the `int` difference
+//! `KiROUND` the util.h port, whose saturating overflow logs through the math util unit's
+//! `kimathLogOverflow` on the wx host the `_with` members take ([`KimathLog`]): the production
+//! [`PINNED_LOG`] defers at its `wxOnAssert`, a returning host (the reference process's) lets the
+//! saturated value continue. The only undefined operation is the `int` difference
 //! `m_translate - aFixedPoint` of `RescaleAround`, refused with [`TrsError::Undefined`].
 //!
 //! `double` results follow the GCC 13.3 compilation of transform_trs.cpp in the oracle (the
@@ -30,8 +32,9 @@
 //! `VECTOR2I` constructor's arguments right to left).
 use crate::eda_angle::{self, EdaAngle, ANGLE_0};
 use crate::fp;
+use crate::math_util::{KimathLog, PINNED_LOG};
 use crate::trigo_header::rotate_point_d;
-use crate::util::round_i32;
+use crate::util::round_i32_with;
 use crate::vector::{Vector2, Vector2D, Vector2I, VectorDomainError};
 
 /// This unit.
@@ -98,10 +101,11 @@ fn same_scale(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * max
 }
 
-/// `KiROUND( r.x ), KiROUND( r.y )`, `y` first as compiled.
-fn round_xy(r: Vector2D) -> TrsResult<Vector2I> {
-    let y = round_i32(r.y)?;
-    let x = round_i32(r.x)?;
+/// `KiROUND( r.x ), KiROUND( r.y )`, `y` first as compiled, so a host sees `y`'s overflow log
+/// before `x`'s.
+fn round_xy(r: Vector2D, log: &dyn KimathLog) -> TrsResult<Vector2I> {
+    let y = round_i32_with(r.y, log)?;
+    let x = round_i32_with(r.x, log)?;
     Ok(Vector2::new(x, y))
 }
 
@@ -153,7 +157,12 @@ impl TransformTrs {
 
     /// `Apply( const VECTOR2I& )`: the `double` result rounded with `KiROUND`.
     pub fn apply_i(&self, point: Vector2I) -> TrsResult<Vector2I> {
-        round_xy(self.apply_d(to_d(point)))
+        self.apply_i_with(point, &PINNED_LOG)
+    }
+
+    /// [`Self::apply_i`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn apply_i_with(&self, point: Vector2I, log: &dyn KimathLog) -> TrsResult<Vector2I> {
+        round_xy(self.apply_d(to_d(point)), log)
     }
 
     /// `InverseApply( const VECTOR2D& )`: untranslate, unrotate, then unscale.
@@ -169,12 +178,32 @@ impl TransformTrs {
 
     /// `InverseApply( const VECTOR2I& )`: the `double` result rounded with `KiROUND`.
     pub fn inverse_apply_i(&self, point: Vector2I) -> TrsResult<Vector2I> {
-        round_xy(self.inverse_apply_d(to_d(point)))
+        self.inverse_apply_i_with(point, &PINNED_LOG)
+    }
+
+    /// [`Self::inverse_apply_i`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn inverse_apply_i_with(
+        &self,
+        point: Vector2I,
+        log: &dyn KimathLog,
+    ) -> TrsResult<Vector2I> {
+        round_xy(self.inverse_apply_d(to_d(point)), log)
     }
 
     /// `RescaleAround( aFixedPoint, aSx, aSy )`: this transform scaled by `aSx`, `aSy` in its own
     /// frame, with the position moved so that `aFixedPoint` stays put.
     pub fn rescale_around(&self, fixed: Vector2I, sx: f64, sy: f64) -> TrsResult<Self> {
+        self.rescale_around_with(fixed, sx, sy, &PINNED_LOG)
+    }
+
+    /// [`Self::rescale_around`] with `log` as the wx host of its `KiROUND` overflow logs.
+    pub fn rescale_around_with(
+        &self,
+        fixed: Vector2I,
+        sx: f64,
+        sy: f64,
+        log: &dyn KimathLog,
+    ) -> TrsResult<Self> {
         let mut result = *self;
 
         // aSx/aSy are scale multipliers in the footprint's own frame, so the local
@@ -202,7 +231,10 @@ impl TransformTrs {
         rotate_point_d(&mut offset, self.rotate);
 
         let f = to_d(fixed);
-        result.translate = round_xy(Vector2::new(fp::add(f.x, offset.x), fp::add(f.y, offset.y)))?;
+        result.translate = round_xy(
+            Vector2::new(fp::add(f.x, offset.x), fp::add(f.y, offset.y)),
+            log,
+        )?;
         Ok(result)
     }
 

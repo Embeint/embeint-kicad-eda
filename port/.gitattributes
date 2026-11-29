@@ -25,6 +25,9 @@ oracle/fixtures/shape-arc-controls.jsonl text eol=lf
 # The geometry pure p001 corpus and controls: generate_cases.py --check compares exact bytes.
 cases/libs.kimath.include.geometry.application.pure.p001.jsonl text eol=lf
 oracle/fixtures/geometry-pure-p001-controls.jsonl text eol=lf
+# The bezier_curves.cpp source corpus and controls: --check compares exact bytes on every host.
+cases/libs.kimath.src.bezier_curves.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/bezier-curves-controls.jsonl text eol=lf
 # The libs/snap header corpus and controls: --check compares exact bytes on every host.
 cases/libs.snap.include.snap.application.pure.p001.jsonl text eol=lf
 oracle/fixtures/snap-headers-controls.jsonl text eol=lf
