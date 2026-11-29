@@ -28,4 +28,6 @@ SOURCE_PATHS = (
     "common/font/outline_decomposer.cpp", "common/font/text_attributes.cpp",
     "common/markup_parser.cpp", "common/string_utils.cpp", "common/gal/color4d.cpp",
     "thirdparty/pegtl",
+    "common/dpi_scaling.cpp", "common/executable_names.cpp", "common/locale_io.cpp",
+    "common/lseq.cpp",
 )
