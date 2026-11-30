@@ -7,7 +7,8 @@
 use kicad_properties_shim::dispatch;
 use serde_json::Value;
 
-const CASES: &str = include_str!("../../../port/cases/include.properties.application.ui.p002.jsonl");
+const CASES: &str =
+    include_str!("../../../port/cases/include.properties.application.ui.p002.jsonl");
 
 fn deferral(case: &str) -> Option<&'static str> {
     let cpp = "common.properties.application.ui.p002";
@@ -33,8 +34,8 @@ fn every_public_case_succeeds_or_defers_to_its_owner() {
         let case = reply["case"].as_str().unwrap_or_default().to_string();
         let request: Value = serde_json::from_str(line).unwrap_or_default();
         // A message error formatted through a provider defers at the provider's constructor.
-        let msg_provider = case.starts_with("error-msg-")
-            && request["input"]["format"]["units"].is_object();
+        let msg_provider =
+            case.starts_with("error-msg-") && request["input"]["format"]["units"].is_object();
         let owner = if msg_provider {
             Some("include.application.ui.p013")
         } else {
