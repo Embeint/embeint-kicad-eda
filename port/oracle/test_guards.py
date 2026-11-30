@@ -15,7 +15,9 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_reader_reference, check_kiplatform_unix_reference,
                    check_sexpr_reference, check_font_reference, FONT_REFERENCE_SOURCES,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
-                   check_properties_reference, PROPERTIES_REFERENCE_SOURCES, verify_reader_generated)
+                   check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
+                   check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
+                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -115,6 +117,32 @@ class Guards(unittest.TestCase):
             check_properties_reference(substitute, link, source)
         with self.assertRaisesRegex(ValueError, "archive"):
             check_properties_reference(commands, ["g++ -o kicad-oracle"], source)
+
+    def test_page_info_requires_the_pinned_sources_and_archive(self):
+        source = Path("/reference")
+        with tempfile.TemporaryDirectory() as directory:
+            overlay = Path(directory)
+            unreachable = overlay / INCLUDE_UI_P010_UNREACHABLE
+            unreachable.parent.mkdir(parents=True)
+            unreachable.write_text("std::abort();\n", encoding="utf-8")
+            files = [source / path for path in PAGE_INFO_REFERENCE_SOURCES] + [unreachable]
+            commands = [{"file": str(path), "arguments": [
+                "g++", "-o", "CMakeFiles/page-info-reference.dir/object.o"]} for path in files]
+            link = ["g++ -o kicad-oracle libpage-info-reference.a"]
+            check_page_info_reference(commands, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_page_info_reference([], link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_page_info_reference(commands[:-1], link, source, overlay)
+            substitute = commands + [{"file": "/overlay/page_info.cpp", "arguments": [
+                "g++", "-o", "CMakeFiles/page-info-reference.dir/extra.o"]}]
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_page_info_reference(substitute, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                check_page_info_reference(commands, ["g++ -o kicad-oracle"], source, overlay)
+            unreachable.write_text("return;\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fail closed"):
+                check_page_info_reference(commands, link, source, overlay)
 
     @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
     def test_generated_reader_source_is_regenerated_and_byte_checked(self):

@@ -234,6 +234,28 @@ def check_properties_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual properties-reference archive")
 
 
+PAGE_INFO_REFERENCE_SOURCES = ("common/page_info.cpp",)
+INCLUDE_UI_P010_UNREACHABLE = "reference/printout_unreachable.cpp"
+
+
+def check_page_info_reference(commands, link_commands, source, overlay):
+    """Require the unchanged pinned page_info.cpp that the include/page_info.h and include/plotters
+    adapters share (the genuine PAGE_INFO constructors), with only the fail-closed
+    PRINTOUT_SETTINGS::Save and Load beside it, compiled and linked; its Mm2mils is
+    properties-reference's."""
+    required = {source / path for path in PAGE_INFO_REFERENCE_SOURCES}
+    required.add(overlay / INCLUDE_UI_P010_UNREACHABLE)
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/page-info-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual page-info-reference compilation: " + repr(required ^ compiled))
+    if "std::abort()" not in (overlay / INCLUDE_UI_P010_UNREACHABLE).read_text(encoding="utf-8"):
+        raise ValueError("printout_unreachable.cpp must fail closed")
+    if not any("-o kicad-oracle" in command and "libpage-info-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual page-info-reference archive")
+
+
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
@@ -317,7 +339,7 @@ def audit(build, source, overlay):
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                       "kicad-oracle"):
+                       "page-info-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -328,7 +350,7 @@ def audit(build, source, overlay):
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                   "kicad-oracle"}:
+                   "page-info-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -348,6 +370,7 @@ def audit(build, source, overlay):
     check_kiplatform_unix_ui_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
     check_io_base_reference(commands, link_commands, source)
+    check_page_info_reference(commands, link_commands, source, overlay)
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)

@@ -775,6 +775,7 @@ dependencies = [
 name = "kicad-core"
 version = "0.1.0"
 dependencies = [
+ "kicad-map-helpers",
  "stack_dst",
 ]
 
@@ -799,11 +800,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-core-json"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-font",
+ "kicad-map-helpers",
+]
+
+[[package]]
 name = "kicad-core-shim"
 version = "0.1.0"
 dependencies = [
  "kicad-core",
  "kicad-difftest",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-core-ui-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-core-json",
+ "kicad-difftest",
+ "kicad-font",
+ "kicad-map-helpers",
  "serde_json",
 ]
 
@@ -870,9 +892,26 @@ name = "kicad-gal"
 version = "0.1.0"
 dependencies = [
  "kicad-core",
+ "kicad-font",
  "kicad-hash",
+ "kicad-kiplatform-wxgtk",
  "kicad-map-helpers",
  "kicad-math",
+ "kicad-wx-stl-compat",
+]
+
+[[package]]
+name = "kicad-gal-common-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-font",
+ "kicad-gal",
+ "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-wx-stl-compat",
+ "serde_json",
 ]
 
 [[package]]
@@ -966,9 +1005,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-ui"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-ui-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-ui",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-io"
 version = "0.1.0"
 dependencies = [
+ "kicad-core",
  "kicad-map-helpers",
 ]
 
@@ -1197,6 +1256,30 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-md5",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-plotters"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-font",
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-plotters-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-plotters",
  "serde_json",
 ]
 
