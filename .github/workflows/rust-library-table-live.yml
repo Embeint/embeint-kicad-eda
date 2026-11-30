@@ -6,6 +6,7 @@ on:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
       # triggers"): the unit's Rust closure and source includes, the scripts the
       # job runs and what they read, the oracle harness and adapter, and records.
+      - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-io/**
       - rust/kicad-libraries-shim/**

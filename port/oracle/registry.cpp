@@ -80,6 +80,10 @@ void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
 #endif
 void RegisterLibraryTableP001( REGISTRY& aRegistry );
 void RegisterGalPureP001( REGISTRY& aRegistry );
+void RegisterCoreUiHeadersP001( REGISTRY& aRegistry );
+void RegisterIncludeUiP010( REGISTRY& aRegistry );
+void RegisterIncludePlottersP001( REGISTRY& aRegistry );
+void RegisterCommonGalP001( REGISTRY& aRegistry );
 void RegisterShapeLineChainSourceP002( REGISTRY& aRegistry );
 
 
@@ -170,6 +174,10 @@ REGISTRY MakeRegistry()
 #endif
     RegisterLibraryTableP001( registry );
     RegisterGalPureP001( registry );
+    RegisterCoreUiHeadersP001( registry );
+    RegisterIncludeUiP010( registry );
+    RegisterIncludePlottersP001( registry );
+    RegisterCommonGalP001( registry );
     RegisterShapeLineChainSourceP002( registry );
     return registry;
 }

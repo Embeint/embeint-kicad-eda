@@ -46,7 +46,6 @@ on:
       - .github/workflows/rust-shape-line-chain-source-live.yml
       # Further inputs of this job the derivation cannot see.
       - port/oracle/reference/geometry_unreachable_config.cpp
-      - port/oracle/kimath_log.h
   workflow_dispatch:
 permissions:
   contents: read

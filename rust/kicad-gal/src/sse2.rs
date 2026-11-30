@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Private scalar interface: the x86-64 SSE2 two-operand `addsd/subsd/mulsd` results, with
-//! operands in instruction order (`dst = dst OP src`; the packed `addpd/subpd/mulpd` forms apply
-//! the same rule in each lane).
+//! Private scalar interface: the x86-64 SSE2 two-operand `addsd/subsd/mulsd/divsd` results, with
+//! operands in instruction order (`dst = dst OP src`; the packed `addpd/subpd/mulpd/divpd` forms
+//! apply the same rule in each lane), and the sign-clearing `andpd` of `std::abs`.
 //!
 //! The rules and code are those of the accepted crate-private `kicad_math::sse2` and
 //! `kicad_hash::sse2` modules; like them, they stay private here, so the operand order belongs to
@@ -67,9 +67,29 @@ pub(crate) fn sub(dst: f64, src: f64) -> f64 {
     select(dst, src, dst - src)
 }
 
+/// `divsd src, dst`: `dst / src` (the left operand is always `dst`; `0 / 0` and `inf / inf` are
+/// invalid operations).
+#[inline]
+pub(crate) fn div(dst: f64, src: f64) -> f64 {
+    select(dst, src, dst / src)
+}
+
+/// `andpd` with the sign-clearing mask (`std::abs( double )`): clears the sign bit only, so a
+/// NaN keeps its payload and its signalling bit.
+#[inline]
+pub(crate) fn abs(x: f64) -> f64 {
+    f64::from_bits(x.to_bits() & !(1 << 63))
+}
+
+/// `x` with the quiet bit set (what loading a signalling NaN into an x87 register does).
+#[inline]
+pub(crate) fn quieted(x: f64) -> f64 {
+    quiet(x)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{add, mul, sub, DEFAULT_NAN_BITS};
+    use super::{abs, add, div, mul, sub, DEFAULT_NAN_BITS};
 
     #[test]
     fn invalid_operations_give_the_sse2_default_nan() {
@@ -79,6 +99,8 @@ mod tests {
             add(inf, -inf),
             mul(zero, inf),
             mul(-inf, -zero),
+            div(zero, -zero),
+            div(inf, -inf),
         ] {
             assert_eq!(got.to_bits(), DEFAULT_NAN_BITS);
         }
@@ -93,6 +115,10 @@ mod tests {
         assert_eq!(add(1.0, snan).to_bits(), 0x7ff8_0000_0000_0005);
         assert_eq!(sub(snan, 0.0).to_bits(), 0x7ff8_0000_0000_0005);
         assert_eq!(sub(1.0, qnan).to_bits(), 0xfff8_0000_0000_0009);
+        assert_eq!(div(snan, qnan).to_bits(), 0x7ff8_0000_0000_0005);
+        assert_eq!(div(1.0, snan).to_bits(), 0x7ff8_0000_0000_0005);
+        assert_eq!(abs(qnan).to_bits(), 0x7ff8_0000_0000_0009);
+        assert_eq!(abs(snan).to_bits(), snan.to_bits());
     }
 
     #[test]
