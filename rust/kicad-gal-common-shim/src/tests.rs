@@ -3,19 +3,34 @@ use super::*;
 
 const CASES: &str = include_str!("../../../port/cases/common.gal.application.ui.p001.jsonl");
 const CONTROLS: &str = include_str!("../../../port/oracle/fixtures/common-gal-p001-controls.jsonl");
-const CASE_COUNT: usize = 5996;
-const CONTROL_COUNT: usize = 128;
+const CASE_COUNT: usize = 6545;
+const CONTROL_COUNT: usize = 168;
+/// The `get_cursor` cases: `GetCursor` defers at `Pgm()` (unit `common.generated.ui.p002`).
+const DEFERRED_COUNT: usize = 12;
 
-/// Every public case succeeds with the reference process's hosts: no deferral, no refusal.
+/// Every public case succeeds with the reference process's hosts, except `GetCursor`, which
+/// defers at `Pgm()`; no refusal.
 #[test]
-fn every_public_case_succeeds() {
+fn every_public_case_succeeds_or_defers_at_pgm() {
     let mut count = 0;
+    let mut deferred = 0;
     for line in CASES.lines() {
         let reply = dispatch(line);
-        assert!(reply.get("result").is_some(), "{line}\n{reply}");
+        if reply["error"]["kind"] == "unported" {
+            assert_eq!(reply["error"]["upstream"], "Pgm", "{line}\n{reply}");
+            assert_eq!(
+                reply["error"]["unit"], "common.generated.ui.p002",
+                "{line}\n{reply}"
+            );
+            assert!(line.contains("\"get_cursor\""), "{line}");
+            deferred += 1;
+        } else {
+            assert!(reply.get("result").is_some(), "{line}\n{reply}");
+        }
         count += 1;
     }
     assert_eq!(count, CASE_COUNT);
+    assert_eq!(deferred, DEFERRED_COUNT);
 }
 
 /// Every control is refused with exactly its recorded error.
