@@ -15,14 +15,41 @@ real sources beside it) and defines the out-of-line members as stand-ins:
 
 - the constructors (and `DXF_PLOTTER::SetUnits`, which the inline `DXF_PLOTTER()` calls) leave the
   members to the request's fixture, which sets every protected member (and, for `PNG_PLOTTER`,
-  whose members are private, the stand-in constructor sets them from the request);
-- every other stand-in fails closed, and the adapter refuses beforehand every call that would
-  reach one ("call not available").
+  whose members are private, the stand-in constructor sets them from the request and records the
+  addresses of `m_currentColor` and the Cairo handles, which no accessor reads, so the snapshot
+  holds every member);
+- the thirteen out-of-line overrides a scripted call can reach (each format plotter's `PenTo`,
+  through the inline `MoveTo`/`LineTo`/`FinishTo`/`PenFinish`, and DXF/PNG `SetDash`/`SetColor`,
+  Gerber/PNG `SetCurrentLineWidth`, Gerber `SetLayerPolarity`, `SetGerberCoordinatesFormat`,
+  `StartBlock`, `EndBlock`) are deferral boundaries: the stand-in records the member and the
+  arguments the genuine header body passed it, and the program ends there;
+- every other stand-in fails closed; no request reaches one.
 
 So the cases compare the header bodies on fixtures and each fixture's observable state after
 every call; no case is a constructor comparison. The `DXF_PLOTTER()` body is deferred in Rust (its
 base constructor is out-of-line); the oracle's retained reply records the members the body sets
 and the callees it reaches, in order.
+
+## Defined calls into out-of-line overrides are deferred cases, not controls
+
+A call such as DXF `MoveTo` is defined: its header body calls `DXF_PLOTTER::PenTo`, whose body
+(`DXF_plotter.cpp`, p001) Rust defers with a typed `Unported`. Linking the genuine owning sources
+(`DXF_plotter.cpp`, `GERBER_plotter.cpp`, `PNG_plotter.cpp`) is not feasible here: each needs
+`plotter.cpp` (the base constructor and key functions) and through it the font, shape and GAL
+closure above, and PNG needs Cairo drawing; they would also define the genuine class names that
+the renamed adapter exists to keep free. Such requests are therefore public cases on the pattern
+`dxf_construct` already uses: the oracle runs the genuine header body to the out-of-line member
+and returns a result holding the completed calls and a `deferred` record (call, member,
+arguments, state), and Rust returns that member's `Unported` deferral. `check_deferrals.py`
+derives from the inputs which cases defer at which member and owner and checks the oracle
+recorded the same boundary. No out-of-line result is claimed on either side, and the strict
+evaluator still fails any oracle error.
+
+The refusals left are classified from the call: a call that is no member of the fixture's static
+type is malformed ("call not a member"); a pure virtual function of the `base` fixture (an
+abstract `PLOTTER` the harness completes; no KiCad body exists) is a harness limit ("call not
+available"); a member call through a null pointer is undefined whether its body is inline or
+out-of-line. A call outside the request vocabulary (`open_file`) is malformed ("unknown call").
 
 `PAGE_INFO` values are genuine: the protected constructor and `updatePortrait` (and the default
 constructor of `PLOTTER::m_pageInfo`) come from the unchanged pinned `common/page_info.cpp` (new
