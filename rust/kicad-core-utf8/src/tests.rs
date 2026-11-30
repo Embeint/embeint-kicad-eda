@@ -87,7 +87,7 @@ fn wchar_constructor_recovers_after_a_failed_try_block() {
         deferred_safe_convert,
     );
     assert_eq!(made, Err(deferral));
-    // A recovery that succeeds is assigned (as a C++ std::string, embedded bytes included).
+    // A recovery that succeeds is assigned.
     let mut given = Vec::new();
     let made = from_wchar_with(&[0x41, 0x42], &mut deferred_assert, failing, |txt| {
         given = txt.to_vec();
@@ -95,6 +95,15 @@ fn wchar_constructor_recovers_after_a_failed_try_block() {
     });
     assert_eq!(bytes_of(&made), Some(&b"AB"[..]));
     assert_eq!(given, vec![0x41, 0x42]);
+    // The recovered wxCharBuffer is assigned as a C string, so it ends at its first NUL: for
+    // { 'A', INT_MIN, 'B' } the strict fallback writes 41 00 42 and m_s becomes "A".
+    let made = from_wchar_with(
+        &[0x41, i32::MIN, 0x42],
+        &mut deferred_assert,
+        failing,
+        |_| Ok(b"A\0B".to_vec()),
+    );
+    assert_eq!(bytes_of(&made), Some(&b"A"[..]));
     // A recovery that fails propagates its error (outside the catch, as in the reference).
     let made = from_wchar_with(&[0x41], &mut deferred_assert, failing, |_| {
         Err(alloc_error(WX_SAFE_CONVERT_WX2MB))
@@ -114,6 +123,17 @@ fn wchar_constructor_recovers_after_a_failed_try_block() {
             unit: UNIT
         })
     );
+    // An assertion handler stop is never caught, even when the handler's error is an Alloc.
+    let marker = UiHeaderError::Alloc {
+        upstream: "assertion host marker",
+    };
+    let mut stop = |_: &WxAssert| -> UiResult<()> { Err(marker) };
+    let made = from_wchar_with(&[0x11_0000], &mut stop, convert_wchar, |_| {
+        Ok(b"unused".to_vec())
+    });
+    assert_eq!(made, Err(marker));
+    let made = Utf8::from_wchar(&[0x11_0000], &mut stop);
+    assert_eq!(made, Err(marker));
     // A successful try block never reaches the recovery.
     let made = from_wchar_with(
         &[0x41, 0xE9],

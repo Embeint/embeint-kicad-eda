@@ -178,18 +178,34 @@ pub fn deferred_safe_convert(_txt: &[WChar]) -> UiResult<Vec<u8>> {
 /// `UTF8( const wchar_t* )` with its `try` block and its recovery as parameters: `units` are the
 /// units before the first NUL unit. An allocation failure of the `try` block (the `catch( ... )`)
 /// continues with `m_s.assign( recover( txt ) )`, whose own allocation failure propagates; every
-/// other error of the `try` block propagates unchanged.
+/// other error of the `try` block propagates unchanged. An error the assertion handler returns
+/// stops the body where it is (the [`OnAssert`] contract) whatever its variant, so it is told
+/// apart from the `try` block's own allocation failures by its origin, not by its variant.
 fn from_wchar_with(
     units: &[WChar],
     on_assert: &mut OnAssert<'_>,
     attempt: impl FnOnce(&[WChar], &mut OnAssert<'_>) -> UiResult<Utf8>,
     recover: impl FnOnce(&[WChar]) -> UiResult<Vec<u8>>,
 ) -> UiResult<Utf8> {
-    match attempt(units, on_assert) {
-        Err(UiHeaderError::Alloc { .. }) => {
+    let mut host_stopped = false;
+    let outcome = {
+        let mut tracking = |at: &WxAssert| {
+            let result = on_assert(at);
+            if result.is_err() {
+                host_stopped = true;
+            }
+            result
+        };
+        attempt(units, &mut tracking)
+    };
+    match outcome {
+        Err(UiHeaderError::Alloc { .. }) if !host_stopped => {
             // catch( ... ): auto string = wxSafeConvertWX2MB( txt ); m_s.assign( string );
+            // `string` is a wxCharBuffer, so the assignment takes it as a C string: the bytes
+            // before its first NUL.
             let string = recover(units)?;
-            Utf8::from_string(&string)
+            let end = string.iter().position(|&b| b == 0).unwrap_or(string.len());
+            Utf8::from_string(string.get(..end).unwrap_or_default())
         }
         other => other,
     }

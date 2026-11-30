@@ -69,11 +69,15 @@ stays free of the `kicad-math` closure those crates bring (the include unit put
   locale the process runs in, which the port does not model, so the call is a typed deferral
   (`UNPORTED(libs.core.application.ui.p001): wxSafeConvertWX2MB`, `deferred_safe_convert`), named
   by this unit because its own body reaches it, as with `wxOnAssert`. The continuation after it
-  (`m_s.assign( string )`) is implemented, and an allocation failure there propagates, as the
-  reference's `std::bad_alloc` does outside the `catch`. An assertion handler's error is not an
-  exception and never enters the `catch`. Unit tests inject the `try` block's failure and check the
-  deferral, a recovery's successful assignment and a recovery's failure. The protocol cannot
-  inject an allocation failure, so no case reaches this branch.
+  (`m_s.assign( string )`) is implemented: `string` is a `wxCharBuffer`, so the assignment takes it
+  as a C string and keeps only the bytes before its first NUL (for `{ 'A', INT_MIN, 'B' }` the
+  strict fallback writes `41 00 42` and `m_s` becomes `"A"`), and an allocation failure there
+  propagates, as the reference's `std::bad_alloc` does outside the `catch`. An assertion handler's
+  error is not an exception and never enters the `catch`, whatever its variant (even an `Alloc`):
+  the body tracks whether the handler stopped it rather than matching the error's variant. Unit
+  tests inject the `try` block's failure and check the deferral, a recovery's successful
+  assignment, the embedded-NUL cut, a recovery's failure and an `Alloc`-returning assertion host.
+  The protocol cannot inject an allocation failure, so no case reaches this branch.
 
 ## Assertions
 
