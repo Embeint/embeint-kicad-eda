@@ -8,16 +8,22 @@
 // unchanged pinned headers with the class names PLOTTER, DXF_PLOTTER, GERBER_PLOTTER and
 // PNG_PLOTTER renamed (ORACLE_P001_*), so no definition here is a genuine plotter symbol, and
 // defines the renamed classes' out-of-line members as stand-ins: the constructors and SetUnits
-// leave the members to the fixture (they stand in for the deferred constructors), and every
-// other stand-in fails closed with "unreachable: <member>" if a request ever reached it. No
-// request does: a call that would reach an out-of-line body is refused as "call not
-// available" before anything runs. The header inline bodies compiled here are the pinned text.
+// leave the members to the fixture (they stand in for the deferred constructors). The thirteen
+// out-of-line overrides a scripted call can reach (the format plotters' PenTo, SetDash,
+// SetColor, SetCurrentLineWidth and the Gerber layer polarity, coordinate format and block
+// members) are deferral boundaries: the genuine header body that dispatched to one ran, the
+// member's own body is not linked, so the stand-in records the member and its arguments and the
+// program ends there ("deferred" in the reply; Rust returns its typed Unported deferral for the
+// same member). Every other stand-in fails closed with "unreachable: <member>"; no request
+// reaches one. The header inline bodies compiled here are the pinned text.
 //
 // Each request's fixture is a subclass that sets the protected base and format members from the
 // request (PNG_PLOTTER's private members are set by its stand-in constructor from the pending
 // request state, read through the header's public accessors, and the members no accessor reads
-// through the addresses that constructor records). The `base` fixture overrides
-// only the pure virtual functions; its PenTo records each call. Each scripted call goes through
+// through the addresses that constructor records). The `base` fixture overrides only the pure
+// virtual functions; its PenTo records each call, and the others are a limit of this harness
+// (no KiCad body exists for them): a call reaching one is refused as "call not available". A
+// call that is no member of the fixture's static type is refused as "call not a member". Each scripted call goes through
 // PLOTTER& (virtual members dispatch to the format plotter's inline overrides) or, for a format
 // plotter's own members, its static type. PAGE_INFO values are genuine: the protected constructor
 // and the default constructor of the base's member come from the unchanged pinned
@@ -101,6 +107,34 @@ PNG_PRIVATE g_pngPrivate;
 
 /// The deferred callees the DXF constructor body reaches, in order.
 std::vector<std::string> g_dxfCalls;
+
+/// A scripted call reached an out-of-line member this unit defers: the header body that
+/// dispatched to it is genuine, the member's own body is not linked. RunCalls ends the program
+/// there and reports the member and the arguments it received.
+struct DEFERRED_CALL
+{
+    std::string  callee;
+    oracle::JSON args;
+    const void*  data = nullptr; ///< The void* aData argument, named by the request's handle pool.
+    bool         hasData = false;
+};
+
+oracle::JSON ColorJSON( const COLOR4D& aColor );
+
+[[noreturn]] void Deferred( const char* aCallee, oracle::JSON aArgs )
+{
+    throw DEFERRED_CALL{ aCallee, std::move( aArgs ) };
+}
+
+[[noreturn]] void Deferred( const char* aCallee, oracle::JSON aArgs, const void* aData )
+{
+    throw DEFERRED_CALL{ aCallee, std::move( aArgs ), aData, true };
+}
+
+oracle::JSON PenArgs( const VECTOR2I& aPos, char aPlume )
+{
+    return oracle::JSON::array( { aPos.x, aPos.y, static_cast<int>( aPlume ) } );
+}
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -185,8 +219,15 @@ double PLOTTER::userToDeviceSize( double ) const { Unreachable( "PLOTTER::userTo
 // stand-ins); StartPlot is the key function.
 bool DXF_PLOTTER::StartPlot( const wxString& ) { Unreachable( "DXF_PLOTTER::StartPlot" ); }
 bool DXF_PLOTTER::EndPlot() { Unreachable( "DXF_PLOTTER::EndPlot" ); }
-void DXF_PLOTTER::SetDash( int, LINE_STYLE ) { Unreachable( "DXF_PLOTTER::SetDash" ); }
-void DXF_PLOTTER::SetColor( const COLOR4D& ) { Unreachable( "DXF_PLOTTER::SetColor" ); }
+void DXF_PLOTTER::SetDash( int aLineWidth, LINE_STYLE aLineStyle )
+{
+    Deferred( "DXF_PLOTTER::SetDash",
+              oracle::JSON::array( { aLineWidth, static_cast<int>( aLineStyle ) } ) );
+}
+void DXF_PLOTTER::SetColor( const COLOR4D& aColor )
+{
+    Deferred( "DXF_PLOTTER::SetColor", oracle::JSON::array( { ColorJSON( aColor ) } ) );
+}
 void DXF_PLOTTER::SetViewport( const VECTOR2I&, double, double, bool )
 {
     Unreachable( "DXF_PLOTTER::SetViewport" );
@@ -233,7 +274,10 @@ void DXF_PLOTTER::ThickPoly( const SHAPE_POLY_SET&, int, void* )
 {
     Unreachable( "DXF_PLOTTER::ThickPoly" );
 }
-void DXF_PLOTTER::PenTo( const VECTOR2I&, char ) { Unreachable( "DXF_PLOTTER::PenTo" ); }
+void DXF_PLOTTER::PenTo( const VECTOR2I& aPos, char aPlume )
+{
+    Deferred( "DXF_PLOTTER::PenTo", PenArgs( aPos, aPlume ) );
+}
 void DXF_PLOTTER::FlashPadCircle( const VECTOR2I&, int, void* )
 {
     Unreachable( "DXF_PLOTTER::FlashPadCircle" );
@@ -285,9 +329,9 @@ void DXF_PLOTTER::SetUnits( DXF_UNITS aUnit )
 GERBER_PLOTTER::GERBER_PLOTTER() = default;
 bool GERBER_PLOTTER::StartPlot( const wxString& ) { Unreachable( "GERBER_PLOTTER::StartPlot" ); }
 bool GERBER_PLOTTER::EndPlot() { Unreachable( "GERBER_PLOTTER::EndPlot" ); }
-void GERBER_PLOTTER::SetCurrentLineWidth( int, void* )
+void GERBER_PLOTTER::SetCurrentLineWidth( int aWidth, void* aData )
 {
-    Unreachable( "GERBER_PLOTTER::SetCurrentLineWidth" );
+    Deferred( "GERBER_PLOTTER::SetCurrentLineWidth", oracle::JSON::array( { aWidth } ), aData );
 }
 void GERBER_PLOTTER::SetViewport( const VECTOR2I&, double, double, bool )
 {
@@ -334,7 +378,10 @@ void GERBER_PLOTTER::PlotPoly( const SHAPE_LINE_CHAIN&, FILL_T, int, void* )
 {
     Unreachable( "GERBER_PLOTTER::PlotPoly" );
 }
-void GERBER_PLOTTER::PenTo( const VECTOR2I&, char ) { Unreachable( "GERBER_PLOTTER::PenTo" ); }
+void GERBER_PLOTTER::PenTo( const VECTOR2I& aPos, char aPlume )
+{
+    Deferred( "GERBER_PLOTTER::PenTo", PenArgs( aPos, aPlume ) );
+}
 void GERBER_PLOTTER::Text( const VECTOR2I&, const COLOR4D&, const wxString&, const EDA_ANGLE&,
                            const VECTOR2I&, enum GR_TEXT_H_ALIGN_T, enum GR_TEXT_V_ALIGN_T, int,
                            bool, bool, bool, KIFONT::FONT*, const KIFONT::METRICS&, void* )
@@ -377,13 +424,23 @@ void GERBER_PLOTTER::FlashRegularPolygon( const VECTOR2I&, int, int, const EDA_A
 {
     Unreachable( "GERBER_PLOTTER::FlashRegularPolygon" );
 }
-void GERBER_PLOTTER::SetLayerPolarity( bool ) { Unreachable( "GERBER_PLOTTER::SetLayerPolarity" ); }
-void GERBER_PLOTTER::SetGerberCoordinatesFormat( int, bool )
+void GERBER_PLOTTER::SetLayerPolarity( bool aPositive )
 {
-    Unreachable( "GERBER_PLOTTER::SetGerberCoordinatesFormat" );
+    Deferred( "GERBER_PLOTTER::SetLayerPolarity", oracle::JSON::array( { aPositive } ) );
 }
-void GERBER_PLOTTER::StartBlock( void* ) { Unreachable( "GERBER_PLOTTER::StartBlock" ); }
-void GERBER_PLOTTER::EndBlock( void* ) { Unreachable( "GERBER_PLOTTER::EndBlock" ); }
+void GERBER_PLOTTER::SetGerberCoordinatesFormat( int aResolution, bool aUseInches )
+{
+    Deferred( "GERBER_PLOTTER::SetGerberCoordinatesFormat",
+              oracle::JSON::array( { aResolution, aUseInches } ) );
+}
+void GERBER_PLOTTER::StartBlock( void* aData )
+{
+    Deferred( "GERBER_PLOTTER::StartBlock", oracle::JSON::array(), aData );
+}
+void GERBER_PLOTTER::EndBlock( void* aData )
+{
+    Deferred( "GERBER_PLOTTER::EndBlock", oracle::JSON::array(), aData );
+}
 void GERBER_PLOTTER::ThickArc( const VECTOR2D&, const EDA_ANGLE&, const EDA_ANGLE&, double, int,
                                void* )
 {
@@ -412,12 +469,19 @@ PNG_PLOTTER::~PNG_PLOTTER()
 bool PNG_PLOTTER::OpenFile( const wxString& ) { Unreachable( "PNG_PLOTTER::OpenFile" ); }
 bool PNG_PLOTTER::StartPlot( const wxString& ) { Unreachable( "PNG_PLOTTER::StartPlot" ); }
 bool PNG_PLOTTER::EndPlot() { Unreachable( "PNG_PLOTTER::EndPlot" ); }
-void PNG_PLOTTER::SetCurrentLineWidth( int, void* )
+void PNG_PLOTTER::SetCurrentLineWidth( int aWidth, void* aData )
 {
-    Unreachable( "PNG_PLOTTER::SetCurrentLineWidth" );
+    Deferred( "PNG_PLOTTER::SetCurrentLineWidth", oracle::JSON::array( { aWidth } ), aData );
 }
-void PNG_PLOTTER::SetColor( const COLOR4D& ) { Unreachable( "PNG_PLOTTER::SetColor" ); }
-void PNG_PLOTTER::SetDash( int, LINE_STYLE ) { Unreachable( "PNG_PLOTTER::SetDash" ); }
+void PNG_PLOTTER::SetColor( const COLOR4D& aColor )
+{
+    Deferred( "PNG_PLOTTER::SetColor", oracle::JSON::array( { ColorJSON( aColor ) } ) );
+}
+void PNG_PLOTTER::SetDash( int aLineWidth, LINE_STYLE aLineStyle )
+{
+    Deferred( "PNG_PLOTTER::SetDash",
+              oracle::JSON::array( { aLineWidth, static_cast<int>( aLineStyle ) } ) );
+}
 void PNG_PLOTTER::SetViewport( const VECTOR2I&, double, double, bool )
 {
     Unreachable( "PNG_PLOTTER::SetViewport" );
@@ -431,7 +495,10 @@ void PNG_PLOTTER::Arc( const VECTOR2D&, const EDA_ANGLE&, const EDA_ANGLE&, doub
 {
     Unreachable( "PNG_PLOTTER::Arc" );
 }
-void PNG_PLOTTER::PenTo( const VECTOR2I&, char ) { Unreachable( "PNG_PLOTTER::PenTo" ); }
+void PNG_PLOTTER::PenTo( const VECTOR2I& aPos, char aPlume )
+{
+    Deferred( "PNG_PLOTTER::PenTo", PenArgs( aPos, aPlume ) );
+}
 void PNG_PLOTTER::PlotPoly( const std::vector<VECTOR2I>&, FILL_T, int, void* )
 {
     Unreachable( "PNG_PLOTTER::PlotPoly" );
@@ -1497,31 +1564,49 @@ bool In( const std::string& aName, std::initializer_list<const char*> aNames )
     { "set_layer_polarity", "set_gerber_coordinates_format", "start_block", "end_block" }
 
 
-/// Whether aKind models aName (a call reaching an out-of-line override is not modelled).
-bool Available( KIND aKind, const std::string& aName )
+/// PLOTTER's pure virtual functions among the calls (with get_plotter_type in COMMON_CALLS).
+#define PURE_VIRTUAL_CALLS { "set_current_line_width", "set_dash", "set_color" }
+
+
+/// Whether aName is a member of aKind's static type (PLOTTER for the base fixture).
+bool Member( KIND aKind, const std::string& aName )
 {
+    if( In( aName, COMMON_CALLS ) || In( aName, PEN_CALLS ) || In( aName, BASE_DEFAULT_CALLS )
+        || In( aName, PURE_VIRTUAL_CALLS ) )
+    {
+        return true;
+    }
+
     switch( aKind )
     {
-    case KIND::BASE:
-        return ( In( aName, COMMON_CALLS ) && aName != "get_plotter_type" )
-               || In( aName, PEN_CALLS ) || In( aName, BASE_DEFAULT_CALLS );
+    case KIND::BASE: return false;
     case KIND::DXF:
-        return In( aName, COMMON_CALLS ) || In( aName, BASE_DEFAULT_CALLS )
-               || In( aName, { "set_current_line_width", "get_units", "get_unit_scaling",
-                               "get_measurement_directive", "get_ins_units" } );
+        return In( aName, { "get_units", "get_unit_scaling", "get_measurement_directive",
+                            "get_ins_units" } );
     case KIND::GERBER:
-        return In( aName, COMMON_CALLS )
-               || In( aName, { "set_dash", "set_color", "use_x2_format", "use_x2_net_attributes",
-                               "disable_apert_macros" } );
+        return In( aName, { "use_x2_format", "use_x2_net_attributes", "disable_apert_macros" } );
     case KIND::PNG:
-        return In( aName, COMMON_CALLS ) || In( aName, BASE_DEFAULT_CALLS )
-               || In( aName, { "set_resolution", "get_resolution", "set_pixel_size",
-                               "get_pixel_width", "get_pixel_height", "set_background_color",
-                               "get_background_color", "set_antialias", "get_antialias",
-                               "set_y_axis_reversed", "get_y_axis_reversed" } );
+        return In( aName, { "set_resolution", "get_resolution", "set_pixel_size",
+                            "get_pixel_width", "get_pixel_height", "set_background_color",
+                            "get_background_color", "set_antialias", "get_antialias",
+                            "set_y_axis_reversed", "get_y_axis_reversed" } );
     }
 
     throw std::logic_error( "kind out of range" );
+}
+
+
+/// Refuses a call this harness cannot run on a fixture of aKind: one that is no member of its
+/// static type (malformed), or a pure virtual function of the base fixture, which has no KiCad
+/// body (a limit of this harness). A call reaching a format plotter's out-of-line override runs
+/// up to that deferral boundary.
+void CheckCall( KIND aKind, const std::string& aName )
+{
+    if( !Member( aKind, aName ) )
+        Fail( "call not a member: " + aName );
+
+    if( aKind == KIND::BASE && ( aName == "get_plotter_type" || In( aName, PURE_VIRTUAL_CALLS ) ) )
+        Fail( "call not available: " + aName );
 }
 
 
@@ -2012,7 +2097,29 @@ JSON RunCalls( F& aFixture, const std::vector<CALL>& aCalls, HANDLE_POOL& aPool 
 
     for( const CALL& call : aCalls )
     {
-        JSON value = Invoke( aFixture, call, aPool );
+        JSON value;
+
+        try
+        {
+            value = Invoke( aFixture, call, aPool );
+        }
+        catch( const DEFERRED_CALL& aDeferred )
+        {
+            // The program ends at the deferral boundary: the call's header body ran up to the
+            // out-of-line member, whose body this unit defers (Rust returns its Unported).
+            JSON args = aDeferred.args;
+
+            if( aDeferred.hasData )
+                args.push_back( HandleJSON( aPool.Name( aDeferred.data, aPool.data ) ) );
+
+            return JSON{ { "initial", initial },
+                         { "calls", replies },
+                         { "deferred", JSON{ { "call", call.name },
+                                             { "callee", aDeferred.callee },
+                                             { "args", std::move( args ) },
+                                             { "state", StateJSON( aFixture, aPool ) } } } };
+        }
+
         JSON pen = TakePen( aFixture );
         replies.push_back( JSON{ { "call", call.name },
                                  { "value", std::move( value ) },
@@ -2355,10 +2462,7 @@ JSON run( const JSON& aInput )
         const std::vector<CALL> calls = Calls( Field( aInput, "calls" ) );
 
         for( const CALL& call : calls )
-        {
-            if( !Available( kind, call.name ) )
-                Fail( "call not available: " + call.name );
-        }
+            CheckCall( kind, call.name );
 
         HANDLE_POOL pool;
 
@@ -2410,14 +2514,14 @@ JSON run( const JSON& aInput )
 
     if( op == "null_plotter" )
     {
-        // Every member reached through a null PLOTTER* is undefined, the non-virtual inline
-        // accessors included.
+        // Every member reached through a null pointer of the static type is undefined, the
+        // non-virtual inline accessors and the out-of-line overrides included.
         Keys( aInput, { "op", "kind", "call" } );
         const KIND kind = Kind( aInput );
         const CALL call = Call( Field( aInput, "call" ) );
 
-        if( !Available( kind, call.name ) )
-            Fail( "call not available: " + call.name );
+        if( !Member( kind, call.name ) )
+            Fail( "call not a member: " + call.name );
 
         Fail( UNDEFINED );
     }

@@ -13,7 +13,12 @@
 //!   `KIND` (`base`, `dxf`, `gerber`, `png`) whose members are set from `STATE` (the constructors
 //!   are deferred, so the fixture stands in for them), then each call (virtual ones through the
 //!   `PLOTTER&` / `dyn Plotter`), with the observable state after each. The `base` fixture
-//!   overrides only the pure virtual functions; its `PenTo` records the calls.
+//!   overrides only the pure virtual functions; its `PenTo` records the calls, and the others
+//!   have no KiCad body (a harness limit, refused as "call not available"). A call that is no
+//!   member of the fixture's static type is refused as "call not a member". A call reaching a
+//!   format plotter's out-of-line override (its `PenTo`, `SetDash`, `SetColor`,
+//!   `SetCurrentLineWidth`, the Gerber polarity, coordinate format and blocks) returns that
+//!   member's typed `Unported` deferral; the oracle reports the same member at the boundary.
 //! - `{"op": "dxf_construct"}`: the `DXF_PLOTTER()` constructor, deferred at `PLOTTER()`.
 //! - `{"op": "null_plotter", "kind": KIND, "call": CALL}`: a call through a null pointer
 //!   (refused).
@@ -971,64 +976,68 @@ const COMMON: [&str; 34] = [
     "get_plotter_type",
 ];
 
-/// Whether `kind` models `name` (a call reaching an out-of-line override, whose body no oracle
-/// object holds, is not modelled).
-fn available(kind: Kind, name: &str) -> bool {
-    let pen = ["move_to", "line_to", "finish_to", "pen_finish"];
-    let base_defaults = [
+/// `PLOTTER`'s pure virtual functions among the calls (with `get_plotter_type` in `COMMON`).
+const PURE_VIRTUAL: [&str; 3] = ["set_current_line_width", "set_dash", "set_color"];
+
+/// Whether `name` is a member of `kind`'s static type (`PLOTTER` for the base fixture).
+fn member(kind: Kind, name: &str) -> bool {
+    let plotter = [
+        "move_to",
+        "line_to",
+        "finish_to",
+        "pen_finish",
         "set_layer_polarity",
         "set_gerber_coordinates_format",
         "start_block",
         "end_block",
     ];
-    match kind {
-        Kind::Base => {
-            (COMMON.contains(&name) && name != "get_plotter_type")
-                || pen.contains(&name)
-                || base_defaults.contains(&name)
-        }
-        Kind::Dxf => {
-            COMMON.contains(&name)
-                || base_defaults.contains(&name)
-                || [
-                    "set_current_line_width",
-                    "get_units",
-                    "get_unit_scaling",
-                    "get_measurement_directive",
-                    "get_ins_units",
-                ]
-                .contains(&name)
-        }
-        Kind::Gerber => {
-            COMMON.contains(&name)
-                || [
-                    "set_dash",
-                    "set_color",
-                    "use_x2_format",
-                    "use_x2_net_attributes",
-                    "disable_apert_macros",
-                ]
-                .contains(&name)
-        }
-        Kind::Png => {
-            COMMON.contains(&name)
-                || base_defaults.contains(&name)
-                || [
-                    "set_resolution",
-                    "get_resolution",
-                    "set_pixel_size",
-                    "get_pixel_width",
-                    "get_pixel_height",
-                    "set_background_color",
-                    "get_background_color",
-                    "set_antialias",
-                    "get_antialias",
-                    "set_y_axis_reversed",
-                    "get_y_axis_reversed",
-                ]
-                .contains(&name)
-        }
+    if COMMON.contains(&name) || plotter.contains(&name) || PURE_VIRTUAL.contains(&name) {
+        return true;
     }
+    match kind {
+        Kind::Base => false,
+        Kind::Dxf => [
+            "get_units",
+            "get_unit_scaling",
+            "get_measurement_directive",
+            "get_ins_units",
+        ]
+        .contains(&name),
+        Kind::Gerber => [
+            "use_x2_format",
+            "use_x2_net_attributes",
+            "disable_apert_macros",
+        ]
+        .contains(&name),
+        Kind::Png => [
+            "set_resolution",
+            "get_resolution",
+            "set_pixel_size",
+            "get_pixel_width",
+            "get_pixel_height",
+            "set_background_color",
+            "get_background_color",
+            "set_antialias",
+            "get_antialias",
+            "set_y_axis_reversed",
+            "get_y_axis_reversed",
+        ]
+        .contains(&name),
+    }
+}
+
+/// Refuses a call this harness cannot run on a fixture of `kind`: one that is no member of its
+/// static type (malformed), or a pure virtual function of the base fixture, which has no KiCad
+/// body (a harness limit). A call reaching a format plotter's out-of-line override runs into
+/// that member's `Unported` deferral.
+fn check_call(kind: Kind, name: &str) -> Result<()> {
+    if !member(kind, name) {
+        return Err(format!("call not a member: {name}").into());
+    }
+    if kind == Kind::Base && (name == "get_plotter_type" || PURE_VIRTUAL.contains(&name)) {
+        return Err(format!("call not available: {name}").into());
+    }
+    Ok(())
 }
 
 /// A decoded call.
@@ -1585,9 +1594,7 @@ fn run(input: &Value, options: Options) -> Result<Value> {
             let mut fixture = fixture(kind, field(input, "state")?)?;
             let calls = calls(field(input, "calls")?)?;
             for c in &calls {
-                if !available(kind, &c.name) {
-                    return Err(format!("call not available: {}", c.name).into());
-                }
+                check_call(kind, &c.name)?;
             }
             let initial = fixture.state();
             let mut replies = Vec::new();
@@ -1608,8 +1615,9 @@ fn run(input: &Value, options: Options) -> Result<Value> {
             keys(input, &["op", "kind", "call"])?;
             let kind = kind(o)?;
             let c = call(field(input, "call")?)?;
-            if !available(kind, &c.name) {
-                return Err(format!("call not available: {}", c.name).into());
+            // Every member reached through a null pointer of the static type is undefined.
+            if !member(kind, &c.name) {
+                return Err(format!("call not a member: {}", c.name).into());
             }
             Err(UNDEFINED.into())
         }

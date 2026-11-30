@@ -6,14 +6,20 @@ Writes port/cases/<unit>.jsonl (requests whose pinned evaluation is defined) and
 port/oracle/fixtures/include-plotters-controls.jsonl (requests both programs must refuse, with
 the refusal). No result is written anywhere.
 
-Generation and classification are separate: requests() builds every request from the seed alone,
-and classify() then sends a request to the controls when its evaluation is undefined or it is
-malformed. The only undefined header bodies are a member call through a null PLOTTER*, and
+Generation and classification are separate: requests() and requests_extra() build every request
+from the seed alone, and classify() then sends a request to the controls only when its
+evaluation is undefined, it is malformed, or it reaches a limit of the harness, and to the public
+cases otherwise. The only undefined header bodies are a member call through a null pointer, and
 GetPlotterArcLowDef / GetPlotterArcHighDef when m_IUsPerDecimil * 8 (or * 2), truncated toward
 zero, is no int. No header body changes m_IUsPerDecimil, so the fixture's value decides. The
 product of a binary64 by 8 or 2 is exact (or an infinity), and Python's float is binary64, so the
 test is exact on every host. Doubles are only stored, copied and returned otherwise, so their bits
 come from integers. The output is byte-identical on every host.
+
+A call is a member of the fixture's static type or malformed ("call not a member"). On the base
+fixture, PLOTTER's pure virtual functions have no KiCad body ("call not available", a harness
+limit). A call reaching a format plotter's out-of-line override (DEFERRED) is defined: it is a
+public case, which the oracle runs up to that boundary and Rust defers there (check_deferrals.py).
 
 --check verifies the committed files equal the generator output.
 """
@@ -33,6 +39,25 @@ MAX_UNITS, MAX_LIST, MAX_BYTES, MAX_CALLS, HANDLES = 4096, 64, 256, 64, 4
 BOX_LIMIT = 2**20
 SEED = 20261130
 UNDEFINED = {'kind': 'invalid_input', 'message': 'undefined plotter operation'}
+# The calls reaching each format plotter's out-of-line override: (owning unit, member). A
+# program ends at the first; see check_deferrals.py.
+PEN_TO = ('move_to', 'line_to', 'finish_to', 'pen_finish')
+DEFERRED = {
+    'dxf': {**{c: 'DXF_PLOTTER::PenTo' for c in PEN_TO},
+            'set_dash': 'DXF_PLOTTER::SetDash', 'set_color': 'DXF_PLOTTER::SetColor'},
+    'gerber': {**{c: 'GERBER_PLOTTER::PenTo' for c in PEN_TO},
+               'set_current_line_width': 'GERBER_PLOTTER::SetCurrentLineWidth',
+               'set_layer_polarity': 'GERBER_PLOTTER::SetLayerPolarity',
+               'set_gerber_coordinates_format': 'GERBER_PLOTTER::SetGerberCoordinatesFormat',
+               'start_block': 'GERBER_PLOTTER::StartBlock',
+               'end_block': 'GERBER_PLOTTER::EndBlock'},
+    'png': {**{c: 'PNG_PLOTTER::PenTo' for c in PEN_TO},
+            'set_current_line_width': 'PNG_PLOTTER::SetCurrentLineWidth',
+            'set_dash': 'PNG_PLOTTER::SetDash', 'set_color': 'PNG_PLOTTER::SetColor'},
+}
+DEFERRED_OWNER = {'dxf': 'common.plotters.application.ui.p001',
+                  'gerber': 'common.plotters.application.ui.p003',
+                  'png': 'common.plotters.application.ui.p005'}
 
 
 def invalid(message):
@@ -291,6 +316,17 @@ COMMON = ['set_negative', 'set_color_mode', 'get_color_mode', 'set_render_settin
 PEN = ['move_to', 'line_to', 'finish_to', 'pen_finish']
 BASE_DEFAULTS = ['set_layer_polarity', 'set_gerber_coordinates_format', 'start_block',
                  'end_block']
+PURE_VIRTUAL = ['get_plotter_type', 'set_current_line_width', 'set_dash', 'set_color']
+OWN_MEMBERS = {
+    'base': [],
+    'dxf': ['get_units', 'get_unit_scaling', 'get_measurement_directive', 'get_ins_units'],
+    'gerber': ['use_x2_format', 'use_x2_net_attributes', 'disable_apert_macros'],
+    'png': ['set_resolution', 'get_resolution', 'set_pixel_size', 'get_pixel_width',
+            'get_pixel_height', 'set_background_color', 'get_background_color', 'set_antialias',
+            'get_antialias', 'set_y_axis_reversed', 'get_y_axis_reversed'],
+}
+# The calls the random programs draw from: the members of each kind whose header body runs to
+# completion on the fixture.
 KIND_CALLS = {
     'base': [c for c in COMMON if c != 'get_plotter_type'] + PEN + BASE_DEFAULTS,
     'dxf': COMMON + BASE_DEFAULTS + ['set_current_line_width', 'get_units', 'get_unit_scaling',
@@ -370,14 +406,52 @@ def arc_defined(scale_hex, factor):
     return -2147483649.0 < product < 2147483648.0
 
 
+def member(kind, name):
+    """Whether name is a member of kind's static type (PLOTTER for the base fixture)."""
+    return name in COMMON + PEN + BASE_DEFAULTS + PURE_VIRTUAL + OWN_MEMBERS[kind]
+
+
+def call_refusal(kind, name):
+    """The refusal of a call the harness cannot run on a fixture of kind, or None."""
+    if not member(kind, name):
+        return invalid(f'call not a member: {name}')
+    if kind == 'base' and name in PURE_VIRTUAL:
+        return invalid(f'call not available: {name}')
+    return None
+
+
+def deferral(inp):
+    """(index, owning unit, member) of the call a defined plotter program defers at, or None."""
+    if inp['op'] != 'plotter':
+        return None
+    for n, c in enumerate(inp['calls']):
+        callee = DEFERRED.get(inp['kind'], {}).get(c['call'])
+        if callee is not None:
+            return n, DEFERRED_OWNER[inp['kind']], callee
+    return None
+
+
 def classify(inp):
-    """None for a defined request, else the refusal both programs return."""
+    """None for a defined request, else the refusal both programs return.
+
+    Every call is checked before any runs; then the calls run in order, so an undefined arc
+    definition refuses the request unless the program has already ended at a deferral."""
     if inp['op'] == 'plotter':
+        for c in inp['calls']:
+            refusal = call_refusal(inp['kind'], c['call'])
+            if refusal is not None:
+                return refusal
         scale = inp['state']['base']['ius_per_decimil']
         for c in inp['calls']:
+            if c['call'] in DEFERRED.get(inp['kind'], {}):
+                return None
             factor = {'get_plotter_arc_low_def': 8.0, 'get_plotter_arc_high_def': 2.0}.get(c['call'])
             if factor is not None and not arc_defined(scale, factor):
                 return UNDEFINED
+    if inp['op'] == 'null_plotter':
+        if not member(inp['kind'], inp['call']['call']):
+            return invalid(f"call not a member: {inp['call']['call']}")
+        return UNDEFINED
     return None
 
 
@@ -385,30 +459,36 @@ def envelope(case, inp):
     return {'unit': UNIT, 'case': case, 'input': inp}
 
 
-def malformed():
-    """Malformed requests and calls through a null PLOTTER*, with their refusals."""
+def requests_extra():
+    """The second seed's requests: (case id, input, refusal), the refusal None for a request
+    classify() finds defined (a public case: the calls reaching an out-of-line override), else
+    the refusal of a malformed request, a harness limit or an undefined call."""
     g = Gen(SEED + 1)
     out = []
 
     def add(case, inp, error):
         out.append((case, inp, error))
 
+    def derived(case, inp):
+        add(case, inp, classify(inp))
+
     good_base = state(g, 'base')
     good_dxf = state(g, 'dxf')
     for kind, names in KIND_CALLS.items():
         for name in names:
-            add(f'control-null-{kind}-{name}', {'op': 'null_plotter', 'kind': kind,
-                                                 'call': g.call(name)}, UNDEFINED)
+            derived(f'control-null-{kind}-{name}', {'op': 'null_plotter', 'kind': kind,
+                                                     'call': g.call(name)})
+    # Calls outside KIND_CALLS: deferred at an out-of-line override (public cases, ids kept),
+    # the base fixture's pure virtual functions (harness limit) and non-members (malformed).
     for kind, name in (('dxf', 'move_to'), ('dxf', 'pen_finish'), ('gerber', 'start_block'),
                        ('gerber', 'set_layer_polarity'), ('gerber', 'set_current_line_width'),
                        ('png', 'set_dash'), ('png', 'set_color'), ('png', 'line_to'),
                        ('base', 'get_plotter_type'), ('base', 'set_dash'),
                        ('base', 'get_units'), ('gerber', 'get_units')):
-        add(f'control-unavailable-{kind}-{name}',
-            plotter(kind, state(g, kind), [g.call(name)]), invalid(f'call not available: {name}'))
-        add(f'control-null-unavailable-{kind}-{name}',
-            {'op': 'null_plotter', 'kind': kind, 'call': g.call(name)},
-            invalid(f'call not available: {name}'))
+        derived(f'control-unavailable-{kind}-{name}',
+                plotter(kind, state(g, kind), [g.call(name)]))
+        derived(f'control-null-unavailable-{kind}-{name}',
+                {'op': 'null_plotter', 'kind': kind, 'call': g.call(name)})
     add('control-op-missing', {}, invalid('expected string: op'))
     add('control-op-type', {'op': 3}, invalid('expected string: op'))
     add('control-op-unknown', {'op': 'start_plot'}, invalid('unknown operation'))
@@ -543,10 +623,10 @@ def malformed():
     add('control-late-malformed', plotter('base', good_base, [{'call': 'set_layer', 'layer': 1},
                                                               {'call': 'x'}]),
         invalid('unknown call'))
-    add('control-late-unavailable', plotter('gerber', state(g, 'gerber'),
-                                            [{'call': 'get_layer'}, {'call': 'start_block',
-                                                                     'data': None}]),
-        invalid('call not available: start_block'))
+    # A defined call before a deferred one: the program ends at the deferral (a public case).
+    derived('control-late-unavailable', plotter('gerber', state(g, 'gerber'),
+                                                [{'call': 'get_layer'}, {'call': 'start_block',
+                                                                         'data': None}]))
     # An undefined arc definition after defined calls refuses the whole request too.
     st = state(g, 'png')
     st['base']['ius_per_decimil'] = bits(2.0**40)
@@ -564,8 +644,11 @@ def cases_and_controls():
             cases.append(envelope(case, inp))
         else:
             controls.append({'request': envelope('control-' + case, inp), 'error': refusal})
-    for case, inp, error in malformed():
-        controls.append({'request': envelope(case, inp), 'error': error})
+    for case, inp, error in requests_extra():
+        if error is None:
+            cases.append(envelope(case, inp))
+        else:
+            controls.append({'request': envelope(case, inp), 'error': error})
     return cases, controls
 
 

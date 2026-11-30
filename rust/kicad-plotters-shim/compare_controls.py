@@ -3,9 +3,12 @@
 """Controls never enter the successful public corpus.
 
 Each control is a request the plotter header adapter refuses: a member call through a null
-PLOTTER*, an arc definition whose int conversion is undefined, a call the adapter does not model
-(one reaching an out-of-line override), or a malformed input. The C++ adapter must refuse it with
-exactly the recorded error, and so must Rust. A control marked "rust_unported" (none at present)
+pointer or an arc definition whose int conversion is undefined ("undefined plotter operation"),
+a malformed input (among them "call not a member", a call the fixture's static type does not
+declare), or a limit of the harness described as such ("call not available": a pure virtual
+function of the base fixture, which has no KiCad body). A defined call reaching an out-of-line
+override is never a control: it is a public case Rust defers (check_deferrals.py). The C++
+adapter must refuse each control with exactly the recorded error, and so must Rust. A control marked "rust_unported" (none at present)
 would instead have the refusal follow a call the Rust port defers. With --rust only, the Rust
 side is checked alone.
 """

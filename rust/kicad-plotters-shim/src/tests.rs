@@ -31,7 +31,9 @@ fn malformed_and_undefined() {
     let r = reply(json!({"op": "null_plotter", "kind": "base", "call": {"call": "pen_finish"}}));
     assert_eq!(r["error"]["message"], UNDEFINED);
     let r = reply(json!({"op": "null_plotter", "kind": "dxf", "call": {"call": "pen_finish"}}));
-    assert_eq!(r["error"]["message"], "call not available: pen_finish");
+    assert_eq!(r["error"]["message"], UNDEFINED);
+    let r = reply(json!({"op": "null_plotter", "kind": "gerber", "call": {"call": "get_units"}}));
+    assert_eq!(r["error"]["message"], "call not a member: get_units");
     let r = reply(json!({"op": "nope"}));
     assert_eq!(r["error"]["message"], "unknown operation");
 }
@@ -47,6 +49,37 @@ fn corpus_input(case: &str) -> Value {
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .find(|c| c["case"] == case)
         .map_or(Value::Null, |c| c["input"].clone())
+}
+
+#[test]
+fn out_of_line_overrides_defer() {
+    for (case, unit, upstream) in [
+        (
+            "control-unavailable-dxf-move_to",
+            "common.plotters.application.ui.p001",
+            "DXF_PLOTTER::PenTo",
+        ),
+        (
+            "control-unavailable-gerber-set_current_line_width",
+            "common.plotters.application.ui.p003",
+            "GERBER_PLOTTER::SetCurrentLineWidth",
+        ),
+        (
+            "control-late-unavailable",
+            "common.plotters.application.ui.p003",
+            "GERBER_PLOTTER::StartBlock",
+        ),
+        (
+            "control-unavailable-png-line_to",
+            "common.plotters.application.ui.p005",
+            "PNG_PLOTTER::PenTo",
+        ),
+    ] {
+        let r = reply(corpus_input(case));
+        assert_eq!(r["error"]["kind"], "unported", "{case}");
+        assert_eq!(r["error"]["unit"], unit, "{case}");
+        assert_eq!(r["error"]["upstream"], upstream, "{case}");
+    }
 }
 
 #[test]
