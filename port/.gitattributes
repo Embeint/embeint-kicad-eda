@@ -91,3 +91,6 @@ cases/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/kiplatform-wxgtk-ui-p001-controls.jsonl text eol=lf
 goldens/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl text eol=lf
 goldens/evidence/libs.kiplatform.port.wxgtk.application.ui.p001*.json text eol=lf
+# The libs/core UI-class header corpus and controls: --check compares exact bytes on every host.
+cases/libs.core.include.core.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/core-ui-headers-p001-controls.jsonl text eol=lf
