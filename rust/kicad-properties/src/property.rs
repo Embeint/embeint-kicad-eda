@@ -1220,19 +1220,13 @@ impl<O: KicadType + 'static, T: PropertyValue, B: KicadType + 'static> Property
 // ---------------------------------------------------------------------------------------------
 // PROPERTY_ENUM.
 
-/// The `wxASSERT_MSG` of the `PROPERTY_ENUM` constructor taking a non-const getter.
+/// The `wxASSERT_MSG` of the `PROPERTY_ENUM` constructor (the one taking a const getter).
 pub const ASSERT_ENUM_CHOICES: Assertion = Assertion {
     file: PROPERTY_H,
-    line: 677,
+    line: 697,
     function: "PROPERTY_ENUM",
     condition: "m_choices.GetCount() > 0",
     message: "No enum choices defined",
-};
-
-/// The `wxASSERT_MSG` of the `PROPERTY_ENUM` constructor taking a const getter.
-pub const ASSERT_ENUM_CHOICES_CONST: Assertion = Assertion {
-    line: 697,
-    ..ASSERT_ENUM_CHOICES
 };
 
 /// The `wxCHECK( ( PROPERTY<Owner, T, Base>::m_setter ), /*void*/ )` of
@@ -1245,17 +1239,13 @@ pub const ASSERT_ENUM_SETTER: Assertion = Assertion {
     message: "",
 };
 
-/// Which `PROPERTY_ENUM` constructor: the getter's constness, which also decides whether a
-/// coordinate type is accepted.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EnumGetter {
-    /// `GetType( Base::*aGetter )()`: no `aCoordType` parameter (`NOT_A_COORD`).
-    NonConst,
-    /// `GetType( Base::*aGetter )() const`, with `aCoordType`.
-    Const(CoordType),
-}
-
 /// `PROPERTY_ENUM<Owner, T, Base>`.
+///
+/// The header declares two constructors. The one taking a non-const getter
+/// (`GetType( Base::*aGetter )()`) delegates to `PROPERTY`'s protected constructor without its
+/// `aCoordType` argument, which has no default, so it is ill-formed whenever it is instantiated
+/// (KiCad never does) and has no behaviour to port; its `wxASSERT_MSG` (line 677) is never
+/// compiled. Only the constructor taking a const getter is ported.
 pub struct EnumProperty<O, T, B = O> {
     /// The `PROPERTY<Owner, T, Base>` subobject.
     inner: TypedProperty<O, T, B>,
@@ -1266,21 +1256,17 @@ pub struct EnumProperty<O, T, B = O> {
 }
 
 impl<O: KicadType + 'static, T: PropertyValue, B: KicadType + 'static> EnumProperty<O, T, B> {
-    /// `PROPERTY_ENUM( aName, aSetter, aGetter, aDisplay = PT_DEFAULT[, aCoordType] )`: the
-    /// `PROPERTY` subobject, then, for an enum `T`, `ENUM_MAP<T>::Instance().Choices()` with
-    /// `wxASSERT_MSG( m_choices.GetCount() > 0, ... )`.
+    /// `PROPERTY_ENUM( aName, aSetter, aGetter, aDisplay = PT_DEFAULT, aCoordType = NOT_A_COORD )`
+    /// with a const getter: the `PROPERTY` subobject, then, for an enum `T`,
+    /// `ENUM_MAP<T>::Instance().Choices()` with `wxASSERT_MSG( m_choices.GetCount() > 0, ... )`.
     pub fn new(
         name: &WxString,
         setter: Option<SetterFn<O, T>>,
         getter: Option<GetterFn<O, T>>,
         display: PropertyDisplay,
-        which: EnumGetter,
+        coord_type: CoordType,
         ctx: &mut PropertyContext<'_>,
     ) -> PropertyResult<Self> {
-        let coord_type = match which {
-            EnumGetter::NonConst => CoordType::NOT_A_COORD,
-            EnumGetter::Const(coord_type) => coord_type,
-        };
         let inner = TypedProperty::new(name, setter, getter, display, coord_type, ctx)?;
         let mut property = Self {
             inner,
@@ -1291,10 +1277,7 @@ impl<O: KicadType + 'static, T: PropertyValue, B: KicadType + 'static> EnumPrope
             property.choices = ctx.enum_map(T::TYPE_INFO_NAME)?.choices().try_clone()?;
             property.choices_from_enum_map = true;
             if property.choices.count() == 0 {
-                ctx.assert(match which {
-                    EnumGetter::NonConst => &ASSERT_ENUM_CHOICES,
-                    EnumGetter::Const(_) => &ASSERT_ENUM_CHOICES_CONST,
-                })?;
+                ctx.assert(&ASSERT_ENUM_CHOICES)?;
             }
         }
         Ok(property)

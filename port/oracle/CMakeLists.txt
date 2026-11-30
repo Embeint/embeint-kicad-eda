@@ -15,7 +15,8 @@ set( CMAKE_EXPORT_COMPILE_COMMANDS ON )
 set( CMAKE_INTERPROCEDURAL_OPTIMIZATION OFF )
 find_package( Python3 REQUIRED COMPONENTS Interpreter )
 find_package( Boost 1.74 REQUIRED CONFIG )
-find_package( wxWidgets 3.2 REQUIRED COMPONENTS base core )
+# propgrid: wxPGChoices, which the include/properties/property.h adapter reaches.
+find_package( wxWidgets 3.2 REQUIRED COMPONENTS propgrid core base )
 include( ${wxWidgets_USE_FILE} )
 
 if( NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|GNU)$" )
@@ -214,16 +215,21 @@ target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 # variant data constructors, vtables and Eq), with common/eda_units.cpp
 # (EDA_UNIT_UTILS::UI::StringFromValue, which UNITS_PROVIDER::StringFromValue calls) and
 # common/origin_transforms.cpp (ORIGIN_TRANSFORMS, whose vtable UNITS_PROVIDER's inline
-# GetOriginTransforms reaches). All unchanged; each function is its own section, so the final
-# link keeps only what the adapter reaches.
+# GetOriginTransforms reaches), and, for the include/properties/property.h adapter,
+# common/properties/color4d_variant.cpp and eda_angle_variant.cpp (the COLOR4D and EDA_ANGLE
+# variant data constructors, vtables, Eq, Read, Write and GetAsAny), whose COLOR4D members come
+# from the font-reference archive's color4d.cpp (linked, not compiled again). All unchanged;
+# each function is its own section, so the final link keeps only what the adapters reach.
 add_library( properties-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/properties/property_mgr.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/properties/std_optional_variants.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/eda_units.cpp"
-    "${KICAD_REFERENCE_SOURCE}/common/origin_transforms.cpp" )
+    "${KICAD_REFERENCE_SOURCE}/common/origin_transforms.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/properties/color4d_variant.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/properties/eda_angle_variant.cpp" )
 target_include_directories( properties-reference PUBLIC "${CMAKE_BINARY_DIR}" )
 target_compile_options( properties-reference PRIVATE -ffunction-sections -fdata-sections )
-target_link_libraries( properties-reference PUBLIC kimath fmt::fmt nlohmann_json )
+target_link_libraries( properties-reference PUBLIC kimath fmt::fmt nlohmann_json font-reference )
 
 # The genuine LIBRARY_TABLE buffer constructor for the include/libraries header adapter: the
 # pinned common/libraries/library_table.cpp and the library_table_parser.cpp it calls, unchanged,
@@ -621,6 +627,13 @@ set_source_files_properties( "${LIBRARY_TABLE_P001_SHIM}" PROPERTIES INCLUDE_DIR
 set( GAL_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/gal_pure_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GAL_PURE_P001_SHIM}" )
 set( GAL_PURE_P001_PROBE "${ORACLE_OVERLAY}/reference/gal_pure_cursor_probe.cpp" )
+# The include/properties property.h and variant header adapter follows every previously qualified
+# object, the include/gal pure header adapter included, so none of its weak template copies
+# (wxString, wxAny value types, std::function, JSON helpers) is selected ahead of an earlier
+# adapter's. Its variant data classes are the genuine pinned color4d_variant.cpp and
+# eda_angle_variant.cpp of the properties-reference archive, and wxPGChoices is wx's propgrid.
+set( PROPERTIES_P001_SHIM "${ORACLE_OVERLAY}/shims/properties_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -664,7 +677,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${PROPERTIES_P002_SHIM}"
                 ${KIPLATFORM_WXGTK_UI_P001_SOURCES}
                 "${LIBRARY_TABLE_P001_SHIM}"
-                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}" )
+                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
+                "${PROPERTIES_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -749,7 +763,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${PROPERTIES_P002_SHIM}"
                 ${KIPLATFORM_WXGTK_UI_P001_SOURCES}
                 "${LIBRARY_TABLE_P001_SHIM}"
-                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}" )
+                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
+                "${PROPERTIES_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference

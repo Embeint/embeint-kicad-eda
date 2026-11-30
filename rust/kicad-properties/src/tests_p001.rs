@@ -15,7 +15,7 @@ use crate::pg_ui::{
     PgPropertyString, PgRatioEditor,
 };
 use crate::property::{
-    get, set, Assertion, CoordType, DummyProperty, EnumGetter, EnumMapSlot, EnumProperty,
+    get, set, Assertion, CoordType, DummyProperty, EnumMapSlot, EnumProperty,
     EnumValue, Property, PropertyContext, PropertyDisplay, PropertyError, SetValue,
     TypedProperty, Untranslated, ASSERT_ENUM_CHOICES, ASSERT_GETTER, ASSERT_PROPERTY_SETTER,
 };
@@ -203,7 +203,7 @@ fn enum_property_takes_choices_and_ints() {
             Some(|o: &mut Painted, v| o.colour = v),
             Some(|o: &Painted| o.colour),
             PropertyDisplay::PT_DEFAULT,
-            EnumGetter::NonConst,
+            CoordType::NOT_A_COORD,
             ctx,
         );
         assert!(built.is_ok(), "{:?}", built.as_ref().err());
@@ -231,7 +231,7 @@ fn enum_property_takes_choices_and_ints() {
             None,
             Some(|o: &Painted| o.colour),
             PropertyDisplay::PT_DEFAULT,
-            EnumGetter::NonConst,
+            CoordType::NOT_A_COORD,
             ctx,
         )
         .is_ok()

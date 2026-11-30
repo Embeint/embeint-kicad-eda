@@ -218,7 +218,8 @@ def check_io_base_reference(commands, link_commands, source):
 
 PROPERTIES_REFERENCE_SOURCES = (
     "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
-    "common/eda_units.cpp", "common/origin_transforms.cpp")
+    "common/eda_units.cpp", "common/origin_transforms.cpp",
+    "common/properties/color4d_variant.cpp", "common/properties/eda_angle_variant.cpp")
 
 
 def check_properties_reference(commands, link_commands, source):
