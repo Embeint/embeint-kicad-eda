@@ -10,7 +10,8 @@
 //!   each observer call (with whether it received the notifying object and the member it read)
 //!   and each notification's outcome;
 //! - `fit_image_to_texture`: an image of the request's size, black or with the request's pixels
-//!   (seeded or uniform RGB and alpha bytes, a mask colour, cursor hot spots); `wxImage::Scale` is
+//!   (seeded, uniform or run-length RGB and alpha bytes, a mask colour, cursor hot spots);
+//!   `wxImage::Scale` is
 //!   recorded and then runs, as the oracle's `--wrap` recorder forwards to wxWidgets: here the
 //!   wxWidgets 3.2.4 model `kicad_gal::wx_image`. The reply names the returned image (`input` or
 //!   `scaled`) and describes a scaled one (size, pixel and alpha bytes, mask, hot spots);
@@ -24,11 +25,12 @@
 //! `Unsubscribe` before the options have a subscription list (outside a notification, the list
 //! exists from the first subscription to the end of the next notification), an `RgbToRgba`
 //! whose loop would access outside its buffers (with an allocation of at most 1 MiB first), and
-//! `wxImage::Scale`'s `int` overflows (the box accumulator, the hot-spot product). Harness limits
-//! (`harness limit: <what>`): an `RgbToRgba` whose allocation, above 1 MiB and below 2^56 bytes,
-//! would decide between `std::bad_alloc` and an undefined loop, and a non-uniform alpha channel
-//! where `Scale` resamples bicubically (the oracle cannot rule out an undefined `unsigned char`
-//! conversion there before the call).
+//! `wxImage::Scale`'s `int` overflows (the box accumulator, the hot-spot product) and
+//! out-of-range `unsigned char` conversions (`ResampleBicubic`'s; none is reachable from
+//! `FitImageToTexture`, which keeps one side's size when it resamples bicubically, and the
+//! oracle's preflight of the exact sums is defensive). Harness limit (`harness limit: <what>`): an
+//! `RgbToRgba` whose allocation, above 1 MiB and below 2^56 bytes, would decide between
+//! `std::bad_alloc` and an undefined loop.
 
 use kicad_core::observable::{ArenaId, ObservableArena, ObserverId};
 use kicad_core::observable_template::NotifyError;
@@ -42,7 +44,7 @@ use kicad_gal::cursors_source::{
 };
 use kicad_gal::gal_display_options::{GalDisplayOptions, GalDisplayOptionsMembers};
 use kicad_gal::gal_display_options_source::{NotifyChangedError, NotifyChangedHost};
-use kicad_gal::wx_image::{self, Resampler, Scaled, WxImageData};
+use kicad_gal::wx_image::{self, Scaled, WxImageData};
 use kicad_gal::{GalError, GalResult, HeaderError, HeaderResult};
 use kicad_math::math_util::KimathLog;
 use serde_json::{json, Value};
@@ -53,6 +55,8 @@ const OBSERVER_COUNT: usize = 8;
 const MAX_STEPS: usize = 64;
 const MAX_IMAGE_PIXELS: i64 = 1 << 22;
 const MAX_DATA_PIXELS: usize = 4096;
+/// Runs in a `{"runs": [[length, byte], ...]}` fill.
+const MAX_RUNS: usize = 64;
 const TRACE_MASK: &str = "KICAD_GAL_DISPLAY_OPTIONS";
 const REMOVE_WITHOUT_LIST: &str = "OBSERVABLE_BASE::remove_observer without a list";
 
@@ -274,9 +278,6 @@ fn notify_error(e: &NotifyError<ObserverFailure>) -> String {
 
 // Images --------------------------------------------------------------------------------------
 
-/// The harness limit of a non-uniform alpha channel resampled bicubically.
-const BICUBIC_ALPHA: &str = "bicubic resampling of a non-uniform alpha";
-
 /// Byte strings longer than this are reported as `fnv1a64:` and their hash; shorter ones as hex.
 const DIGEST_ABOVE: usize = 96;
 
@@ -340,7 +341,8 @@ impl WxImageHost for Images {
     fn get_mask_blue(&self, image: WxImage) -> u8 {
         self.mask(image)[2]
     }
-    /// The oracle's recorder: the call, then the harness limit and wxWidgets' `Scale`.
+    /// The oracle's recorder: the call, then wxWidgets' `Scale` (which refuses what the
+    /// recorder's preflight refuses: the `int` overflows and the `unsigned char` conversions).
     fn scale(
         &mut self,
         image: WxImage,
@@ -352,16 +354,6 @@ impl WxImageHost for Images {
         let source = self.get(image).ok_or(GalError::Limit {
             operation: "unknown image",
         })?;
-        let bicubic = wx_image::resampler(source.width(), source.height(), width, height, quality)
-            == Some(Resampler::Bicubic);
-        let uniform = source
-            .alpha()
-            .is_none_or(|a| a.first().is_none_or(|first| a.iter().all(|b| b == first)));
-        if bicubic && !uniform {
-            return Err(GalError::Limit {
-                operation: BICUBIC_ALPHA,
-            });
-        }
         match wx_image::scale(source, width, height, quality)? {
             Scaled::Same => Ok(image),
             Scaled::New(scaled) => {
@@ -404,7 +396,8 @@ fn seeded(seed: u64, index: u64) -> u8 {
     mixed.to_be_bytes()[0]
 }
 
-/// A fill (`{"seed": n}` or `{"value": byte}`) of `count` bytes.
+/// A fill (`{"seed": n}`, `{"value": byte}` or `{"runs": [[length, byte], ...]}`, at most
+/// [`MAX_RUNS`] runs of positive lengths adding up to `count`) of `count` bytes.
 fn read_fill(v: &Value, count: usize, name: &str) -> Result<Vec<u8>> {
     let message = || Error::Invalid(format!("expected fill: {name}"));
     let o = v.as_object().filter(|o| o.len() == 1).ok_or_else(message)?;
@@ -428,6 +421,32 @@ fn read_fill(v: &Value, count: usize, name: &str) -> Result<Vec<u8>> {
         let value = u8::try_from(integer(value, 0, 255, name)?)
             .map_err(|_| format!("integer out of range: {name}"))?;
         out.resize(count, value);
+    } else if let Some(runs) = o.get("runs") {
+        let runs = runs
+            .as_array()
+            .filter(|r| !r.is_empty() && r.len() <= MAX_RUNS)
+            .ok_or_else(message)?;
+        let max = i64::try_from(count).map_err(|_| message())?;
+        for run in runs {
+            let pair = run
+                .as_array()
+                .filter(|p| p.len() == 2)
+                .ok_or_else(message)?;
+            let (Some(length), Some(value)) = (pair.first(), pair.get(1)) else {
+                return Err(message());
+            };
+            let length = usize::try_from(integer(length, 1, max, name)?)
+                .map_err(|_| format!("integer out of range: {name}"))?;
+            let value = u8::try_from(integer(value, 0, 255, name)?)
+                .map_err(|_| format!("integer out of range: {name}"))?;
+            if length > count - out.len() {
+                return Err(message());
+            }
+            out.resize(out.len() + length, value);
+        }
+        if out.len() != count {
+            return Err(message());
+        }
     } else {
         return Err(message());
     }

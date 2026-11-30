@@ -24,11 +24,14 @@ For the appended families the controls are an Unsubscribe step before the option
 subscription list, an RgbToRgba whose loop would access outside its buffers (with no
 std::length_error or certain std::bad_alloc first, and an allocation of at most 1 MiB), and
 wxImage::Scale's int overflows (ResampleBoxPrecalc's accumulator, the hot-spot product), plus
-malformed requests and the harness limits: the image size bound of the fixture, an RgbToRgba
+malformed requests and the harness limits: the image size bound of the fixture and an RgbToRgba
 allocation between 1 MiB and 2^56 bytes (std::bad_alloc or an undefined loop, depending on the
-reference's memory), and a non-uniform alpha resampled bicubically. FitImageToTexture's path is
-computed here as the pinned body and wxWidgets 3.2.4's Scale take it (KiROUND, std::clamp, the
-resampler wxIMAGE_QUALITY_HIGH selects); the cases that scale carry seeded or uniform pixels.
+reference's memory). FitImageToTexture's path is computed here as the pinned body and wxWidgets
+3.2.4's Scale take it (KiROUND, std::clamp, the resampler wxIMAGE_QUALITY_HIGH selects); the
+cases that scale carry seeded, uniform or run-length pixels. ResampleBicubic's unsigned char
+conversions are evaluated exactly (bicubic_conversions) for every bicubic request with a varying
+alpha; none leaves 0..255, as FitImageToTexture keeps one side's size when it resamples
+bicubically (the proof is in port/findings/common-gal-p001-remaining-sources-port.md).
 
 Random values are random.Random(SEED) integer bits (random.Random(REST_SEED) for the appended
 families) (an in-range value is a 53-bit integer over
@@ -548,7 +551,8 @@ RGBA_ACCESS = 'RgbToRgba access outside its buffers'
 RGBA_ALLOCATION = 'harness limit: RgbToRgba allocation'
 BOX_OVERFLOW = 'undefined: wxImage::ResampleBox int overflow'
 HOTSPOT_OVERFLOW = 'undefined: wxImage::Scale hotspot int overflow'
-BICUBIC_ALPHA = 'harness limit: bicubic resampling of a non-uniform alpha'
+BICUBIC_CAST = 'undefined: wxImage resample unsigned char conversion'
+BICUBIC_SEED = 20261204
 NONE_ACTIONS = ['none'] * OBSERVERS
 
 
@@ -615,6 +619,76 @@ def fit_path(w, h, m):
     return nw, nh, 'box' if nw < w and nh < h else 'bicubic'
 
 
+def fill_bytes(fill, count):
+    """The count bytes of a fill: {'seed': n}, {'value': byte} or {'runs': [[length, byte],
+    ...]}."""
+    if 'seed' in fill:
+        return [seeded(fill['seed'], i) for i in range(count)]
+    if 'value' in fill:
+        return [fill['value']] * count
+    out = []
+    for length, value in fill['runs']:
+        out += [value] * length
+    assert len(out) == count and 1 <= len(fill['runs']) <= 64
+    return out
+
+
+def spline_cube(v):
+    return 0.0 if v <= 0.0 else v * v * v
+
+
+def spline_weight(v):
+    return (spline_cube(v + 2) - 4 * spline_cube(v + 1) + 6 * spline_cube(v)
+            - 4 * spline_cube(v - 1)) / 6
+
+
+def bicubic_precalcs(old, new):
+    """ResampleBicubicPrecalc and DoCalc: (weights, offsets) per destination pixel."""
+    def calc(src):
+        dd = src - int(src)
+        return ([spline_weight(k - dd) for k in (-1, 0, 1, 2)],
+                [0 if src + k < 0.0 else old - 1 if src + k >= old else int(src + k)
+                 for k in (-1, 0, 1, 2)])
+    if new > 1:
+        scale_factor = (old - 1) / (new - 1)
+        return [calc(float(d) * scale_factor) for d in range(new)]
+    return [calc((old - 1) / 2.0)]
+
+
+def bicubic_conversions(w, h, nw, nh, data, alpha):
+    """ResampleBicubic( nw, nh ) of a w x h image in wxWidgets 3.2.4's operation order (IEEE
+    binary64, as Python's floats): (whether every unsigned char conversion truncates into 0..255,
+    the least alpha sum)."""
+    defined = lambda x: -1.0 < x < 256.0
+    ok, least = True, 0.0
+    for v_weights, v_offsets in bicubic_precalcs(h, nh):
+        for h_weights, h_offsets in bicubic_precalcs(w, nw):
+            sum_r = sum_g = sum_b = sum_a = 0.0
+            for v_weight, y in zip(v_weights, v_offsets):
+                for h_weight, x in zip(h_weights, h_offsets):
+                    index = y * w + x
+                    pixel_weight = v_weight * h_weight
+                    r, g, b = data[3 * index:3 * index + 3]
+                    if alpha is None:
+                        sum_r += r * pixel_weight
+                        sum_g += g * pixel_weight
+                        sum_b += b * pixel_weight
+                    else:
+                        a = alpha[index]
+                        sum_r += r * pixel_weight * a
+                        sum_g += g * pixel_weight * a
+                        sum_b += b * pixel_weight * a
+                        sum_a += a * pixel_weight
+            if alpha is None:
+                ok = ok and defined(sum_r + 0.5) and defined(sum_g + 0.5) and defined(sum_b + 0.5)
+            else:
+                if sum_a != 0:
+                    ok = ok and all(defined(c / sum_a + 0.5) for c in (sum_r, sum_g, sum_b))
+                ok = ok and defined(sum_a)
+                least = min(least, sum_a)
+    return ok, least
+
+
 def fit_refusal(w, h, m, pixels=None):
     """The refusal of a fit_image_to_texture request, None when it is compared."""
     path = fit_path(w, h, m)
@@ -624,9 +698,11 @@ def fit_refusal(w, h, m, pixels=None):
     if resampler == 'box' and (w * nw > INT_MAX or h * nh > INT_MAX):
         return BOX_OVERFLOW
     alpha = (pixels or {}).get('alpha')
-    if resampler == 'bicubic' and alpha is not None and 'seed' in alpha and len(
-            {seeded(alpha['seed'], i) for i in range(w * h)}) > 1:
-        return BICUBIC_ALPHA
+    if resampler == 'bicubic' and alpha is not None and len(set(fill_bytes(alpha, w * h))) > 1:
+        ok, _ = bicubic_conversions(w, h, nw, nh, fill_bytes(pixels['data'], 3 * w * h),
+                                    fill_bytes(alpha, w * h))
+        if not ok:
+            return BICUBIC_CAST
     for k, n in enumerate((nw, nh)):
         spot = ((pixels or {}).get('hotspot') or [None, None])[k]
         if spot is not None and not INT_MIN <= spot * n <= INT_MAX:
@@ -779,6 +855,66 @@ def rest_cases():
         fit(f'fit-scale-random-{extra}', w, h, m)
         extra += 1
 
+    # Bicubic resampling (one side keeps its size) of a varying alpha, with each unsigned char
+    # conversion evaluated exactly by fit_refusal. fit-bicubic-alpha-seed was a harness-limit
+    # control before.
+    def varying(data, alpha, mask=None, hotspot=None):
+        return {'data': data, 'alpha': alpha, 'mask': mask, 'hotspot': hotspot}
+
+    def bicubic(name, w, h, m, pixels):
+        assert fit_path(w, h, m)[2] == 'bicubic', name
+        fit(name, w, h, m, pixels)
+
+    bicubic('fit-bicubic-alpha-seed', 1, 9, 4, varying({'seed': 1}, {'seed': 3}))
+    bicubic('fit-bicubic-alpha-seed-wide', 9, 1, 4, varying({'seed': 12}, {'seed': 11}))
+    bicubic('fit-bicubic-alpha-seed-rows', 5, 40, 38, varying({'seed': 13}, {'seed': 14}))
+    bicubic('fit-bicubic-alpha-seed-columns', 40, 6, 37, varying({'value': 200}, {'seed': 15}))
+    bicubic('fit-bicubic-alpha-seed-mask', 7, 64, 60,
+            varying({'seed': 16}, {'seed': 17}, [10, 20, 30], [3, -20]))
+    bicubic('fit-bicubic-alpha-runs', 4, 48, 42,
+            varying({'seed': 18}, {'runs': [[20, 0], [10, 255], [30, 0], [4, 1], [128, 128]]}))
+    bicubic('fit-bicubic-alpha-centre', 1, 9, 1, varying({'seed': 19}, {'seed': 20}))
+    bicubic('fit-bicubic-alpha-centre-half', 1, 10, 1, varying({'seed': 19}, {'seed': 20}))
+    # 3 x 31167 into 3 x 31166: destination row 1 has source row 3's spline weight rounded below
+    # zero, and only row 3 is not transparent there, so its alpha sum is negative (converted to
+    # 0) and its colour a ratio of negative sums.
+    negative_pixels = 3 * 31167
+    negative = {'runs': [[9, 0], [3, 200], [negative_pixels - 12, 255]]}
+    bicubic('fit-bicubic-alpha-negative-weight', 3, 31167, 31166, varying({'seed': 21}, negative))
+    negative = {'runs': [[9, 0], [3, 1], [negative_pixels - 12, 0]]}
+    bicubic('fit-bicubic-alpha-negative-weight-white', 3, 31167, 31166,
+            varying({'value': 255}, negative))
+    for name in ('fit-bicubic-alpha-negative-weight', 'fit-bicubic-alpha-negative-weight-white'):
+        inp = next(c['input'] for c in out if c['case'] == name)
+        data = fill_bytes(inp['pixels']['data'], 3 * negative_pixels)
+        alpha = fill_bytes(inp['pixels']['alpha'], negative_pixels)
+        assert bicubic_conversions(3, 31167, 3, 31166, data, alpha)[1] < 0, name
+    bicubic_rng = random.Random(BICUBIC_SEED)
+    extra = 0
+    while extra < 16:
+        w, h = bicubic_rng.randrange(1, 65), bicubic_rng.randrange(1, 65)
+        m = bicubic_rng.randrange(max(1, 3 * max(w, h) // 4), max(w, h) + 1)
+        path = fit_path(w, h, m)
+        if path is None or path[2] != 'bicubic' or w * h < 2:
+            continue
+        data = ({'seed': bicubic_rng.getrandbits(63)} if bicubic_rng.randrange(4)
+                else {'value': bicubic_rng.randrange(256)})
+        if bicubic_rng.randrange(2):
+            alpha = {'seed': bicubic_rng.getrandbits(63)}
+        else:
+            cuts = sorted(bicubic_rng.sample(range(1, w * h), min(w * h - 1,
+                                                                 bicubic_rng.randrange(1, 8))))
+            bounds = [0] + cuts + [w * h]
+            alpha = {'runs': [[b - a, bicubic_rng.choice([0, 0, 1, 255, bicubic_rng.randrange(256)])]
+                              for a, b in zip(bounds, bounds[1:])]}
+        if len(set(fill_bytes(alpha, w * h))) < 2:
+            continue
+        mask = [bicubic_rng.randrange(256) for _ in range(3)] if bicubic_rng.randrange(2) else None
+        hotspot = ([bicubic_rng.randrange(-w, w + 1), bicubic_rng.randrange(-h, h + 1)]
+                   if bicubic_rng.randrange(3) == 0 else None)
+        bicubic(f'fit-bicubic-alpha-random-{extra}', w, h, m, varying(data, alpha, mask, hotspot))
+        extra += 1
+
     # RgbToRgba.
     def rgba(name, rgb, alpha, count):
         assert rgba_refusal(len(rgb), None if alpha is None else len(alpha), count) is None
@@ -858,7 +994,8 @@ def rest_cases():
 
 def fit_pixels(rng, w, h, path):
     """Pixels for a case that scales: seeded or uniform data and alpha (a seeded alpha only where
-    Scale box-averages), a mask colour and hot spots whose products fit an int."""
+    Scale box-averages; varying alphas resampled bicubically are the named and random
+    fit-bicubic-alpha-* cases), a mask colour and hot spots whose products fit an int."""
     nw, nh, resampler = path
     data = {'seed': rng.getrandbits(63)} if rng.randrange(5) else {'value': rng.choice(
         [0, 128, 255, rng.randrange(256)])}
@@ -924,8 +1061,7 @@ def rest_controls():
             ('fit-box-overflow', (1 << 21, 2, 1 << 20), plain),
             ('fit-box-overflow-height', (2, 1 << 21, 1 << 20), plain),
             ('fit-hotspot-overflow', (4, 4, 2), dict(plain, hotspot=[INT_MAX, None])),
-            ('fit-hotspot-overflow-y', (4, 4, 2), dict(plain, hotspot=[0, INT_MIN])),
-            ('fit-bicubic-alpha-seed', (1, 9, 4), dict(plain, alpha={'seed': 3}))]:
+            ('fit-hotspot-overflow-y', (4, 4, 2), dict(plain, hotspot=[0, INT_MIN]))]:
         refusal = fit_refusal(w, h, m, pixels)
         assert refusal is not None
         refuse(name, {'op': 'fit_image_to_texture', 'width': w, 'height': h, 'max': m,
@@ -969,6 +1105,18 @@ def rest_controls():
            'integer out of range: data')
     refuse('fit-fill-value', dict(good_fit, pixels=dict(pixels, alpha={'value': 256})),
            'integer out of range: alpha')
+    for name, runs, message in [('empty', [], 'expected fill: alpha'),
+                                ('many', [[1, 0]] * 65, 'expected fill: alpha'),
+                                ('pair', [[8]], 'expected fill: alpha'),
+                                ('short', [[7, 1]], 'expected fill: alpha'),
+                                ('long', [[5, 1], [4, 2]], 'expected fill: alpha'),
+                                ('zero', [[0, 1], [8, 1]], 'integer out of range: alpha'),
+                                ('length', [[9, 1]], 'integer out of range: alpha'),
+                                ('byte', [[8, 256]], 'integer out of range: alpha')]:
+        refuse(f'fit-runs-{name}', dict(good_fit, pixels=dict(pixels, alpha={'runs': runs})),
+               message)
+    refuse('fit-runs-data', dict(good_fit, pixels=dict(pixels, data={'runs': [[23, 1]]})),
+           'expected fill: data')
     refuse('fit-mask', dict(good_fit, pixels=dict(pixels, mask=[1, 2])), 'expected mask')
     refuse('fit-hotspot', dict(good_fit, pixels=dict(pixels, hotspot=[1])), 'expected hotspot')
     refuse('fit-hotspot-range', dict(good_fit, pixels=dict(pixels, hotspot=[2**31, None])),

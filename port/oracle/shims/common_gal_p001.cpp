@@ -533,6 +533,8 @@ const char* const REMOVE_WITHOUT_LIST = "OBSERVABLE_BASE::remove_observer withou
 const char* const RGBA_ACCESS = "RgbToRgba access outside its buffers";
 const char* const BOX_OVERFLOW = "wxImage::ResampleBox int overflow";
 const char* const HOTSPOT_OVERFLOW = "wxImage::Scale hotspot int overflow";
+const char* const BICUBIC_CAST = "wxImage resample unsigned char conversion";
+constexpr size_t  MAX_RUNS = 64; // runs in a {"runs": [[length, byte], ...]} fill
 
 
 JSON DisplayOptionsJSON( const GAL_DISPLAY_OPTIONS& aOptions )
@@ -852,7 +854,8 @@ uint8_t Seeded( uint64_t aSeed, uint64_t aIndex )
 }
 
 
-/// Fills aCount bytes from a fill ({"seed": n} or {"value": byte}).
+/// Fills aCount bytes from a fill ({"seed": n}, {"value": byte}, or {"runs": [[length, byte],
+/// ...]}: at most MAX_RUNS runs of positive lengths that add up to aCount).
 void ReadFill( const JSON& aValue, unsigned char* aOut, size_t aCount, const char* aName )
 {
     const std::string message = std::string( "expected fill: " ) + aName;
@@ -878,10 +881,176 @@ void ReadFill( const JSON& aValue, unsigned char* aOut, size_t aCount, const cha
                                                                     aName ) );
         std::fill( aOut, aOut + aCount, value );
     }
+    else if( aValue.contains( "runs" ) )
+    {
+        const JSON& runs = aValue.at( "runs" );
+
+        if( !runs.is_array() || runs.empty() || runs.size() > MAX_RUNS )
+            Fail( message );
+
+        size_t filled = 0;
+
+        for( const JSON& run : runs )
+        {
+            if( !run.is_array() || run.size() != 2 )
+                Fail( message );
+
+            const auto length = static_cast<size_t>(
+                    ReadInteger( run.at( 0 ), 1, static_cast<int64_t>( aCount ), aName ) );
+            const auto value =
+                    static_cast<unsigned char>( ReadInteger( run.at( 1 ), 0, 255, aName ) );
+
+            if( length > aCount - filled )
+                Fail( message );
+
+            std::fill( aOut + filled, aOut + filled + length, value );
+            filled += length;
+        }
+
+        if( filled != aCount )
+            Fail( message );
+    }
     else
     {
         Fail( message );
     }
+}
+
+
+// wxWidgets 3.2.4's ResampleBicubic arithmetic (src/common/image.cpp: spline_cube,
+// spline_weight, BicubicPrecalc, DoCalc, ResampleBicubicPrecalc and the sums of
+// ResampleBicubic), in its expression order, for the Scale wrapper's preflight. Only the
+// unsigned char conversions are checked here; the scaled image itself comes from wxWidgets.
+
+double BicubicCube( double aValue )
+{
+    return aValue <= 0.0 ? 0.0 : aValue * aValue * aValue;
+}
+
+
+double BicubicWeight( double aValue )
+{
+    return ( BicubicCube( aValue + 2 ) - 4 * BicubicCube( aValue + 1 ) + 6 * BicubicCube( aValue )
+             - 4 * BicubicCube( aValue - 1 ) ) / 6;
+}
+
+
+struct BICUBIC_PRECALC
+{
+    double weight[4];
+    int    offset[4];
+};
+
+
+void BicubicCalc( BICUBIC_PRECALC& aPrecalc, double aSrcPixD, int aOldDim )
+{
+    const double dd = aSrcPixD - static_cast<int>( aSrcPixD );
+
+    for( int k = -1; k <= 2; k++ )
+    {
+        aPrecalc.offset[k + 1] = aSrcPixD + k < 0.0
+                                         ? 0
+                                         : aSrcPixD + k >= aOldDim
+                                                   ? aOldDim - 1
+                                                   : static_cast<int>( aSrcPixD + k );
+
+        aPrecalc.weight[k + 1] = BicubicWeight( k - dd );
+    }
+}
+
+
+std::vector<BICUBIC_PRECALC> BicubicPrecalcs( int aOldDim, int aNewDim )
+{
+    std::vector<BICUBIC_PRECALC> precalcs( static_cast<size_t>( aNewDim ) );
+
+    if( aNewDim > 1 )
+    {
+        const double scale_factor = static_cast<double>( aOldDim - 1 ) / ( aNewDim - 1 );
+
+        for( int dstd = 0; dstd < aNewDim; dstd++ )
+            BicubicCalc( precalcs[dstd], static_cast<double>( dstd ) * scale_factor, aOldDim );
+    }
+    else
+    {
+        BicubicCalc( precalcs[0], static_cast<double>( aOldDim - 1 ) / 2.0, aOldDim );
+    }
+
+    return precalcs;
+}
+
+
+/// Whether converting aValue to unsigned char is defined: finite and truncating into 0..255.
+bool UcharDefined( double aValue )
+{
+    return aValue > -1.0 && aValue < 256.0;
+}
+
+
+/// Whether every unsigned char conversion of ResampleBicubic( aWidth, aHeight ) on aImage (a
+/// valid image, positive sizes) is defined. On FitImageToTexture's path this always holds (see
+/// port/findings/common-gal-p001-remaining-sources-port.md), so the check is defensive.
+bool BicubicConversionsDefined( const wxImage& aImage, int aWidth, int aHeight )
+{
+    const int                          oldWidth = aImage.GetWidth();
+    const unsigned char*               src_data = aImage.GetData();
+    const unsigned char*               src_alpha = aImage.HasAlpha() ? aImage.GetAlpha() : nullptr;
+    const std::vector<BICUBIC_PRECALC> vPrecalcs = BicubicPrecalcs( aImage.GetHeight(), aHeight );
+    const std::vector<BICUBIC_PRECALC> hPrecalcs = BicubicPrecalcs( oldWidth, aWidth );
+
+    for( const BICUBIC_PRECALC& vPrecalc : vPrecalcs )
+    {
+        for( const BICUBIC_PRECALC& hPrecalc : hPrecalcs )
+        {
+            double sum_r = 0, sum_g = 0, sum_b = 0, sum_a = 0;
+
+            for( int k = -1; k <= 2; k++ )
+            {
+                const int y_offset = vPrecalc.offset[k + 1];
+
+                for( int i = -1; i <= 2; i++ )
+                {
+                    const int    x_offset = hPrecalc.offset[i + 1];
+                    const int    src_pixel_index = y_offset * oldWidth + x_offset;
+                    const double pixel_weight = vPrecalc.weight[k + 1] * hPrecalc.weight[i + 1];
+
+                    if( src_alpha )
+                    {
+                        const unsigned char a = src_alpha[src_pixel_index];
+                        sum_r += src_data[src_pixel_index * 3 + 0] * pixel_weight * a;
+                        sum_g += src_data[src_pixel_index * 3 + 1] * pixel_weight * a;
+                        sum_b += src_data[src_pixel_index * 3 + 2] * pixel_weight * a;
+                        sum_a += a * pixel_weight;
+                    }
+                    else
+                    {
+                        sum_r += src_data[src_pixel_index * 3 + 0] * pixel_weight;
+                        sum_g += src_data[src_pixel_index * 3 + 1] * pixel_weight;
+                        sum_b += src_data[src_pixel_index * 3 + 2] * pixel_weight;
+                    }
+                }
+            }
+
+            if( src_alpha )
+            {
+                if( sum_a != 0
+                    && !( UcharDefined( sum_r / sum_a + 0.5 ) && UcharDefined( sum_g / sum_a + 0.5 )
+                          && UcharDefined( sum_b / sum_a + 0.5 ) ) )
+                {
+                    return false;
+                }
+
+                if( !UcharDefined( sum_a ) )
+                    return false;
+            }
+            else if( !( UcharDefined( sum_r + 0.5 ) && UcharDefined( sum_g + 0.5 )
+                        && UcharDefined( sum_b + 0.5 ) ) )
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
 }
 
 
@@ -1552,9 +1721,10 @@ wxImage __real__ZNK7wxImage5ScaleEii20wxImageResizeQuality( const wxImage* aSelf
 
 // wxImage::Scale, which FitImageToTexture calls: while a fit_image_to_texture request is armed,
 // the recorder records its arguments and forwards to wxWidgets, after refusing what wxWidgets
-// 3.2's Scale would evaluate with undefined behaviour (an int overflow in ResampleBoxPrecalc or
-// in the hot-spot product) or what the harness cannot rule out (a non-uniform alpha channel
-// resampled bicubically, whose sum_r / sum_a may leave unsigned char's range).
+// 3.2's Scale would evaluate with undefined behaviour: an int overflow in ResampleBoxPrecalc or
+// in the hot-spot product, or an out-of-range unsigned char conversion in ResampleBicubic (a
+// preflight of its exact sums, which never fires on FitImageToTexture's path). The returned
+// image is always wxWidgets' own.
 wxImage __wrap__ZNK7wxImage5ScaleEii20wxImageResizeQuality( const wxImage* aSelf, int aWidth,
                                                               int aHeight,
                                                               wxImageResizeQuality aQuality )
@@ -1579,16 +1749,9 @@ wxImage __wrap__ZNK7wxImage5ScaleEii20wxImageResizeQuality( const wxImage* aSelf
             if( oldHeight * aHeight > INT32_MAX || oldWidth * aWidth > INT32_MAX )
                 Undefined( BOX_OVERFLOW );
         }
-        else if( aSelf->HasAlpha() )
+        else if( !BicubicConversionsDefined( *aSelf, aWidth, aHeight ) )
         {
-            const unsigned char* alpha = aSelf->GetAlpha();
-            const size_t         pixels = static_cast<size_t>( oldWidth * oldHeight );
-
-            if( std::any_of( alpha, alpha + pixels,
-                             [&]( unsigned char a ) { return a != alpha[0]; } ) )
-            {
-                Fail( "harness limit: bicubic resampling of a non-uniform alpha" );
-            }
+            Undefined( BICUBIC_CAST );
         }
 
         const wxString names[] = { wxIMAGE_OPTION_CUR_HOTSPOT_X, wxIMAGE_OPTION_CUR_HOTSPOT_Y };

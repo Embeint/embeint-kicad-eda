@@ -8,9 +8,8 @@ unsigned out of range, FromHSV's never-ending hue loop or out-of-range (int) con
 overflow in FindNearestLegacyColor, an EDA_COLOR_T outside its range, an Unsubscribe without a
 subscription list, an RgbToRgba loop outside its buffers after an allocation of at most 1 MiB, and
 wxImage::Scale's int overflows (ResampleBoxPrecalc, the hot-spot product). Harness limits: the
-hue loop bound, the fixture's image size, an RgbToRgba allocation between 1 MiB and 2^56 bytes
-(std::bad_alloc or an undefined loop, depending on memory) and a non-uniform alpha resampled
-bicubically. The C++ adapter must refuse each one with exactly the recorded error before the
+hue loop bound, the fixture's image size and an RgbToRgba allocation between 1 MiB and 2^56 bytes
+(std::bad_alloc or an undefined loop, depending on memory). The C++ adapter must refuse each one with exactly the recorded error before the
 undefined operation, and so must Rust, with either host configuration. With --rust only, the
 Rust side is checked alone.
 """
