@@ -209,20 +209,44 @@ impl Utf8 {
     }
 }
 
+/// `bool IsUTF8( const char* aString )` on a string that starts its array: [`is_utf8_in`] with
+/// no element before `aString`. This is the adapter's storage contract (`std::string::c_str()`
+/// points to the first element of the string's buffer).
+///
+/// # Errors
+/// As [`is_utf8_in`]: [`UiHeaderError::Undefined`] for a length that wraps to a negative `int`,
+/// since `next + len` then leaves the string's array.
+pub fn is_utf8(string: &CStr) -> UiResult<bool> {
+    is_utf8_in(string, 0)
+}
+
 /// `bool IsUTF8( const char* aString )`: whether `uni_forward` (with a null `aResult`, so no
 /// assertion) walks the string's bytes to exactly its end.
+///
+/// `string` is what `aString` points to, and `preceding` the number of elements of the same
+/// array before it: `aString` may point into a larger array, and `&CStr` alone does not say
+/// whether its first byte is the array's first element.
 ///
 /// `int len = strlen( aString )` keeps the low 32 bits of the length as a signed `int`, so a
 /// string of 2^32 bytes counts as empty (true) and one whose length wraps to a smaller positive
 /// value is checked only that far; a sequence may then step past `end`, which the source answers
-/// with `false`. A length that wraps to a negative `int` forms `next + len` before the string,
-/// which is undefined, and is refused.
+/// with `false`. A length that wraps to a negative `int` puts `end = next + len` `-len` elements
+/// before `aString`: within the array (`preceding >= -len`) the loop is skipped and `next > end`
+/// returns `false`, as the source does; beyond its start the pointer arithmetic is undefined and
+/// refused.
 ///
 /// # Errors
-/// [`UiHeaderError::Undefined`] for a length that wraps to a negative `int`.
-pub fn is_utf8(string: &CStr) -> UiResult<bool> {
+/// [`UiHeaderError::Undefined`] for a length that wraps to a negative `int` larger in magnitude
+/// than `preceding`.
+pub fn is_utf8_in(string: &CStr, preceding: usize) -> UiResult<bool> {
     let bytes = string.to_bytes_with_nul();
     let strlen = u64::try_from(bytes.len().saturating_sub(1)).unwrap_or(u64::MAX);
+    walk(bytes, strlen, preceding)
+}
+
+/// `IsUTF8`'s body for the bytes `aString` points to (its terminator included), its `strlen`
+/// and the `preceding` elements of its array.
+fn walk(bytes: &[u8], strlen: u64, preceding: usize) -> UiResult<bool> {
     // size_t -> int: the low 32 bits, as two's complement.
     let low = (strlen & 0xFFFF_FFFF) as u32;
     let len = i32::from_ne_bytes(low.to_ne_bytes());
@@ -230,10 +254,16 @@ pub fn is_utf8(string: &CStr) -> UiResult<bool> {
         return Ok(true);
     }
     let Ok(end) = usize::try_from(len) else {
-        return Err(UiHeaderError::Undefined {
-            upstream: "IsUTF8",
-            reason: "a length that wraps to a negative int points before the string",
-        });
+        // end = next + len: -len elements before aString (at most 2^31).
+        let before = usize::try_from(len.unsigned_abs()).unwrap_or(usize::MAX);
+        if before > preceding {
+            return Err(UiHeaderError::Undefined {
+                upstream: "IsUTF8",
+                reason: "a length that wraps to a negative int points before the string's array",
+            });
+        }
+        // while( next < end ) is skipped; next > end.
+        return Ok(false);
     };
     let mut next = 0usize;
     while next < end {
@@ -336,5 +366,33 @@ mod tests {
         assert_eq!(check(&[0x61, 0xC3]), Some(false));
         assert_eq!(check(&[0xED, 0xBF, 0xBF]), Some(true));
         assert_eq!(check(&[0xF5, 0x80, 0x80, 0x80]), Some(false));
+        // A string inside a larger array: a positive length reads only its own bytes.
+        assert_eq!(is_utf8_in(c"ab", 7), Ok(true));
+    }
+
+    /// The narrowed `int len` for lengths no test can allocate: `walk` takes `strlen` apart from
+    /// the bytes, which a negative or zero `len` never reads.
+    #[test]
+    fn is_utf8_narrows_the_length() {
+        const INT_MIN: u64 = 1 << 31;
+        let undefined = Err(UiHeaderError::Undefined {
+            upstream: "IsUTF8",
+            reason: "a length that wraps to a negative int points before the string's array",
+        });
+        // 2^32 bytes: len 0, true without a read.
+        assert_eq!(walk(b"\0", 1 << 32, 0), Ok(true));
+        // 2^32 + 2 bytes: len 2, only the first two are checked.
+        assert_eq!(walk(&[0x61, 0x62, 0xFF, 0], (1 << 32) + 2, 0), Ok(true));
+        assert_eq!(walk(&[0x61, 0xC3, 0xA9, 0], (1 << 32) + 2, 0), Ok(false));
+        // 2^31 bytes: len INT_MIN. At the array's first element (the adapter's std::string),
+        // end leaves the array: undefined.
+        assert_eq!(walk(b"\0", INT_MIN, 0), undefined);
+        assert_eq!(walk(b"\0", INT_MIN, (1 << 31) - 1), undefined);
+        // 2^31 elements into a larger array, end is its first element: the loop is skipped and
+        // next > end, so false.
+        assert_eq!(walk(b"\0", INT_MIN, 1 << 31), Ok(false));
+        // 2^32 - 1 bytes: len -1, one element before aString.
+        assert_eq!(walk(b"\0", (1 << 32) - 1, 0), undefined);
+        assert_eq!(walk(b"\0", (1 << 32) - 1, 1), Ok(false));
     }
 }
