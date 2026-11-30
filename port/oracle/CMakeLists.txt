@@ -621,6 +621,14 @@ set_source_files_properties( "${LIBRARY_TABLE_P001_SHIM}" PROPERTIES INCLUDE_DIR
 set( GAL_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/gal_pure_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GAL_PURE_P001_SHIM}" )
 set( GAL_PURE_P001_PROBE "${ORACLE_OVERLAY}/reference/gal_pure_cursor_probe.cpp" )
+# The libs/core UI-class header adapter (kicad_algo.h, multivector.h, raii.h, utf8.h and
+# json_serializers.h) follows every previously qualified object, the include/gal pure header
+# adapter included, so none of its weak template copies (wxString, nlohmann::json,
+# boost::ptr_vector, std::sort, std::unique) is selected ahead of an earlier adapter's. It compiles
+# the five pinned headers unchanged; utf8.h's out-of-line members are the genuine
+# libs/core/utf8.cpp of the core archive kimath links.
+set( CORE_UI_HEADERS_P001_SHIM "${ORACLE_OVERLAY}/shims/core_ui_headers_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${CORE_UI_HEADERS_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -664,7 +672,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${PROPERTIES_P002_SHIM}"
                 ${KIPLATFORM_WXGTK_UI_P001_SOURCES}
                 "${LIBRARY_TABLE_P001_SHIM}"
-                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}" )
+                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
+                "${CORE_UI_HEADERS_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -749,7 +758,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${PROPERTIES_P002_SHIM}"
                 ${KIPLATFORM_WXGTK_UI_P001_SOURCES}
                 "${LIBRARY_TABLE_P001_SHIM}"
-                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}" )
+                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
+                "${CORE_UI_HEADERS_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
