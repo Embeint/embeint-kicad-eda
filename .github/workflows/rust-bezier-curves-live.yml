@@ -3,11 +3,45 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-bezier-curves-shim/**
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-hash/**
       - rust/kicad-math/**
-      - port/oracle/**
+      - rust/kicad-md5/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/cases/libs.kimath.include.application.pure.p001.jsonl
+      - rust/kicad-hash-shim/src/operations.rs
+      - port/oracle/.gitattributes
+      - port/oracle/CMakeLists.txt
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.cpp
+      - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_protocol.py
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/bezier-curves-controls.jsonl
+      - port/oracle/shims/kimath_src_bezier_curves.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.src.bezier_curves.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.bezier_curves.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.bezier_curves.application.ui.p001*
       - port/units/libs.kimath.src.bezier_curves.application.ui.p001.toml
       - .github/workflows/rust-bezier-curves-live.yml
   workflow_dispatch:
@@ -32,8 +66,8 @@ jobs:
           rustup default 1.99.1
           # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
           for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
       - name: Check portable implementation, generated corpus and controls
         run: |
           cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-hash -p kicad-bezier-curves-shim --check

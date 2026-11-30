@@ -3,16 +3,50 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-shape-headers-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-math/**
-      # The case generator reuses the seg, circle and shape_arc generators' exact mirrors (the
-      # last loads the geometry pure p001 generator's arc constructor replay).
-      - rust/kicad-seg-shim/generate_cases.py
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-shape-headers-shim/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
       - rust/kicad-circle-shim/generate_cases.py
-      - rust/kicad-shape-arc-shim/generate_cases.py
       - rust/kicad-geometry-pure-shim/generate_cases.py
-      - port/oracle/**
+      - rust/kicad-seg-shim/generate_cases.py
+      - rust/kicad-shape-arc-shim/generate_cases.py
+      - port/oracle/.gitattributes
+      - port/oracle/CMakeLists.txt
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.cpp
+      - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_protocol.py
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/circle-controls.jsonl
+      - port/oracle/fixtures/geometry-pure-p001-controls.jsonl
+      - port/oracle/fixtures/seg-controls.jsonl
+      - port/oracle/fixtures/shape-arc-controls.jsonl
+      - port/oracle/fixtures/shape-headers-controls.jsonl
+      - port/oracle/shims/kimath_include_geometry_p003.cpp
+      - port/oracle/shims/shape_arc_guard.h
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.include.geometry.application.ui.p003.jsonl
+      - port/goldens/libs.kimath.include.geometry.application.ui.p003.jsonl
+      - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p003*
       - port/units/libs.kimath.include.geometry.application.ui.p003.toml
       - .github/workflows/rust-shape-headers-live.yml
   workflow_dispatch:
@@ -37,8 +71,8 @@ jobs:
           rustup default 1.99.1
           # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
           for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
       - name: Check portable implementation, generated corpus and controls
         run: |
           cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-shape-headers-shim --check
