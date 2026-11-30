@@ -15,7 +15,8 @@
 //
 // Each request's fixture is a subclass that sets the protected base and format members from the
 // request (PNG_PLOTTER's private members are set by its stand-in constructor from the pending
-// request state, and read through the header's public accessors). The `base` fixture overrides
+// request state, read through the header's public accessors, and the members no accessor reads
+// through the addresses that constructor records). The `base` fixture overrides
 // only the pure virtual functions; its PenTo records each call. Each scripted call goes through
 // PLOTTER& (virtual members dispatch to the format plotter's inline overrides) or, for a format
 // plotter's own members, its static type. PAGE_INFO values are genuine: the protected constructor
@@ -86,6 +87,17 @@ struct PNG_PENDING
 };
 
 PNG_PENDING g_pngPending;
+
+/// The PNG_PLOTTER private members no header accessor reads, recorded by the stand-in
+/// constructor of the one PNG fixture alive during a request.
+struct PNG_PRIVATE
+{
+    cairo_surface_t* const* surface = nullptr;
+    cairo_t* const*         context = nullptr;
+    const COLOR4D*          currentColor = nullptr;
+};
+
+PNG_PRIVATE g_pngPrivate;
 
 /// The deferred callees the DXF constructor body reaches, in order.
 std::vector<std::string> g_dxfCalls;
@@ -379,7 +391,8 @@ void GERBER_PLOTTER::ThickArc( const VECTOR2D&, const EDA_ANGLE&, const EDA_ANGL
 }
 
 // PNG_PLOTTER: the destructor is the key function. The stand-in constructor sets the private
-// members from the pending request state; nothing here touches Cairo.
+// members from the pending request state and records the addresses of those no accessor reads;
+// nothing here touches Cairo.
 PNG_PLOTTER::PNG_PLOTTER() :
         m_surface( nullptr ),
         m_context( nullptr ),
@@ -390,8 +403,12 @@ PNG_PLOTTER::PNG_PLOTTER() :
         m_backgroundColor( g_pngPending.background ),
         m_currentColor( g_pngPending.current )
 {
+    g_pngPrivate = PNG_PRIVATE{ &m_surface, &m_context, &m_currentColor };
 }
-PNG_PLOTTER::~PNG_PLOTTER() = default;
+PNG_PLOTTER::~PNG_PLOTTER()
+{
+    g_pngPrivate = PNG_PRIVATE{};
+}
 bool PNG_PLOTTER::OpenFile( const wxString& ) { Unreachable( "PNG_PLOTTER::OpenFile" ); }
 bool PNG_PLOTTER::StartPlot( const wxString& ) { Unreachable( "PNG_PLOTTER::StartPlot" ); }
 bool PNG_PLOTTER::EndPlot() { Unreachable( "PNG_PLOTTER::EndPlot" ); }
@@ -1396,15 +1413,26 @@ public:
 class PNG_FIXTURE : public FIXTURE<PNG_PLOTTER>
 {
 public:
-    /// The private members, through the header's accessors.
+    /// The private members: through the header's accessors, and m_currentColor and the Cairo
+    /// handles (identities: the fixture holds none) through the addresses the stand-in
+    /// constructor recorded.
     JSON PngJSON() const
     {
+        if( !g_pngPrivate.currentColor )
+            throw std::logic_error( "PNG private members not recorded" );
+
+        if( *g_pngPrivate.surface || *g_pngPrivate.context )
+            throw std::logic_error( "Cairo handle is not null" );
+
         return JSON{ { "resolution", GetResolution() },
                      { "pixel_width", GetPixelWidth() },
                      { "pixel_height", GetPixelHeight() },
                      { "antialias", GetAntialias() },
                      { "background_color", ColorJSON( GetBackgroundColor() ) },
-                     { "y_axis_reversed", GetYAxisReversed() } };
+                     { "y_axis_reversed", GetYAxisReversed() },
+                     { "current_color", ColorJSON( *g_pngPrivate.currentColor ) },
+                     { "surface", nullptr },
+                     { "context", nullptr } };
     }
 };
 

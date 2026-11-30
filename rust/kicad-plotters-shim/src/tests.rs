@@ -35,3 +35,26 @@ fn malformed_and_undefined() {
     let r = reply(json!({"op": "nope"}));
     assert_eq!(r["error"]["message"], "unknown operation");
 }
+
+/// The corpus input of `case`.
+fn corpus_input(case: &str) -> Value {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../port/cases/include.plotters.application.ui.p001.jsonl"
+    );
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    text.lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .find(|c| c["case"] == case)
+        .map_or(Value::Null, |c| c["input"].clone())
+}
+
+#[test]
+fn png_snapshot_holds_every_member() {
+    let input = corpus_input("png-single-get_resolution");
+    let r = reply(input.clone());
+    let png = &r["result"]["initial"]["png"];
+    assert_eq!(png["current_color"], input["state"]["png"]["current_color"]);
+    assert_eq!(png["surface"], Value::Null);
+    assert_eq!(png["context"], Value::Null);
+}

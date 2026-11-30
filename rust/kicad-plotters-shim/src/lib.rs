@@ -856,7 +856,8 @@ fn png_state(base: PlotterState, v: &Value) -> Result<PngPlotter> {
     })
 }
 
-/// The PNG members are private: they are observed through the header's accessors.
+/// The PNG members are private in C++: those the header's accessors read through them, the
+/// current colour and the Cairo handles (identities, `null` when none) directly.
 fn png_json(p: &PngPlotter) -> Value {
     json!({
         "resolution": p.get_resolution(),
@@ -865,6 +866,9 @@ fn png_json(p: &PngPlotter) -> Value {
         "antialias": p.get_antialias(),
         "background_color": color_json(&p.get_background_color()),
         "y_axis_reversed": p.get_y_axis_reversed(),
+        "current_color": color_json(&p.current_color),
+        "surface": handle_json(p.surface.map(|h| h.0)),
+        "context": handle_json(p.context.map(|h| h.0)),
     })
 }
 
