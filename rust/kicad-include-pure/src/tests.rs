@@ -11,6 +11,14 @@ use crate::ki_any::{
     any_cast_copy, any_cast_move, any_cast_mut, any_cast_ptr, any_cast_ptr_mut, any_cast_ref,
     hash_bytes, AnyError, AnyType, BadAnyCast, KiAny, Module, Thrown, TypeInfo, UndefinedAccess,
 };
+
+/// The value a pointer cast reaches, read through the accepted pointer (`None` for `nullptr`).
+fn read<T: AnyType>(any: &KiAny) -> Result<Option<T>, AnyError> {
+    match any_cast_ptr::<T>(Some(any))? {
+        None => Ok(None),
+        Some(p) => Ok(Some(p.get()?.copy()?)),
+    }
+}
 use crate::Error;
 
 #[test]
@@ -119,7 +127,8 @@ fn internal_storage_moves_and_destroys_on_transfer() -> Result<(), AnyError> {
     let b = KiAny::move_from(&mut a)?;
     assert!(!a.has_value());
     assert_eq!(b.type_info().name(), "3Rec");
-    assert!(any_cast_ptr::<Rec>(Some(&b)).is_ok_and(|r| r.is_some_and(|r| r.small)));
+    assert!(any_cast_ptr::<Rec>(Some(&b))
+        .is_ok_and(|r| r.is_some_and(|r| r.get().is_ok_and(|r| r.small))));
     let copy = any_cast_copy::<Rec>(&b)?;
     copy.destroy();
     drop(b);
@@ -183,24 +192,6 @@ impl AnyType for Vector {
     fn destroy(self) {}
 }
 
-/// A distinct C++ type whose `type_info` name equals `int`'s: an internal-linkage type has a
-/// leading `*` that `name()` drops, so its hash is `int`'s.
-struct Imposter(u8);
-
-impl AnyType for Imposter {
-    const TYPE: TypeInfo = TypeInfo::new("*i");
-    const SIZE: usize = 1;
-    const ALIGN: usize = 1;
-    const NOTHROW_MOVE: bool = true;
-    fn copy(&self) -> Result<Self, Thrown> {
-        Ok(Self(self.0))
-    }
-    fn take(&mut self) -> Result<Self, Thrown> {
-        Ok(Self(self.0))
-    }
-    fn destroy(self) {}
-}
-
 #[test]
 fn another_modules_manager_casts_by_hash() -> Result<(), AnyError> {
     let library = Module::new(1);
@@ -213,14 +204,12 @@ fn another_modules_manager_casts_by_hash() -> Result<(), AnyError> {
         local.type_info().hash_code()
     );
     // The main module's casts accept the object by its hash and return it.
-    assert_eq!(any_cast_ptr::<Int>(Some(&produced)), Ok(Some(&Int(42))));
-    assert_eq!(any_cast_ref::<Int>(&produced)?, &Int(42));
-    any_cast_mut::<Int>(&mut produced)?.0 = 43;
+    assert_eq!(read::<Int>(&produced), Ok(Some(Int(42))));
+    assert_eq!(any_cast_ref::<Int>(&produced)?.get()?, &Int(42));
+    any_cast_mut::<Int>(&mut produced)?.into_mut()?.0 = 43;
     assert_eq!(any_cast_copy::<Int>(&produced)?, Int(43));
-    assert_eq!(
-        any_cast_ptr_mut::<Int>(Some(&mut produced)),
-        Ok(Some(&mut Int(43)))
-    );
+    let mut p = any_cast_ptr_mut::<Int>(Some(&mut produced))?.ok_or(BadAnyCast)?;
+    assert_eq!(p.get_mut()?, &mut Int(43));
     // Copies and transfers keep the producing module's manager.
     let copy = KiAny::copy_from(&produced)?;
     assert_eq!(copy.manager(), produced.manager());
@@ -235,7 +224,7 @@ fn another_modules_manager_casts_by_hash() -> Result<(), AnyError> {
         any_cast_move::<Vector>(&mut vector)?,
         Vector(alloc::vec![7, 7, 7])
     );
-    assert_eq!(any_cast_ref::<Vector>(&vector)?, &Vector(Vec::new()));
+    assert_eq!(any_cast_ref::<Vector>(&vector)?.get()?, &Vector(Vec::new()));
     Ok(())
 }
 
@@ -243,12 +232,12 @@ fn another_modules_manager_casts_by_hash() -> Result<(), AnyError> {
 fn another_modules_manager_with_another_hash_does_not_cast() -> Result<(), AnyError> {
     let library = Module::new(1);
     let mut produced = library.in_place(|| Ok(Double))?;
-    assert_eq!(any_cast_ptr::<Int>(Some(&produced)), Ok(None));
-    assert_eq!(any_cast_ptr_mut::<Int>(Some(&mut produced)), Ok(None));
-    assert_eq!(
+    assert!(any_cast_ptr::<Int>(Some(&produced)).is_ok_and(|p| p.is_none()));
+    assert!(any_cast_ptr_mut::<Int>(Some(&mut produced)).is_ok_and(|p| p.is_none()));
+    assert!(matches!(
         any_cast_ref::<Int>(&produced),
         Err(AnyError::BadAnyCast(BadAnyCast))
-    );
+    ));
     assert_eq!(
         any_cast_copy::<Int>(&produced),
         Err(AnyError::BadAnyCast(BadAnyCast))
@@ -258,15 +247,138 @@ fn another_modules_manager_with_another_hash_does_not_cast() -> Result<(), AnyEr
     Ok(())
 }
 
+/// Defines a 4-byte C++ class type `{ int value; }` with the `type_info` name `$raw`.
+macro_rules! probe_type {
+    ($(#[$doc:meta])* $name:ident, $raw:literal, $size:literal, $nothrow:literal) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct $name(i32);
+
+        impl AnyType for $name {
+            const TYPE: TypeInfo = TypeInfo::new($raw);
+            const SIZE: usize = $size;
+            const ALIGN: usize = 4;
+            const NOTHROW_MOVE: bool = $nothrow;
+            fn copy(&self) -> Result<Self, Thrown> {
+                Ok(*self)
+            }
+            fn take(&mut self) -> Result<Self, Thrown> {
+                Ok(*self)
+            }
+            fn destroy(self) {}
+        }
+    };
+}
+
+probe_type!(
+    /// One translation unit's `namespace { struct Probe { int value; }; }`.
+    Probe,
+    "*N12_GLOBAL__N_15ProbeE",
+    4,
+    true
+);
+probe_type!(
+    /// Another translation unit's `namespace { struct Probe { int value; }; }`: a distinct C++
+    /// type with the same mangled name, so the same `hash_code`, and its own managers.
+    OtherProbe,
+    "*N12_GLOBAL__N_15ProbeE",
+    4,
+    true
+);
+probe_type!(
+    /// An anonymous-namespace `Probe` too large for the buffer (external storage).
+    BigProbe,
+    "*N12_GLOBAL__N_15ProbeE",
+    16,
+    true
+);
+probe_type!(
+    /// An anonymous-namespace `Probe` with a potentially throwing move (external storage).
+    ThrowingProbe,
+    "*N12_GLOBAL__N_15ProbeE",
+    4,
+    false
+);
+
 #[test]
-fn equal_hashes_of_distinct_types_refuse_the_access() -> Result<(), AnyError> {
-    let imposter = KiAny::in_place(|| Ok(Imposter(9)))?;
-    assert_eq!(imposter.type_info().hash_code(), Int::TYPE.hash_code());
-    assert_eq!(any_cast_ptr::<Int>(Some(&imposter)), Err(UndefinedAccess));
+fn equal_hashes_of_distinct_types_form_the_pointer_and_refuse_the_read() -> Result<(), AnyError> {
+    let library = Module::new(1);
+    let mut produced = library.in_place(|| Ok(OtherProbe(42)))?;
+    let local = KiAny::in_place(|| Ok(Probe(1)))?;
+    assert_ne!(produced.manager(), local.manager());
+    assert_eq!(produced.type_info(), local.type_info());
+    assert_eq!(produced.type_info().name(), "N12_GLOBAL__N_15ProbeE");
+    // any_cast<Probe>( &produced ) != nullptr: defined, and true (accepted by the hash).
+    let p = any_cast_ptr::<Probe>(Some(&produced))?.ok_or(BadAnyCast)?;
+    assert!(!p.is_object());
+    // It is the address of the buffer, where the producer's object lives.
+    let own = library
+        .any_cast_ptr::<OtherProbe>(Some(&produced))?
+        .ok_or(BadAnyCast)?;
+    assert!(own.is_object());
+    assert_eq!(p.address(), own.address());
+    // Reading through it would read an OtherProbe through Probe: undefined, refused.
+    assert_eq!(p.get(), Err(UndefinedAccess));
     assert_eq!(
-        any_cast_ref::<Int>(&imposter),
+        read::<Probe>(&produced),
         Err(AnyError::Undefined(UndefinedAccess))
     );
-    assert!(any_cast_ptr::<Imposter>(Some(&imposter)).is_ok_and(|p| p.is_some_and(|p| p.0 == 9)));
+    // The reference casts bind the reference; using it is the refused access.
+    assert!(any_cast_ref::<Probe>(&produced)?.get().is_err());
+    let mut r = any_cast_mut::<Probe>(&mut produced)?;
+    assert_eq!(r.get_mut(), Err(UndefinedAccess));
+    // The value casts read (copy or move) the object.
+    assert_eq!(
+        any_cast_copy::<Probe>(&produced),
+        Err(AnyError::Undefined(UndefinedAccess))
+    );
+    assert_eq!(
+        any_cast_move::<Probe>(&mut produced),
+        Err(AnyError::Undefined(UndefinedAccess))
+    );
+    // The producer's own object is unchanged and its own casts read it.
+    assert_eq!(
+        library.any_cast_copy::<OtherProbe>(&produced)?,
+        OtherProbe(42)
+    );
+    Ok(())
+}
+
+#[test]
+fn equal_hashes_across_storage_modes() -> Result<(), AnyError> {
+    // An external object, an internal U: Manager_Internal<U> returns the buffer (which holds
+    // the heap pointer), not the object's address.
+    let big = KiAny::in_place(|| Ok(BigProbe(5)))?;
+    let p = any_cast_ptr::<Probe>(Some(&big))?.ok_or(BadAnyCast)?;
+    let own = any_cast_ptr::<BigProbe>(Some(&big))?.ok_or(BadAnyCast)?;
+    assert_ne!(p.address(), own.address());
+    assert_eq!(p.get(), Err(UndefinedAccess));
+    assert_eq!(own.get(), Ok(&BigProbe(5)));
+    // An external object, an external U: the stored pointer, the object's address.
+    let q = any_cast_ptr::<ThrowingProbe>(Some(&big))?.ok_or(BadAnyCast)?;
+    assert_eq!(q.address(), own.address());
+    assert_eq!(q.get(), Err(UndefinedAccess));
+    // An internal object, an external U: Manager_External<U>::do_access reads m_ptr, whose
+    // storage the object reused: the cast itself is undefined.
+    let mut small = KiAny::in_place(|| Ok(Probe(6)))?;
+    assert!(matches!(
+        any_cast_ptr::<BigProbe>(Some(&small)),
+        Err(UndefinedAccess)
+    ));
+    assert!(matches!(
+        any_cast_ptr_mut::<ThrowingProbe>(Some(&mut small)),
+        Err(UndefinedAccess)
+    ));
+    assert!(matches!(
+        any_cast_ref::<BigProbe>(&small),
+        Err(AnyError::Undefined(UndefinedAccess))
+    ));
+    // Two any objects never share an address; the same object's casts do.
+    let other = KiAny::in_place(|| Ok(Probe(6)))?;
+    let a = any_cast_ptr::<Probe>(Some(&small))?.ok_or(BadAnyCast)?;
+    let b = any_cast_ptr::<Probe>(Some(&other))?.ok_or(BadAnyCast)?;
+    let c = any_cast_ptr::<OtherProbe>(Some(&small))?.ok_or(BadAnyCast)?;
+    assert_ne!(a.address(), b.address());
+    assert_eq!(a.address(), c.address());
     Ok(())
 }

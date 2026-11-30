@@ -24,11 +24,18 @@
 //! own `m_manage_fn`. The free functions below are the templates as [`Module::MAIN`]
 //! instantiates them, and [`Module`]'s methods the same templates in another module.
 //! `any_caster` accepts an object whose manager is the caster's own `Manager<U>` or whose
-//! `type()` has the caster's `typeid( T ).hash_code()`; the access is then keyed on the Rust
-//! value type, so an object that another module's manager made for the same type is
-//! returned. When the hash accepts an object of another Rust type (distinct C++ types with
-//! equal `hash_code`s), C++ reads that object through the wrong type, which is undefined: the
-//! cast reports [`UndefinedAccess`] instead of reinterpreting it.
+//! `type()` has the caster's `typeid( T ).hash_code()`, and returns
+//! `Manager<U>::do_access( m_storage )`: a pointer, which forming and comparing does not read
+//! the object. A pointer cast therefore yields an [`AnyPtr`] / [`AnyPtrMut`], an opaque
+//! accepted pointer whose [`Address`] can be compared; reading or writing through it is a
+//! separate, typed access keyed on the Rust value type, so an object that another module's
+//! manager made for the same type is returned with its value. When the hash accepts an object
+//! of another Rust type (distinct C++ types with equal `hash_code`s, such as two
+//! anonymous-namespace types of one name in two translation units), the pointer is still
+//! formed and non-null; only an access through it reads that object through the wrong type,
+//! which is undefined, and that access reports [`UndefinedAccess`] instead of reinterpreting
+//! anything. The one cast that is itself undefined is `Manager_External<U>::do_access` on an
+//! object in the buffer: it reads `m_storage.m_ptr`, whose storage the object reused.
 //!
 //! A C++ exception escaping a constructor is a [`Thrown`]. Members the header declares
 //! `noexcept` (the move constructor, move assignment, `swap`, `reset`) report
@@ -124,8 +131,10 @@ impl BadAnyCast {
 }
 
 /// `any_caster` accepted a contained object of a different type, by an equal
-/// `type_info::hash_code` of distinct types: `Manager<U>::do_access` reads that object through
-/// `U`, which is undefined behaviour, so the access is refused.
+/// `type_info::hash_code` of distinct types, and the operation would then be undefined: a read
+/// or write through the accepted `U*` (or the `U&` bound to `*p`) of an object that is not a
+/// `U`, or `Manager_External<U>::do_access` reading `m_storage.m_ptr` while the object lives
+/// in the buffer. Forming the pointer otherwise is defined and is not refused.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UndefinedAccess;
 
@@ -141,7 +150,7 @@ impl UndefinedAccess {
 pub enum AnyError {
     /// `ki::bad_any_cast` was thrown.
     BadAnyCast(BadAnyCast),
-    /// The cast would read an object through another type (undefined behaviour).
+    /// The cast would access an object through another type (undefined behaviour).
     Undefined(UndefinedAccess),
     /// A contained type's constructor threw.
     Thrown(Thrown),
@@ -564,22 +573,180 @@ impl KiAny {
         self.manager() == Some(ManagerId::of::<U>(module))
     }
 
-    /// `any::Manager<U>::do_access( m_storage )` as `const U*`, for an object `any_caster`
-    /// accepted: the contained object when it is a `U` (whichever module's manager made it),
-    /// else [`UndefinedAccess`] (C++ would read it through `U`).
-    fn do_access<U: Any>(&self) -> Result<&U, UndefinedAccess> {
-        self.value
-            .as_ref()
-            .and_then(|value| value.access().downcast_ref::<U>())
-            .ok_or(UndefinedAccess)
+    /// The address `any::Manager<U>::do_access( m_storage )` returns for the contained object
+    /// `value` of this any, `U` using internal storage when `u_internal`; `None` when forming it
+    /// is itself undefined.
+    ///
+    /// - `U` is the contained type: the object's address (the buffer, or the heap object).
+    /// - `Manager_Internal<U>`: `static_cast<U*>( &m_storage.m_buffer )`, the buffer's address
+    ///   (`U` fits it and its alignment, so the conversion keeps the address), whatever lives
+    ///   there.
+    /// - `Manager_External<U>` with an external object: `static_cast<U*>( m_storage.m_ptr )`,
+    ///   the heap object's address (GCC's conversion from `void*` keeps the address).
+    /// - `Manager_External<U>` with an internal object: reading `m_storage.m_ptr`, whose
+    ///   storage the object reused, is undefined.
+    fn accepted_address(
+        &self,
+        value: &dyn Erased,
+        same_type: bool,
+        u_internal: bool,
+    ) -> Option<Address> {
+        let buffer = Address(core::ptr::from_ref(self).addr());
+        let object = Address(core::ptr::from_ref(value).cast::<()>().addr());
+        let stored_internal = value.internal();
+        if same_type {
+            Some(if stored_internal { buffer } else { object })
+        } else if u_internal {
+            Some(buffer)
+        } else if stored_internal {
+            None
+        } else {
+            Some(object)
+        }
+    }
+
+    /// `any::Manager<U>::do_access( m_storage )` as `const U*`, for a non-empty object
+    /// `any_caster` accepted (`None` only for an empty one, which `any_caster` never accepts):
+    /// the accepted pointer, or [`UndefinedAccess`] when forming it reads `m_ptr` (see
+    /// [`AnyPtr`]).
+    fn do_access<V: CastTarget>(&self) -> Result<Option<AnyPtr<'_, V::Value>>, UndefinedAccess> {
+        let Some(value) = self.value.as_deref() else {
+            return Ok(None);
+        };
+        let same_type = value.access().is::<V::Value>();
+        let address = self
+            .accepted_address(value, same_type, V::INTERNAL_STORAGE)
+            .ok_or(UndefinedAccess)?;
+        Ok(Some(AnyPtr {
+            object: value,
+            address,
+            target: PhantomData,
+        }))
     }
 
     /// `any::Manager<U>::do_access( m_storage )` as `U*`.
-    fn do_access_mut<U: Any>(&mut self) -> Result<&mut U, UndefinedAccess> {
-        self.value
-            .as_mut()
-            .and_then(|value| value.access_mut().downcast_mut::<U>())
+    fn do_access_mut<V: CastTarget>(
+        &mut self,
+    ) -> Result<Option<AnyPtrMut<'_, V::Value>>, UndefinedAccess> {
+        let Some(value) = self.value.as_deref() else {
+            return Ok(None);
+        };
+        let same_type = value.access().is::<V::Value>();
+        let address = self
+            .accepted_address(value, same_type, V::INTERNAL_STORAGE)
+            .ok_or(UndefinedAccess)?;
+        Ok(self.value.as_deref_mut().map(|object| AnyPtrMut {
+            object,
+            address,
+            target: PhantomData,
+        }))
+    }
+}
+
+/// The address a pointer `any_cast` returned, for equality comparisons only (the model's
+/// stand-in for the C++ pointer value: the any's buffer or the contained heap object).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Address(usize);
+
+/// The non-null `const U*` a pointer `any_cast` returned, and the `const U&` a reference
+/// `any_cast` binds to `*p`: `any::Manager<U>::do_access( m_storage )` for an object
+/// `any_caster` accepted.
+///
+/// Forming, null-checking and comparing the pointer, and binding the reference, read nothing,
+/// so they are defined even when the contained object is not a `U` (distinct C++ types with
+/// equal `hash_code`s). [`AnyPtr::get`] is the typed access through it (`*p` read, or the
+/// reference used): the object when it is a `U`, whichever module's manager made it, else
+/// [`UndefinedAccess`].
+pub struct AnyPtr<'a, U> {
+    /// The contained object (with its manager).
+    object: &'a dyn Erased,
+    /// The pointer's address.
+    address: Address,
+    target: PhantomData<fn() -> U>,
+}
+
+impl<'a, U: Any> AnyPtr<'a, U> {
+    /// The pointer value (compared with another accepted pointer's).
+    pub fn address(&self) -> Address {
+        self.address
+    }
+
+    /// Whether the accepted object is a `U`, so that [`AnyPtr::get`] succeeds.
+    pub fn is_object(&self) -> bool {
+        self.object.access().is::<U>()
+    }
+
+    /// An access through the pointer: the contained `U`, or [`UndefinedAccess`] when the
+    /// object is of another type.
+    pub fn get(&self) -> Result<&'a U, UndefinedAccess> {
+        self.object
+            .access()
+            .downcast_ref::<U>()
             .ok_or(UndefinedAccess)
+    }
+}
+
+impl<U> core::fmt::Debug for AnyPtr<'_, U> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("AnyPtr")
+            .field("type", &self.object.type_info().name())
+            .field("address", &self.address)
+            .finish()
+    }
+}
+
+/// The non-null `U*` a pointer `any_cast` on a non-const any returned, and the `U&` / `U&&`
+/// a reference `any_cast` binds to `*p` (see [`AnyPtr`]).
+pub struct AnyPtrMut<'a, U> {
+    /// The contained object (with its manager).
+    object: &'a mut dyn Erased,
+    /// The pointer's address.
+    address: Address,
+    target: PhantomData<fn() -> U>,
+}
+
+impl<'a, U: Any> AnyPtrMut<'a, U> {
+    /// The pointer value (compared with another accepted pointer's).
+    pub fn address(&self) -> Address {
+        self.address
+    }
+
+    /// Whether the accepted object is a `U`, so that the accesses succeed.
+    pub fn is_object(&self) -> bool {
+        self.object.access().is::<U>()
+    }
+
+    /// A read through the pointer: the contained `U`, or [`UndefinedAccess`].
+    pub fn get(&self) -> Result<&U, UndefinedAccess> {
+        self.object
+            .access()
+            .downcast_ref::<U>()
+            .ok_or(UndefinedAccess)
+    }
+
+    /// A read or write through the pointer: the contained `U`, or [`UndefinedAccess`].
+    pub fn get_mut(&mut self) -> Result<&mut U, UndefinedAccess> {
+        self.object
+            .access_mut()
+            .downcast_mut::<U>()
+            .ok_or(UndefinedAccess)
+    }
+
+    /// [`AnyPtrMut::get_mut`] for the whole borrow.
+    pub fn into_mut(self) -> Result<&'a mut U, UndefinedAccess> {
+        self.object
+            .access_mut()
+            .downcast_mut::<U>()
+            .ok_or(UndefinedAccess)
+    }
+}
+
+impl<U> core::fmt::Debug for AnyPtrMut<'_, U> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("AnyPtrMut")
+            .field("type", &self.object.type_info().name())
+            .field("address", &self.address)
+            .finish()
     }
 }
 
@@ -670,16 +837,16 @@ impl Module {
     }
 
     /// `const ValueType* any_cast( const any* any ) noexcept` compiled in this module:
-    /// `nullptr` for a function type or a null `any`, else `any_caster`'s result. An accepted
-    /// object of another Rust type is [`UndefinedAccess`].
+    /// `nullptr` for a function type or a null `any`, else `any_caster`'s result, the accepted
+    /// pointer (see [`AnyPtr`]; [`UndefinedAccess`] only where forming it is undefined).
     pub fn any_cast_ptr<V: CastTarget>(
         self,
         any: Option<&KiAny>,
-    ) -> Result<Option<&V::Value>, UndefinedAccess> {
+    ) -> Result<Option<AnyPtr<'_, V::Value>>, UndefinedAccess> {
         if V::IS_OBJECT {
             if let Some(any) = any {
                 if self.any_caster::<V>(any) {
-                    return any.do_access::<V::Value>().map(Some);
+                    return any.do_access::<V>();
                 }
             }
         }
@@ -690,40 +857,48 @@ impl Module {
     pub fn any_cast_ptr_mut<V: CastTarget>(
         self,
         any: Option<&mut KiAny>,
-    ) -> Result<Option<&mut V::Value>, UndefinedAccess> {
+    ) -> Result<Option<AnyPtrMut<'_, V::Value>>, UndefinedAccess> {
         if V::IS_OBJECT {
             if let Some(any) = any {
                 if self.any_caster::<V>(any) {
-                    return any.do_access_mut::<V::Value>().map(Some);
+                    return any.do_access_mut::<V>();
                 }
             }
         }
         Ok(None)
     }
 
-    /// `any_cast<const U&>( const any& )` compiled in this module: the contained object, or
-    /// `bad_any_cast`.
-    pub fn any_cast_ref<V: CastTarget>(self, any: &KiAny) -> Result<&V::Value, AnyError> {
+    /// `any_cast<const U&>( const any& )` compiled in this module: the reference bound to the
+    /// contained object (an [`AnyPtr`]; using it is the access), or `bad_any_cast`.
+    pub fn any_cast_ref<V: CastTarget>(
+        self,
+        any: &KiAny,
+    ) -> Result<AnyPtr<'_, V::Value>, AnyError> {
         Ok(self.any_cast_ptr::<V>(Some(any))?.ok_or(BadAnyCast)?)
     }
 
     /// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )` compiled in this module.
-    pub fn any_cast_mut<V: CastTarget>(self, any: &mut KiAny) -> Result<&mut V::Value, AnyError> {
+    pub fn any_cast_mut<V: CastTarget>(
+        self,
+        any: &mut KiAny,
+    ) -> Result<AnyPtrMut<'_, V::Value>, AnyError> {
         Ok(self.any_cast_ptr_mut::<V>(Some(any))?.ok_or(BadAnyCast)?)
     }
 
     /// `any_cast<U>( const any& )` and `any_cast<U>( any& )` compiled in this module: a copy
-    /// of the contained object, or `bad_any_cast`.
+    /// of the contained object (`static_cast<U>( *p )` reads it: [`UndefinedAccess`] if it is
+    /// not a `U`), or `bad_any_cast`.
     pub fn any_cast_copy<T: AnyType>(self, any: &KiAny) -> Result<T, AnyError> {
         let p = self.any_cast_ref::<T>(any)?;
-        Ok(p.copy()?)
+        Ok(p.get()?.copy()?)
     }
 
     /// `any_cast<U>( any&& )` compiled in this module: the contained object moved out (it
-    /// stays contained, moved-from), or `bad_any_cast`.
+    /// stays contained, moved-from; [`UndefinedAccess`] if it is not a `U`), or
+    /// `bad_any_cast`.
     pub fn any_cast_move<T: AnyType>(self, any: &mut KiAny) -> Result<T, AnyError> {
         let p = self.any_cast_mut::<T>(any)?;
-        Ok(p.take()?)
+        Ok(p.into_mut()?.take()?)
     }
 }
 
@@ -758,6 +933,9 @@ pub trait CastTarget {
     const DECAYED: bool = true;
     /// `std::is_copy_constructible_v<U>`.
     const COPY_CONSTRUCTIBLE: bool = true;
+    /// `Use_Internal_Storage<U>`, which selects `any::Manager<U>` and so what its `do_access`
+    /// reads (only consulted once every check above passes).
+    const INTERNAL_STORAGE: bool;
 }
 
 /// `const T` as the template argument of a pointer `any_cast`.
@@ -766,32 +944,33 @@ pub struct Const<T>(PhantomData<T>);
 impl<T: AnyType> CastTarget for Const<T> {
     type Value = T;
     const TYPE: TypeInfo = T::TYPE;
+    const INTERNAL_STORAGE: bool = use_internal_storage::<T>();
 }
 
 /// `const ValueType* any_cast( const any* any ) noexcept`: `nullptr` for a function type or a
 /// null `any`, else `any_caster`'s result (see [`Module::any_cast_ptr`]).
 pub fn any_cast_ptr<V: CastTarget>(
     any: Option<&KiAny>,
-) -> Result<Option<&V::Value>, UndefinedAccess> {
+) -> Result<Option<AnyPtr<'_, V::Value>>, UndefinedAccess> {
     Module::MAIN.any_cast_ptr::<V>(any)
 }
 
 /// `ValueType* any_cast( any* any ) noexcept`.
 pub fn any_cast_ptr_mut<V: CastTarget>(
     any: Option<&mut KiAny>,
-) -> Result<Option<&mut V::Value>, UndefinedAccess> {
+) -> Result<Option<AnyPtrMut<'_, V::Value>>, UndefinedAccess> {
     Module::MAIN.any_cast_ptr_mut::<V>(any)
 }
 
 /// `any_cast<const U&>( const any& )` (and `any_cast<U&>`'s const-reference forms): the
-/// contained object, or `bad_any_cast`.
-pub fn any_cast_ref<V: CastTarget>(any: &KiAny) -> Result<&V::Value, AnyError> {
+/// reference bound to the contained object (see [`AnyPtr`]), or `bad_any_cast`.
+pub fn any_cast_ref<V: CastTarget>(any: &KiAny) -> Result<AnyPtr<'_, V::Value>, AnyError> {
     Module::MAIN.any_cast_ref::<V>(any)
 }
 
-/// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )`: the contained object, or
-/// `bad_any_cast`.
-pub fn any_cast_mut<V: CastTarget>(any: &mut KiAny) -> Result<&mut V::Value, AnyError> {
+/// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )`: the reference bound to the contained
+/// object, or `bad_any_cast`.
+pub fn any_cast_mut<V: CastTarget>(any: &mut KiAny) -> Result<AnyPtrMut<'_, V::Value>, AnyError> {
     Module::MAIN.any_cast_mut::<V>(any)
 }
 
@@ -810,4 +989,5 @@ pub fn any_cast_move<T: AnyType>(any: &mut KiAny) -> Result<T, AnyError> {
 impl<T: AnyType> CastTarget for T {
     type Value = T;
     const TYPE: TypeInfo = T::TYPE;
+    const INTERNAL_STORAGE: bool = use_internal_storage::<T>();
 }
