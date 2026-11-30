@@ -15,7 +15,6 @@ on:
       - rust/kicad-clipper2/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
-      - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
