@@ -11,6 +11,7 @@ on:
       - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-ellipse-shim/**
+      - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
