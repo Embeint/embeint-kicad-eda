@@ -682,6 +682,30 @@ set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTOR
 # through ORACLE_COLOUR_WRAPS.
 set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
+# The include/richio.h, stroke_params.h, stroke_params_parser.h and template_fieldnames.h adapter
+# follows every previously qualified object, the common/gal application ui adapter included, so
+# none of its weak template copies (wxString, std::vector, std::unique_ptr, the shared_ptr control
+# blocks, JSON helpers) is selected ahead of an earlier adapter's. Its out-of-line bodies are the
+# genuine richio.cpp, dsnlexer.cpp and exceptions.cpp of calculator-reader-reference and
+# color4d.cpp of font-reference (no second copy). STROKE_PARAMS_PARSER's base is the generated
+# stroke_params_lexer.h, written here by the pinned generator with the arguments
+# common/CMakeLists.txt's make_lexer_export passes; the adapter includes the generated
+# stroke_params_keywords.cpp, and audit.py regenerates and compares both byte for byte.
+set( INCLUDE_THIN_P004_SHIM "${ORACLE_OVERLAY}/shims/include_thin_p004.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_THIN_P004_SHIM}" )
+set( STROKE_PARAMS_GENERATED "${CMAKE_BINARY_DIR}/stroke-params-generated" )
+file( MAKE_DIRECTORY "${STROKE_PARAMS_GENERATED}" )
+execute_process( COMMAND "${CMAKE_COMMAND}"
+    -Denum=STROKEPARAMS_T
+    "-DinputFile=${KICAD_REFERENCE_SOURCE}/common/stroke_params.keywords"
+    -DoutHeaderFile=stroke_params_lexer.h
+    -DoutCppFile=stroke_params_keywords.cpp
+    -DexportMacro=KICOMMON_API
+    -DexportMacroInclude=kicommon.h
+    -P "${KICAD_REFERENCE_SOURCE}/cmake/BuildSteps/TokenList2DsnLexer.cmake"
+    WORKING_DIRECTORY "${STROKE_PARAMS_GENERATED}" COMMAND_ERROR_IS_FATAL ANY )
+set_source_files_properties( "${INCLUDE_THIN_P004_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${STROKE_PARAMS_GENERATED}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -729,7 +753,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                "${INCLUDE_THIN_P004_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -824,7 +849,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                "${INCLUDE_THIN_P004_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference

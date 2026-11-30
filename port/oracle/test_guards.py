@@ -17,7 +17,8 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
                    check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
                    check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
-                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
+                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated,
+                   check_include_thin_p004, INCLUDE_THIN_P004_SHIM)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -168,6 +169,43 @@ class Guards(unittest.TestCase):
                     verify_reader_generated(build, source)
                 self.assertEqual(path.read_bytes(), b"changed", "audit must not repair a corrupted output")
                 path.write_bytes(original)
+
+    @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
+    def test_include_thin_adapter_includes_the_regenerated_stroke_lexer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, build, overlay = (root / name for name in ("source", "build", "overlay"))
+            generator = source / "cmake/BuildSteps/TokenList2DsnLexer.cmake"
+            generator.parent.mkdir(parents=True)
+            generator.write_text('file(WRITE "${outHeaderFile}" "header ${exportMacro}\\n")\n'
+                                 'file(WRITE "${outCppFile}" "source ${enum}\\n")\n',
+                                 encoding="utf-8")
+            generated = build / "stroke-params-generated"
+            generated.mkdir(parents=True)
+            header = generated / "stroke_params_lexer.h"
+            cpp = generated / "stroke_params_keywords.cpp"
+            header.write_bytes(b"header KICOMMON_API\n")
+            cpp.write_bytes(b"source STROKEPARAMS_T\n")
+            shim = overlay / INCLUDE_THIN_P004_SHIM
+            shim.parent.mkdir(parents=True)
+            shim.write_text("#include <stroke_params_keywords.cpp>\n", encoding="utf-8")
+            commands = [{"file": str(shim), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/shims/include_thin_p004.cpp.o"]}]
+            self.assertIsNotNone(check_include_thin_p004(commands, build, source, overlay))
+            self.assertIsNone(check_include_thin_p004([], build, source, overlay))
+            for path in (header, cpp):
+                original = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "differs"):
+                    check_include_thin_p004(commands, build, source, overlay)
+                path.write_bytes(original)
+            separate = commands + [{"file": str(cpp), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/stroke_params_keywords.cpp.o"]}]
+            with self.assertRaisesRegex(ValueError, "only through"):
+                check_include_thin_p004(separate, build, source, overlay)
+            shim.write_text("// no inclusion\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "does not include"):
+                check_include_thin_p004(commands, build, source, overlay)
 
     def test_resistor_requires_both_reference_tus_and_archive_link(self):
         with tempfile.TemporaryDirectory() as directory:
