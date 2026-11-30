@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "kicad-gal"
-description = "Portable port of KiCad's include/gal headers: KIGFX::COLOR4D and EDA_COLOR_T"
+description = "Portable port of KiCad's include/gal headers: COLOR4D, the compositor, cursor, display option and print interfaces"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,5 +10,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+kicad-core = { path = "../kicad-core" }
 kicad-hash = { path = "../kicad-hash" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-math = { path = "../kicad-math" }
