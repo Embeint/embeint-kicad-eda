@@ -8,7 +8,8 @@ use crate::hash_eda::HashFlags;
 use crate::hashtables::{fnv_1a, iequal_to, ki_hash_combine, KeywordMap};
 use crate::id::MainId;
 use crate::ki_any::{
-    any_cast_copy, any_cast_ptr, hash_bytes, AnyError, AnyType, KiAny, Thrown, TypeInfo,
+    any_cast_copy, any_cast_move, any_cast_mut, any_cast_ptr, any_cast_ptr_mut, any_cast_ref,
+    hash_bytes, AnyError, AnyType, BadAnyCast, KiAny, Module, Thrown, TypeInfo, UndefinedAccess,
 };
 use crate::Error;
 
@@ -118,7 +119,7 @@ fn internal_storage_moves_and_destroys_on_transfer() -> Result<(), AnyError> {
     let b = KiAny::move_from(&mut a)?;
     assert!(!a.has_value());
     assert_eq!(b.type_info().name(), "3Rec");
-    assert!(any_cast_ptr::<Rec>(Some(&b)).is_some_and(|r| r.small));
+    assert!(any_cast_ptr::<Rec>(Some(&b)).is_ok_and(|r| r.is_some_and(|r| r.small)));
     let copy = any_cast_copy::<Rec>(&b)?;
     copy.destroy();
     drop(b);
@@ -126,5 +127,146 @@ fn internal_storage_moves_and_destroys_on_transfer() -> Result<(), AnyError> {
         *log.borrow(),
         ["move 7", "destroy 7", "copy 7", "destroy 7", "destroy 7"]
     );
+    Ok(())
+}
+
+/// `int` (internal storage), as two modules both describe it.
+#[derive(Debug, PartialEq)]
+struct Int(i32);
+
+impl AnyType for Int {
+    const TYPE: TypeInfo = TypeInfo::new("i");
+    const SIZE: usize = 4;
+    const ALIGN: usize = 4;
+    const NOTHROW_MOVE: bool = true;
+    fn copy(&self) -> Result<Self, Thrown> {
+        Ok(Self(self.0))
+    }
+    fn take(&mut self) -> Result<Self, Thrown> {
+        Ok(Self(self.0))
+    }
+    fn destroy(self) {}
+}
+
+/// `double` (internal storage).
+struct Double;
+
+impl AnyType for Double {
+    const TYPE: TypeInfo = TypeInfo::new("d");
+    const SIZE: usize = 8;
+    const ALIGN: usize = 8;
+    const NOTHROW_MOVE: bool = true;
+    fn copy(&self) -> Result<Self, Thrown> {
+        Ok(Self)
+    }
+    fn take(&mut self) -> Result<Self, Thrown> {
+        Ok(Self)
+    }
+    fn destroy(self) {}
+}
+
+/// `std::vector<int>` (external storage); a moved-from vector is empty.
+#[derive(Debug, PartialEq)]
+struct Vector(Vec<i32>);
+
+impl AnyType for Vector {
+    const TYPE: TypeInfo = TypeInfo::new("St6vectorIiSaIiEE");
+    const SIZE: usize = 24;
+    const ALIGN: usize = 8;
+    const NOTHROW_MOVE: bool = true;
+    fn copy(&self) -> Result<Self, Thrown> {
+        Ok(Self(self.0.clone()))
+    }
+    fn take(&mut self) -> Result<Self, Thrown> {
+        Ok(Self(core::mem::take(&mut self.0)))
+    }
+    fn destroy(self) {}
+}
+
+/// A distinct C++ type whose `type_info` name equals `int`'s: an internal-linkage type has a
+/// leading `*` that `name()` drops, so its hash is `int`'s.
+struct Imposter(u8);
+
+impl AnyType for Imposter {
+    const TYPE: TypeInfo = TypeInfo::new("*i");
+    const SIZE: usize = 1;
+    const ALIGN: usize = 1;
+    const NOTHROW_MOVE: bool = true;
+    fn copy(&self) -> Result<Self, Thrown> {
+        Ok(Self(self.0))
+    }
+    fn take(&mut self) -> Result<Self, Thrown> {
+        Ok(Self(self.0))
+    }
+    fn destroy(self) {}
+}
+
+#[test]
+fn another_modules_manager_casts_by_hash() -> Result<(), AnyError> {
+    let library = Module::new(1);
+    let local = KiAny::in_place(|| Ok(Int(1)))?;
+    let mut produced = library.in_place(|| Ok(Int(42)))?;
+    // Two managers for the same C++ type, with equal type hashes.
+    assert_ne!(produced.manager(), local.manager());
+    assert_eq!(
+        produced.type_info().hash_code(),
+        local.type_info().hash_code()
+    );
+    // The main module's casts accept the object by its hash and return it.
+    assert_eq!(any_cast_ptr::<Int>(Some(&produced)), Ok(Some(&Int(42))));
+    assert_eq!(any_cast_ref::<Int>(&produced)?, &Int(42));
+    any_cast_mut::<Int>(&mut produced)?.0 = 43;
+    assert_eq!(any_cast_copy::<Int>(&produced)?, Int(43));
+    assert_eq!(
+        any_cast_ptr_mut::<Int>(Some(&mut produced)),
+        Ok(Some(&mut Int(43)))
+    );
+    // Copies and transfers keep the producing module's manager.
+    let copy = KiAny::copy_from(&produced)?;
+    assert_eq!(copy.manager(), produced.manager());
+    let mut moved = KiAny::move_from(&mut produced)?;
+    assert_eq!(moved.manager(), copy.manager());
+    // Emplace in the main module installs the main module's manager.
+    moved.emplace(|| Ok(Int(5)))?;
+    assert_eq!(moved.manager(), local.manager());
+    // External storage: the vector is moved out of the produced object.
+    let mut vector = library.make_any(|| Ok(Vector(alloc::vec![7, 7, 7])))?;
+    assert_eq!(
+        any_cast_move::<Vector>(&mut vector)?,
+        Vector(alloc::vec![7, 7, 7])
+    );
+    assert_eq!(any_cast_ref::<Vector>(&vector)?, &Vector(Vec::new()));
+    Ok(())
+}
+
+#[test]
+fn another_modules_manager_with_another_hash_does_not_cast() -> Result<(), AnyError> {
+    let library = Module::new(1);
+    let mut produced = library.in_place(|| Ok(Double))?;
+    assert_eq!(any_cast_ptr::<Int>(Some(&produced)), Ok(None));
+    assert_eq!(any_cast_ptr_mut::<Int>(Some(&mut produced)), Ok(None));
+    assert_eq!(
+        any_cast_ref::<Int>(&produced),
+        Err(AnyError::BadAnyCast(BadAnyCast))
+    );
+    assert_eq!(
+        any_cast_copy::<Int>(&produced),
+        Err(AnyError::BadAnyCast(BadAnyCast))
+    );
+    // The producing module's own casts accept by manager.
+    assert!(library.any_cast_ptr::<Double>(Some(&produced))?.is_some());
+    Ok(())
+}
+
+#[test]
+fn equal_hashes_of_distinct_types_refuse_the_access() -> Result<(), AnyError> {
+    let imposter = KiAny::in_place(|| Ok(Imposter(9)))?;
+    assert_eq!(imposter.type_info().hash_code(), Int::TYPE.hash_code());
+    assert_eq!(any_cast_ptr::<Int>(Some(&imposter)), Err(UndefinedAccess));
+    assert_eq!(
+        any_cast_ref::<Int>(&imposter),
+        Err(AnyError::Undefined(UndefinedAccess))
+    );
+    assert!(any_cast_ptr::<Imposter>(Some(&imposter)).is_ok_and(|p| p.is_some_and(|p| p.0 == 9)));
     Ok(())
 }

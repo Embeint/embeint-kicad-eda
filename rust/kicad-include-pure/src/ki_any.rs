@@ -16,8 +16,19 @@
 //! - `Manager_External<T>` keeps it on the heap: a transfer hands the pointer over and runs
 //!   no constructor or destructor.
 //!
-//! The manager function's identity (`&Manager<T>::m_manage_fn`) is the contained type's
-//! [`core::any::TypeId`]; `m_manager == nullptr` is an empty `value`.
+//! The manager function's identity (`&Manager<T>::m_manage_fn`) is a [`ManagerId`]: the
+//! contained type's [`core::any::TypeId`] together with the [`Module`] whose instantiation of
+//! the manager template created the object (`m_manager == nullptr` is an empty `value`). One
+//! C++ type has one Rust model type, but every shared library that instantiates
+//! `Manager<T>` without merging it with the others (hidden visibility, `-Bsymbolic`) has its
+//! own `m_manage_fn`. The free functions below are the templates as [`Module::MAIN`]
+//! instantiates them, and [`Module`]'s methods the same templates in another module.
+//! `any_caster` accepts an object whose manager is the caster's own `Manager<U>` or whose
+//! `type()` has the caster's `typeid( T ).hash_code()`; the access is then keyed on the Rust
+//! value type, so an object that another module's manager made for the same type is
+//! returned. When the hash accepts an object of another Rust type (distinct C++ types with
+//! equal `hash_code`s), C++ reads that object through the wrong type, which is undefined: the
+//! cast reports [`UndefinedAccess`] instead of reinterpreting it.
 //!
 //! A C++ exception escaping a constructor is a [`Thrown`]. Members the header declares
 //! `noexcept` (the move constructor, move assignment, `swap`, `reset`) report
@@ -112,11 +123,26 @@ impl BadAnyCast {
     }
 }
 
+/// `any_caster` accepted a contained object of a different type, by an equal
+/// `type_info::hash_code` of distinct types: `Manager<U>::do_access` reads that object through
+/// `U`, which is undefined behaviour, so the access is refused.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct UndefinedAccess;
+
+impl UndefinedAccess {
+    /// The refusal's message.
+    pub const fn what(&self) -> &'static str {
+        "ki::any_cast accepted an object of another type by an equal hash_code (undefined)"
+    }
+}
+
 /// Why a `ki::any` operation did not complete.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AnyError {
     /// `ki::bad_any_cast` was thrown.
     BadAnyCast(BadAnyCast),
+    /// The cast would read an object through another type (undefined behaviour).
+    Undefined(UndefinedAccess),
     /// A contained type's constructor threw.
     Thrown(Thrown),
     /// A `noexcept` member's move constructor call failed: C++ would call `std::terminate`.
@@ -132,6 +158,49 @@ impl From<Thrown> for AnyError {
 impl From<BadAnyCast> for AnyError {
     fn from(error: BadAnyCast) -> Self {
         Self::BadAnyCast(error)
+    }
+}
+
+impl From<UndefinedAccess> for AnyError {
+    fn from(error: UndefinedAccess) -> Self {
+        Self::Undefined(error)
+    }
+}
+
+/// A module (an executable or shared library) with its own instantiation of the
+/// `any::Manager_Internal<T>` / `Manager_External<T>` templates, so its own `m_manage_fn`
+/// addresses. [`Module::MAIN`] is the module of the free functions; a host gives every other
+/// module a distinct number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Module(u32);
+
+impl Module {
+    /// The module whose code the free functions of this file are.
+    pub const MAIN: Self = Self(0);
+
+    /// Module number `id` (`0` is [`Module::MAIN`]).
+    pub const fn new(id: u32) -> Self {
+        Self(id)
+    }
+}
+
+/// `m_manager`'s value for a non-empty object: `&Manager<T>::m_manage_fn` as `module`
+/// instantiates it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManagerId {
+    /// The contained type `T`.
+    type_id: TypeId,
+    /// The module whose instantiation of `Manager<T>` this is.
+    module: Module,
+}
+
+impl ManagerId {
+    /// `&Manager<T>::m_manage_fn` in `module`.
+    fn of<T: Any>(module: Module) -> Self {
+        Self {
+            type_id: TypeId::of::<T>(),
+            module,
+        }
     }
 }
 
@@ -189,7 +258,7 @@ trait Erased {
     /// `Op_Get_Type_Info`.
     fn type_info(&self) -> TypeInfo;
     /// The manager function's identity.
-    fn manager(&self) -> TypeId;
+    fn manager(&self) -> ManagerId;
     /// Whether the manager is `Manager_Internal<T>`.
     fn internal(&self) -> bool;
     /// `T( *ptr )`.
@@ -204,33 +273,44 @@ trait Erased {
     fn access_mut(&mut self) -> &mut dyn Any;
 }
 
-struct Holder<T>(T);
+/// The contained object and the module whose manager created it (`Op_Clone` and `Op_Xfer`
+/// give the new object the same manager).
+struct Holder<T> {
+    value: T,
+    module: Module,
+}
 
 impl<T: AnyType> Erased for Holder<T> {
     fn type_info(&self) -> TypeInfo {
         T::TYPE
     }
-    fn manager(&self) -> TypeId {
-        TypeId::of::<T>()
+    fn manager(&self) -> ManagerId {
+        ManagerId::of::<T>(self.module)
     }
     fn internal(&self) -> bool {
         use_internal_storage::<T>()
     }
     fn copy_box(&self) -> Result<Box<dyn Erased>, Thrown> {
-        Ok(Box::new(Holder(self.0.copy()?)))
+        Ok(Box::new(Holder {
+            value: self.value.copy()?,
+            module: self.module,
+        }))
     }
     fn take_box(&mut self) -> Result<Box<dyn Erased>, Thrown> {
-        Ok(Box::new(Holder(self.0.take()?)))
+        Ok(Box::new(Holder {
+            value: self.value.take()?,
+            module: self.module,
+        }))
     }
     fn destroy_box(self: Box<Self>) {
-        let Holder(value) = *self;
+        let Holder { value, .. } = *self;
         value.destroy();
     }
     fn access(&self) -> &dyn Any {
-        &self.0
+        &self.value
     }
     fn access_mut(&mut self) -> &mut dyn Any {
-        &mut self.0
+        &mut self.value
     }
 }
 
@@ -264,11 +344,18 @@ impl KiAny {
         Self { value: None }
     }
 
-    /// `Mgr::do_create`, then `m_manager = &Mgr::m_manage_fn`.
-    fn create<T: AnyType>(make: impl FnOnce() -> Result<T, Thrown>) -> Result<Self, AnyError> {
+    /// `Mgr::do_create`, then `m_manager = &Mgr::m_manage_fn`, with `Mgr` as `module`
+    /// instantiates it.
+    fn create<T: AnyType>(
+        module: Module,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<Self, AnyError> {
         let object = make()?;
         Ok(Self {
-            value: Some(Box::new(Holder(object))),
+            value: Some(Box::new(Holder {
+                value: object,
+                module,
+            })),
         })
     }
 
@@ -277,7 +364,7 @@ impl KiAny {
     pub fn with_value<T: AnyType>(
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<Self, AnyError> {
-        Self::create(make)
+        Module::MAIN.in_place(make)
     }
 
     /// `explicit any( std::in_place_type_t<T>, Args&&... args )`: `make` constructs `V` from
@@ -285,7 +372,7 @@ impl KiAny {
     pub fn in_place<T: AnyType>(
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<Self, AnyError> {
-        Self::create(make)
+        Module::MAIN.in_place(make)
     }
 
     /// `explicit any( std::in_place_type_t<T>, std::initializer_list<U> il, Args&&... args )`:
@@ -293,7 +380,7 @@ impl KiAny {
     pub fn in_place_il<T: AnyType>(
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<Self, AnyError> {
-        Self::create(make)
+        Module::MAIN.in_place(make)
     }
 
     /// `any( const any& other )`: empty if `other` is, else `Op_Clone` (the contained type's
@@ -381,19 +468,22 @@ impl KiAny {
         &mut self,
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<(), AnyError> {
-        let mut tmp = Self::with_value(make)?;
-        self.move_assign(&mut tmp)
+        Module::MAIN.assign_value(self, make)
     }
 
-    /// `do_emplace<V>`: `reset()`, then create the object (if that throws, `*this` stays
-    /// empty), then set the manager.
+    /// `do_emplace<V>` as `module` instantiates it: `reset()`, then create the object (if that
+    /// throws, `*this` stays empty), then set the manager.
     fn do_emplace<T: AnyType>(
         &mut self,
+        module: Module,
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<&mut T, AnyError> {
         self.reset();
         let object = make()?;
-        self.value = Some(Box::new(Holder(object)));
+        self.value = Some(Box::new(Holder {
+            value: object,
+            module,
+        }));
         // `*any::Manager<V>::do_access( m_storage )`: the object just created. The downcast
         // cannot fail; a failure would be reported as a bad cast rather than a panic.
         self.value
@@ -407,7 +497,7 @@ impl KiAny {
         &mut self,
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<&mut T, AnyError> {
-        self.do_emplace(make)
+        self.do_emplace(Module::MAIN, make)
     }
 
     /// `emplace<T>( std::initializer_list<U> il, Args&&... args )`.
@@ -415,7 +505,7 @@ impl KiAny {
         &mut self,
         make: impl FnOnce() -> Result<T, Thrown>,
     ) -> Result<&mut T, AnyError> {
-        self.do_emplace(make)
+        self.do_emplace(Module::MAIN, make)
     }
 
     /// `void reset() noexcept`: if not empty, `Op_Destroy` and clear the manager.
@@ -462,25 +552,178 @@ impl KiAny {
         }
     }
 
-    /// `m_manager == &any::Manager<U>::m_manage_fn`.
-    fn manager_is<U: Any>(&self) -> bool {
-        self.value
-            .as_ref()
-            .is_some_and(|value| value.manager() == TypeId::of::<U>())
+    /// The private `m_manager`: `None` when empty. C++ offers no accessor; a harness observes
+    /// it through the object representation.
+    pub fn manager(&self) -> Option<ManagerId> {
+        self.value.as_ref().map(|value| value.manager())
     }
 
-    /// `any::Manager<U>::do_access( m_storage )` as `const U*`.
-    fn do_access<U: Any>(&self) -> Option<&U> {
+    /// `m_manager == &any::Manager<U>::m_manage_fn` with `Manager<U>` as `module`
+    /// instantiates it.
+    fn manager_is<U: Any>(&self, module: Module) -> bool {
+        self.manager() == Some(ManagerId::of::<U>(module))
+    }
+
+    /// `any::Manager<U>::do_access( m_storage )` as `const U*`, for an object `any_caster`
+    /// accepted: the contained object when it is a `U` (whichever module's manager made it),
+    /// else [`UndefinedAccess`] (C++ would read it through `U`).
+    fn do_access<U: Any>(&self) -> Result<&U, UndefinedAccess> {
         self.value
             .as_ref()
             .and_then(|value| value.access().downcast_ref::<U>())
+            .ok_or(UndefinedAccess)
     }
 
     /// `any::Manager<U>::do_access( m_storage )` as `U*`.
-    fn do_access_mut<U: Any>(&mut self) -> Option<&mut U> {
+    fn do_access_mut<U: Any>(&mut self) -> Result<&mut U, UndefinedAccess> {
         self.value
             .as_mut()
             .and_then(|value| value.access_mut().downcast_mut::<U>())
+            .ok_or(UndefinedAccess)
+    }
+}
+
+impl Module {
+    /// `any( T&& value )` compiled in this module.
+    pub fn with_value<T: AnyType>(
+        self,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<KiAny, AnyError> {
+        KiAny::create(self, make)
+    }
+
+    /// `any( std::in_place_type_t<T>, Args&&... args )` compiled in this module.
+    pub fn in_place<T: AnyType>(
+        self,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<KiAny, AnyError> {
+        KiAny::create(self, make)
+    }
+
+    /// `any( std::in_place_type_t<T>, std::initializer_list<U> il, Args&&... args )` compiled
+    /// in this module.
+    pub fn in_place_il<T: AnyType>(
+        self,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<KiAny, AnyError> {
+        KiAny::create(self, make)
+    }
+
+    /// `make_any<T>( Args&&... args )` compiled in this module.
+    pub fn make_any<T: AnyType>(
+        self,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<KiAny, AnyError> {
+        KiAny::create(self, make)
+    }
+
+    /// `make_any<T>( std::initializer_list<U> il, Args&&... args )` compiled in this module.
+    pub fn make_any_il<T: AnyType>(
+        self,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<KiAny, AnyError> {
+        KiAny::create(self, make)
+    }
+
+    /// `any& operator=( T&& rhs )` compiled in this module: `*this = any( rhs )`.
+    pub fn assign_value<T: AnyType>(
+        self,
+        any: &mut KiAny,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<(), AnyError> {
+        let mut tmp = self.with_value(make)?;
+        any.move_assign(&mut tmp)
+    }
+
+    /// `emplace<T>( Args&&... args )` compiled in this module.
+    pub fn emplace<T: AnyType>(
+        self,
+        any: &mut KiAny,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<&mut T, AnyError> {
+        any.do_emplace(self, make)
+    }
+
+    /// `emplace<T>( std::initializer_list<U> il, Args&&... args )` compiled in this module.
+    pub fn emplace_il<T: AnyType>(
+        self,
+        any: &mut KiAny,
+        make: impl FnOnce() -> Result<T, Thrown>,
+    ) -> Result<&mut T, AnyError> {
+        any.do_emplace(self, make)
+    }
+
+    /// `any_caster<T>( const any* any )` compiled in this module: `false` for a target that
+    /// cannot be a contained type, else whether `m_manager` is this module's
+    /// `&Manager<U>::m_manage_fn` or `any->type().hash_code() == typeid( T ).hash_code()`.
+    fn any_caster<V: CastTarget>(self, any: &KiAny) -> bool {
+        if !V::DECAYED {
+            // The contained value has a decayed type, so if decay_t<U> is not U, then it's not
+            // possible to have a contained value of type U.
+            false
+        } else if !V::COPY_CONSTRUCTIBLE {
+            // Only copy constructible types can be used for contained values.
+            false
+        } else {
+            any.manager_is::<V::Value>(self) || any.type_info().hash_code() == V::TYPE.hash_code()
+        }
+    }
+
+    /// `const ValueType* any_cast( const any* any ) noexcept` compiled in this module:
+    /// `nullptr` for a function type or a null `any`, else `any_caster`'s result. An accepted
+    /// object of another Rust type is [`UndefinedAccess`].
+    pub fn any_cast_ptr<V: CastTarget>(
+        self,
+        any: Option<&KiAny>,
+    ) -> Result<Option<&V::Value>, UndefinedAccess> {
+        if V::IS_OBJECT {
+            if let Some(any) = any {
+                if self.any_caster::<V>(any) {
+                    return any.do_access::<V::Value>().map(Some);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// `ValueType* any_cast( any* any ) noexcept` compiled in this module.
+    pub fn any_cast_ptr_mut<V: CastTarget>(
+        self,
+        any: Option<&mut KiAny>,
+    ) -> Result<Option<&mut V::Value>, UndefinedAccess> {
+        if V::IS_OBJECT {
+            if let Some(any) = any {
+                if self.any_caster::<V>(any) {
+                    return any.do_access_mut::<V::Value>().map(Some);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// `any_cast<const U&>( const any& )` compiled in this module: the contained object, or
+    /// `bad_any_cast`.
+    pub fn any_cast_ref<V: CastTarget>(self, any: &KiAny) -> Result<&V::Value, AnyError> {
+        Ok(self.any_cast_ptr::<V>(Some(any))?.ok_or(BadAnyCast)?)
+    }
+
+    /// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )` compiled in this module.
+    pub fn any_cast_mut<V: CastTarget>(self, any: &mut KiAny) -> Result<&mut V::Value, AnyError> {
+        Ok(self.any_cast_ptr_mut::<V>(Some(any))?.ok_or(BadAnyCast)?)
+    }
+
+    /// `any_cast<U>( const any& )` and `any_cast<U>( any& )` compiled in this module: a copy
+    /// of the contained object, or `bad_any_cast`.
+    pub fn any_cast_copy<T: AnyType>(self, any: &KiAny) -> Result<T, AnyError> {
+        let p = self.any_cast_ref::<T>(any)?;
+        Ok(p.copy()?)
+    }
+
+    /// `any_cast<U>( any&& )` compiled in this module: the contained object moved out (it
+    /// stays contained, moved-from), or `bad_any_cast`.
+    pub fn any_cast_move<T: AnyType>(self, any: &mut KiAny) -> Result<T, AnyError> {
+        let p = self.any_cast_mut::<T>(any)?;
+        Ok(p.take()?)
     }
 }
 
@@ -525,70 +768,43 @@ impl<T: AnyType> CastTarget for Const<T> {
     const TYPE: TypeInfo = T::TYPE;
 }
 
-/// `any_caster<T>( const any* any )`.
-fn any_caster<V: CastTarget>(any: &KiAny) -> bool {
-    if !V::DECAYED {
-        // The contained value has a decayed type, so if decay_t<U> is not U, then it's not
-        // possible to have a contained value of type U.
-        false
-    } else if !V::COPY_CONSTRUCTIBLE {
-        // Only copy constructible types can be used for contained values.
-        false
-    } else {
-        any.manager_is::<V::Value>() || any.type_info().hash_code() == V::TYPE.hash_code()
-    }
-}
-
 /// `const ValueType* any_cast( const any* any ) noexcept`: `nullptr` for a function type or a
-/// null `any`, else `any_caster`'s result. When `any_caster` accepts an object of another
-/// Rust type (equal `hash_code`s of distinct types), the access gives `None`.
-pub fn any_cast_ptr<V: CastTarget>(any: Option<&KiAny>) -> Option<&V::Value> {
-    if V::IS_OBJECT {
-        if let Some(any) = any {
-            if any_caster::<V>(any) {
-                return any.do_access::<V::Value>();
-            }
-        }
-    }
-    None
+/// null `any`, else `any_caster`'s result (see [`Module::any_cast_ptr`]).
+pub fn any_cast_ptr<V: CastTarget>(
+    any: Option<&KiAny>,
+) -> Result<Option<&V::Value>, UndefinedAccess> {
+    Module::MAIN.any_cast_ptr::<V>(any)
 }
 
 /// `ValueType* any_cast( any* any ) noexcept`.
-pub fn any_cast_ptr_mut<V: CastTarget>(any: Option<&mut KiAny>) -> Option<&mut V::Value> {
-    if V::IS_OBJECT {
-        if let Some(any) = any {
-            if any_caster::<V>(any) {
-                return any.do_access_mut::<V::Value>();
-            }
-        }
-    }
-    None
+pub fn any_cast_ptr_mut<V: CastTarget>(
+    any: Option<&mut KiAny>,
+) -> Result<Option<&mut V::Value>, UndefinedAccess> {
+    Module::MAIN.any_cast_ptr_mut::<V>(any)
 }
 
 /// `any_cast<const U&>( const any& )` (and `any_cast<U&>`'s const-reference forms): the
 /// contained object, or `bad_any_cast`.
-pub fn any_cast_ref<V: CastTarget>(any: &KiAny) -> Result<&V::Value, BadAnyCast> {
-    any_cast_ptr::<V>(Some(any)).ok_or(BadAnyCast)
+pub fn any_cast_ref<V: CastTarget>(any: &KiAny) -> Result<&V::Value, AnyError> {
+    Module::MAIN.any_cast_ref::<V>(any)
 }
 
 /// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )`: the contained object, or
 /// `bad_any_cast`.
-pub fn any_cast_mut<V: CastTarget>(any: &mut KiAny) -> Result<&mut V::Value, BadAnyCast> {
-    any_cast_ptr_mut::<V>(Some(any)).ok_or(BadAnyCast)
+pub fn any_cast_mut<V: CastTarget>(any: &mut KiAny) -> Result<&mut V::Value, AnyError> {
+    Module::MAIN.any_cast_mut::<V>(any)
 }
 
 /// `any_cast<U>( const any& )` and `any_cast<U>( any& )`: `static_cast<U>( *p )`, a copy of
 /// the contained object, or `bad_any_cast`.
 pub fn any_cast_copy<T: AnyType>(any: &KiAny) -> Result<T, AnyError> {
-    let p = any_cast_ptr::<T>(Some(any)).ok_or(BadAnyCast)?;
-    Ok(p.copy()?)
+    Module::MAIN.any_cast_copy::<T>(any)
 }
 
 /// `any_cast<U>( any&& )`: `static_cast<U>( std::move( *p ) )`, the contained object moved
 /// out (it stays contained, moved-from), or `bad_any_cast`.
 pub fn any_cast_move<T: AnyType>(any: &mut KiAny) -> Result<T, AnyError> {
-    let p = any_cast_ptr_mut::<T>(Some(any)).ok_or(BadAnyCast)?;
-    Ok(p.take()?)
+    Module::MAIN.any_cast_move::<T>(any)
 }
 
 impl<T: AnyType> CastTarget for T {
