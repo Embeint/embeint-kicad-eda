@@ -24,18 +24,16 @@
 //! call) is a callee that returns `Ok` without effect. The production callee is
 //! [`deferred_assert`]. Every condition is `x >= 0.0 && x <= 1.0`, false for a NaN.
 //!
-//! # Deferrals
+//! # Out-of-line members
 //!
 //! The members declared here but defined in `common/gal/color4d.cpp` (unit
-//! [`COLOR4D_SOURCE_UNIT`]) return [`GalError::Unported`] naming that unit and their C++
-//! symbol: the `EDA_COLOR_T` and string/`wxColour` constructors, `FromCSSRGBA`,
+//! [`COLOR4D_SOURCE_UNIT`]) are implemented in [`crate::color4d_source`], in a second
+//! `impl Color4D` block: the `EDA_COLOR_T` and string/`wxColour` constructors, `FromCSSRGBA`,
 //! `SetFromWxString`, `ToCSSString`, `SetFromHexString`, `ToHexString`, `ToColour`,
 //! `LegacyMix`, `ToHSL`, `FromHSL`, `Saturate`, `Desaturate`, `ToHSV`, `FromHSV`, `Distance`,
 //! `Compare`, `RelativeLuminance`, `ContrastRatio`, `FindNearestLegacyColor`, the static
 //! `UNSPECIFIED`, `WHITE`, `BLACK` and `CLEAR`, `operator==`, `operator!=`, `operator<`,
-//! `operator<<`, `to_json`, `from_json` and `colorRefs()`. A `wxColour`, an `std::ostream` and an
-//! `nlohmann::json` are host values, as the accepted kiplatform UI host models `wxColour`
-//! (an associated `Colour` type): these deferrals are generic over the host's type.
+//! `operator<<`, `to_json`, `from_json` and `colorRefs()`.
 
 use alloc::rc::Rc;
 
@@ -63,17 +61,26 @@ pub enum GalError {
         /// The unit that owns it.
         unit: &'static str,
     },
+    /// The C++ evaluation is not defined for this input (a floating-to-integer conversion out
+    /// of range, a signed `int` overflow, a loop that never terminates); `operation` names it.
+    /// The reference has no result to compare, so the port refuses rather than invent one.
+    Undefined {
+        /// The undefined operation.
+        operation: &'static str,
+    },
+    /// The evaluation is defined but exceeds a bound of the port (a loop iteration count);
+    /// `operation` names it.
+    Limit {
+        /// The bounded operation.
+        operation: &'static str,
+    },
+    /// A string the evaluation builds could not be allocated (the reference would throw
+    /// `std::bad_alloc`).
+    Alloc,
 }
 
 /// The result of a COLOR4D body.
 pub type GalResult<T> = Result<T, GalError>;
-
-fn unported<T>(upstream: &'static str) -> GalResult<T> {
-    Err(GalError::Unported {
-        upstream,
-        unit: COLOR4D_SOURCE_UNIT,
-    })
-}
 
 // ---------------------------------------------------------------------------------------------
 // EDA_COLOR_T and StructColors.
@@ -196,7 +203,8 @@ pub const EDA_COLORS: [(&str, EdaColor); 39] = [
 ];
 
 /// `StructColors`, one entry of the legacy colour table. The only instances are the static
-/// table `colorRefs()` returns, whose `std::string` names are compile-time literals.
+/// table `colorRefs()` returns ([`crate::color4d_source::color_refs`]), whose `std::string`
+/// names are compile-time literals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StructColors {
     pub m_blue: u8,
@@ -205,12 +213,6 @@ pub struct StructColors {
     pub m_numcolor: EdaColor,
     pub m_color_name: &'static str,
     pub m_light_color: EdaColor,
-}
-
-/// `const StructColors* colorRefs()`: the global list of legacy colours. Deferred.
-pub fn color_refs() -> GalResult<&'static [StructColors]> {
-    // UNPORTED(common.gal.application.ui.p001): colorRefs
-    unported("colorRefs")
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -306,14 +308,14 @@ pub(crate) enum Dst {
     Right,
 }
 
-fn mul(order: Dst, left: f64, right: f64) -> f64 {
+pub(crate) fn mul(order: Dst, left: f64, right: f64) -> f64 {
     match order {
         Dst::Left => sse2::mul(left, right),
         Dst::Right => sse2::mul(right, left),
     }
 }
 
-fn add(order: Dst, left: f64, right: f64) -> f64 {
+pub(crate) fn add(order: Dst, left: f64, right: f64) -> f64 {
     match order {
         Dst::Left => sse2::add(left, right),
         Dst::Right => sse2::add(right, left),
@@ -634,206 +636,5 @@ impl Color4D {
             add(first, sse2::mul(self.r, 0.299), sse2::mul(self.g, 0.587)),
             sse2::mul(self.b, 0.117),
         )
-    }
-
-    // -----------------------------------------------------------------------------------------
-    // Declared here, defined in common/gal/color4d.cpp.
-
-    /// `COLOR4D( EDA_COLOR_T aColor )`. Deferred.
-    pub fn from_eda_color(_color: EdaColor) -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::COLOR4D(EDA_COLOR_T)
-        unported("KIGFX::COLOR4D::COLOR4D(EDA_COLOR_T)")
-    }
-
-    /// `COLOR4D& FromCSSRGBA( int aRed, int aGreen, int aBlue, double aAlpha = 1.0 )`. Deferred.
-    pub fn from_css_rgba(
-        &mut self,
-        _red: i32,
-        _green: i32,
-        _blue: i32,
-        _alpha: f64,
-    ) -> GalResult<&mut Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::FromCSSRGBA
-        unported("KIGFX::COLOR4D::FromCSSRGBA")
-    }
-
-    /// `COLOR4D( const wxString& aColorStr )`. Deferred.
-    pub fn from_wx_string(_color: &WxString) -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::COLOR4D(const wxString&)
-        unported("KIGFX::COLOR4D::COLOR4D(const wxString&)")
-    }
-
-    /// `COLOR4D( const wxColour& aColor )`, over the host's `wxColour`. Deferred.
-    pub fn from_wx_colour<C: ?Sized>(_color: &C) -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::COLOR4D(const wxColour&)
-        unported("KIGFX::COLOR4D::COLOR4D(const wxColour&)")
-    }
-
-    /// `bool SetFromWxString( const wxString& aColorString )`. Deferred.
-    pub fn set_from_wx_string(&mut self, _color: &WxString) -> GalResult<bool> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::SetFromWxString
-        unported("KIGFX::COLOR4D::SetFromWxString")
-    }
-
-    /// `wxString ToCSSString() const`. Deferred.
-    pub fn to_css_string(&self) -> GalResult<WxString> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::ToCSSString
-        unported("KIGFX::COLOR4D::ToCSSString")
-    }
-
-    /// `bool SetFromHexString( const wxString& aColorString )`. Deferred.
-    pub fn set_from_hex_string(&mut self, _color: &WxString) -> GalResult<bool> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::SetFromHexString
-        unported("KIGFX::COLOR4D::SetFromHexString")
-    }
-
-    /// `wxString ToHexString() const`. Deferred.
-    pub fn to_hex_string(&self) -> GalResult<WxString> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::ToHexString
-        unported("KIGFX::COLOR4D::ToHexString")
-    }
-
-    /// `wxColour ToColour() const`, as the host's `wxColour`. Deferred.
-    pub fn to_colour<C>(&self) -> GalResult<C> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::ToColour
-        unported("KIGFX::COLOR4D::ToColour")
-    }
-
-    /// `COLOR4D LegacyMix( const COLOR4D& aColor ) const`. Deferred.
-    pub fn legacy_mix(&self, _color: &Self) -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::LegacyMix
-        unported("KIGFX::COLOR4D::LegacyMix")
-    }
-
-    /// `void ToHSL( double& aOutHue, double& aOutSaturation, double& aOutLightness ) const`, as
-    /// `(hue, saturation, lightness)`. Deferred.
-    pub fn to_hsl(&self) -> GalResult<(f64, f64, f64)> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::ToHSL
-        unported("KIGFX::COLOR4D::ToHSL")
-    }
-
-    /// `void FromHSL( double aInHue, double aInSaturation, double aInLightness )`. Deferred.
-    pub fn from_hsl(&mut self, _hue: f64, _saturation: f64, _lightness: f64) -> GalResult<()> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::FromHSL
-        unported("KIGFX::COLOR4D::FromHSL")
-    }
-
-    /// `COLOR4D& Saturate( double aFactor )`. Deferred.
-    pub fn saturate(&mut self, _factor: f64) -> GalResult<&mut Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::Saturate
-        unported("KIGFX::COLOR4D::Saturate")
-    }
-
-    /// `COLOR4D& Desaturate()`. Deferred.
-    pub fn desaturate(&mut self) -> GalResult<&mut Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::Desaturate
-        unported("KIGFX::COLOR4D::Desaturate")
-    }
-
-    /// `void ToHSV( double& aOutHue, double& aOutSaturation, double& aOutValue,
-    /// bool aAlwaysDefineHue = false ) const`, as `(hue, saturation, value)`; pass `false` for
-    /// the default argument. Deferred.
-    pub fn to_hsv(&self, _always_define_hue: bool) -> GalResult<(f64, f64, f64)> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::ToHSV
-        unported("KIGFX::COLOR4D::ToHSV")
-    }
-
-    /// `void FromHSV( double aInH, double aInS, double aInV )`. Deferred.
-    pub fn from_hsv(&mut self, _hue: f64, _saturation: f64, _value: f64) -> GalResult<()> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::FromHSV
-        unported("KIGFX::COLOR4D::FromHSV")
-    }
-
-    /// `double Distance( const COLOR4D& other ) const`. Deferred.
-    pub fn distance(&self, _other: &Self) -> GalResult<f64> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::Distance
-        unported("KIGFX::COLOR4D::Distance")
-    }
-
-    /// `int Compare( const COLOR4D& aRhs ) const`. Deferred.
-    pub fn compare(&self, _rhs: &Self) -> GalResult<i32> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::Compare
-        unported("KIGFX::COLOR4D::Compare")
-    }
-
-    /// `double RelativeLuminance() const`. Deferred.
-    pub fn relative_luminance(&self) -> GalResult<f64> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::RelativeLuminance
-        unported("KIGFX::COLOR4D::RelativeLuminance")
-    }
-
-    /// `static double ContrastRatio( const COLOR4D& aLeft, const COLOR4D& aRight )`. Deferred.
-    pub fn contrast_ratio(_left: &Self, _right: &Self) -> GalResult<f64> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::ContrastRatio
-        unported("KIGFX::COLOR4D::ContrastRatio")
-    }
-
-    /// `static EDA_COLOR_T FindNearestLegacyColor( int aR, int aG, int aB )`. Deferred.
-    pub fn find_nearest_legacy_color(_red: i32, _green: i32, _blue: i32) -> GalResult<EdaColor> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::FindNearestLegacyColor
-        unported("KIGFX::COLOR4D::FindNearestLegacyColor")
-    }
-
-    /// `static const COLOR4D UNSPECIFIED`. Deferred: its initializer is in `color4d.cpp`.
-    pub fn unspecified() -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::UNSPECIFIED
-        unported("KIGFX::COLOR4D::UNSPECIFIED")
-    }
-
-    /// `static const COLOR4D WHITE`. Deferred.
-    pub fn white() -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::WHITE
-        unported("KIGFX::COLOR4D::WHITE")
-    }
-
-    /// `static const COLOR4D BLACK`. Deferred.
-    pub fn black() -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::BLACK
-        unported("KIGFX::COLOR4D::BLACK")
-    }
-
-    /// `static const COLOR4D CLEAR`. Deferred.
-    pub fn clear() -> GalResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::COLOR4D::CLEAR
-        unported("KIGFX::COLOR4D::CLEAR")
-    }
-
-    /// `bool operator==( const COLOR4D& lhs, const COLOR4D& rhs )`. Deferred.
-    pub fn equals(_lhs: &Self, _rhs: &Self) -> GalResult<bool> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::operator==
-        unported("KIGFX::operator==(const COLOR4D&, const COLOR4D&)")
-    }
-
-    /// `bool operator!=( const COLOR4D& lhs, const COLOR4D& rhs )`. Deferred.
-    pub fn not_equals(_lhs: &Self, _rhs: &Self) -> GalResult<bool> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::operator!=
-        unported("KIGFX::operator!=(const COLOR4D&, const COLOR4D&)")
-    }
-
-    /// `bool operator<( const COLOR4D& lhs, const COLOR4D& rhs )`. Deferred.
-    pub fn less_than(_lhs: &Self, _rhs: &Self) -> GalResult<bool> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::operator<
-        unported("KIGFX::operator<(const COLOR4D&, const COLOR4D&)")
-    }
-
-    /// `std::ostream& operator<<( std::ostream& aStream, COLOR4D const& aColor )`, over the
-    /// host's stream. Deferred.
-    pub fn stream_insert<S: ?Sized>(_stream: &mut S, _color: &Self) -> GalResult<()> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::operator<<
-        unported("KIGFX::operator<<(std::ostream&, const COLOR4D&)")
-    }
-
-    /// `void to_json( nlohmann::json& aJson, const COLOR4D& aColor )`, over the host's JSON
-    /// value. Deferred.
-    pub fn to_json<J: ?Sized>(_json: &mut J, _color: &Self) -> GalResult<()> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::to_json
-        unported("KIGFX::to_json(nlohmann::json&, const COLOR4D&)")
-    }
-
-    /// `void from_json( const nlohmann::json& aJson, COLOR4D& aColor )`, over the host's JSON
-    /// value. Deferred.
-    pub fn from_json<J: ?Sized>(_json: &J, _color: &mut Self) -> GalResult<()> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::from_json
-        unported("KIGFX::from_json(const nlohmann::json&, COLOR4D&)")
     }
 }

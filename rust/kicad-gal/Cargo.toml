@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "kicad-gal"
-description = "Portable port of KiCad's include/gal headers: COLOR4D, the compositor, cursor, display option and print interfaces"
+description = "Portable port of KiCad's include/gal headers (COLOR4D, the compositor, cursor, display option and print interfaces) and common/gal/color4d.cpp"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,4 +13,11 @@ publish.workspace = true
 kicad-core = { path = "../kicad-core" }
 kicad-hash = { path = "../kicad-hash" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
+# common/gal/color4d.cpp: wxWidgets' operator<<( ostream&, const wxString& ) (accepted font unit).
+kicad-font = { path = "../kicad-font" }
+# The accepted wxgtk unit's wxColour value.
+kicad-kiplatform-wxgtk = { path = "../kicad-kiplatform-wxgtk" }
+# KiROUND with its overflow host, and glibc's pow.
 kicad-math = { path = "../kicad-math" }
+# The accepted std::ostream model.
+kicad-wx-stl-compat = { path = "../kicad-wx-stl-compat" }

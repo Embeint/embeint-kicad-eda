@@ -9,15 +9,19 @@ on:
       - rust/kicad-boost-random/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
+      - rust/kicad-font/**
       - rust/kicad-gal-pure-shim/**
       - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-kiplatform-wxgtk/**
+      - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**
+      - rust/kicad-wx-stl-compat/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**

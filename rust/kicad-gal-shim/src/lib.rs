@@ -95,6 +95,12 @@ impl From<GalError> for Error {
     fn from(e: GalError) -> Self {
         match e {
             GalError::Unported { upstream, unit } => Self::Unported { upstream, unit },
+            // The header bodies are defined for every input and allocate nothing; only the
+            // out-of-line members (another unit's shim) return these.
+            GalError::Undefined { operation } | GalError::Limit { operation } => {
+                Self::Invalid(format!("unexpected refusal: {operation}"))
+            }
+            GalError::Alloc => Self::Invalid("allocation refused".into()),
         }
     }
 }

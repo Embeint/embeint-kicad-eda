@@ -44,9 +44,9 @@
 //! [`IoBase::create_configuration_dialog`] returns an owned `Box<dyn ConfigurationDialog>`.
 //!
 //! `std::string` is its bytes (`Vec<u8>`). `UTF8` (`libs/core/include/core/utf8.h`, unit
-//! `libs.core.include.core.application.ui.p001`, not ported) is its `std::string m_s`, as
-//! [`Utf8`]; the library property maps `std::map<std::string, UTF8>` are
-//! [`LibraryProperties`], whose byte-wise `Ord` is `std::less<std::string>`.
+//! `libs.core.include.core.application.ui.p001`) is the accepted [`Utf8`] of
+//! `kicad_core::utf8`; the library property maps `std::map<std::string, UTF8>` are
+//! [`LibraryProperties`], whose byte-wise key `Ord` is `std::less<std::string>`.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -59,8 +59,9 @@ use crate::{IoError, IO_BASE_CPP_UNIT};
 /// The bytes of a `std::string`.
 pub type StdString = Vec<u8>;
 
-/// `UTF8`'s only member, `std::string m_s`, until its unit ports the class.
-pub type Utf8 = Vec<u8>;
+/// `UTF8` (`libs/core/include/core/utf8.h`), ported by unit
+/// `libs.core.include.core.application.ui.p001`.
+pub use kicad_core::utf8::Utf8;
 
 /// `std::map<std::string, UTF8>`, the plugin property map of `CreateLibrary`,
 /// `DeleteLibrary` and `GetLibraryOptions`.
