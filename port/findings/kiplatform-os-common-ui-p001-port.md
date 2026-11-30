@@ -68,7 +68,14 @@ The corpus has 278 public cases: every owned body and branch, including:
   `ReadAll` and `Rewrite` loops, both moves, the self-move and destruction order;
 - strings through every scripted converter.
 
-There are also 42 refusal controls. The local diagnostic run used its own WSL tree, the
+There are also 42 refusal controls: 29 malformed requests and host scripts, 7 host replies no
+real call can give, and 6 harness limits of the shared unix host (8 targets, 32 steps,
+1024-unit strings, 4096-byte request data, the `MAX_BYTES` = 4096 host payload bound that
+refuses `ftell` 4097 in `refuse-reply-00034`, and the `MAX_REPLIES` = 256 script queue that a
+never-ending `ReadAll` exhausts in `refuse-reply-00041`). The harness limits are not reference
+refusals and not undefined-input coverage; see the shim README.
+
+The local diagnostic run used its own WSL tree, the
 extracted Ubuntu g++-13 13.3.0, local wx 3.2.9 and glibc 2.43 with the hosted
 `GLIBC_TUNABLES`:
 
@@ -94,6 +101,12 @@ Hosted CI is the reference.
 - `wxLogWarning` after `ApplyTargetAttributes` is ported but cannot be reached on Linux, where
   `ApplyTargetAttributes` returns true.
 - The `_WIN32` configuration belongs to `libs.kiplatform.os.windows.*` and is not compiled.
+- The `readIntoBuffer` fallback is compared up to 4096 bytes only: the shared unix host bounds
+  `ftell` and the `fread` bytes by `MAX_BYTES`. A successful comparison above it would need a
+  larger bound in both programs' shared host, owned by
+  `libs.kiplatform.os.unix.application.ui.p001`; `ReadAll` is compared beyond 4096 bytes.
 - The local run did not build a base-revision oracle: the replay of every other corpus through
   the base and new oracles (`test_kiplatform_os_common_ui_p001_isolation.py`) is left to the
-  live workflow.
+  live workflow. It replays the requests the base checkout's corpora have (670 of the unix
+  unit's 675; its 5 continuations are compared by its own job) and skips units the base lacks.
+  Its job runs on every change to a corpus or an adapter.

@@ -8,7 +8,9 @@ and/or the Rust shim. Every control must be refused with exactly the recorded in
 message, and the process must still answer successful requests after each refusal (the fakes
 are disarmed and the scripted converters, log target and trace masks restored, and each case
 starts again from s_counter zero and errno zero). The controls are malformed requests and host
-replies no real call can give, never reference results.
+scripts, host replies no real call can give, and harness limits (request sizes, the 4096-byte
+host payload bound MAX_BYTES, the 256-reply script queue MAX_REPLIES), never reference
+results; a harness limit is not undefined-input coverage (see the shim README).
 """
 import json
 from pathlib import Path

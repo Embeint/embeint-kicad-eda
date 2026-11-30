@@ -5,8 +5,12 @@
 Writes port/cases/<unit>.jsonl (requests only: an operation, its arguments and the host script
 the scripted host and the C++ oracle's fakes answer from) and
 port/oracle/fixtures/kiplatform-os-common-ui-p001-controls.jsonl (requests both adapters must
-refuse, with the expected refusal: malformed requests and host replies no real call can give).
-It never computes a reference reply; expected-replies.json only counts the cases and controls.
+refuse, with the expected refusal). The 42 controls are of three kinds: 29 malformed requests
+and host scripts, 7 host replies no real call can give, and 6 harness limits, inputs a real
+system can produce that the shared unix host bounds (4 request sizes, the 4096-byte host
+payload bound MAX_BYTES and the 256-reply script queue MAX_REPLIES). A harness limit says
+nothing about the reference and is not undefined-input coverage. The case and control names
+are unchanged by that classification. It never computes a reference reply; expected-replies.json only counts the cases and controls.
 No floating-point value and no randomness is involved, so the output is the same bytes on every
 host. `--check` verifies the committed files.
 """
@@ -477,11 +481,13 @@ def controls(c):
     def bad(name, op, args, host, message):
         c.refuse(name, {"op": op, "args": args, "host": host}, message)
 
+    # Malformed requests, except the four request-size limits marked below.
     lock_args = {"steps": [{"do": "new", "lock": 0}]}
     c.refuse("input", {"op": "file_lock", "args": lock_args}, "unexpected or missing field: input")
     c.refuse("input", {"op": 7, "args": {}, "host": {}}, "expected string: op")
     bad("op", "SeqFOpen", {}, {}, "unknown operation")
     bad("args", "make_sibling_temp_path", {"targets": []}, {}, "expected 1 to 8 targets")
+    # Harness limit: at most 8 targets per request.
     bad("args", "make_sibling_temp_path", {"targets": [U("a")] * 9}, {},
         "expected 1 to 8 targets")
     bad("args", "make_sibling_temp_path", {"targets": [[I32_MAX + 1]]}, {},
@@ -493,13 +499,16 @@ def controls(c):
         "expected unit array: mode")
     bad("args", "atomic_write_file", {"target": [], "data": "0", "error": None}, {},
         "bad hex: data")
+    # Harness limit: request data is at most MAX_BYTES (4096) bytes.
     bad("args", "atomic_write_file", {"target": [], "data": "00" * 4097, "error": None}, {},
         "bad hex: data")
     bad("args", "atomic_rename", {"src": [], "dst": [], "error": True}, {},
         "expected unit array: error")
+    # Harness limit: a string argument is at most 1024 units.
     bad("args", "flush_directory", {"dir": [0] * 1025}, {}, "expected unit array: dir")
     # Step scripts.
     bad("steps", "file_lock", {"steps": []}, {}, "expected 1 to 32 steps")
+    # Harness limit: at most 32 steps per request.
     bad("steps", "file_lock", {"steps": [{"do": "new", "lock": 0}] * 33}, {},
         "expected 1 to 32 steps")
     bad("steps", "file_lock", {"steps": [{"do": "lock", "lock": 0}]}, {}, "unknown step: lock")
@@ -520,7 +529,7 @@ def controls(c):
     bad("steps", "file_lock",
         {"steps": [{"do": "new", "lock": 0}, {"do": "destroy", "lock": 0},
                    {"do": "release", "lock": 0}]}, {}, "lock slot empty")
-    # Host scripts.
+    # Malformed host scripts (and the malformed read reply below).
     one = {"targets": [U("a")]}
     bad("host", "make_sibling_temp_path", one, [], "expected host object")
     bad("host", "make_sibling_temp_path", one, {"errno": []}, "expected errno object")
@@ -537,7 +546,9 @@ def controls(c):
     bad("host", "make_sibling_temp_path", one, {}, "missing reply: getpid")
     bad("host", "make_sibling_temp_path", one, {"replies": {"getpid": [I32_MAX + 1]}},
         "integer out of range: reply getpid")
-    # Replies no real call can give.
+    # Host replies: seven no real call can give (realpath beyond PATH_MAX with its NUL, a NUL
+    # inside strerror's C string, fread/fwrite/read/write counts above the requested count, a
+    # read count that disagrees with its bytes), one malformed reply, and two harness limits.
     bad("reply", "resolve_symlink_target", {"path": U("/a")},
         {"replies": {"lstat": [stat(mode=S_IFLNK)], "realpath": [H("/" + "r" * 4095)]}},
         "bad reply realpath")
@@ -546,6 +557,10 @@ def controls(c):
         {"replies": {"wxFileName::FileExists": [False], "getpid": [1], "open": [-1],
                      "strerror": ["410042"]}, "errno": {"open": [EACCES]}},
         "NUL in C string: reply strerror")
+    # Harness limit, not an impossible reply: a real stream can report ftell 4097 and the pinned
+    # readIntoBuffer reads such a file. The shared unix host bounds host payloads (ftell, the
+    # fread bytes) by MAX_BYTES = 4096, so the readIntoBuffer fallback is compared up to 4096
+    # bytes and refused above. FILE_LOCK's ReadAll is compared beyond it (8196 bytes in chunks).
     bad("reply", "mapped_file", {"name": U("/a")},
         {"replies": {"open": [3], "fstat": [stat(size=2)], "close": [0], "mmap": [None],
                      "fopen": [True], "fseek": [0], "ftell": [4097]}},
@@ -572,7 +587,9 @@ def controls(c):
         {"steps": [{"do": "new", "lock": 0}, {"do": "acquire", "lock": 0, "path": []},
                    {"do": "rewrite", "lock": 0, "data": H("ab")}]},
         {"replies": dict(locked, ftruncate=[0], write=[3])}, "integer out of range: reply write")
-    # ReadAll reads until the file ends; a host that never ends it runs out of replies.
+    # Harness limit (script exhaustion), not a reference refusal: ReadAll reads until the file
+    # ends, and a script of MAX_REPLIES = 256 one-byte reads that never ends it runs out of
+    # replies. A real file of that length is read successfully.
     bad("reply", "file_lock", reading, {"replies": dict(locked, read=[read("x")] * 256)},
         "missing reply: read")
 

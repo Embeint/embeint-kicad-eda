@@ -47,11 +47,27 @@ Each case runs from the process state the reference starts with: `MakeSiblingTem
 
 ## Refusals
 
-Malformed requests and host replies no real call can give are `invalid_input` with the
-adapter's message. The controls are in
+Refused requests are `invalid_input` with the adapter's message. The 42 controls are in
 `port/oracle/fixtures/kiplatform-os-common-ui-p001-controls.jsonl`, replayed against both
-programs by `port/oracle/test_kiplatform_os_common_ui_p001_inputs.py`. No input of this unit
-has an undefined reference evaluation within the request bounds.
+programs by `port/oracle/test_kiplatform_os_common_ui_p001_inputs.py`. They are of three
+kinds:
+
+- 29 malformed requests and host scripts (wrong types, unknown operations, steps, fields and
+  functions, misused lock slots, odd-length hex, a missing reply field);
+- 7 host replies no real call can give: `realpath` output that leaves no room for its NUL in
+  `PATH_MAX`, a NUL inside `strerror`'s string, `fread`/`fwrite`/`read`/`write` counts above
+  the count requested, and a `read` count that disagrees with its bytes;
+- 6 harness limits, inputs a real system can produce that the shared unix host bounds: at
+  most 8 targets, 32 steps, 1024-unit strings and 4096-byte request data per request; host
+  payloads of at most `MAX_BYTES` (4096) bytes, so `ftell` 4097 is refused
+  (`refuse-reply-00034`); and at most `MAX_REPLIES` (256) replies per function, so a `ReadAll`
+  script of 256 one-byte reads runs out of replies (`refuse-reply-00041`).
+
+A harness limit is not a reference refusal and not undefined-input coverage: the reference
+reads a 4097-byte file through `readIntoBuffer` with defined behaviour. The comparison covers
+the `readIntoBuffer` fallback up to 4096 bytes only; `ReadAll` is compared beyond that (8196
+bytes over three reads). No input of this unit has an undefined reference evaluation within
+these bounds.
 
 ## Files
 
