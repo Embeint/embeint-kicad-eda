@@ -203,6 +203,23 @@ target_include_directories( view-reference PUBLIC
 target_compile_options( view-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 
+# The genuine pinned property system for the include/properties header adapter:
+# common/properties/property_mgr.cpp (PROPERTY_MANAGER's destructor, TypeCast and the
+# subscription's destructor, move assignment and reset) and std_optional_variants.cpp (the
+# variant data constructors, vtables and Eq), with common/eda_units.cpp
+# (EDA_UNIT_UTILS::UI::StringFromValue, which UNITS_PROVIDER::StringFromValue calls) and
+# common/origin_transforms.cpp (ORIGIN_TRANSFORMS, whose vtable UNITS_PROVIDER's inline
+# GetOriginTransforms reaches). All unchanged; each function is its own section, so the final
+# link keeps only what the adapter reaches.
+add_library( properties-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/properties/property_mgr.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/properties/std_optional_variants.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/eda_units.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/origin_transforms.cpp" )
+target_include_directories( properties-reference PUBLIC "${CMAKE_BINARY_DIR}" )
+target_compile_options( properties-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( properties-reference PUBLIC kimath fmt::fmt nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -506,6 +523,12 @@ if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/re
 else()
     message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
 endif()
+# The include/properties header adapter follows every previously qualified object, the libs/kinng
+# adapters included, so none of its weak template copies (wxString, wxAny value types, JSON
+# helpers) is selected ahead of an earlier adapter's; its properties-reference archive is linked
+# after every earlier archive.
+set( PROPERTIES_P002_SHIM "${ORACLE_OVERLAY}/shims/properties_p002.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_P002_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -542,14 +565,15 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${PROPERTIES_P002_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference )
+                       view-reference properties-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -580,7 +604,8 @@ add_custom_target( oracle-audit
 foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          calculator-reader-reference clipper2-rectclip-replay
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
-         kiplatform-unix-ui-reference io-base-reference view-reference kicad-oracle )
+         kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
+         kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -618,14 +643,15 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${PROPERTIES_P002_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference )
+                       view-reference properties-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()

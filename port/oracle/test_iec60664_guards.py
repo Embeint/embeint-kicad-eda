@@ -8,11 +8,11 @@ import unittest
 from unittest.mock import patch
 
 from audit import (audit, FONT_REFERENCE_SOURCES, IO_BASE_REFERENCE_SOURCES,
-                   KIPLATFORM_UNIX_UI_SOURCES)
+                   KIPLATFORM_UNIX_UI_SOURCES, PROPERTIES_REFERENCE_SOURCES)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
-# kiplatform Unix ui and io_base reference closures. Every fixture supplies them completely, so
+# kiplatform Unix ui, io_base and property system reference closures. Every fixture supplies them completely, so
 # each refusal below is caused only by the IEC60664 compilation or archive under test.
 OTHER_TARGETS = ("core", "clipper2", "kimath", "fmt", "kicad-oracle")
 RESISTOR_SOURCES = ("pcb_calculator/eseries.cpp",)
@@ -24,7 +24,7 @@ SEXPR_SOURCES = ("libs/sexpr/sexpr.cpp",)
 OTHER_ARCHIVES = ("libresistor-reference.a", "libfmt.a", "libcalculator-reader-reference.a",
                   "libkiplatform-unix-reference.a", "libsexpr-reference.a", "libfont-reference.a",
                   "libkiplatform-unix-ui-reference.a", "-Wl,--wrap=g_file_trash",
-                  "libio-base-reference.a")
+                  "libio-base-reference.a", "libproperties-reference.a")
 
 
 class CalculatorReferenceGuards(unittest.TestCase):
@@ -49,6 +49,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
         compiled += [("kiplatform-unix-ui-reference", source / path)
                      for path in KIPLATFORM_UNIX_UI_SOURCES]
         compiled += [("io-base-reference", source / path) for path in IO_BASE_REFERENCE_SOURCES]
+        compiled += [("properties-reference", source / path) for path in PROPERTIES_REFERENCE_SOURCES]
         if reference:
             compiled.append(("iec60664-reference",
                              overlay / "iec60664.cpp" if substitute else source / relative))
@@ -58,7 +59,8 @@ class CalculatorReferenceGuards(unittest.TestCase):
             for target, path in compiled if target not in omit]
         (build / "compile_commands.json").write_text(json.dumps(database), encoding="utf-8")
         pinned = ((relative,) + RESISTOR_SOURCES + READER_SOURCES + KIPLATFORM_SOURCES + SEXPR_SOURCES
-                  + FONT_REFERENCE_SOURCES + KIPLATFORM_UNIX_UI_SOURCES + IO_BASE_REFERENCE_SOURCES)
+                  + FONT_REFERENCE_SOURCES + KIPLATFORM_UNIX_UI_SOURCES + IO_BASE_REFERENCE_SOURCES
+                  + PROPERTIES_REFERENCE_SOURCES)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
         link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle libkimath.a"
@@ -100,7 +102,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
             record = json.loads((build / "oracle-provenance.json").read_text(encoding="utf-8"))
             self.assertEqual(len(record["compile_commands"]),
                              16 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
-                             + len(IO_BASE_REFERENCE_SOURCES))
+                             + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES))
             self.assertIn("libiec60664-reference.a", record["build_commands"][0])
 
     def test_other_reference_closures_remain_required_with_calculator_present(self):

@@ -70,6 +70,7 @@ void RegisterCommonPureP001( REGISTRY& aRegistry );
 void RegisterKinngInclude( REGISTRY& aRegistry );
 void RegisterKinngSource( REGISTRY& aRegistry );
 #endif
+void RegisterPropertiesP002( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -150,6 +151,7 @@ REGISTRY MakeRegistry()
     RegisterKinngInclude( registry );
     RegisterKinngSource( registry );
 #endif
+    RegisterPropertiesP002( registry );
     return registry;
 }
 
