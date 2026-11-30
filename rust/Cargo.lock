@@ -891,6 +891,7 @@ dependencies = [
 name = "kicad-gal"
 version = "0.1.0"
 dependencies = [
+ "kicad-common",
  "kicad-core",
  "kicad-font",
  "kicad-hash",
@@ -904,6 +905,7 @@ dependencies = [
 name = "kicad-gal-common-shim"
 version = "0.1.0"
 dependencies = [
+ "kicad-core",
  "kicad-difftest",
  "kicad-font",
  "kicad-gal",
