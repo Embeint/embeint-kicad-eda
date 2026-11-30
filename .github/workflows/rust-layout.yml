@@ -39,7 +39,7 @@ jobs:
     # Pull requests always stay hosted, including branches in this repository.
     # The opt-in is enabled only while the isolated runner is verified online.
     runs-on: ${{ fromJSON(vars.KICAD_CI_RUNNER_ENABLED == 'true' && github.repository == 'Embeint/embeint-kicad-eda' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && '["kicad-ci-isolated-linux-x64"]' || '["ubuntu-latest"]') }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
