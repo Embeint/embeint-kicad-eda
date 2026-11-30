@@ -68,6 +68,62 @@ fn wchar_constructor_keeps_the_prefix_before_a_failure() {
     assert_eq!(bytes_of(&made), Some(&b""[..]));
 }
 
+/// `catch( ... )`: an allocation failure anywhere in the `try` block, injected here, continues
+/// with `wxSafeConvertWX2MB( txt )` (production: the typed deferral) and assigns its result.
+#[test]
+fn wchar_constructor_recovers_after_a_failed_try_block() {
+    let failing =
+        |_: &[WChar], _: &mut OnAssert<'_>| -> UiResult<Utf8> { Err(alloc_error(FROM_WCHAR)) };
+    let deferral = UiHeaderError::Unported {
+        upstream: WX_SAFE_CONVERT_WX2MB,
+        unit: UNIT,
+    };
+    // The production recovery defers, with the units before the first NUL unit.
+    assert_eq!(deferred_safe_convert(&[0x41]), Err(deferral));
+    let made = from_wchar_with(
+        &[0x41],
+        &mut deferred_assert,
+        failing,
+        deferred_safe_convert,
+    );
+    assert_eq!(made, Err(deferral));
+    // A recovery that succeeds is assigned (as a C++ std::string, embedded bytes included).
+    let mut given = Vec::new();
+    let made = from_wchar_with(&[0x41, 0x42], &mut deferred_assert, failing, |txt| {
+        given = txt.to_vec();
+        Ok(b"AB".to_vec())
+    });
+    assert_eq!(bytes_of(&made), Some(&b"AB"[..]));
+    assert_eq!(given, vec![0x41, 0x42]);
+    // A recovery that fails propagates its error (outside the catch, as in the reference).
+    let made = from_wchar_with(&[0x41], &mut deferred_assert, failing, |_| {
+        Err(alloc_error(WX_SAFE_CONVERT_WX2MB))
+    });
+    assert_eq!(made, Err(alloc_error(WX_SAFE_CONVERT_WX2MB)));
+    // An assertion handler's error is not an exception: no recovery.
+    let made = from_wchar_with(
+        &[0x11_0000],
+        &mut deferred_assert,
+        convert_wchar,
+        |_| -> UiResult<Vec<u8>> { Ok(b"unused".to_vec()) },
+    );
+    assert_eq!(
+        made,
+        Err(UiHeaderError::Unported {
+            upstream: WX_ON_ASSERT,
+            unit: UNIT
+        })
+    );
+    // A successful try block never reaches the recovery.
+    let made = from_wchar_with(
+        &[0x41, 0xE9],
+        &mut deferred_assert,
+        convert_wchar,
+        |_| -> UiResult<Vec<u8>> { Ok(b"unused".to_vec()) },
+    );
+    assert_eq!(bytes_of(&made), Some(&b"A\xc3\xa9"[..]));
+}
+
 #[test]
 fn append_unicode_follows_the_wchar_conversion() {
     let mut seen = Seen::new();

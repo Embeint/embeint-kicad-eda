@@ -53,7 +53,7 @@ pub use kicad_core::utf8_source::{deferred_assert, is_utf8, UNIT};
 
 /// The unit record's `rust_module`: every body of `libs/core/utf8.cpp`.
 pub mod utf8_cpp {
-    pub use crate::{insert, Utf8Wx};
+    pub use crate::{deferred_safe_convert, insert, Utf8Wx};
     pub use kicad_core::utf8::Utf8;
     pub use kicad_core::utf8_source::{
         deferred_assert, is_utf8, INVALID_CONTINUATION_2, INVALID_CONTINUATION_3,
@@ -154,6 +154,75 @@ fn decode(bytes: &[u8]) -> UiResult<WxString> {
     }
 }
 
+/// The constructor's name, as its errors report it.
+const FROM_WCHAR: &str = "UTF8::UTF8(const wchar_t*)";
+
+/// wx 3.2.4's `wxSafeConvertWX2MB` (`include/wx/strconv.h`): `wxConvWhateverWorks.cWC2MB`.
+pub const WX_SAFE_CONVERT_WX2MB: &str = "wxSafeConvertWX2MB";
+
+/// The production `wxSafeConvertWX2MB( txt )` of `UTF8( const wchar_t* )`'s `catch( ... )`:
+/// deferred. `wxConvWhateverWorks` tries the C library's converter for the process's locale
+/// before strict UTF-8, and no unit ports it; the call is reached from `utf8.cpp`'s own body,
+/// so the deferral names this unit. `txt` is the units before the first NUL unit.
+///
+/// # Errors
+/// Always the [`UiHeaderError::Unported`] deferral.
+pub fn deferred_safe_convert(_txt: &[WChar]) -> UiResult<Vec<u8>> {
+    // UNPORTED(libs.core.application.ui.p001): wxSafeConvertWX2MB
+    Err(UiHeaderError::Unported {
+        upstream: WX_SAFE_CONVERT_WX2MB,
+        unit: UNIT,
+    })
+}
+
+/// `UTF8( const wchar_t* )` with its `try` block and its recovery as parameters: `units` are the
+/// units before the first NUL unit. An allocation failure of the `try` block (the `catch( ... )`)
+/// continues with `m_s.assign( recover( txt ) )`, whose own allocation failure propagates; every
+/// other error of the `try` block propagates unchanged.
+fn from_wchar_with(
+    units: &[WChar],
+    on_assert: &mut OnAssert<'_>,
+    attempt: impl FnOnce(&[WChar], &mut OnAssert<'_>) -> UiResult<Utf8>,
+    recover: impl FnOnce(&[WChar]) -> UiResult<Vec<u8>>,
+) -> UiResult<Utf8> {
+    match attempt(units, on_assert) {
+        Err(UiHeaderError::Alloc { .. }) => {
+            // catch( ... ): auto string = wxSafeConvertWX2MB( txt ); m_s.assign( string );
+            let string = recover(units)?;
+            Utf8::from_string(&string)
+        }
+        other => other,
+    }
+}
+
+/// `UTF8( const wchar_t* )`'s `try` block for the units before the first NUL unit.
+fn convert_wchar(units: &[WChar], on_assert: &mut OnAssert<'_>) -> UiResult<Utf8> {
+    // std::vector< char > temp( wcslen( txt ) * 4 + 1 ), zeroed.
+    let size = units
+        .len()
+        .checked_mul(4)
+        .and_then(|n| n.checked_add(1))
+        .ok_or(alloc_error(FROM_WCHAR))?;
+    let mut temp = Vec::new();
+    temp.try_reserve_exact(size)
+        .map_err(|_| alloc_error(FROM_WCHAR))?;
+    for &unit in units {
+        // FromWChar writes each character in full before reading the next, and the buffer has
+        // room for four bytes per unit, so its `dstLen < len` checks never stop it.
+        let encoded = with_handler(on_assert, FROM_WCHAR, |handler| {
+            wx_conv::strict_utf8(core::slice::from_ref(&unit), handler)
+        })?;
+        match encoded {
+            Some(bytes) => temp.extend_from_slice(&bytes),
+            // wxFAIL_MSG returned; break: wxCONV_FAILED, which the body ignores.
+            None => break,
+        }
+    }
+    // m_s.assign( temp.data() ): up to the first NUL byte (the zeroed tail ends it).
+    let end = temp.iter().position(|&b| b == 0).unwrap_or(temp.len());
+    Utf8::from_string(temp.get(..end).unwrap_or_default())
+}
+
 /// The `libs/core/utf8.cpp` members of `UTF8` that convert through `wxConvUTF8`.
 pub trait Utf8Wx: Sized {
     /// `UTF8( const wxString& o )`: `m_s( (const char*) o.utf8_str() )`, the strict encoding of
@@ -173,12 +242,22 @@ pub trait Utf8Wx: Sized {
     /// length, and assigns `temp.data()` as a C string. The encoder writes each character before
     /// it reads the next and stops at a code above U+10FFFF after its assertion, so the result
     /// is the encoding of the units before the first such code (whose failure `WC2MB` reports
-    /// and the body ignores), cut at the first NUL byte. The `catch( ... )` fallback to
-    /// `wxSafeConvertWX2MB` runs only when that vector cannot be allocated; the port reports
-    /// [`UiHeaderError::Alloc`] instead. `shrink_to_fit` changes no observable value.
+    /// and the body ignores), cut at the first NUL byte. `shrink_to_fit` changes no observable
+    /// value.
+    ///
+    /// The `catch( ... )` covers the whole `try` block: the vector, the conversion and
+    /// `m_s.assign`. When any of them cannot allocate, the body continues with
+    /// `m_s.assign( wxSafeConvertWX2MB( txt ) )`, wx 3.2.4's `wxConvWhateverWorks.cWC2MB( txt )`
+    /// (the C library's locale converter first, then strict UTF-8), which can succeed where the
+    /// first attempt failed. That recovery depends on the process's C locale and is not ported:
+    /// it is the typed deferral [`deferred_safe_convert`], after which the assignment of its
+    /// result is implemented. An assertion handler's error is not an exception and does not
+    /// reach the `catch`.
     ///
     /// # Errors
-    /// The assertion handler's error, or [`UiHeaderError::Alloc`].
+    /// The assertion handler's error; [`UiHeaderError::Unported`] naming `wxSafeConvertWX2MB`
+    /// when the `try` block cannot allocate; [`UiHeaderError::Alloc`] only when the assignment
+    /// after the recovery cannot allocate (outside the `catch`, as in the reference).
     fn from_wchar(txt: &[WChar], on_assert: &mut OnAssert<'_>) -> UiResult<Self>;
 
     /// `UTF8& operator=( const wxString& o )`: `m_s = (const char*) o.utf8_str()`, as
@@ -225,32 +304,9 @@ impl Utf8Wx for Utf8 {
     }
 
     fn from_wchar(txt: &[WChar], on_assert: &mut OnAssert<'_>) -> UiResult<Self> {
-        const UPSTREAM: &str = "UTF8::UTF8(const wchar_t*)";
         let length = txt.iter().position(|&unit| unit == 0).unwrap_or(txt.len());
         let units = txt.get(..length).unwrap_or_default();
-        // std::vector< char > temp( wcslen( txt ) * 4 + 1 ), zeroed.
-        let size = length
-            .checked_mul(4)
-            .and_then(|n| n.checked_add(1))
-            .ok_or(alloc_error(UPSTREAM))?;
-        let mut temp = Vec::new();
-        temp.try_reserve_exact(size)
-            .map_err(|_| alloc_error(UPSTREAM))?;
-        for &unit in units {
-            // FromWChar writes each character in full before reading the next, and the buffer
-            // has room for four bytes per unit, so its `dstLen < len` checks never stop it.
-            let encoded = with_handler(on_assert, UPSTREAM, |handler| {
-                wx_conv::strict_utf8(core::slice::from_ref(&unit), handler)
-            })?;
-            match encoded {
-                Some(bytes) => temp.extend_from_slice(&bytes),
-                // wxFAIL_MSG returned; break: wxCONV_FAILED, which the body ignores.
-                None => break,
-            }
-        }
-        // m_s.assign( temp.data() ): up to the first NUL byte (the zeroed tail ends it).
-        let end = temp.iter().position(|&b| b == 0).unwrap_or(temp.len());
-        Utf8::from_string(temp.get(..end).unwrap_or_default())
+        from_wchar_with(units, on_assert, convert_wchar, deferred_safe_convert)
     }
 
     fn assign_wx_string(
