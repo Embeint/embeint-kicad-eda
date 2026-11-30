@@ -32,9 +32,12 @@
 //! - The rows are a `VecDeque` (`std::deque`). The C++ keeps a deque so that pointers to rows
 //!   stay valid across `push_back`, `pop_back` and erasure at the end, because other code
 //!   (`LIB_DATA::row`, `LIBRARY_MANAGER::m_rowCache`) caches raw row pointers. Rust code that
-//!   needs such a lasting reference holds the row's index instead: exactly the operations that
-//!   keep a deque pointer valid keep every other row's index unchanged, and an erasure in the
-//!   middle, which invalidates the C++ pointers, renumbers the rows after it.
+//!   needs such a lasting reference holds the row's index instead. That is equivalent only for
+//!   operations at the back (`push_back`, `pop_back`, erasure at the end), which keep both the
+//!   C++ pointers and the other rows' indices. Operations at the front (`push_front`,
+//!   `pop_front`, erasure at the beginning) keep the C++ pointers to the remaining rows valid but
+//!   shift every index; an erasure in the middle invalidates the C++ pointers and renumbers the
+//!   rows after it. A later unit that mutates the front must re-map cached indices.
 //! - `const wxFileName&` (the file constructor) is the file name's full path as a
 //!   [`WxString`]: the port has no `wxFileName`, and the body resolves the file through the
 //!   host. `OUTPUTFORMATTER*` and `const PROJECT&` are host objects the header only passes on,
