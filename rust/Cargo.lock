@@ -665,6 +665,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-api-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-api",
+ "kicad-difftest",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-arc-chord-shim"
 version = "0.1.0"
 dependencies = [
