@@ -30,11 +30,14 @@ table is in `rust/kicad-gal-common-shim/AUDIT.md`.
 - `wxImage::Scale` (`FitImageToTexture`) is a `--wrap` recorder while a request is armed: it
   records `(width, height, quality)` and forwards to wxWidgets' `Scale`, whose result
   `FitImageToTexture` returns. The request's image is genuine and initialized: black, or filled
-  from public seeded or uniform RGB and alpha bytes, with an optional mask colour and cursor hot
-  spots. The reply names the returned image (`input` when it shares the request's data, else
-  `scaled`) and describes a scaled one: `IsOk()`, its size, its RGB and alpha bytes (hex up to 96
-  bytes, else their FNV-1a 64 hash), its mask colour and its hot-spot options. The other `wxImage`
-  members are genuine too.
+  from public seeded, uniform or run-length (`{"runs": [[length, byte], ...]}`) RGB and alpha
+  bytes, with an optional mask colour and cursor hot spots. The reply names the returned image
+  (`input` when it shares the request's data, else `scaled`) and describes a scaled one: `IsOk()`,
+  its size, its RGB and alpha bytes (hex up to 96 bytes, else their 64-bit FNV-1a hash), its mask
+  colour and its hot-spot options. The other `wxImage` members are genuine too. Both sides hash
+  every byte with the same parameters and the buffer lengths follow from the size and alpha
+  presence, but for buffers over 96 bytes equal replies are matching fingerprints, not a lossless
+  byte comparison: a 64-bit hash cannot detect every possible difference.
 - No KiCad unit owns wxWidgets, so the deterministic wxWidgets 3.2.4 code the body reaches is
   ported where it is reached, as `kicad_kiplatform_unix::wx` does: `kicad_gal::wx_image` is
   `src/common/image.cpp`'s `Scale` with `ResampleBox` and `ResampleBicubic` (the two resamplers
@@ -43,19 +46,21 @@ table is in `rust/kicad-gal-common-shim/AUDIT.md`.
   `WxImageHost` serves its images with it. `ResampleNearest`/`ShrinkBy`, `ResampleBilinear` and
   `wxOnAssert` (an invalid size, a result `Create` refuses), which `FitImageToTexture` never
   reaches, are typed deferrals naming this unit. Between wxWidgets 3.2.4 and 3.2.9 (the local
-  diagnostic host) `image.cpp` changed only `ResampleNearest`'s start offsets and a check in
-  `SetAlpha( x, y, alpha )`; neither is reached, so the local results are representative for
-  `Scale`.
+  diagnostic host) `image.cpp` changed only `ResampleNearest`'s two start offsets and added an
+  `IsOk()` check to `wxImage::InitAlpha()`; neither is reached, so the local results are
+  representative for `Scale`.
 - The wrapper refuses before forwarding what wxWidgets would evaluate with undefined behaviour:
   `ResampleBoxPrecalc` accumulates `oldDim * newDim` in an `int` (`undefined: wxImage::ResampleBox
   int overflow`, e.g. a 2^21-pixel-wide image box-averaged to 2^20) and the hot-spot product
-  `GetOptionInt( ... ) * width` is an `int` (`undefined: wxImage::Scale hotspot int overflow`). A
-  non-uniform alpha channel resampled bicubically is a harness limit (`harness limit: bicubic
-  resampling of a non-uniform alpha`): the B-spline weights can round below zero, so `sum_r /
-  sum_a` is not bounded by the channel values and its `unsigned char` conversion could be
-  undefined, which the oracle cannot rule out before the call. A uniform alpha keeps the ratio a
-  weighted average; box sums are exact integers. The Rust model refuses the same inputs (and any
-  out-of-range conversion) with the same messages.
+  `GetOptionInt( ... ) * width` is an `int` (`undefined: wxImage::Scale hotspot int overflow`).
+  Before a bicubic resampling the wrapper also recomputes `ResampleBicubic`'s `double` sums in
+  wxWidgets 3.2.4's expression order and refuses the request if any `unsigned char` conversion
+  would not truncate into 0..255 (`undefined: wxImage resample unsigned char conversion`); the
+  image itself still comes from wxWidgets. The Rust model checks each conversion as it makes it
+  and refuses with the same message, so both refuse exactly the same set. On
+  `FitImageToTexture`'s path that set is empty (below), so the check is defensive and no control
+  exercises it; the earlier harness limit, which refused every bicubic request with a varying
+  alpha, is gone. Box sums are exact integers.
 - `wxCursor( const wxImage& )` (`CURSOR_STORE`'s constructor) is a `--wrap` fake while a
   `get_cursor` request is armed: it constructs an empty `wxCursor`, because building a GTK cursor
   needs a display. The XPM decoding (`wxImage( xpm )`) and `SetOption` are genuine.
@@ -63,6 +68,46 @@ table is in `rust/kicad-gal-common-shim/AUDIT.md`.
   `KICAD_GAL_DISPLAY_OPTIONS` mask allowed or not, as the request says. wxWidgets prefixes a trace
   message with its mask when it delivers it (`"(KICAD_GAL_DISPLAY_OPTIONS) Change notification"`);
   the Rust shim's host reproduces that delivery, as the kiplatform Unix shim does.
+
+## Bicubic conversions cannot leave 0..255 on FitImageToTexture's path
+
+`FitImageToTexture` resamples bicubically only when one side keeps its size: it scales only when a
+side exceeds the limit, the scale is below one, and `std::clamp( KiROUND( side * scale ), 1, limit )`
+of the other side is at most that side, so wxIMAGE_QUALITY_HIGH picks `ResampleBicubic` (not both
+sides shrink) exactly when the other side is unchanged. Along that side `scale_factor` is 1 (or the
+side is 1 pixel, the centre branch), every `srcpixd` is an integer and `dd` is 0, so its weights are
+computed exactly as 1/6, 4/6, 1/6 and 0 (`spline_weight` of -1, 0, 1, 2 sums small integers).
+Along the shrinking side, `spline_weight( -1 - dd )` is a single non-negative cube; the weights of
+`-dd` and `1 - dd` are at least 1/6 in exact arithmetic (`(2 - dd)^3 - 4 (1 - dd)^3 >= 1` and
+`1 + 3dd + 3dd^2 - 3dd^3 >= 1` for `0 <= dd < 1`, over 6), far above their rounding error (at most
+a few 1e-14); only `spline_weight( 2 - dd )`, exactly `dd^3 / 6`, can round below zero, when `dd`
+is below about 1e-4 (it does: 3 x 31167 into 3 x 31166 gives -2.2e-16 for destination row 1), and
+then its magnitude is at most about 1e-13 while the other three weights of that side are each
+above 0.166.
+
+The weights of each side total 1 up to 1e-13. If no weight of a destination pixel is negative,
+every sum is a sum of non-negative terms: `sum + 0.5` is at most 255 (1 + 1e-12) + 0.5 without
+alpha, `sum_a` at most 255 (1 + 1e-12), and `sum_c / sum_a` a weighted average of channel bytes up
+to a relative rounding error of 1e-14, so each conversion truncates into 0..255. If one is
+negative, every pixel weight `v * h` is 0, at least 0.166 * (1/6) > 0.027, or a negative of
+magnitude below 1e-13. With channel and alpha bytes in 0..255 and 16 terms per destination pixel:
+
+- without alpha, `sum + 0.5` lies within (0.5 - 1e-9, 255.5 + 1e-9);
+- with alpha, if a positive-weight term has a non-zero alpha, `sum_a >= 0.027 - 1e-9` and the
+  negative terms change `sum_c / sum_a` (a weighted average of channel bytes otherwise) by under
+  1e-6, so `sum_c / sum_a + 0.5` lies within (0.49, 255.51); `sum_a` itself is below 255 times the
+  weight total (1 + 1e-12), so it truncates into 0..255;
+- if every positive-weight term is transparent, `sum_a` is 0 (black, alpha 0) or a negative above
+  -1e-9 (alpha truncates to 0), and `sum_c / sum_a` is a ratio of same-signed sums, a weighted
+  average of channel bytes up to a relative rounding error of 1e-14.
+
+Every conversion therefore truncates into 0..255. The generator evaluates the exact sums for every
+bicubic case with a varying alpha (`bicubic_conversions`) and finds none out of range;
+`fit-bicubic-alpha-negative-weight` and `-white` are built so that destination row 1 has the
+negative weight and a negative alpha sum (asserted by the generator), and they are compared like
+every other case. A general `Scale` that resamples both sides (not reachable here) can have
+products of two small weights and is not covered by this argument; the Rust model keeps its
+per-conversion check there.
 
 ## Behaviour worth knowing
 

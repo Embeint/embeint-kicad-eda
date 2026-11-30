@@ -17,8 +17,8 @@
 //! return of `*this`, the resampler `wxIMAGE_QUALITY_HIGH` selects (`ResampleBox` when both
 //! dimensions shrink, else `ResampleBicubic`), the mask colour and the scaled hot spots.
 //!
-//! wxWidgets 3.2.9 changed only `ResampleNearest` (its start offsets) and
-//! `wxImage::SetAlpha( x, y, alpha )` among these functions; neither is reached here.
+//! wxWidgets 3.2.9's `image.cpp` differs from 3.2.4 only in `ResampleNearest` (its two start
+//! offsets) and an `IsOk()` check added to `wxImage::InitAlpha()`; neither is reached here.
 //!
 //! # Arithmetic and undefined inputs
 //!
@@ -30,9 +30,10 @@
 //! - `ResampleBoxPrecalc` accumulates `oldDim * newDim` in an `int`, which overflows above
 //!   `INT_MAX` ([`BOX_OVERFLOW`]);
 //! - the hot-spot product `GetOptionInt( ... ) * width` is an `int` ([`HOTSPOT_OVERFLOW`]);
-//! - a `double` converted to `unsigned char` must truncate into 0..=255 ([`CHANNEL_CAST`]); with
-//!   a non-uniform alpha channel, `ResampleBicubic`'s `sum_r / sum_a` is not bounded by the
-//!   channel values (its spline weights can round below zero).
+//! - a `double` converted to `unsigned char` must truncate into 0..=255 ([`CHANNEL_CAST`]),
+//!   checked at every conversion: `ResampleBicubic`'s spline weights can round below zero, so
+//!   its sums are not bounded by the channel values a priori. (When one side keeps its size, as
+//!   on `FitImageToTexture`'s path, they are; see the common/gal shim's audit.)
 //!
 //! `wxCHECK_MSG` failures (an invalid size, a result `Create` refuses) reach `wxOnAssert`, which
 //! no unit ports; the qualities `FitImageToTexture` never passes (`NEAREST`, `BILINEAR`) are
