@@ -27,11 +27,35 @@ table is in `rust/kicad-gal-common-shim/AUDIT.md`.
 
 ## Toolkit calls
 
-- `wxImage::Scale` (`FitImageToTexture`) is a `--wrap` fake while a request is armed: it records
-  `(width, height, quality)` and returns a new 1x1 image tagged with an option, so the reply names the
-  returned image (`input` or `scaled`) and every call. The other `wxImage` members are genuine
-  (`GetWidth`, `GetData`, `HasAlpha`, `GetAlpha`, `HasMask`, `GetMask*` on images built from the
-  request); the Rust `WxImageHost` serves the same values.
+- `wxImage::Scale` (`FitImageToTexture`) is a `--wrap` recorder while a request is armed: it
+  records `(width, height, quality)` and forwards to wxWidgets' `Scale`, whose result
+  `FitImageToTexture` returns. The request's image is genuine and initialized: black, or filled
+  from public seeded or uniform RGB and alpha bytes, with an optional mask colour and cursor hot
+  spots. The reply names the returned image (`input` when it shares the request's data, else
+  `scaled`) and describes a scaled one: `IsOk()`, its size, its RGB and alpha bytes (hex up to 96
+  bytes, else their FNV-1a 64 hash), its mask colour and its hot-spot options. The other `wxImage`
+  members are genuine too.
+- No KiCad unit owns wxWidgets, so the deterministic wxWidgets 3.2.4 code the body reaches is
+  ported where it is reached, as `kicad_kiplatform_unix::wx` does: `kicad_gal::wx_image` is
+  `src/common/image.cpp`'s `Scale` with `ResampleBox` and `ResampleBicubic` (the two resamplers
+  `wxIMAGE_QUALITY_HIGH` selects: box when both dimensions shrink, else bicubic), the mask colour
+  and the scaled hot spots, in the source's `double` operation order. The Rust shim's
+  `WxImageHost` serves its images with it. `ResampleNearest`/`ShrinkBy`, `ResampleBilinear` and
+  `wxOnAssert` (an invalid size, a result `Create` refuses), which `FitImageToTexture` never
+  reaches, are typed deferrals naming this unit. Between wxWidgets 3.2.4 and 3.2.9 (the local
+  diagnostic host) `image.cpp` changed only `ResampleNearest`'s start offsets and a check in
+  `SetAlpha( x, y, alpha )`; neither is reached, so the local results are representative for
+  `Scale`.
+- The wrapper refuses before forwarding what wxWidgets would evaluate with undefined behaviour:
+  `ResampleBoxPrecalc` accumulates `oldDim * newDim` in an `int` (`undefined: wxImage::ResampleBox
+  int overflow`, e.g. a 2^21-pixel-wide image box-averaged to 2^20) and the hot-spot product
+  `GetOptionInt( ... ) * width` is an `int` (`undefined: wxImage::Scale hotspot int overflow`). A
+  non-uniform alpha channel resampled bicubically is a harness limit (`harness limit: bicubic
+  resampling of a non-uniform alpha`): the B-spline weights can round below zero, so `sum_r /
+  sum_a` is not bounded by the channel values and its `unsigned char` conversion could be
+  undefined, which the oracle cannot rule out before the call. A uniform alpha keeps the ratio a
+  weighted average; box sums are exact integers. The Rust model refuses the same inputs (and any
+  out-of-range conversion) with the same messages.
 - `wxCursor( const wxImage& )` (`CURSOR_STORE`'s constructor) is a `--wrap` fake while a
   `get_cursor` request is armed: it constructs an empty `wxCursor`, because building a GTK cursor
   needs a display. The XPM decoding (`wxImage( xpm )`) and `SetOption` are genuine.
@@ -50,12 +74,19 @@ table is in `rust/kicad-gal-common-shim/AUDIT.md`.
   `undefined: OBSERVABLE_BASE::remove_observer without a list` (three controls). An observer that
   throws ends the notification after `leave_iteration()`, which releases the list too.
 - `RgbToRgba` allocates `std::vector<uint8_t>( aPixelCount * 4 )` before reading: the `size_t`
-  product wraps, `std::length_error` above `PTRDIFF_MAX` (compared, with its `what()`),
-  `std::bad_alloc` above 2^56 bytes (compared: no x86-64 address space holds it, so it fails in every
-  reference process and the port reports `Alloc` on every target). Anything else whose loop would
-  access outside the vector or the buffers is undefined, whether or not the reference's allocation
-  would succeed, and refused before allocating (nine controls, including wrapped sizes and a 2^42-byte
-  request with an empty buffer).
+  product wraps, `std::length_error` above `PTRDIFF_MAX` (compared, with its `what()`), and
+  `std::bad_alloc` from 2^56 bytes (compared, including exactly 2^56: that is the whole user address
+  space of x86-64 with 5-level paging, part of which the process already maps, so it fails in every
+  reference process and the port reports `Alloc` on every target). Below 2^56 the allocation still
+  comes before any access, so a loop that would access outside the vector or the buffers is
+  undefined only once the allocation succeeds. Up to 1 MiB it is taken to succeed and the request
+  is refused as undefined (seven controls: short buffers, a non-null alpha shorter than the pixel
+  count, wrapped sizes, and exactly 1 MiB); above 1 MiB the outcome (`std::bad_alloc` or the
+  undefined loop) depends on the reference's memory, so the request is a harness limit that
+  neither program attempts (`harness limit: RgbToRgba allocation`: 1 MiB + 4, 4 TiB and
+  2^56 - 4 bytes). The adapter passes `alpha->data()`, which is `nullptr` for an empty
+  `std::vector` that never allocated (libstdc++), so an empty alpha takes the opaque branch: the
+  former `control-rgba-alpha-empty` is the compared case `rgba-empty-alpha-null` (`010203ff`).
 - `FitImageToTexture` cannot produce a NaN or reach `KiROUND`'s overflow with a genuine image
   (dimensions are at least 1); `std::clamp( v, 1, aMaxTextureSize )` is defined because the guard
   leaves `aMaxTextureSize >= 1`. `KiROUND( 1.5 )` rounds away from zero (`fit-16`: 3x4 into 2).
@@ -68,9 +99,15 @@ table is in `rust/kicad-gal-common-shim/AUDIT.md`.
 ## What remains
 
 `CURSOR_STORE::GetCursor` always defers at `Pgm()` (12 deferred cases). Its static store is
-constructed first on both sides, but neither reply contains the construction: the C++ store is a
-function-local static, built once per process, so a reply that recorded it would depend on case
-order. The constructor (`CursorMaps::construct`, including the `wxCHECK2` fallback for empty
-definitions), `storeGetCursor` (with its `wxASSERT_MSG` and `wxNullCursor`) and the continuation
-after `Pgm()` (the stock-cursor fallbacks) are implemented and unit-tested in Rust, but not compared;
-they become comparable when `common.generated.ui.p002` provides `Pgm()`. The unit stays `partial`.
+constructed first on both sides, but neither reply records the construction, so the constructor
+(`CursorMaps::construct`, including the `wxCHECK2` fallback for empty definitions) is executed in
+both programs and compared in neither; the oracle's toolkit cursors are the empty cursors of its
+`wxCursor( const wxImage& )` wrapper. This gap does not depend on `Pgm()`: the C++ store is a
+function-local static, built once per process, but a harness can still compare the construction now,
+by running each such request in a fresh process (or a fork taken before the first `GetCursor`) and
+recording the constructor's toolkit calls (the XPM images, their `SetOption` hot spots and scale
+factors, each `wxCursor( image )`), or by returning a deterministic snapshot of the constructed store.
+That needs recorders for `wxImage( xpm )` and `wxImage::SetOption` and is not done here. What does
+need `Pgm()` (or an authorized settings host) is everything after it: `storeGetCursor` (with its
+`wxASSERT_MSG` and `wxNullCursor`) and the stock-cursor continuation, which are implemented and
+unit-tested in Rust only. The unit stays `partial`.

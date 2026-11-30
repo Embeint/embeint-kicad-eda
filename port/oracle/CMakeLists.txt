@@ -634,9 +634,10 @@ set_source_files_properties( "${LIBRARY_TABLE_P001_SHIM}" PROPERTIES INCLUDE_DIR
 # include/libraries header adapter included, so none of its weak template copies (wxString,
 # std::unique_ptr, JSON helpers) is selected ahead of an earlier adapter's.
 # reference/gal_pure_cursor_probe.cpp compiles the pinned cursors.h with CURSOR_STORE renamed and
-# defines only the renamed class's recording GetCursor, never a genuine CURSOR_STORE symbol
-# (cursors.cpp is not linked); the gal-display-options-reference archive is linked after every
-# earlier archive.
+# defines only the renamed class's recording GetCursor, never a genuine CURSOR_STORE symbol (the
+# genuine cursors.cpp is in the later common-gal-reference archive, with the wxgtk ui adapter,
+# and the renamed class shares none of its symbols); the gal-display-options-reference archive is
+# linked after every earlier archive.
 set( GAL_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/gal_pure_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GAL_PURE_P001_SHIM}" )
 set( GAL_PURE_P001_PROBE "${ORACLE_OVERLAY}/reference/gal_pure_cursor_probe.cpp" )
