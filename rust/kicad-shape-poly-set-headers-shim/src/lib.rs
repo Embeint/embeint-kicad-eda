@@ -716,6 +716,24 @@ fn polys_domain(set: &ShapePolySet) -> R<()> {
     Ok(())
 }
 
+/// The domain of `SquaredDistance( aPoint )`, polygon by polygon in its order: the outline
+/// `m_polys[i][0]` (undefined without contours), then the point tests and segment distances, in
+/// range for coordinates within the domain, over contours that each have a segment (a contour
+/// without one reaches `Segment`'s wxCHECK fallback, outside the verified domain).
+fn distance_domain(set: &ShapePolySet) -> R<()> {
+    for poly in set.cpolygons() {
+        if poly.is_empty() {
+            return undefined();
+        }
+        for chain in poly {
+            if chain.cpoints().iter().any(|p| !within_point(*p)) || chain.segment_count() < 1 {
+                return outside();
+            }
+        }
+    }
+    Ok(())
+}
+
 fn read_shape(step: &Value) -> R<Box<dyn Shape>> {
     let v = field(step, "shape")?;
     let kind = text(v, "kind")?;
@@ -926,9 +944,10 @@ fn set_step(state: &mut State, op: &str, step: &Value) -> R<Value> {
             } else {
                 false
             };
-            if !within_point(p) || !set.is_empty() {
+            if !within_point(p) {
                 return outside();
             }
+            distance_domain(set)?;
             Ok(json!(set.squared_distance(p, only)?))
         }
         "cache_triangulation" => {
@@ -943,7 +962,9 @@ fn set_step(state: &mut State, op: &str, step: &Value) -> R<Value> {
             } else {
                 false
             };
-            if !set.is_empty() || simplify {
+            // Triangulating any outline constructs a POLYGON_TRIANGULATION, which reads
+            // ADVANCED_CFG (absent from the oracle); simplifying an empty set reads none.
+            if !set.is_empty() {
                 return outside();
             }
             set.cache_triangulation(simplify, None, build)?;

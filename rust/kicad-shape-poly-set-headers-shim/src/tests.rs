@@ -77,3 +77,30 @@ fn a_destroyed_sets_iterator_answers_bool_before_its_last_polygon() {
         assert_eq!(reply["error"]["message"], json!(UNDEFINED));
     }
 }
+
+#[test]
+fn squared_distance_defers_on_its_domain_and_refuses_outside_it() {
+    let reply = request(json!([
+        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0]]}]},
+        {"op": "squared_distance", "set": 0, "point": [5, 3]}
+    ]));
+    assert_eq!(reply["error"]["kind"], json!("unported"));
+    assert_eq!(
+        reply["error"]["upstream"],
+        json!("SHAPE_POLY_SET::SquaredDistance(const VECTOR2I&, bool, VECTOR2I*)")
+    );
+    let reply = request(json!([
+        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0]]}]},
+        {"op": "add_polygon", "set": 0, "contours": []},
+        {"op": "squared_distance", "set": 0, "point": [5, 3]}
+    ]));
+    assert_eq!(reply["error"]["message"], json!(UNDEFINED));
+    let reply = request(json!([
+        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0]]}, {"points": [[1, 1]]}]},
+        {"op": "squared_distance", "set": 0, "point": [5, 3]}
+    ]));
+    assert_eq!(
+        reply["error"]["message"],
+        json!("outside the verified domain")
+    );
+}

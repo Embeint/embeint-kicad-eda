@@ -281,14 +281,24 @@ class Sim:
             self.defer(D_INFLATE)
             raise Opaque()
         elif op == 'squared_distance':
-            if not within_pt(st['point']) or s.polys:
+            if not within_pt(st['point']):
                 outside()
+            # Polygon by polygon: the outline m_polys[i][0] (undefined without contours), then
+            # PointInside and SEG distances over contours that each have a segment.
+            for poly in s.polys:
+                if not poly:
+                    undefined()
+                for c in poly:
+                    if any(not within_pt(p) for p in c.points) or c.sc() < 1:
+                        outside()
             self.defer(D_SQDIST)
         elif op == 'transform_to_polygon':
             self.defer(D_APPEND)
             self.sets[st['buffer']].polys.extend([c.copy() for c in p] for p in s.polys)
         elif op == 'cache_triangulation':
-            if s.polys or st.get('simplify', False):
+            # Any outline reaches a POLYGON_TRIANGULATION, which reads ADVANCED_CFG; simplifying
+            # an empty set reads none.
+            if s.polys:
                 outside()
             self.defer(D_CACHE)
             raise Opaque()
@@ -1163,6 +1173,38 @@ def forwarder_programs(c, rng):
         c.add(f'forwarders-{k}', steps, rng=rng)
 
 
+def distance_programs(c, rng):
+    """SquaredDistance on sets of open and closed contours, with holes, inside and outside."""
+    for k in range(240):
+        limits(k)
+        steps = []
+        for _ in range(rng.randint(1, 3)):
+            x, y = small(rng, 200)
+            w, h = rng.randint(1, 60), rng.randint(1, 60)
+            outline = {'points': rng.choice([[[x, y], [x + w, y], [x + w, y + h], [x, y + h]],
+                                             [[x, y], [x + w, y], [x, y + h]],
+                                             [[x, y], [x + w, y + h]]])}
+            if len(outline['points']) > 2 and rng.randrange(3):
+                outline['closed'] = True
+            contours = [outline]
+            if rng.randrange(3) == 0 and w > 4 and h > 4:
+                contours.append({'points': [[x + 1, y + 1], [x + 3, y + 1], [x + 3, y + 3]],
+                                 'closed': rng.randrange(2) == 0})
+            if rng.randrange(BAD[0]) == 0:
+                contours.append(rng.choice([{'points': points(rng, rng.randint(0, 1))},
+                                            {'points': [[coord(rng), coord(rng)], small(rng)]}]))
+            steps.append({'op': 'add_polygon', 'set': 0, 'contours': contours})
+        if rng.randrange(BAD[0]) == 0:
+            steps.append({'op': 'polygon_pop', 'set': 0, 'index': rng.randrange(len(steps))})
+        for _ in range(rng.randint(1, 3)):
+            st = {'op': 'squared_distance', 'set': 0,
+                  'point': rng.choice([small(rng, 260), small(rng, 260), [coord(rng), coord(rng)]])}
+            if rng.randrange(3) == 0:
+                st['outline_only'] = rng.randrange(2) == 0
+            steps.append(st)
+        c.add(f'distance-{k}', steps)
+
+
 def hand_programs(c):
     big = [[INT_MAX, INT_MAX], [INT_MIN, INT_MIN], [0, INT_MAX]]
     c.add('hand-empty-program', [], 'case')
@@ -1222,6 +1264,46 @@ def hand_programs(c):
                 {'op': 'iter_make', 'it': 0, 'set': 0, 'const': const, 'factory': 'range', 'first': 0, 'last': 1},
                 {'op': 'set_new', 'set': 0},
                 {'op': 'iter', 'it': 0, 'call': call}], 'control')
+    square = {'points': [[0, 0], [10, 0], [10, 10], [0, 10]], 'closed': True}
+    hole = {'points': [[4, 4], [6, 4], [6, 6], [4, 6]], 'closed': True}
+    c.add('hand-distance-open-segment', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'case')
+    c.add('hand-distance-two-polygons', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0], [10, 7]]}]},
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[-50, 20], [-40, 30]]},
+                                                      {'points': [[3, 3]], 'closed': True}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [-41, 25]},
+        {'op': 'squared_distance', 'set': 0, 'point': [10, 9], 'outline_only': False}], 'case')
+    c.add('hand-distance-inside-and-hole', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [square, hole]},
+        {'op': 'squared_distance', 'set': 0, 'point': [2, 2]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 5]},
+        {'op': 'squared_distance', 'set': 0, 'point': [20, -3], 'outline_only': True}], 'case')
+    c.add('hand-distance-limits', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[-DOMAIN, -DOMAIN], [DOMAIN, DOMAIN]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [DOMAIN, -DOMAIN]}], 'case')
+    c.add('hand-distance-no-contours', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'add_polygon', 'set': 0, 'contours': []},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+    c.add('hand-distance-popped-outline', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'polygon_pop', 'set': 0, 'index': 0},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+    c.add('hand-distance-segmentless-contour', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}, {'points': [[1, 1]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+    c.add('hand-distance-coordinate-domain', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [DOMAIN + 1, 0]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+    c.add('hand-cache-simplify-empty', [
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': True, 'build_indexes': True}], 'case')
+    c.add('hand-cache-simplify-default-indexes', [
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': True}], 'case')
+    c.add('hand-cache-nonempty', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0], [0, 10]]}]},
+        {'op': 'cache_triangulation', 'set': 0}], 'control')
     c.add('hand-empty-set-bool', [
         {'op': 'iter_make', 'it': 0, 'set': 0, 'const': True, 'factory': 'all'},
         {'op': 'iter', 'it': 0, 'call': 'bool'}], 'case')
@@ -1294,6 +1376,7 @@ def generate():
     consistent_index_programs(c, rng)
     index_programs(c, rng)
     forwarder_programs(c, rng)
+    distance_programs(c, rng)
     return c
 
 

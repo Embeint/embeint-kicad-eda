@@ -22,10 +22,12 @@
 // arc-free (all chains here are), SetClosed only on chains whose first and last points differ
 // (mergeFirstLastPointIfNeeded then leaves them unchanged), Segment with an index its wxCHECK
 // accepts, Refine on at most one triangle (which returns at once), the triangulation's indices
-// valid wherever a callee dereferences them, SquaredDistance and CacheTriangulation (without
-// simplification) only on an empty set: on any polygon they read ADVANCED_CFG, which the shared
-// oracle does not provide. Subset's own undefined domain (an index outside the set) is replayed
-// exactly.
+// valid wherever a callee dereferences them, SquaredDistance only on contours with at least one
+// segment (SHAPE_LINE_CHAIN::Segment's wxCHECK accepts every segment it visits), and
+// CacheTriangulation only on an empty set: on any polygon it constructs a POLYGON_TRIANGULATION,
+// which reads ADVANCED_CFG, and the shared oracle does not provide it. Subset's own undefined
+// domain (an index outside the set) and SquaredDistance's (a polygon without contours) are
+// replayed exactly.
 //
 // A failed wxCHECK in TRI::GetPoint or TRI::GetSegment, and the wxASSERT_MSG of SquaredDistance
 // with aOutlineOnly (a deferred callee), call wxOnAssert; the calls are recorded around the
@@ -338,6 +340,31 @@ void polysDomain( const std::vector<SHAPE_POLY_SET::POLYGON>& aPolys )
             for( const VECTOR2I& p : chain.CPoints() )
                 if( !within( p ) )
                     outside();
+}
+
+
+// SquaredDistance( aPoint ) visits the polygons in order. Each reads its outline
+// (m_polys[i][0], undefined on a polygon without contours), tests the point against the outline
+// and holes (SHAPE_LINE_CHAIN::PointInside with accuracy 1: no configuration, no bounding-box
+// cache) and otherwise measures SEG::SquaredDistance to every segment, with holes, from
+// SHAPE_LINE_CHAIN::Segment. Every coordinate within the domain keeps that arithmetic in range; a
+// contour without segments would reach Segment's wxCHECK fallback, outside the verified domain
+// (the whole set is checked, so a contour the loop would not reach is refused as well).
+void distanceDomain( const std::vector<SHAPE_POLY_SET::POLYGON>& aPolys )
+{
+    for( const SHAPE_POLY_SET::POLYGON& poly : aPolys )
+    {
+        if( poly.empty() )
+            undefined();
+        for( const SHAPE_LINE_CHAIN& chain : poly )
+        {
+            for( const VECTOR2I& p : chain.CPoints() )
+                if( !within( p ) )
+                    outside();
+            if( chain.SegmentCount() < 1 )
+                outside();
+        }
+    }
 }
 
 
@@ -1254,10 +1281,9 @@ JSON setStep( STATE& aState, const std::string& aOp, const JSON& aStep )
         checkKeys( aStep, { "op", "set", "point" }, { "outline_only" } );
         const VECTOR2I p = readPoint( aStep, "point" );
         const bool     only = aStep.contains( "outline_only" ) ? readBool( aStep, "outline_only" ) : false;
-        // On a nonempty set SquaredDistance reaches ADVANCED_CFG, which the oracle does not
-        // provide (it fails closed), so only the empty set is replayed.
-        if( !within( p ) || !set.IsEmpty() )
+        if( !within( p ) )
             outside();
+        distanceDomain( set.CPolygons() );
         return aStep.contains( "outline_only" ) ? set.SquaredDistance( p, only ) : set.SquaredDistance( p );
     }
     if( aOp == "transform_to_polygon" )
@@ -1278,9 +1304,10 @@ JSON setStep( STATE& aState, const std::string& aOp, const JSON& aStep )
         checkKeys( aStep, { "op", "set" }, { "simplify", "build_indexes" } );
         const bool simplify = aStep.contains( "simplify" ) ? readBool( aStep, "simplify" ) : false;
         const bool build = aStep.contains( "build_indexes" ) ? readBool( aStep, "build_indexes" ) : false;
-        // Triangulating any polygon reaches ADVANCED_CFG, which the oracle does not provide (it
-        // fails closed), so only the empty set without simplification is replayed.
-        if( !set.IsEmpty() || simplify )
+        // Every outline is triangulated through a POLYGON_TRIANGULATION, whose constructor reads
+        // ADVANCED_CFG, which the oracle does not provide (it fails closed): only the empty set is
+        // replayed. Simplifying an empty set (an empty Clipper2 union) reads no configuration.
+        if( !set.IsEmpty() )
             outside();
         if( aStep.contains( "build_indexes" ) )
             set.CacheTriangulation( simplify, {}, build );
