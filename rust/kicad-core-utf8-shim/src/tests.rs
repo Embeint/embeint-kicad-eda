@@ -6,11 +6,11 @@ fn request(case: &str, input: Value) -> String {
     json!({"unit": UNIT, "case": case, "input": input}).to_string()
 }
 
-fn deferred(line: &str) -> Value {
+fn returning(line: &str) -> Value {
     dispatch_with(
         line,
         Options {
-            assert_host: AssertHost::Deferred,
+            assert_host: AssertHost::Returning,
         },
     )
 }
@@ -60,14 +60,15 @@ fn replies() {
     ];
     for (index, (input, result)) in cases.into_iter().enumerate() {
         let case = format!("t{index}");
-        let reply = dispatch(&request(&case, input));
+        let reply = returning(&request(&case, input));
         assert_eq!(reply, json!({"unit": UNIT, "case": case, "result": result}));
     }
 }
 
 #[test]
 fn production_host_defers_at_the_assertion() {
-    let reply = deferred(&request(
+    // The default is the production host.
+    let reply = dispatch(&request(
         "d",
         json!({"op":"from_wxstring","units":[1114112]}),
     ));
@@ -77,7 +78,7 @@ fn production_host_defers_at_the_assertion() {
     );
     // Without an assertion the hosts agree.
     let line = request("e", json!({"op":"from_wxstring","units":[65,0,66]}));
-    assert_eq!(deferred(&line), dispatch(&line));
+    assert_eq!(returning(&line), dispatch(&line));
     assert_eq!(dispatch(&line)["result"]["bytes"], json!("41"));
 }
 

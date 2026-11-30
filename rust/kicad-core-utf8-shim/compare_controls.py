@@ -36,7 +36,7 @@ def main():
     assert len(set(names)) == len(names), 'duplicate control case'
     assert not public & set(names), sorted(public & set(names))
     requests = ''.join(json.dumps(c['request']) + '\n' for c in controls)
-    programs = [[args.rust], [args.rust, '--assert-host=deferred']]
+    programs = [[args.rust], [args.rust, '--assert-host=returning']]
     programs += [[args.oracle]] if args.oracle else []
     for binary in programs:
         r = subprocess.run(binary, input=requests, text=True, capture_output=True, check=True,

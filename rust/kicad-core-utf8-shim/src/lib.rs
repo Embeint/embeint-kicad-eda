@@ -4,10 +4,10 @@
 //! `port/oracle/shims/core_utf8_p001.cpp` request for request: the same fields, the same order of
 //! checks and refusal messages, the same reply values.
 //!
-//! The wx assertion handler defaults to one that records each call and returns, as wx 3.2's
-//! default handler does in the reference process (no `wxApp`), so each continuation is compared;
-//! `--assert-host=deferred` supplies the production callee instead, a typed `unported` deferral
-//! naming this unit.
+//! The wx assertion handler defaults to the production callee, a typed `unported` deferral naming
+//! this unit (the unit is partial: `wxOnAssert` is unported). `--assert-host=returning` supplies a
+//! handler that records each call and returns, as wx 3.2's default handler does in the reference
+//! process (no `wxApp`), so each continuation is compared: diagnostic evidence only.
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,
@@ -48,10 +48,10 @@ pub struct Options {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AssertHost {
     /// The production callee: a typed `unported` deferral naming this unit.
+    #[default]
     Deferred,
     /// A handler that records the call's arguments and returns, as wx 3.2's default handler
-    /// does without a `wxApp`: the C++ continuation follows.
-    #[default]
+    /// does without a `wxApp`: the C++ continuation follows. Diagnostic comparison only.
     Returning,
 }
 
@@ -440,7 +440,7 @@ fn run(input: &Value, options: Options) -> Res<Value> {
     Ok(result)
 }
 
-/// One request line to one reply value, with the default (returning) `wxOnAssert`.
+/// One request line to one reply value, with the default (production, deferred) `wxOnAssert`.
 pub fn dispatch(line: &str) -> Value {
     dispatch_with(line, Options::default())
 }

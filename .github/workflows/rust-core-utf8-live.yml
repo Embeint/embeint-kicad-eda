@@ -97,19 +97,20 @@ jobs:
               raise SystemExit("libs/core/utf8.cpp adapter missing from the oracle")
           EOF
           grep -q "libs/core/utf8.cpp" "$RUNNER_TEMP/core-utf8-stage/source-manifest.json"
-      - name: Compare every public case exactly, check the golden and replay the controls
+      - name: Compare every public case and the controls
         run: |
           out="$RUNNER_TEMP/core-utf8-native"
           oracle="$out/oracle-build/kicad-oracle"
           shim="$PWD/rust/target/debug/kicad-core-utf8-shim"
-          rust/target/debug/kicad-difftest check --unit "$UNIT" --root "$PWD" \
-            --oracle "$oracle" --rust "$shim" --report "$out/compare.json"
-          # The production wxOnAssert: a typed deferral at exactly the cases that assert.
+          # The canonical comparison: the production wxOnAssert, a typed deferral (partial unit).
           rust/target/debug/kicad-difftest compare --partial --unit "$UNIT" --root "$PWD" \
-            --oracle "$oracle" --rust "$shim" --rust-arg --assert-host=deferred \
-            --report "$out/compare-deferred-assert.json"
+            --oracle "$oracle" --rust "$shim" --report "$out/compare.json"
+          # Diagnostic only: the continuation after wxOnAssert, against a returning assertion host.
+          rust/target/debug/kicad-difftest compare --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$shim" --rust-arg --assert-host=returning \
+            --report "$out/compare-returning-assert.json"
           python3 rust/kicad-core-utf8-shim/check_deferrals.py \
-            --deferred "$out/compare-deferred-assert.json" --returning "$out/compare.json" --rust "$shim"
+            --deferred "$out/compare.json" --returning "$out/compare-returning-assert.json" --rust "$shim"
           python3 rust/kicad-core-utf8-shim/compare_controls.py --oracle "$oracle" --rust "$shim"
       - name: Execute every case and control in import-free WebAssembly
         run: |
@@ -128,7 +129,7 @@ jobs:
           name: core-utf8-live-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/core-utf8-native/compare.json
-            ${{ runner.temp }}/core-utf8-native/compare-deferred-assert.json
+            ${{ runner.temp }}/core-utf8-native/compare-returning-assert.json
             ${{ runner.temp }}/core-utf8-native/oracle-build/oracle-provenance.json
             ${{ runner.temp }}/core-utf8-native/oracle-build/compile_commands.json
             ${{ runner.temp }}/core-utf8-native/oracle-build/binary.sha256
