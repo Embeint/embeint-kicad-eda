@@ -15,6 +15,7 @@ on:
       - rust/kicad-core-shim/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
+      - rust/kicad-map-helpers/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**

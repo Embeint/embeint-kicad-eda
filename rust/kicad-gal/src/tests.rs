@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Unit tests of the header port: values, assertion sequences, bound NaN orders and deferrals.
+//! Unit tests of the header port: values, assertion sequences and bound NaN orders.
 use alloc::rc::Rc;
 use alloc::vec::Vec;
 
@@ -7,13 +7,13 @@ use kicad_hash::{hash_val, StdHash};
 use kicad_map_helpers::wx_string::WxString;
 
 use crate::color4d::{
-    color_refs, ASSERT_BRIGHTEN, ASSERT_BRIGHTENED, ASSERT_CTOR_ALPHA, ASSERT_CTOR_BLUE,
-    ASSERT_CTOR_GREEN, ASSERT_CTOR_RED, ASSERT_DARKEN, ASSERT_DARKENED, ASSERT_MIX,
-    ASSERT_WITH_ALPHA, COLOR4D_SOURCE_UNIT, EDA_COLORS, WX_ON_ASSERT,
+    ASSERT_BRIGHTEN, ASSERT_BRIGHTENED, ASSERT_CTOR_ALPHA, ASSERT_CTOR_BLUE, ASSERT_CTOR_GREEN,
+    ASSERT_CTOR_RED, ASSERT_DARKEN, ASSERT_DARKENED, ASSERT_MIX, ASSERT_WITH_ALPHA, EDA_COLORS,
+    WX_ON_ASSERT,
 };
 use crate::{Color4D, EdaColor, GalError, GalResult, OnAssert, WxAssert, UNIT};
 
-// Both unit records the deferrals name exist.
+// The header unit record and the unit of its out-of-line members (crate::color4d_source).
 const _THIS_RECORD: &str = include_str!("../../../port/units/include.gal.application.ui.p001.toml");
 const _SOURCE_RECORD: &str =
     include_str!("../../../port/units/common.gal.application.ui.p001.toml");
@@ -279,125 +279,4 @@ fn eda_color_values() {
     );
     assert_eq!(EdaColor::from_underlying(1 << 20), None);
     assert_eq!(EdaColor::from_underlying(-(1 << 20) - 1), None);
-}
-
-#[test]
-fn out_of_line_members_defer_to_the_source_unit() {
-    let source = |upstream| GalError::Unported {
-        upstream,
-        unit: COLOR4D_SOURCE_UNIT,
-    };
-    let mut c = Color4D::new();
-    let d = Color4D::new();
-    let s = WxString::default();
-    assert_eq!(color_refs().err(), Some(source("colorRefs")));
-    assert_eq!(
-        Color4D::from_eda_color(EdaColor::RED).err(),
-        Some(source("KIGFX::COLOR4D::COLOR4D(EDA_COLOR_T)"))
-    );
-    assert_eq!(
-        c.from_css_rgba(1, 2, 3, 1.0).err(),
-        Some(source("KIGFX::COLOR4D::FromCSSRGBA"))
-    );
-    assert_eq!(
-        Color4D::from_wx_string(&s).err(),
-        Some(source("KIGFX::COLOR4D::COLOR4D(const wxString&)"))
-    );
-    assert_eq!(
-        Color4D::from_wx_colour(&()).err(),
-        Some(source("KIGFX::COLOR4D::COLOR4D(const wxColour&)"))
-    );
-    assert_eq!(
-        c.set_from_wx_string(&s),
-        Err(source("KIGFX::COLOR4D::SetFromWxString"))
-    );
-    assert_eq!(
-        c.to_css_string(),
-        Err(source("KIGFX::COLOR4D::ToCSSString"))
-    );
-    assert_eq!(
-        c.set_from_hex_string(&s),
-        Err(source("KIGFX::COLOR4D::SetFromHexString"))
-    );
-    assert_eq!(
-        c.to_hex_string(),
-        Err(source("KIGFX::COLOR4D::ToHexString"))
-    );
-    assert_eq!(c.to_colour::<()>(), Err(source("KIGFX::COLOR4D::ToColour")));
-    assert_eq!(
-        c.legacy_mix(&d).err(),
-        Some(source("KIGFX::COLOR4D::LegacyMix"))
-    );
-    assert_eq!(c.to_hsl(), Err(source("KIGFX::COLOR4D::ToHSL")));
-    assert_eq!(
-        c.from_hsl(0.0, 0.0, 0.0),
-        Err(source("KIGFX::COLOR4D::FromHSL"))
-    );
-    assert_eq!(
-        c.saturate(0.5).err(),
-        Some(source("KIGFX::COLOR4D::Saturate"))
-    );
-    assert_eq!(
-        c.desaturate().err(),
-        Some(source("KIGFX::COLOR4D::Desaturate"))
-    );
-    assert_eq!(c.to_hsv(false), Err(source("KIGFX::COLOR4D::ToHSV")));
-    assert_eq!(
-        c.from_hsv(0.0, 0.0, 0.0),
-        Err(source("KIGFX::COLOR4D::FromHSV"))
-    );
-    assert_eq!(c.distance(&d), Err(source("KIGFX::COLOR4D::Distance")));
-    assert_eq!(c.compare(&d), Err(source("KIGFX::COLOR4D::Compare")));
-    assert_eq!(
-        c.relative_luminance(),
-        Err(source("KIGFX::COLOR4D::RelativeLuminance"))
-    );
-    assert_eq!(
-        Color4D::contrast_ratio(&c, &d),
-        Err(source("KIGFX::COLOR4D::ContrastRatio"))
-    );
-    assert_eq!(
-        Color4D::find_nearest_legacy_color(0, 0, 0),
-        Err(source("KIGFX::COLOR4D::FindNearestLegacyColor"))
-    );
-    assert_eq!(
-        Color4D::unspecified().err(),
-        Some(source("KIGFX::COLOR4D::UNSPECIFIED"))
-    );
-    assert_eq!(
-        Color4D::white().err(),
-        Some(source("KIGFX::COLOR4D::WHITE"))
-    );
-    assert_eq!(
-        Color4D::black().err(),
-        Some(source("KIGFX::COLOR4D::BLACK"))
-    );
-    assert_eq!(
-        Color4D::clear().err(),
-        Some(source("KIGFX::COLOR4D::CLEAR"))
-    );
-    assert_eq!(
-        Color4D::equals(&c, &d),
-        Err(source("KIGFX::operator==(const COLOR4D&, const COLOR4D&)"))
-    );
-    assert_eq!(
-        Color4D::not_equals(&c, &d),
-        Err(source("KIGFX::operator!=(const COLOR4D&, const COLOR4D&)"))
-    );
-    assert_eq!(
-        Color4D::less_than(&c, &d),
-        Err(source("KIGFX::operator<(const COLOR4D&, const COLOR4D&)"))
-    );
-    assert_eq!(
-        Color4D::stream_insert(&mut (), &d),
-        Err(source("KIGFX::operator<<(std::ostream&, const COLOR4D&)"))
-    );
-    assert_eq!(
-        Color4D::to_json(&mut (), &d),
-        Err(source("KIGFX::to_json(nlohmann::json&, const COLOR4D&)"))
-    );
-    assert_eq!(
-        Color4D::from_json(&(), &mut c),
-        Err(source("KIGFX::from_json(const nlohmann::json&, COLOR4D&)"))
-    );
 }
