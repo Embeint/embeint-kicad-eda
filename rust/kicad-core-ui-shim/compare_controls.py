@@ -6,8 +6,8 @@ Each control of port/oracle/fixtures/core-ui-headers-p001-controls.jsonl is a re
 adapter must refuse with exactly the recorded error, and so must Rust with either assertion host:
 a malformed request, an undefined input (a float-to-int conversion out of range, a wrap loop that
 never terminates, an invalidated or dangling iterator, a dereferenced or erased end position, a
-null wxWindow or uni_iter, pointers compared across strings) or a harness limit. No control
-reaches a wx assertion before its refusal. With --rust only, the Rust side is checked alone.
+null wxWindow or uni_iter) or a harness limit (including a uni_iter ordering across two strings,
+whose C++ result is unspecified). No control reaches a wx assertion before its refusal. With --rust only, the Rust side is checked alone.
 """
 import argparse
 import json

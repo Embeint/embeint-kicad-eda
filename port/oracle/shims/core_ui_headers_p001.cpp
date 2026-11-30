@@ -20,8 +20,11 @@
 // Undefined continuations are refused before the call: a float-to-int static_cast out of range,
 // a wrap loop that makes no progress, an invalidated (singular) or dangling iterator, a
 // dereferenced or erased end position, a null wxWindow that WINDOW_THAWER dereferences, a null or
-// out-of-range uni_iter step, pointer comparisons across strings. A wrap loop or a request beyond
-// the harness's bounds is refused as a harness limit. wxCHECK_MSG and wxFAIL_MSG call wxOnAssert
+// out-of-range uni_iter step. A terminating wrap loop beyond 2^28 iterations, a request beyond
+// the harness's bounds, and a uni_iter ordering (<, <=, >, >=) across two strings (unspecified in
+// C++: the order of two allocations) are refused as harness limits. uni_iter == and != across
+// strings are compared (unequal); a null uni_iter orders before a position (unspecified in C++;
+// the pinned GCC x86-64 build's unsigned address order). wxCHECK_MSG and wxFAIL_MSG call wxOnAssert
 // when a handler is installed (wx 3.2's default one is, without a wxApp); a recording handler
 // wraps it for each request (as the color4d.h adapter does) and the reply lists each call.
 #include "registry.h"
@@ -1382,6 +1385,11 @@ void UTF8_SCRIPT::Step( const JSON& aStep )
         }
         else
         {
+            // operator* and operator-> return their local `unsigned result`, which uni_forward
+            // leaves unwritten for an invalid sequence (it then returns 0; never otherwise): the
+            // genuine uni_forward without a result pointer (no assertion) tells which.
+            if( UTF8::uni_forward( record.it.*robbed( TAG_UNI{} ), nullptr ) == 0 )
+                undefined( "reading the uninitialized result uni_forward did not store" );
             const unsigned code = call == "uderef" ? *record.it : record.it.operator->();
             m_events.push_back( JSON::array( { "code", code } ) );
         }
@@ -1415,8 +1423,13 @@ void UTF8_SCRIPT::Step( const JSON& aStep )
         const U_ITER&     a = iterator( aStep, "u" );
         const U_ITER&     b = iterator( aStep, "v" );
         const std::string cmp = readText( aStep, "cmp" );
-        if( a.owner >= 0 && b.owner >= 0 && a.owner != b.owner )
-            undefined( "comparing pointers into different strings" );
+        // == and != between any two uni_iters are defined (positions in different live strings
+        // compare unequal). <, <=, > and >= across strings are unspecified: the reference's
+        // result is the order of two allocations, which the port cannot reproduce.
+        const bool ordering = cmp == "lt" || cmp == "le" || cmp == "gt" || cmp == "ge";
+        if( ordering && a.owner >= 0 && b.owner >= 0 && a.owner != b.owner )
+            throw std::invalid_argument(
+                    "harness limit: ordering pointers into different strings is unspecified" );
         bool result;
         if( cmp == "eq" )
             result = a.it == b.it;

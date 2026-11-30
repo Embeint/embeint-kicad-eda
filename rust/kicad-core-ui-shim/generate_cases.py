@@ -16,8 +16,14 @@ production Rust wxOnAssert defers them and a returning assertion host continues.
 
 Controls are the refusals: malformed requests, undefined inputs (a float-to-int conversion out of
 range, a wrap loop that never terminates, invalidated or dangling iterators, end positions, null
-windows and uni_iters, pointer comparisons across strings) and harness limits. No control reaches
-a wx assertion before its refusal, so both assertion hosts refuse it identically.
+windows and uni_iters) and harness limits (a terminating wrap loop beyond 2^28 iterations, inputs
+beyond the harness's bounds, and uni_iter orderings across two strings, whose C++ result is
+unspecified). uni_iter == and != across strings are defined and are public cases. No control
+reaches a wx assertion before its refusal, so both assertion hosts refuse it identically.
+
+The cases and controls added after the first published set are appended (review_cases and
+review_controls) so every earlier id keeps its program; utf8-cmp-strings moved from the controls
+to the cases unchanged.
 
 Values come from fixed lists and a splitmix64 generator (exact integer arithmetic; doubles are bit
 strings), so the output is byte-identical on every host. --check verifies the committed files.
@@ -685,7 +691,7 @@ def rand_bytes(rng, size=None):
                       0xf0, 0x9f]) for _ in range(size)]
 
 
-def utf8_script(rng, final):
+def utf8_script(rng, final, cross=False):
     steps = []
     strings = {}
     iters = {}
@@ -713,6 +719,23 @@ def utf8_script(rng, final):
             src = rng.pick(sorted(strings))
             steps.append({'call': 'new', 's': sid, 'from': 'copy', 'src': src})
             strings[sid] = list(strings[src])
+
+    def add_iter(call, sid):
+        nonlocal next_u
+        steps.append({'call': call, 's': sid, 'u': next_u})
+        iters[next_u] = {'owner': sid, 'off': 0 if call == 'ubegin' else len(strings[sid]),
+                         'valid': True}
+        next_u += 1
+
+    def compare_any():
+        # Any two live iterators (cross scripts); orderings only where the C++ result is
+        # reproducible (not between positions in two different strings).
+        live = [u for u in iters if iters[u]['valid']]
+        a, b = rng.pick(live), rng.pick(live)
+        oa, ob = iters[a]['owner'], iters[b]['owner']
+        apart = oa is not None and ob is not None and oa != ob
+        steps.append({'call': 'ucmp', 'u': a, 'v': b,
+                      'cmp': rng.pick(['eq', 'ne'] if apart else ['eq', 'ne', 'lt', 'le', 'gt', 'ge'])})
 
     for sid in range(1, 2 + rng.below(3)):
         new_string(sid)
@@ -816,7 +839,9 @@ def utf8_script(rng, final):
                 next_u += 1
         elif op == 18:
             live = [u for u in iters if iters[u]['valid']]
-            if len(live) >= 1:
+            if len(live) >= 1 and cross:
+                compare_any()
+            elif len(live) >= 1:
                 a = rng.pick(live)
                 same = [u for u in live if iters[u]['owner'] in (iters[a]['owner'], None)
                         or iters[a]['owner'] is None]
@@ -833,6 +858,12 @@ def utf8_script(rng, final):
             del strings[sid]
         else:
             steps.append({'call': 'size', 's': sid})
+    if cross:
+        for sid in sorted(strings):
+            add_iter('ubegin', sid)
+            add_iter('uend', sid)
+        for _ in range(12):
+            compare_any()
     if final:
         live = [u for u in iters if iters[u]['valid'] and iters[u]['owner'] is not None]
         sid = rng.pick(sorted(strings))
@@ -902,9 +933,6 @@ def utf8_controls(out):
       'undefined: pointer arithmetic outside the string')
     u('minus-after', [{'call': 'uend', 's': 1, 'u': 1}, {'call': 'uminus', 'u': 1, 'n': -1, 'v': 2}],
       'undefined: pointer arithmetic outside the string')
-    u('cmp-strings', [{'call': 'new', 's': 2, 'from': 'default'}, {'call': 'ubegin', 's': 1, 'u': 1},
-                      {'call': 'ubegin', 's': 2, 'u': 2}, {'call': 'ucmp', 'u': 1, 'v': 2, 'cmp': 'eq'}],
-      'undefined: comparing pointers into different strings')
     u('invalidated', [{'call': 'ubegin', 's': 1, 'u': 1}, {'call': 'append_char', 's': 1, 'c': 65},
                       {'call': 'ucopy', 'u': 1, 'v': 2}], 'undefined: invalidated uni_iter')
     u('moved-from', [{'call': 'new', 's': 2, 'from': 'default'}, {'call': 'ubegin', 's': 2, 'u': 1},
@@ -1056,6 +1084,112 @@ def json_controls(out):
                                'initial': ['null']}, 'unexpected or missing field')
 
 
+# ---------------------------------------------------------------------------------------------
+# Appended after the first published set (see the module notes)
+
+CMP_STRINGS = [{'call': 'new', 's': 1, 'from': 'string', 'bytes': '6162'},
+               {'call': 'new', 's': 2, 'from': 'default'}, {'call': 'ubegin', 's': 1, 'u': 1},
+               {'call': 'ubegin', 's': 2, 'u': 2}]
+
+
+def cross_compare(pairs, cmps=('eq', 'ne')):
+    return [{'call': 'ucmp', 'u': a, 'v': b, 'cmp': c} for a, b in pairs for c in cmps]
+
+
+def string_size(shape, step):
+    if step['from'] == 'default':
+        return 0
+    if step['from'] == 'copy':
+        return string_size(shape, shape[step['src'] - 1])
+    data = bytes.fromhex(step['bytes'])
+    if step['from'] == 'cstr' and 0 in data:
+        return data.index(0)
+    return len(data)
+
+
+def review_cases(out, rng):
+    # Formerly a control: == between the beginnings of two live strings is defined (false).
+    out.case('utf8-cmp-strings', {'op': 'utf8', 'steps': CMP_STRINGS + [
+        {'call': 'ucmp', 'u': 1, 'v': 2, 'cmp': 'eq'}]})
+    # == and != across strings: every pair of positions of two strings, both orders.
+    shapes = [
+        # Two nonempty strings, contents differing, then equal (a copy has its own storage).
+        [{'call': 'new', 's': 1, 'from': 'string', 'bytes': '6162'},
+         {'call': 'new', 's': 2, 'from': 'cstr', 'bytes': '6364'}],
+        [{'call': 'new', 's': 1, 'from': 'string', 'bytes': '61c3a962'},
+         {'call': 'new', 's': 2, 'from': 'copy', 'src': 1}],
+        # Two empty strings (default, and a C string that ends at once).
+        [{'call': 'new', 's': 1, 'from': 'default'},
+         {'call': 'new', 's': 2, 'from': 'cstr', 'bytes': '0061'}],
+        # Empty against nonempty (embedded NULs); long (heap) strings.
+        [{'call': 'new', 's': 1, 'from': 'default'},
+         {'call': 'new', 's': 2, 'from': 'string', 'bytes': '000000'}],
+        [{'call': 'new', 's': 1, 'from': 'string', 'bytes': '61' * 40},
+         {'call': 'new', 's': 2, 'from': 'string', 'bytes': '61' * 40}],
+    ]
+    for n, shape in enumerate(shapes):
+        steps = list(shape)
+        ids = {1: [], 2: []}
+        next_u = 1
+        for sid in (1, 2):
+            for call in ('ubegin', 'uend'):
+                steps.append({'call': call, 's': sid, 'u': next_u})
+                ids[sid].append(next_u)
+                next_u += 1
+            if string_size(shape, shape[sid - 1]) >= 2:
+                # A middle position: uend() - 1.
+                steps.append({'call': 'uminus', 'u': ids[sid][1], 'n': 1, 'v': next_u})
+                ids[sid].append(next_u)
+                next_u += 1
+        pairs = [(a, b) for a in ids[1] for b in ids[2]]
+        pairs += [(b, a) for a, b in pairs]
+        out.case(f'utf8-cross-{n:03d}', {'op': 'utf8', 'steps': steps + cross_compare(pairs)})
+    # Identity follows the string, not its contents or history: after a move, an assignment of
+    # equal contents, a clear and a destroyed neighbour, fresh iterators still differ.
+    out.case('utf8-cross-005', {'op': 'utf8', 'steps': [
+        {'call': 'new', 's': 1, 'from': 'string', 'bytes': '6162'},
+        {'call': 'new', 's': 2, 'from': 'string', 'bytes': '6364'},
+        {'call': 'new', 's': 3, 'from': 'string', 'bytes': '6162'},
+        {'call': 'move_assign', 's': 1, 't': 2},
+        {'call': 'assign', 's': 3, 't': 1},
+        {'call': 'ubegin', 's': 1, 'u': 1}, {'call': 'ubegin', 's': 2, 'u': 2},
+        {'call': 'ubegin', 's': 3, 'u': 3}, {'call': 'uend', 's': 2, 'u': 4},
+        {'call': 'clear', 's': 3}, {'call': 'ubegin', 's': 3, 'u': 5},
+        {'call': 'new', 's': 4, 'from': 'default'}, {'call': 'destroy', 's': 4},
+        {'call': 'new', 's': 5, 'from': 'default'}, {'call': 'ubegin', 's': 5, 'u': 6}]
+        + cross_compare([(1, 2), (2, 1), (2, 4), (1, 5), (5, 1), (2, 6), (5, 6), (6, 5), (4, 6)])})
+    # The null uni_iter against positions of two strings and against itself, with every
+    # comparison (null orders first: the reference's address order), then the two strings.
+    out.case('utf8-cross-006', {'op': 'utf8', 'steps': [
+        {'call': 'new', 's': 1, 'from': 'string', 'bytes': '6162'},
+        {'call': 'new', 's': 2, 'from': 'default'},
+        {'call': 'unew', 'u': 1}, {'call': 'unew', 'u': 2},
+        {'call': 'ubegin', 's': 1, 'u': 3}, {'call': 'uend', 's': 2, 'u': 4}]
+        + cross_compare([(1, 2), (1, 3), (3, 1), (1, 4), (4, 1)],
+                        ('eq', 'ne', 'lt', 'le', 'gt', 'ge'))
+        + cross_compare([(3, 4), (4, 3)])})
+    # Random scripts whose comparisons pair any two live iterators.
+    for n in range(40):
+        out.case(f'utf8-cross-rand-{n:03d}',
+                 {'op': 'utf8', 'steps': utf8_script(rng, final=False, cross=True)})
+
+
+def review_controls(out):
+    # Orderings across two strings: the C++ result is unspecified (the order of two
+    # allocations), so the harness refuses them.
+    for cmp in ('lt', 'le', 'gt', 'ge'):
+        out.control(f'utf8-cmp-strings-{cmp}', {'op': 'utf8', 'steps': CMP_STRINGS + [
+            {'call': 'ucmp', 'u': 1, 'v': 2, 'cmp': cmp}]},
+            'harness limit: ordering pointers into different strings is unspecified')
+    out.control('utf8-cmp-strings-ends', {'op': 'utf8', 'steps': [
+        {'call': 'new', 's': 1, 'from': 'string', 'bytes': '6162'},
+        {'call': 'new', 's': 2, 'from': 'string', 'bytes': '6364'},
+        {'call': 'uend', 's': 1, 'u': 1}, {'call': 'ubegin', 's': 2, 'u': 2},
+        {'call': 'ucmp', 'u': 1, 'v': 2, 'cmp': 'eq'},
+        {'call': 'ucmp', 'u': 2, 'v': 1, 'cmp': 'lt'}]},
+        'harness limit: ordering pointers into different strings is unspecified')
+
+
 def build():
     out = Out()
     rng = Rng(SEED)
@@ -1069,6 +1203,8 @@ def build():
     utf8_controls(out)
     raii_controls(out)
     json_controls(out)
+    review_cases(out, rng)
+    review_controls(out)
     return out
 
 
