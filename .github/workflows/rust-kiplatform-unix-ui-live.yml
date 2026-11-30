@@ -91,9 +91,9 @@ jobs:
           sed -n '/^set( KIPLATFORM_UNIX_UI_WRAPPED/,/)$/p' port/oracle/CMakeLists.txt \
             | tr -s ' ()' '\n' | grep -v -e '^set$' -e '^KIPLATFORM_UNIX_UI_WRAPPED$' -e '^$' | sort -u > "$out/wrapped.txt"
           # GLib/GIO, GTK, libsecret, poppler and cairo calls, the wx process services and the C
-          # library calls the bodies make. Each must be wrapped; _exit is not, it is observed
+          # library calls the bodies make (os/common/io.cpp's included). Each must be wrapped; _exit is not, it is observed
           # through the forked child's exit status.
-          grep -E '^(g_|gtk_|secret_|poppler_|cairo_|_Z8wxGetEnv|_Z8wxSetEnv|_Z17wxGetActiveWindow|_Z19wxGetTopLevelParent|stat|lstat|fstat|open|close|mmap|madvise|munmap|readlink|readdir|opendir|closedir|fnmatch|fopen|fclose|fflush|fileno|fsync|posix_fadvise|access|chmod|realpath|setpriority|syscall|fseek|ftell|fread|free)' \
+          grep -E '^(g_|gtk_|secret_|poppler_|cairo_|_Z8wxGetEnv|_Z8wxSetEnv|_Z17wxGetActiveWindow|_Z19wxGetTopLevelParent|stat|lstat|fstat|open|close|mmap|madvise|munmap|readlink|readdir|opendir|closedir|fnmatch|fopen|fclose|fflush|fileno|fsync|posix_fadvise|access|chmod|realpath|setpriority|syscall|fseek|ftell|fread|free|fwrite|fdopen|unlink|rename|getpid|strerror|flock|lseek|read|write|ftruncate|__realpath_chk|__read_chk|_ZN10wxFileName10FileExists|_Z12wxRemoveFile)' \
             "$out/reference-undefined.txt" > "$out/library-calls.txt" || true
           missing=$(comm -23 "$out/library-calls.txt" "$out/wrapped.txt")
           if [ -n "$missing" ]; then echo "unwrapped library calls:"; echo "$missing"; exit 1; fi
