@@ -800,6 +800,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-core-json"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-font",
+ "kicad-map-helpers",
+]
+
+[[package]]
 name = "kicad-core-shim"
 version = "0.1.0"
 dependencies = [
