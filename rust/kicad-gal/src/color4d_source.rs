@@ -547,7 +547,16 @@ pub(crate) fn to_std_string(units: &[WChar]) -> Vec<u8> {
 /// bytes included); any other byte fails the conversion, which gives an empty string.
 pub(crate) fn from_std_string(bytes: &[u8]) -> GalResult<WxString> {
     if bytes.is_ascii() {
-        let units: Vec<WChar> = bytes.iter().map(|&b| WChar::from(b)).collect();
+        // Bound and reserve before widening: a caller-sized string must give a typed
+        // allocation error, never an allocation panic (the wxString bound applies too late).
+        if bytes.len() > kicad_map_helpers::MAX_UNITS {
+            return Err(GalError::Alloc);
+        }
+        let mut units: Vec<WChar> = Vec::new();
+        units
+            .try_reserve_exact(bytes.len())
+            .map_err(|_| GalError::Alloc)?;
+        units.extend(bytes.iter().map(|&b| WChar::from(b)));
         WxString::from_units(&units).map_err(|_| GalError::Alloc)
     } else {
         Ok(WxString::new())
@@ -1187,3 +1196,27 @@ fn text_of(color: &Color4D) -> &[WChar] {
 #[cfg(test)]
 #[path = "color4d_source_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod from_std_string_bound_tests {
+    use super::*;
+
+    /// A caller-sized ASCII string past the wxString bound is a typed allocation error, not a
+    /// panic (review of PR #144: the widening allocation ran before the bound).
+    #[test]
+    fn an_oversized_ascii_string_is_an_allocation_error() {
+        let Ok(bytes) = (|| -> Result<Vec<u8>, alloc::collections::TryReserveError> {
+            let mut v = Vec::new();
+            v.try_reserve_exact(kicad_map_helpers::MAX_UNITS + 1)?;
+            v.resize(kicad_map_helpers::MAX_UNITS + 1, b'a');
+            Ok(v)
+        })() else {
+            return;
+        };
+        assert!(matches!(from_std_string(&bytes), Err(GalError::Alloc)));
+        let at_bound = bytes
+            .get(..kicad_map_helpers::MAX_UNITS)
+            .unwrap_or_default();
+        assert!(from_std_string(at_bound).is_ok());
+    }
+}
