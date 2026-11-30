@@ -554,6 +554,27 @@ list( REMOVE_ITEM ORACLE_SHIMS "${VIEW_P001_SHIM}" )
 # properties-reference archive is linked after every earlier archive.
 set( PROPERTIES_P002_SHIM "${ORACLE_OVERLAY}/shims/properties_p002.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_P002_SHIM}" )
+# The wxgtk application ui adapter follows every previously qualified object, the
+# include/properties header adapter included, so none of its weak template copies (wxString,
+# std::function, JSON helpers) is selected ahead of an earlier adapter's. It compiles the pinned,
+# unchanged libs/kiplatform/port/wxgtk/{ui,touchpad,webview}.cpp by inclusion, with every GTK,
+# GDK, GLib, X11, libwayland-client, dlsym and wxWidgets call they make bound to a recorder, so
+# nothing of those libraries runs. It needs the system GTK 3 and libwayland-client headers and the
+# pointer-constraints interface tables of the wxgtk Wayland adapter, so it is built exactly when
+# that adapter is.
+set( KIPLATFORM_WXGTK_UI_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_wxgtk_ui_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_WXGTK_UI_P001_SHIM}" )
+set( KIPLATFORM_WXGTK_UI_P001_SOURCES )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    set( KIPLATFORM_WXGTK_UI_P001_SOURCES "${KIPLATFORM_WXGTK_UI_P001_SHIM}" )
+    set_property( SOURCE "${KIPLATFORM_WXGTK_UI_P001_SHIM}" APPEND PROPERTY INCLUDE_DIRECTORIES
+                  "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/port/wxgtk" )
+    set_property( SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+                  ORACLE_KIPLATFORM_WXGTK_UI_P001 )
+    message( STATUS "wxgtk application ui adapter: built with the Wayland adapter" )
+else()
+    message( STATUS "wxgtk application ui adapter omitted: wayland-client not found" )
+endif()
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -594,7 +615,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${SHAPE_POLY_SET_P005_SHIM}"
                 "${KIPLATFORM_OS_COMMON_UI_P001_SHIM}"
                 "${VIEW_P001_SHIM}"
-                "${PROPERTIES_P002_SHIM}" )
+                "${PROPERTIES_P002_SHIM}"
+                ${KIPLATFORM_WXGTK_UI_P001_SOURCES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -675,7 +697,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_POLY_SET_P005_SHIM}"
                 "${KIPLATFORM_OS_COMMON_UI_P001_SHIM}"
                 "${VIEW_P001_SHIM}"
-                "${PROPERTIES_P002_SHIM}" )
+                "${PROPERTIES_P002_SHIM}"
+                ${KIPLATFORM_WXGTK_UI_P001_SOURCES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference

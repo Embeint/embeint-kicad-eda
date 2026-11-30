@@ -1,0 +1,138 @@
+name: Rust kiplatform wxgtk application ui live validation
+
+# Scoped live evidence for libs.kiplatform.port.wxgtk.application.ui.p001 (the Linux/GTK bodies
+# in libs/kiplatform/port/wxgtk/{ui,touchpad,webview}.cpp): the pinned sources compiled by
+# inclusion into the oracle with every GTK, GDK, GLib, X11, libwayland-client, dlsym and
+# wxWidgets call they make bound to a recorder, compared exactly against the Rust shim's
+# scripted host on every public case and against the committed golden; the refusal controls on
+# both; checks that the adapter calls no real toolkit function; and the whole corpus replayed in
+# import-free wasm32 against this run's native C++ replies.
+#
+# The adapter is built only when pkg-config finds wayland-client (with the wxgtk Wayland
+# adapter, whose pinned interface tables it uses); libwayland-dev is installed explicitly and
+# the step fails if the adapter is missing. The rust-port job remains the gate.
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      - rust/kicad-kiplatform-wxgtk/**
+      - rust/kicad-kiplatform-wxgtk-ui-shim/**
+      - rust/kicad-kiplatform/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - .gitattributes
+      - port/.gitattributes
+      - port/oracle/**
+      - port/cases/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl
+      - port/goldens/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.port.wxgtk.application.ui.p001*
+      - port/units/libs.kiplatform.port.wxgtk.application.ui.p001.toml
+      - .github/workflows/rust-kiplatform-wxgtk-ui-live.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kiplatform-wxgtk-ui-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+      UNIT: libs.kiplatform.port.wxgtk.application.ui.p001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # The oracle exports the pinned upstream commit, not HEAD.
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          # libwayland-dev: the headers the adapter compiles against and wayland-client.pc. The rest
+          # is the shared oracle's dependency set.
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libwayland-dev
+          mkdir -p "$RUNNER_TEMP/wxgtk-ui-native"
+          { pkg-config --modversion gtk+-3.0 wayland-client glib-2.0; wx-config --version; } \
+            | tee "$RUNNER_TEMP/wxgtk-ui-native/toolkits.txt"
+      - name: Check the portable implementation, generated corpus and controls
+        run: |
+          crates="-p kicad-kiplatform-wxgtk -p kicad-kiplatform-wxgtk-ui-shim"
+          cargo fmt --manifest-path rust/Cargo.toml $crates --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml $crates --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml $crates -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-kiplatform-wxgtk-ui-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk-ui-shim -p kicad-difftest -j2
+      - name: Build the genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/wxgtk-ui-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/wxgtk-ui-stage" "$PWD/port/oracle" "$RUNNER_TEMP/wxgtk-ui-native"
+      - name: Require the adapter, the pinned sources by inclusion and no real toolkit call
+        run: |
+          out="$RUNNER_TEMP/wxgtk-ui-native/oracle-build"
+          "$out/kicad-oracle" --list > "$out/units.json"
+          python3 - "$out/units.json" <<'EOF'
+          import json, sys
+          units = {entry["unit"] for entry in json.load(open(sys.argv[1]))}
+          if "libs.kiplatform.port.wxgtk.application.ui.p001" not in units:
+              raise SystemExit("wxgtk ui adapter missing from the oracle")
+          EOF
+          for source in ui.cpp touchpad.cpp webview.cpp; do
+            grep -q "libs/kiplatform/port/wxgtk/$source" "$RUNNER_TEMP/wxgtk-ui-stage/source-manifest.json"
+          done
+          obj=$(find "$out/CMakeFiles/kicad-oracle.dir" -name 'kiplatform_wxgtk_ui_p001.cpp.o')
+          test -n "$obj"
+          # Not grep -q: under pipefail its early exit can fail the pipeline with SIGPIPE.
+          nm -C "$obj" | grep 'KIPLATFORM::UI::GetNativeWindowHandles' > /dev/null
+          # Every toolkit call of the three sources is a recorder: the object references no GTK,
+          # GDK, X11, libwayland-client or dlsym function (g_free is only compared by address).
+          nm -u "$obj" | awk '{print $2}' | sort -u > "$out/../wxgtk-ui-undefined.txt"
+          if grep -E '^(gtk_|gdk_|X[A-Z]|wl_proxy_|wl_display_|dlsym$|g_(signal|object|type|list|strdup))' "$out/../wxgtk-ui-undefined.txt"; then
+            echo 'the adapter calls a real toolkit function'; exit 1
+          fi
+      - name: Compare every public case exactly, check the golden and replay the controls
+        run: |
+          out="$RUNNER_TEMP/wxgtk-ui-native"
+          oracle="$out/oracle-build/kicad-oracle"
+          rust/target/debug/kicad-difftest check --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$PWD/rust/target/debug/kicad-kiplatform-wxgtk-ui-shim" \
+            --report "$out/compare.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ("status","cases","compared","deferred","failures","unprocessed","golden")})' "$out/compare.json"
+          python3 port/oracle/test_kiplatform_wxgtk_ui_p001_inputs.py "$oracle" "$PWD/rust/target/debug/kicad-kiplatform-wxgtk-ui-shim"
+          "$oracle" < "port/cases/$UNIT.jsonl" > "$out/native.jsonl"
+          rust/target/debug/kicad-kiplatform-wxgtk-ui-shim < "port/cases/$UNIT.jsonl" > "$out/rust-native.jsonl"
+          sha256sum "$out/native.jsonl" "$out/rust-native.jsonl"
+      - name: Replay the complete corpus in import-free WebAssembly against the C++ replies
+        run: |
+          export KICAD_KIPLATFORM_WXGTK_UI_WASM_REFERENCE="$RUNNER_TEMP/wxgtk-ui-native/native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-wxgtk-ui-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-kiplatform-wxgtk-ui-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: kiplatform-wxgtk-ui-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/wxgtk-ui-native/compare.json
+            ${{ runner.temp }}/wxgtk-ui-native/toolkits.txt
+            ${{ runner.temp }}/wxgtk-ui-native/native.jsonl
+            ${{ runner.temp }}/wxgtk-ui-native/wxgtk-ui-undefined.txt
+            ${{ runner.temp }}/wxgtk-ui-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/wxgtk-ui-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/wxgtk-ui-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/wxgtk-ui-stage/source-manifest.json
+          retention-days: 14

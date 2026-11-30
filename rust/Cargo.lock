@@ -1079,6 +1079,10 @@ dependencies = [
 [[package]]
 name = "kicad-kiplatform-wxgtk"
 version = "0.1.0"
+dependencies = [
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+]
 
 [[package]]
 name = "kicad-kiplatform-wxgtk-shim"
@@ -1086,6 +1090,17 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-kiplatform-wxgtk",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kiplatform-wxgtk-ui-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
  "serde_json",
 ]
 

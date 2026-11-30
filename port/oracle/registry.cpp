@@ -74,6 +74,10 @@ void RegisterKinngSource( REGISTRY& aRegistry );
 void RegisterShapePolySetHeaders( REGISTRY& aRegistry );
 void RegisterKiplatformOsCommonUiP001( REGISTRY& aRegistry );
 void RegisterPropertiesP002( REGISTRY& aRegistry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
+// Built only with the system libwayland-client headers, with the wxgtk Wayland adapter.
+void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
+#endif
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -158,6 +162,9 @@ REGISTRY MakeRegistry()
     RegisterKiplatformOsCommonUiP001( registry );
     RegisterViewP001( registry );
     RegisterPropertiesP002( registry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
+    RegisterKiplatformWxgtkUiP001( registry );
+#endif
     return registry;
 }
 
