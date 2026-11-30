@@ -4,7 +4,8 @@ on:
     branches: [rust]
     paths:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
-      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-difftest/**
       - rust/kicad-kinng-shim/**
       - rust/kicad-kinng/**

@@ -9,22 +9,30 @@ workflow triggers") derives the inputs from the job itself:
 * Rust: the workspace closure (cargo metadata) of every package the job names
   with -p or runs from rust/target, kicad-difftest included; every dependency
   kind of a named package, normal and build dependencies of the rest. Plus
-  rust/Cargo.toml, rust/Cargo.lock and rust/vendor/**, and any other rust/ file
-  the job names.
+  rust/Cargo.toml, rust/Cargo.lock and rust/vendor/**. Cargo metadata does not
+  see source-level inputs, so the sources of those crates are followed too:
+  #[path = "..."] modules and include_str!/include_bytes!/include! literals,
+  from every target of a named package (tests, examples and benches included,
+  as --all-targets builds them) and from src/ and build.rs of the rest.
+* Scripts: every tracked file the job names (a script it runs, a file it
+  reads), and what those scripts read or run in turn: Python imports from the
+  script's directory, literal repository paths, and file names next to the
+  script. The shared oracle harness scripts are not followed: they read every
+  adapter, and each adapter's files are that unit's input.
 * Oracle: for a job that runs port/oracle/build.sh, the shared files every
   adapter is built, registered, tested and driven through (HARNESS, including
   CMakeLists.txt and registry.cpp). And the unit's own overlay files: those
-  that name one of the job's units, those the job or its named crates refer to
-  by path, their local includes, and reference/ sources that include one of
-  those headers.
+  that name one of the job's units, those the job, its crates or its scripts
+  refer to by path, their local includes, and reference/ sources that include
+  one of those headers.
 * Records: both .gitattributes files, and for every unit the job names its
   case, golden, golden evidence and unit record. And the workflow itself.
 
-Extra filter entries are kept (an input the derivation cannot see, such as a
-generator another unit's script imports) when they match a tracked file and
-are not already covered. An extra must not be a glob over port/oracle/ (name
-the files the job reads). Every apt-get update/install in a rust-*.yml workflow
-must retry downloads (Acquire::Retries).
+Extra filter entries are kept (an input the derivation cannot see, such as the
+manifest a tool the job runs reads) when they match a tracked file and are not
+already covered; each carries a comment with the reason. An extra must not be
+a glob over port/oracle/ (name the files the job reads). Every apt-get
+update/install in a rust-*.yml workflow must retry downloads (Acquire::Retries).
 
   check_live_triggers.py                  check every live workflow (exit 1 on drift)
   check_live_triggers.py --write          rewrite the filters to the derived paths
@@ -35,11 +43,14 @@ must retry downloads (Acquire::Retries).
 """
 import argparse
 import functools
+import io
 import json
 from pathlib import Path, PurePosixPath
+import posixpath
 import re
 import subprocess
 import sys
+import tokenize
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ".github/workflows"
@@ -62,9 +73,27 @@ APT = re.compile(r"\bapt-get\b(?P<args>[^\n]*?)\b(?P<verb>update|install)\b")
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 PACKAGE = re.compile(r"(?:\s-p|--package)[ =]+([A-Za-z0-9_-]+)")
 BINARY = re.compile(r"rust/target/(?:[\w-]+/)?(?:debug|release)/([A-Za-z0-9_-]+)\b(?!/)")
-RUST_FILE = re.compile(r"\brust/[A-Za-z0-9_][\w./-]*[\w]")
 ORACLE_FILE = re.compile(r"\bport/oracle/[\w./-]*[\w]")
 TEXT_SUFFIXES = {".py", ".rs", ".mjs", ".js", ".toml", ".md", ".sh", ".json", ".jsonl", ".txt"}
+# Rust source-level inputs that cargo metadata does not report.
+RUST_PATH = re.compile(r'#\[\s*path\s*=\s*"([^"]+)"\s*\]')
+RUST_INCLUDE = re.compile(r'\binclude(?:_str|_bytes)?!\s*\(\s*"([^"]+)"\s*\)')
+# Scripts a job or a script runs: what they read is followed from these.
+SCRIPT_SUFFIXES = {".py", ".sh", ".bash", ".mjs", ".js"}
+# A path-like token: a file name with an extension, or directories and a name. A
+# shell variable ($x/...) is resolved separately; a URL or option is not a path.
+PATH_TOKEN = re.compile(r"(?<![\w$./:-])(?:\.{1,2}/)*[\w.-]+(?:/[\w.-]+)*(?:\.[A-Za-z0-9]+|/[\w.-]+)(?![\w/(-])")
+# A path assembled in Python from literals: ROOT / "port" / "pins.toml".
+PY_JOIN = re.compile(r"""["']([\w.-]+(?:/[\w.-]+)*)["']((?:\s*/\s*["'][\w.-]+(?:/[\w.-]+)*["'])+)""")
+PY_PART = re.compile(r"""["']([\w./-]+)["']""")
+PY_IMPORT = re.compile(r"^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([\w.]+(?:[ \t]*,[ \t]*[\w.]+)*))",
+                       re.M)
+# unittest discovery: the job runs every matching test module in the directory.
+DISCOVER = re.compile(r"unittest\s+discover\b[^\n]*?-s\s+(\S+)[^\n]*?-p\s+['\"]?([^'\"\s]+)")
+# A job path with a shell variable in it, such as rust/$shim/compare_controls.py.
+VARIABLE_PATH = re.compile(r"(?:port|rust)/[\w./${}-]*\$[\w./${}-]*")
+# Files a tool the job runs reads implicitly, from the working directory.
+TOOL_INPUTS = ((re.compile(r"\bwest\s+update\b"), ("west.yml",)),)
 
 
 @functools.lru_cache(maxsize=None)
@@ -99,9 +128,10 @@ def git(root, *args):
 
 
 def tracked_files(root):
-    # Filters only name port, Rust, workflow and attribute files; skip the KiCad tree itself.
+    # Filters only name port, Rust, workflow, west manifest and attribute files; skip
+    # the KiCad tree itself.
     return set(git(root, "ls-files", "-z", "--", "port", "rust", ".github",
-                   ".gitattributes").split("\0")) - {""}
+                   ".gitattributes", "west.yml").split("\0")) - {""}
 
 
 @functools.lru_cache(maxsize=None)
@@ -124,6 +154,12 @@ def cargo_packages(root):
     return packages
 
 
+@functools.lru_cache(maxsize=None)
+def findall(regex, root, path):
+    """regex.findall over one tracked file, cached: every workflow scans the same files."""
+    return tuple(regex.findall(read_text(root, path)))
+
+
 def relative(root, path):
     try:
         return PurePosixPath(Path(path).resolve().relative_to(root.resolve())).as_posix()
@@ -131,9 +167,14 @@ def relative(root, path):
         return None
 
 
+def normalise(path):
+    return posixpath.normpath(PurePosixPath(path).as_posix())
+
+
 def rust_closure(root, packages, roots):
-    """Crate directories the named packages build from, and any problem found."""
-    directories, errors, seen = set(), [], set()
+    """Crate directories the named packages build from, those of the named packages
+    themselves, and any problem found."""
+    directories, named_directories, errors, seen = set(), set(), [], set()
     pending = [(name, True) for name in sorted(roots)]
     by_directory = {directory: name for name, (directory, _) in packages.items()}
     while pending:
@@ -143,6 +184,8 @@ def rust_closure(root, packages, roots):
         seen.add((name, named))
         directory, dependencies = packages[name]
         directories.add(directory)
+        if named:
+            named_directories.add(directory)
         for dependency in dependencies:
             if dependency.get("path") is None:
                 continue  # A registry crate: rust/Cargo.lock, or rust/vendor/** when patched.
@@ -157,7 +200,138 @@ def rust_closure(root, packages, roots):
                 pending.append((by_directory[target], False))
             else:
                 directories.add(target)
-    return directories, errors
+    return directories, named_directories, errors
+
+
+def rust_sources(files, directory, named):
+    """The .rs files a crate compiles from: every target of a named package (the job
+    builds or tests it, with --all-targets its examples and benches too), and src/ and
+    build.rs of a dependency."""
+    prefix = directory + "/"
+    for path in files:
+        if path.startswith(prefix) and path.endswith(".rs"):
+            rest = path[len(prefix):]
+            if named or rest.startswith("src/") or rest == "build.rs":
+                yield path
+
+
+@functools.lru_cache(maxsize=None)
+def rust_file_includes(root, path):
+    """(kind, literal) of every #[path] and include*! literal in one Rust file."""
+    text = read_text(root, path)
+    return tuple((kind, name) for kind, regex in (("#[path]", RUST_PATH), ("include", RUST_INCLUDE))
+                 for name in regex.findall(text))
+
+
+def rust_source_inputs(root, files, directories, named_directories):
+    """Files the crates' sources pull in by #[path] or include_str!/include_bytes!/include!
+    literals (cargo metadata does not report them), and the ones that do not resolve."""
+    pending = sorted({path for directory in directories
+                      for path in rust_sources(files, directory, directory in named_directories)})
+    seen, found, errors = set(pending), set(), []
+    while pending:
+        path = pending.pop()
+        source = PurePosixPath(path)
+        for kind, name in rust_file_includes(root, path):
+            # A #[path] module is relative to the declaring file's directory; inside an
+            # inline module of a non-mod.rs file it is relative to <dir>/<stem>.
+            candidates = [normalise(source.parent / name)]
+            if kind == "#[path]" and source.name not in ("lib.rs", "main.rs", "mod.rs"):
+                candidates.append(normalise(source.parent / source.stem / name))
+            target = next((candidate for candidate in candidates if candidate in files), None)
+            if target is None:
+                errors.append(f"{path}: {kind} \"{name}\" is not a tracked file")
+                continue
+            found.add(target)
+            if target.endswith(".rs") and target not in seen:
+                seen.add(target)
+                pending.append(target)
+    return found, errors
+
+
+def script_code(path, text):
+    """A script without its comments, and for Python without its docstrings and other
+    triple-quoted text (descriptions, not file reads)."""
+    if not path.endswith(".py"):
+        return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    kept = []
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type == tokenize.COMMENT:
+                continue
+            if token.type == tokenize.STRING and re.match(r"[A-Za-z]*('''|\"\"\")", token.string):
+                continue
+            kept.append(token.string)
+    except (tokenize.TokenError, SyntaxError):
+        return text
+    return " ".join(kept)
+
+
+@functools.lru_cache(maxsize=None)
+def script_tokens(root, path):
+    """The path-like tokens of one script (see script_references)."""
+    text = read_text(root, path)
+    code = script_code(path, text)
+    tokens = set(PATH_TOKEN.findall(code))
+    if path.endswith(".py"):
+        for first, rest in PY_JOIN.findall(code):
+            tokens.add("/".join([first] + PY_PART.findall(rest)))
+        for module, modules in PY_IMPORT.findall(text):
+            for name in [module] if module else modules.split(","):
+                tokens.add(name.strip().replace(".", "/") + ".py")
+    return frozenset(tokens)
+
+
+def script_references(root, files, path):
+    """Tracked files a script names: modules it imports from its own directory, literal
+    repository paths, paths it joins from literals, and file names next to it."""
+    tokens = script_tokens(root, path)
+    found = set()
+    parent = PurePosixPath(path).parent
+    for token in tokens:
+        # A name with a directory may be repository-relative; a bare or ./ name is the script's.
+        bases = [parent] + ([PurePosixPath(".")] if "/" in token and not token.startswith(".") else [])
+        for base in bases:
+            candidate = normalise(base / token)
+            if candidate in files and candidate != path:
+                found.add(candidate)
+    return found
+
+
+def job_references(job, files, directories):
+    """Tracked files a job names: run, read or discovered as tests (from the repository
+    root, or from rust/ after `cd rust`), crate files behind a shell variable, and the
+    files a tool it runs reads implicitly (TOOL_INPUTS)."""
+    found = {path for regex, paths in TOOL_INPUTS if regex.search(job) for path in paths
+             if path in files}
+    for token in PATH_TOKEN.findall(job):
+        for base in ("", "rust/"):
+            candidate = normalise(base + token)
+            if candidate in files:
+                found.add(candidate)
+    for directory, pattern in DISCOVER.findall(job):
+        regex = glob_regex(normalise(directory) + "/**/" + pattern)
+        found |= {path for path in files if regex.match(path)}
+    for token in VARIABLE_PATH.findall(job):
+        regex = glob_regex(re.sub(r"\$\{?\w+\}?", "*", token))
+        found |= {path for path in files if regex.match(path)
+                  and any(path.startswith(directory + "/") for directory in directories)}
+    return found
+
+
+def follow_scripts(root, files, start):
+    """start, and everything the scripts in it read or run in turn. The shared oracle
+    harness is not followed: it reads every adapter, and each adapter's files are that
+    unit's own input (the rust-port gate is the cross-unit check)."""
+    found, pending = set(start), sorted(start)
+    while pending:
+        path = pending.pop()
+        if PurePosixPath(path).suffix not in SCRIPT_SUFFIXES or path in HARNESS:
+            continue
+        for target in script_references(root, files, path) - found:
+            found.add(target)
+            pending.append(target)
+    return found
 
 
 @functools.lru_cache(maxsize=None)
@@ -176,14 +350,14 @@ def oracle_inputs(root, files, units, references):
     excluded = set(HARNESS) | set(NOT_UNIT_INPUTS)
     texts = {path: read_text(root, path) for path in overlay if path not in excluded}
     chosen = {path for path, text in texts.items() if mentions_unit(text, units)}
-    # A file the job or its crates name is an input even when shared (a native harness
-    # that copies protocol.cpp).
+    # A file the job, its crates or its scripts name is an input even when shared (a
+    # native harness that copies protocol.cpp).
     chosen |= {path for path in references if path in files and path not in NOT_UNIT_INPUTS}
     changed = True
     while changed:
         changed = False
         for path in sorted(chosen):
-            for name in INCLUDE.findall(texts.get(path, "")):
+            for name in findall(INCLUDE, root, path) if path in texts else ():
                 parent = PurePosixPath(path).parent
                 for base in (parent, PurePosixPath(ORACLE), PurePosixPath(ORACLE + "reference"),
                              PurePosixPath(ORACLE + "shims")):
@@ -197,7 +371,7 @@ def oracle_inputs(root, files, units, references):
                    if path.endswith((".h", ".inc")) and path.count("/") > 2}
         for path, text in texts.items():
             if path.startswith(ORACLE + "reference/") and path not in chosen and any(
-                    PurePosixPath(name).name in headers for name in INCLUDE.findall(text)):
+                    PurePosixPath(name).name in headers for name in findall(INCLUDE, root, path)):
                 chosen.add(path)
                 changed = True
     return chosen
@@ -222,28 +396,33 @@ def derive(root, workflow_rel, text, files, packages, all_units):
         else:
             roots.add(name)
     roots |= {name for name in BINARY.findall(job) if name in packages}
-    directories, closure_errors = rust_closure(root, packages, roots)
+    directories, named_directories, closure_errors = rust_closure(root, packages, roots)
     errors += closure_errors
     crate_patterns = sorted(directory + "/**" for directory in directories)
-    other_rust = sorted({path for path in RUST_FILE.findall(job)
-                         if path in files and not any(matches(p, path) for p in crate_patterns)
-                         and not any(matches(p, path) for p in CARGO)})
-    references = set(ORACLE_FILE.findall(job))
+    included, include_errors = rust_source_inputs(root, files, directories, named_directories)
+    errors += include_errors
+    inputs = follow_scripts(root, files, job_references(job, files, directories) | included)
+    covered = crate_patterns + list(CARGO)
+    other = sorted(path for path in inputs if not path.startswith(ORACLE)
+                   and not any(matches(pattern, path) for pattern in covered))
+    references = set(ORACLE_FILE.findall(job)) | {path for path in inputs if path.startswith(ORACLE)}
     for name in sorted(roots):
         directory = packages[name][0]
         if name == "kicad-difftest":
             continue
         for path in sorted(files):
             if path.startswith(directory + "/") and PurePosixPath(path).suffix in TEXT_SUFFIXES:
-                references |= set(ORACLE_FILE.findall(read_text(root, path)))
+                references |= set(findall(ORACLE_FILE, root, path))
     # Only a job that builds the shared oracle depends on its whole harness.
     harness = list(HARNESS) if ORACLE + "build.sh" in job else []
     own = oracle_inputs(root, files, units, references) - set(harness)
-    paths = crate_patterns + list(CARGO) + other_rust + harness + sorted(own) + list(RECORDS)
+    records = list(RECORDS)
     for unit in units:
-        paths += [f"port/cases/{unit}.jsonl", f"port/goldens/{unit}.jsonl",
-                  f"port/goldens/evidence/{unit}*", f"port/units/{unit}.toml"]
-    paths.append(workflow_rel)
+        records += [f"port/cases/{unit}.jsonl", f"port/goldens/{unit}.jsonl",
+                    f"port/goldens/evidence/{unit}*", f"port/units/{unit}.toml"]
+    records.append(workflow_rel)
+    other = [path for path in other if not any(matches(pattern, path) for pattern in records)]
+    paths = crate_patterns + list(CARGO) + other + harness + sorted(own) + records
     return paths, errors
 
 
@@ -322,7 +501,10 @@ def analyse(root, workflow, files, packages, all_units, text=None):
 
 
 GENERATED = ("      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, \"Live workflow\n"
-             "      # triggers\"): the unit's Rust closure, oracle adapter, harness and records.\n")
+             "      # triggers\"): the unit's Rust closure and source includes, the scripts the\n"
+             "      # job runs and what they read, the oracle harness and adapter, and records.\n")
+OLD_GENERATED = ("      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, \"Live workflow\n"
+                 "      # triggers\"): the unit's Rust closure, oracle adapter, harness and records.\n")
 EXTRA = "      # Further inputs of this job the derivation cannot see.\n"
 
 
@@ -334,7 +516,7 @@ def rewrite(text, derived, extras):
         block.append(EXTRA)
         for entry, comments in extras:
             block += [comment + "\n" for comment in comments
-                      if comment.strip() not in (GENERATED + EXTRA)]
+                      if comment.strip() not in (GENERATED + OLD_GENERATED + EXTRA)]
             block.append(f"      - {entry}\n")
     return "".join(lines[:begin] + block + lines[end:])
 

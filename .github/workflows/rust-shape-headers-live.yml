@@ -4,7 +4,8 @@ on:
     branches: [rust]
     paths:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
-      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-difftest/**
       - rust/kicad-math/**
@@ -15,6 +16,10 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - rust/kicad-circle-shim/generate_cases.py
+      - rust/kicad-geometry-pure-shim/generate_cases.py
+      - rust/kicad-seg-shim/generate_cases.py
+      - rust/kicad-shape-arc-shim/generate_cases.py
       - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
       - port/oracle/audit.py
@@ -30,6 +35,10 @@ on:
       - port/oracle/test_guards.py
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
+      - port/oracle/fixtures/circle-controls.jsonl
+      - port/oracle/fixtures/geometry-pure-p001-controls.jsonl
+      - port/oracle/fixtures/seg-controls.jsonl
+      - port/oracle/fixtures/shape-arc-controls.jsonl
       - port/oracle/fixtures/shape-headers-controls.jsonl
       - port/oracle/shims/kimath_include_geometry_p003.cpp
       - port/oracle/shims/shape_arc_guard.h
@@ -40,13 +49,6 @@ on:
       - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p003*
       - port/units/libs.kimath.include.geometry.application.ui.p003.toml
       - .github/workflows/rust-shape-headers-live.yml
-      # Further inputs of this job the derivation cannot see.
-      # The case generator reuses the seg, circle and shape_arc generators' exact mirrors (the
-      # last loads the geometry pure p001 generator's arc constructor replay).
-      - rust/kicad-seg-shim/generate_cases.py
-      - rust/kicad-circle-shim/generate_cases.py
-      - rust/kicad-shape-arc-shim/generate_cases.py
-      - rust/kicad-geometry-pure-shim/generate_cases.py
   workflow_dispatch:
 permissions:
   contents: read

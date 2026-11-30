@@ -4,7 +4,8 @@ on:
     branches: [rust]
     paths:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
-      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-clipper2-engine-shim/**
       - rust/kicad-clipper2/**
@@ -45,6 +46,9 @@ on:
       - port/units/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p001.toml
       - .github/workflows/rust-clipper2-engine-live.yml
       # Further inputs of this job the derivation cannot see.
+      # Kept from the original hand-written filter: the engine port moved deferrals of the
+      # clipper2 header unit (kicad-clipper2-shim). The derivation finds no use of it in this
+      # job; it is not removed in a change that completes the filters.
       - rust/kicad-clipper2-shim/**
   workflow_dispatch:
 permissions:

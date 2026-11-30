@@ -15,7 +15,8 @@ on:
     branches: [rust]
     paths:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
-      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-difftest/**
       - rust/kicad-kiplatform-include-shim/**
@@ -31,6 +32,7 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/cases/libs.kiplatform.include.kiplatform.application.pure.p001.jsonl
       - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
       - port/oracle/audit.py

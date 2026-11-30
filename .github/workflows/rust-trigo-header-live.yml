@@ -4,7 +4,8 @@ on:
     branches: [rust]
     paths:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
-      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-difftest/**
       - rust/kicad-math/**
@@ -15,6 +16,7 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - rust/kicad-math-util-shim/src/kimath_log.rs
       - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
       - port/oracle/audit.py
@@ -40,8 +42,6 @@ on:
       - port/goldens/evidence/libs.kimath.include.application.ui.p001*
       - port/units/libs.kimath.include.application.ui.p001.toml
       - .github/workflows/rust-trigo-header-live.yml
-      # Further inputs of this job the derivation cannot see.
-      - rust/kicad-math-util-shim/src/kimath_log.rs
   workflow_dispatch:
 permissions:
   contents: read

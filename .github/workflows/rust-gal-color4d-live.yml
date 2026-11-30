@@ -4,7 +4,8 @@ on:
     branches: [rust]
     paths:
       # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
-      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-difftest/**
       - rust/kicad-gal-shim/**
@@ -19,6 +20,7 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/units/common.gal.application.ui.p001.toml
       - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
       - port/oracle/audit.py
@@ -43,8 +45,6 @@ on:
       - port/goldens/evidence/include.gal.application.ui.p001*
       - port/units/include.gal.application.ui.p001.toml
       - .github/workflows/rust-gal-color4d-live.yml
-      # Further inputs of this job the derivation cannot see.
-      - port/units/common.gal.application.ui.p001.toml
   workflow_dispatch:
 permissions:
   contents: read
