@@ -99,3 +99,6 @@ cases/include.gal.application.pure.p001.jsonl text eol=lf
 oracle/fixtures/gal-pure-controls.jsonl text eol=lf
 goldens/include.gal.application.pure.p001.jsonl text eol=lf
 goldens/evidence/include.gal.application.pure.p001*.json text eol=lf
+# The include/preview_items header corpus and controls: --check compares exact bytes on every host.
+cases/include.preview_items.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/preview-items-controls.jsonl text eol=lf

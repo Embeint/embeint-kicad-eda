@@ -1211,6 +1211,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-preview-items"
+version = "0.1.0"
+dependencies = [
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-view",
+]
+
+[[package]]
+name = "kicad-preview-items-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-preview-items",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-properties"
 version = "0.1.0"
 dependencies = [
