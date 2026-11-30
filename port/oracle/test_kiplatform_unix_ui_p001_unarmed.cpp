@@ -12,6 +12,8 @@
 // or sent to a session service.
 #include "registry.h"
 
+#include <wx/filefn.h>
+#include <wx/filename.h>
 #include <wx/string.h>
 #include <wx/utils.h>
 #include <wx/window.h>
@@ -28,8 +30,12 @@
 #include <sys/mman.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/file.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+
+#include <cerrno>
+#include <climits>
 
 #include <cstdio>
 #include <cstdlib>
@@ -62,6 +68,10 @@ gchar** __real_g_proxy_resolver_lookup( GProxyResolver* aResolver, const gchar* 
                                         GCancellable* aCancellable, GError** aError );
 long __real_syscall( long aNumber, ... );
 char* __real_realpath( const char* aPath, char* aResolved );
+char* __realpath_chk( const char* aPath, char* aResolved, size_t aResolvedLen );
+pid_t __real_getpid();
+char* __real_strerror( int aErrnum );
+bool __real__ZN10wxFileName10FileExistsERK8wxString( const wxString& aPath );
 int __real_fileno( FILE* aStream );
 int __real_fsync( int aFd );
 int __real_stat( const char* aPath, struct stat* aBuf );
@@ -509,6 +519,63 @@ const SecretSchema* schema()
 }
 
 
+// The calls of os/common/io.cpp (libs.kiplatform.os.common.application.ui.p001), wrapped by
+// the same layer: each reaches the real function, on files in the private directory.
+void commonIo()
+{
+    check( getpid() == __real_getpid() && getpid() == syscall( SYS_getpid ), "getpid forwards" );
+    const std::string message = strerror( ENOENT );
+    check( message == __real_strerror( ENOENT ) && !message.empty(), "strerror forwards" );
+
+    const std::string file = path( "common" );
+    const int         out = open( file.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600 );
+    FILE*             fp = out >= 0 ? fdopen( out, "wb" ) : nullptr;
+    check( fp != nullptr, "fdopen forwards" );
+
+    if( fp )
+    {
+        check( std::fwrite( "abcd", 1, 4, fp ) == 4 && fclose( fp ) == 0, "fwrite forwards" );
+        struct stat st = {};
+        check( stat( file.c_str(), &st ) == 0 && st.st_size == 4, "fwrite reached the file" );
+    }
+
+    const int fd = open( file.c_str(), O_RDWR );
+    char      buf[4] = {};
+    check( fd >= 0 && write( fd, "xyz", 3 ) == 3, "write forwards" );
+    check( lseek( fd, 0, SEEK_SET ) == 0 && lseek64( fd, 1, SEEK_SET ) == 1, "lseek forwards" );
+    check( read( fd, buf, 2 ) == 2 && std::memcmp( buf, "yz", 2 ) == 0, "read forwards" );
+    struct stat st = {};
+    check( ftruncate( fd, 1 ) == 0 && fstat( fd, &st ) == 0 && st.st_size == 1,
+           "ftruncate forwards" );
+    check( ftruncate64( fd, 0 ) == 0 && fstat( fd, &st ) == 0 && st.st_size == 0,
+           "ftruncate64 forwards" );
+    check( flock( fd, LOCK_EX | LOCK_NB ) == 0 && flock( fd, LOCK_UN ) == 0, "flock forwards" );
+    close( fd );
+
+    const std::string moved = path( "common-moved" );
+    check( rename( file.c_str(), moved.c_str() ) == 0 && stat( moved.c_str(), &st ) == 0
+                   && stat( file.c_str(), &st ) == -1,
+           "rename forwards" );
+    check( wxFileName::FileExists( wxString::FromUTF8( moved ) )
+                   && __real__ZN10wxFileName10FileExistsERK8wxString( wxString::FromUTF8( moved ) )
+                   && !wxFileName::FileExists( wxString::FromUTF8( file ) ),
+           "wxFileName::FileExists forwards" );
+    check( wxRemoveFile( wxString::FromUTF8( moved ) ) && stat( moved.c_str(), &st ) == -1,
+           "wxRemoveFile forwards" );
+
+    const int again = open( file.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600 );
+    close( again );
+    check( again >= 0 && unlink( file.c_str() ) == 0 && unlink( file.c_str() ) == -1
+                   && errno == ENOENT,
+           "unlink forwards" );
+
+    char resolved[PATH_MAX] = {};
+    check( __realpath_chk( ( s_dir + "/./pages" ).c_str(), resolved, sizeof resolved ) == resolved
+                   && path( "pages" ) == resolved,
+           "__realpath_chk forwards" );
+}
+
+
 void libsecret()
 {
     // Attributes are built locally; the password calls fail a precondition (an invalid label
@@ -795,6 +862,7 @@ int main()
     glibObjects();
     gioFiles();
     cLibrary();
+    commonIo();
     libsecret();
     cairo_surface_t* surface = cairo_image_surface_create( CAIRO_FORMAT_RGB24, 4, 4 );
     cairo_t*         cr = cairo_create( surface );

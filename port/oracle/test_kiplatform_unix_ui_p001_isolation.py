@@ -15,6 +15,10 @@ import subprocess
 import sys
 
 UNIT = "libs.kiplatform.os.unix.application.ui.p001"
+# libs.kiplatform.os.common.application.ui.p001 arms this unit's fakes from its own adapter; a
+# base revision older than that unit has no adapter for its corpus, which its own isolation
+# check (test_kiplatform_os_common_ui_p001_isolation.py) replays instead.
+SHARED = {UNIT, "libs.kiplatform.os.common.application.ui.p001"}
 CASES = Path(__file__).resolve().parent.parent / "cases"
 
 
@@ -27,7 +31,7 @@ def main():
     if len(sys.argv) != 3:
         raise SystemExit("usage: test_kiplatform_unix_ui_p001_isolation.py BASE_ORACLE NEW_ORACLE")
     base, new = sys.argv[1:]
-    corpora = sorted(p for p in CASES.glob("*.jsonl") if p.stem != UNIT)
+    corpora = sorted(p for p in CASES.glob("*.jsonl") if p.stem not in SHARED)
     if not corpora:
         raise SystemExit(f"no corpora under {CASES}")
     differing, lines = [], 0

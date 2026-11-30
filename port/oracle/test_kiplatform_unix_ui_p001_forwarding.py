@@ -26,6 +26,8 @@ DEMANGLED = {
     "_Z8wxSetEnvRK8wxStringS1_": "wxSetEnv",
     "_Z17wxGetActiveWindowv": "wxGetActiveWindow",
     "_Z19wxGetTopLevelParentP12wxWindowBase": "wxGetTopLevelParent",
+    "_ZN10wxFileName10FileExistsERK8wxString": "FileExists",
+    "_Z12wxRemoveFileRK8wxString": "wxRemoveFile",
 }
 VARIADIC_LIBSECRET = {
     "secret_password_store_sync": "secret_password_storev_sync",

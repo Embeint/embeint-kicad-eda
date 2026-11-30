@@ -129,9 +129,9 @@ target_link_libraries( font-reference PUBLIC kimath fmt::fmt nlohmann_json Freet
 
 # The genuine pinned Linux kiplatform bodies of unit libs.kiplatform.os.unix.application.ui.p001,
 # unchanged: app.cpp, environment.cpp, io.cpp, printing.cpp and secrets.cpp, with os/common/io.cpp
-# for MAPPED_FILE::readIntoBuffer (its other bodies are unused and dropped by the final link).
-# Every call they make into GLib/GIO, GTK printing, libsecret, poppler and cairo is a --wrap fake
-# in shims/kiplatform_unix_ui_p001.cpp. The libraries are linked for the real functions a fake
+# (unit libs.kiplatform.os.common.application.ui.p001, which also supplies MAPPED_FILE's
+# readIntoBuffer). Every call they make into the C library, GLib/GIO, GTK printing, libsecret,
+# poppler and cairo is a --wrap fake in shims/kiplatform_unix_ui_p001.cpp. The libraries are linked for the real functions a fake
 # forwards to outside a case, so another adapter that calls one is unaffected.
 pkg_check_modules( ORACLE_UNIX_UI_LINKED REQUIRED IMPORTED_TARGET glib-2.0 gobject-2.0 gio-2.0
                    gtk+-3.0 libsecret-1 poppler-glib cairo )
@@ -174,7 +174,9 @@ set( KIPLATFORM_UNIX_UI_WRAPPED
      gtk_print_settings_unset gtk_print_settings_set_print_pages
      gtk_print_context_get_cairo_context gtk_print_context_get_width gtk_print_context_get_height
      gtk_page_setup_set_orientation gtk_widget_get_toplevel gtk_widget_is_toplevel
-     cairo_save cairo_restore cairo_translate cairo_scale cairo_set_source_rgb cairo_paint )
+     cairo_save cairo_restore cairo_translate cairo_scale cairo_set_source_rgb cairo_paint
+     __realpath_chk fdopen unlink rename getpid strerror fwrite flock lseek lseek64 read write
+     ftruncate ftruncate64 _ZN10wxFileName10FileExistsERK8wxString _Z12wxRemoveFileRK8wxString )
 set( KIPLATFORM_UNIX_UI_WRAPS )
 foreach( symbol ${KIPLATFORM_UNIX_UI_WRAPPED} )
     list( APPEND KIPLATFORM_UNIX_UI_WRAPS "-Wl,--wrap=${symbol}" )
@@ -506,6 +508,13 @@ if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/re
 else()
     message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
 endif()
+# The os/common/io.cpp adapter follows every previously qualified object, the kinng adapters
+# included, so none of its weak template copies (wxString, std::optional, std::function, JSON
+# helpers) is selected ahead of an earlier adapter's. It compiles no reference source of its own:
+# the pinned os/common/io.cpp is in kiplatform-unix-ui-reference, and its calls reach the unix
+# application ui adapter's --wrap fakes, which it arms through shims/kiplatform_unix_ui_p001_fakes.h.
+set( KIPLATFORM_OS_COMMON_UI_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_os_common_ui_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_OS_COMMON_UI_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -542,7 +551,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${KIPLATFORM_OS_COMMON_UI_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -618,7 +628,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${KIPLATFORM_OS_COMMON_UI_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -708,6 +719,10 @@ add_test( NAME oracle-kiplatform-unix-ui-p001-unarmed
 set_tests_properties( oracle-kiplatform-unix-ui-p001-unarmed PROPERTIES TIMEOUT 60 )
 add_test( NAME oracle-kiplatform-unix-ui-p001-forwarding
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_unix_ui_p001_forwarding.py" )
+add_test( NAME oracle-kiplatform-os-common-ui-p001-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_os_common_ui_p001_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-kiplatform-os-common-ui-p001-inputs PROPERTIES TIMEOUT 120 )
 add_test( NAME oracle-kiplatform-printing-p001-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_printing_p001_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
