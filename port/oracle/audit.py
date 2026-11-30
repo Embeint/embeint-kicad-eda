@@ -255,6 +255,36 @@ def check_page_info_reference(commands, link_commands, source, overlay):
         raise ValueError("Oracle does not link the actual page-info-reference archive")
 
 
+COMMON_GAL_REFERENCE_SOURCES = ("common/gal/bitmap_texture.cpp",)
+COMMON_GAL_CURSOR_SOURCES = ("common/gal/cursors.cpp",)
+COMMON_GAL_PGM_DEFERRED = "reference/common_gal_pgm_deferred.cpp"
+
+
+def check_common_gal_reference(commands, link_commands, source, overlay):
+    """Require the unchanged pinned bitmap_texture.cpp of the common/gal adapter, compiled and
+    linked, and with the wxgtk application ui adapter (which defines the genuine
+    IsStockCursorOk) the unchanged pinned cursors.cpp beside only the fail-closed Pgm()."""
+    def compiled_in_oracle(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    required = {source / path for path in COMMON_GAL_REFERENCE_SOURCES}
+    if compiled_in_oracle(overlay / WXGTK_UI_SHIM):
+        required |= {source / path for path in COMMON_GAL_CURSOR_SOURCES}
+        required.add(overlay / COMMON_GAL_PGM_DEFERRED)
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/common-gal-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual common-gal-reference compilation: " + repr(required ^ compiled))
+    if "throw COMMON_GAL_PGM_DEFERRED" not in (overlay / COMMON_GAL_PGM_DEFERRED).read_text(
+            encoding="utf-8"):
+        raise ValueError("common_gal_pgm_deferred.cpp must fail closed")
+    if not any("-o kicad-oracle" in command and "libcommon-gal-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual common-gal-reference archive")
+
+
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
@@ -338,7 +368,7 @@ def audit(build, source, overlay):
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                       "page-info-reference", "kicad-oracle"):
+                       "page-info-reference", "common-gal-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -349,7 +379,7 @@ def audit(build, source, overlay):
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                   "page-info-reference", "kicad-oracle"}:
+                   "page-info-reference", "common-gal-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -373,6 +403,7 @@ def audit(build, source, overlay):
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
+    check_common_gal_reference(commands, link_commands, source, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {
