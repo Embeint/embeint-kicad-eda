@@ -680,7 +680,13 @@ def gen_random(corpus, family, count, finals):
         for _ in range(rng.choice([0, 1, 2, 3, 4])):
             calls.append(make_call(rng, chains, rng.choice(NONMUT)))
         if rng.random() < 0.85:
-            final = make_call(rng, chains, rng.choice(finals))
+            name_final = rng.choice(finals)
+            # Split and OffsetLine write distinct chains: most programs give them empty outputs
+            # (the rest keep too few chains and are the decoder's aliasing refusals).
+            need = {'split': 4, 'offset_line': 3}.get(name_final, 0)
+            if len(chains) < need and rng.random() < 0.85:
+                chains += [{'points': []} for _ in range(need - len(chains))]
+            final = make_call(rng, chains, name_final)
             # Simplify and CompareGeometry read m_shapes along a geometric path: the random
             # programs give them consistent shapes (or none, read first).
             if final['call'] in ('simplify', 'compare_geometry'):

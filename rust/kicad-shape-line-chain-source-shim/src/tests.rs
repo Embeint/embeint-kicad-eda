@@ -42,3 +42,67 @@ fn undefined_evaluations_are_refused() {
     })));
     assert_eq!(reply["error"]["message"], json!(UNDEFINED));
 }
+
+const CORPUS: &str = include_str!(
+    "../../../port/cases/libs.kimath.src.geometry.shape_line_chain.application.ui.p002.jsonl"
+);
+const CONTROLS: &str =
+    include_str!("../../../port/oracle/fixtures/shape-line-chain-source-controls.jsonl");
+
+/// Every public case either succeeds or defers to exactly these owners, these many times.
+#[test]
+fn public_cases_succeed_or_defer_to_their_actual_owners() {
+    use std::collections::BTreeMap;
+    let mut deferred: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut ok = 0;
+    for line in CORPUS.lines() {
+        let reply = dispatch(line);
+        if reply.get("result").is_some() {
+            ok += 1;
+            continue;
+        }
+        assert_eq!(reply["error"]["kind"], "unported", "{reply}");
+        let key = (
+            reply["error"]["unit"].as_str().unwrap_or_default().to_string(),
+            reply["error"]["upstream"].as_str().unwrap_or_default().to_string(),
+        );
+        *deferred.entry(key).or_default() += 1;
+    }
+    let p001 = "libs.kimath.src.geometry.shape_line_chain.application.ui.p001";
+    let sps = "libs.kimath.src.geometry.shape_poly_set.application.ui.p001";
+    let expected: BTreeMap<(String, String), usize> = [
+        (p001, "SHAPE_LINE_CHAIN::Segment", 334),
+        (
+            p001,
+            "SHAPE_LINE_CHAIN::Intersect(const SHAPE_LINE_CHAIN&, INTERSECTIONS&, bool, BOX2I*)",
+            49,
+        ),
+        (p001, "SHAPE_LINE_CHAIN::Split(const VECTOR2I&, bool)", 40),
+        (p001, "SHAPE_LINE_CHAIN::Remove(int, int)", 6),
+        (sps, "SHAPE_POLY_SET::AddOutline", 116),
+        (sps, "SHAPE_POLY_SET::OffsetLineChain", 9),
+    ]
+    .into_iter()
+    .map(|(u, s, n)| ((u.to_string(), s.to_string()), n))
+    .collect();
+    assert_eq!(deferred, expected);
+    assert_eq!(ok, 1638);
+}
+
+#[test]
+fn logging_cases_continue_or_defer_with_the_selected_host() {
+    assert_eq!(kimath_log::check_hosts(CORPUS, dispatch_with), 0);
+}
+
+#[test]
+fn controls_refuse_exactly_as_recorded() -> core::result::Result<(), serde_json::Error> {
+    let mut count = 0;
+    for line in CONTROLS.lines() {
+        let control: Value = serde_json::from_str(line)?;
+        let reply = dispatch(&control["request"].to_string());
+        assert_eq!(reply["error"], control["error"], "{line}");
+        count += 1;
+    }
+    assert_eq!(count, 531);
+    Ok(())
+}
