@@ -51,6 +51,13 @@ pub enum UiHeaderError {
     /// A floating-point wrap loop of `alg::within_wrapped_range` would run more than
     /// [`WRAP_LOOP_LIMIT`] iterations: a port limit, not a reference behaviour.
     IterationLimit { upstream: &'static str, limit: u64 },
+    /// The pinned C++ evaluation is defined but its result is unspecified, and the reference's
+    /// value depends on the process (the relative addresses of two objects): the port has no
+    /// deterministic result to reproduce.
+    Unspecified {
+        upstream: &'static str,
+        reason: &'static str,
+    },
 }
 
 impl fmt::Display for UiHeaderError {
@@ -65,6 +72,9 @@ impl fmt::Display for UiHeaderError {
             Self::Alloc { upstream } => write!(formatter, "{upstream} could not allocate"),
             Self::IterationLimit { upstream, limit } => {
                 write!(formatter, "{upstream} would exceed {limit} loop iterations")
+            }
+            Self::Unspecified { upstream, reason } => {
+                write!(formatter, "{upstream} is unspecified here: {reason}")
             }
         }
     }

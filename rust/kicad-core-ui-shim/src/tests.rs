@@ -74,6 +74,57 @@ fn utf8_members_defer_to_the_source_unit() {
     );
 }
 
+/// A stand-in `uni_forward` for ASCII, `c3 xx` and invalid lead bytes.
+fn stand_in_forward(
+    seq: &[u8],
+    want: bool,
+) -> Result<(i32, Option<u32>), kicad_core::ui_header::UiHeaderError> {
+    Ok(match seq.first().copied().unwrap_or(0) {
+        c @ 0..=0x7f => (1, want.then_some(u32::from(c))),
+        0xc3 => (2, want.then_some(0xe9)),
+        _ => (0, None),
+    })
+}
+
+/// The adapter continues after `uni_forward` as the C++ adapter does: `++` stores the moved
+/// iterator, `++(int)` stores the copy then the moved iterator, `*` reports the code point.
+#[test]
+fn uni_iter_continuations_after_uni_forward() {
+    let input = json!({"op":"utf8","steps":[
+        {"call":"new","s":1,"from":"string","bytes":"61c3a962"},
+        {"call":"ubegin","s":1,"u":1},
+        {"call":"uinc","u":1},
+        {"call":"uderef","u":1},
+        {"call":"upostinc","u":1,"v":2},
+        {"call":"uarrow","u":2},
+        {"call":"uinc","u":1},
+        {"call":"uend","s":1,"u":3},
+        {"call":"ucmp","u":1,"v":3,"cmp":"eq"},
+        {"call":"uni_forward","bytes":"c3a9","result":true},
+        {"call":"uni_forward","bytes":"80","result":true},
+        {"call":"uni_forward","bytes":"41","result":false}]});
+    let reply = utf8_ops::run_with(&input, stand_in_forward).map_err(|e| format!("{e:?}"));
+    assert_eq!(
+        reply,
+        Ok(json!({"events":[
+            ["uiter",1,1,0],["uiter",1,1,1],["code",0xe9],["uiter",2,1,1],["uiter",1,1,3],
+            ["code",0xe9],["uiter",1,1,4],["uiter",3,1,4],["cmp",true],
+            ["uni_forward",2,0xe9],["uni_forward",0,0],["uni_forward",1,null]]}))
+    );
+    // An invalid sequence: no step; operator* would read an uninitialized result.
+    let bad = json!({"op":"utf8","steps":[
+        {"call":"new","s":1,"from":"string","bytes":"80"},
+        {"call":"ubegin","s":1,"u":1},{"call":"uinc","u":1},{"call":"uderef","u":1}]});
+    let reply = utf8_ops::run_with(&bad, stand_in_forward).map_err(|e| format!("{e:?}"));
+    assert_eq!(
+        reply,
+        Err(
+            r#"Invalid("undefined: reading the uninitialized result uni_forward did not store")"#
+                .into()
+        )
+    );
+}
+
 #[test]
 fn every_public_case_compares_or_defers() {
     let cases =

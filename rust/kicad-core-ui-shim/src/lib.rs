@@ -95,6 +95,9 @@ impl From<UiHeaderError> for Error {
             UiHeaderError::IterationLimit { .. } => {
                 Self::Invalid("harness limit: a wrap loop exceeds 2^28 iterations".into())
             }
+            UiHeaderError::Unspecified { reason, .. } => {
+                Self::Invalid(format!("harness limit: {reason} is unspecified"))
+            }
         }
     }
 }

@@ -9,17 +9,36 @@
 //! `<=>` over `compare`. `MAYBE_VERIFY_UTF8` expands to nothing (`DEBUG` is not defined in the
 //! reference build).
 //!
-//! `uni_iter` holds a pointer into the string's bytes; [`UniIter`] holds the offset from the
-//! string's start, or `None` for the default-constructed null pointer. Comparisons are meaningful
-//! between iterators of one string (the caller's responsibility, as the reference's pointer
-//! comparisons are); a null pointer orders before every position (GCC's address order).
-//! `operator-` refuses a position outside the string (undefined pointer arithmetic).
+//! `uni_iter` holds a pointer into the string's bytes; [`UniIter`] holds the string's identity
+//! ([`StringId`], the host's handle for the live string's storage) and the offset from its start,
+//! or nothing for the default-constructed null pointer. Every non-null position the header can
+//! form lies in `[data(), data() + size()]` (the terminator included), inside the string's own
+//! array, so:
+//!
+//! * `==` and `!=` are defined for any two iterators (the C++ compares the raw pointers): equal
+//!   exactly when both are null, or both name the same string and offset. Positions in two
+//!   different live strings are never equal; two empty strings' `ubegin()`s are not either.
+//! * `<`, `<=`, `>` and `>=` between positions in one string order the offsets. Between
+//!   positions in two different strings the C++ result is unspecified (not undefined): it is
+//!   the order of two allocations in the reference process, which the port cannot reproduce, so
+//!   those return [`UiHeaderError::Unspecified`]. A null pointer against a position is
+//!   unspecified in C++ as well; the pinned GCC x86-64 build compares addresses as unsigned
+//!   integers and the null pointer is address 0, so null orders first. That is the reference's
+//!   choice, reproduced here, not a portable C++ guarantee (nor `std::less`'s total order, which
+//!   these operators do not use).
+//!
+//! `operator-` and `operator++` refuse a position outside `[data(), data() + size()]`: the
+//! standard guarantees no larger range for a string's storage, so the pointer arithmetic is
+//! undefined there.
 //!
 //! The members `utf8.h` declares but `libs/core/utf8.cpp` defines (unit [`crate::ui_header::UTF8_SOURCE_UNIT`])
 //! return [`UiHeaderError::Unported`] naming that unit: `IsUTF8`, `UTF8( const wxString& )`,
 //! `UTF8( const wchar_t* )`, `operator+=( unsigned )`, `operator=( const wxString& )`,
 //! `wx_str()`, `operator wxString()`, `uni_forward` and `operator<<`. `uni_iter`'s `operator++`,
-//! `operator*` and `operator->` call `uni_forward` first, so they defer too.
+//! `operator++( int )`, `operator*` and `operator->` are this unit's bodies around a
+//! `uni_forward` call: they take the callee as a parameter ([`UniForward`]; the `_with` forms)
+//! and implement what follows it. The plain forms pass [`Utf8::uni_forward`], so they defer
+//! there today.
 
 use core::ffi::CStr;
 
@@ -367,15 +386,18 @@ impl Utf8 {
         self.m_s.iter()
     }
 
-    /// `ubegin()`: `uni_iter( m_s.data() )`.
-    pub fn ubegin(&self) -> UniIter {
-        UniIter { it: Some(0) }
+    /// `ubegin()`: `uni_iter( m_s.data() )`. `string` is this string's identity: the host gives
+    /// each live string a distinct one, as each has its own storage in the reference.
+    pub fn ubegin(&self, string: StringId) -> UniIter {
+        UniIter {
+            it: Some((string, 0)),
+        }
     }
 
-    /// `uend()`: `uni_iter( m_s.data() + m_s.size() )`.
-    pub fn uend(&self) -> UniIter {
+    /// `uend()`: `uni_iter( m_s.data() + m_s.size() )`, `string` as for [`Self::ubegin`].
+    pub fn uend(&self, string: StringId) -> UniIter {
         UniIter {
-            it: Some(self.m_s.len()),
+            it: Some((string, self.m_s.len())),
         }
     }
 
@@ -386,36 +408,110 @@ impl Utf8 {
         unported_utf8("UTF8::uni_forward")
     }
 
-    /// The bytes `uni_forward` would read from `it` onwards, the terminator included.
-    fn sequence_at(&self, it: &UniIter) -> UiResult<&[u8]> {
-        match it.it {
-            None => Err(UiHeaderError::Undefined {
+    /// What `uni_forward( it, ... )` can read at `it`: it reads at most four bytes and stops at
+    /// the first that is not a continuation byte (a NUL never is), so this is the next four
+    /// bytes, or the rest of the string and its terminating NUL. Embedded NULs stay.
+    fn sequence_at(&self, it: &UniIter) -> UiResult<Sequence> {
+        let Some((_, offset)) = it.it else {
+            return Err(UiHeaderError::Undefined {
                 upstream: "UTF8::uni_forward",
                 reason: "reading through a null uni_iter",
-            }),
-            Some(offset) => Ok(self.m_s.get(offset..).unwrap_or(&[])),
+            });
+        };
+        let rest = self.m_s.get(offset..).ok_or(OUTSIDE)?;
+        let mut sequence = Sequence {
+            bytes: [0; 5],
+            len: 0,
+        };
+        for (slot, &byte) in sequence.bytes.iter_mut().zip(rest.iter().take(4)) {
+            *slot = byte;
+            sequence.len += 1;
         }
+        if rest.len() < 4 {
+            // The terminator (already zero in the buffer).
+            sequence.len += 1;
+        }
+        Ok(sequence)
     }
 
-    /// `uni_iter::operator++()` on an iterator of this string: `it += uni_forward( it )`.
+    /// `uni_iter::operator++()` on an iterator of this string: `it += uni_forward( it )`, with
+    /// the production [`Self::uni_forward`].
     pub fn increment(&self, it: &mut UniIter) -> UiResult<()> {
+        self.increment_with(it, &mut Self::uni_forward)
+    }
+
+    /// `uni_iter::operator++()` with the `uni_forward` callee supplied by the caller: the
+    /// iterator moves on by the count it returns.
+    ///
+    /// # Errors
+    /// The callee's error; [`UiHeaderError::Undefined`] for a null iterator or if the moved
+    /// position would leave `[data(), data() + size()]`. The iterator is unchanged on error.
+    pub fn increment_with(
+        &self,
+        it: &mut UniIter,
+        uni_forward: &mut UniForward<'_>,
+    ) -> UiResult<()> {
         let sequence = self.sequence_at(it)?;
-        let (_count, _) = Self::uni_forward(sequence, false)?;
+        let (count, _) = uni_forward(sequence.as_slice(), false)?;
+        *it = self.moved(it, i128::from(count))?;
         Ok(())
     }
 
-    /// `uni_iter::operator++( int )`: the iterator before the step.
+    /// `uni_iter::operator++( int )`: copies the iterator, steps it as `operator++()` does and
+    /// returns the copy (production [`Self::uni_forward`]).
     pub fn post_increment(&self, it: &mut UniIter) -> UiResult<UniIter> {
-        let before = *it;
-        self.increment(it)?;
-        Ok(before)
+        self.post_increment_with(it, &mut Self::uni_forward)
     }
 
-    /// `uni_iter::operator*()` (and `operator->()`): the code point at the position.
+    /// `uni_iter::operator++( int )` with the `uni_forward` callee supplied by the caller.
+    ///
+    /// # Errors
+    /// As [`Self::increment_with`]; the iterator is unchanged on error.
+    pub fn post_increment_with(
+        &self,
+        it: &mut UniIter,
+        uni_forward: &mut UniForward<'_>,
+    ) -> UiResult<UniIter> {
+        let ret = *it;
+        self.increment_with(it, uni_forward)?;
+        Ok(ret)
+    }
+
+    /// `uni_iter::operator*()` (and `operator->()`): the code point at the position (production
+    /// [`Self::uni_forward`]).
     pub fn code_point(&self, it: &UniIter) -> UiResult<u32> {
+        self.code_point_with(it, &mut Self::uni_forward)
+    }
+
+    /// `uni_iter::operator*()` with the `uni_forward` callee supplied by the caller: the value
+    /// it stores through `aResult`.
+    ///
+    /// # Errors
+    /// The callee's error; [`UiHeaderError::Undefined`] for a null iterator, or when the callee
+    /// stores nothing (`uni_forward` stores nothing for an invalid sequence): `operator*` then
+    /// returns its uninitialized local `result`.
+    pub fn code_point_with(&self, it: &UniIter, uni_forward: &mut UniForward<'_>) -> UiResult<u32> {
         let sequence = self.sequence_at(it)?;
-        let (_count, result) = Self::uni_forward(sequence, true)?;
-        Ok(result.unwrap_or(0))
+        let (_count, result) = uni_forward(sequence.as_slice(), true)?;
+        result.ok_or(UiHeaderError::Undefined {
+            upstream: "UTF8::uni_iter::operator*",
+            reason: "reading the uninitialized result uni_forward did not store",
+        })
+    }
+
+    /// `it` moved by `delta` bytes, refused outside `[data(), data() + size()]`.
+    fn moved(&self, it: &UniIter, delta: i128) -> UiResult<UniIter> {
+        let Some((string, offset)) = it.it else {
+            return Err(OUTSIDE);
+        };
+        let target = i128::try_from(offset).map_err(|_| OUTSIDE)? + delta;
+        let len = i128::try_from(self.m_s.len()).map_err(|_| OUTSIDE)?;
+        if !(0..=len).contains(&target) {
+            return Err(OUTSIDE);
+        }
+        Ok(UniIter {
+            it: Some((string, usize::try_from(target).map_err(|_| OUTSIDE)?)),
+        })
     }
 
     /// `uni_iter::operator-( int aVal )` on an iterator of this string.
@@ -424,27 +520,36 @@ impl Utf8 {
     /// [`UiHeaderError::Undefined`] if the result would leave `[data(), data() + size()]`, or
     /// for a null iterator and a nonzero `aVal`.
     pub fn minus(&self, it: &UniIter, a_val: i32) -> UiResult<UniIter> {
-        const OUTSIDE: UiHeaderError = UiHeaderError::Undefined {
-            upstream: "UTF8::uni_iter::operator-",
-            reason: "pointer arithmetic outside the string",
-        };
         match it.it {
             None if a_val == 0 => Ok(*it),
-            None => Err(OUTSIDE),
-            Some(offset) => {
-                let target = i128::try_from(offset).map_err(|_| OUTSIDE)? - i128::from(a_val);
-                let len = i128::try_from(self.m_s.len()).map_err(|_| OUTSIDE)?;
-                if (0..=len).contains(&target) {
-                    Ok(UniIter {
-                        it: Some(usize::try_from(target).map_err(|_| OUTSIDE)?),
-                    })
-                } else {
-                    Err(OUTSIDE)
-                }
-            }
+            _ => self.moved(it, -i128::from(a_val)),
         }
     }
 }
+
+/// Pointer arithmetic that leaves `[data(), data() + size()]`, or moves a null pointer.
+const OUTSIDE: UiHeaderError = UiHeaderError::Undefined {
+    upstream: "UTF8::uni_iter",
+    reason: "pointer arithmetic outside the string",
+};
+
+/// The bytes [`Utf8::sequence_at`] gives `uni_forward`: at most four bytes and a terminator.
+struct Sequence {
+    bytes: [u8; 5],
+    len: usize,
+}
+
+impl Sequence {
+    fn as_slice(&self) -> &[u8] {
+        self.bytes.get(..self.len).unwrap_or_default()
+    }
+}
+
+/// A `UTF8::uni_forward( aSequence, aResult )` callee: given the bytes it may read (see
+/// `sequence_at`: at most four, or the rest of the string and its terminator) and whether
+/// `aResult` is non-null, the count it returns and the value it stores through `aResult`
+/// (`None` if it stores none).
+pub type UniForward<'a> = dyn FnMut(&[u8], bool) -> UiResult<(i32, Option<u32>)> + 'a;
 
 /// `IsUTF8( const char* aString )`, defined in `utf8.cpp`.
 pub fn is_utf8(_string: &CStr) -> UiResult<bool> {
@@ -458,11 +563,16 @@ pub fn write_to_stream<S>(_stream: &mut S, _rhs: &Utf8) -> UiResult<()> {
     unported_utf8("operator<<(std::ostream&, const UTF8&)")
 }
 
-/// `UTF8::uni_iter`: `None` is the null pointer of `uni_iter()`, `Some( n )` the string's
-/// `data() + n`.
+/// A live `UTF8`'s identity: the host's handle for its storage (the address `data()` returns in
+/// the reference). The host gives each live string a distinct one; identities carry no order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct StringId(pub u64);
+
+/// `UTF8::uni_iter`: `None` is the null pointer of `uni_iter()`, `Some( ( s, n ) )` the
+/// `data() + n` of the string whose identity is `s`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UniIter {
-    it: Option<usize>,
+    it: Option<(StringId, usize)>,
 }
 
 impl UniIter {
@@ -471,39 +581,63 @@ impl UniIter {
         Self { it: None }
     }
 
-    /// The offset from the string's data, `None` for null.
-    pub fn offset(&self) -> Option<usize> {
-        self.it
+    /// The identity of the string the position is in, `None` for null.
+    pub fn string(&self) -> Option<StringId> {
+        self.it.map(|(string, _)| string)
     }
 
-    /// `operator==`.
+    /// The offset from the string's data, `None` for null.
+    pub fn offset(&self) -> Option<usize> {
+        self.it.map(|(_, offset)| offset)
+    }
+
+    /// `operator==`: the same pointer (both null, or one string and offset).
     pub fn equals(&self, other: &Self) -> bool {
         self.it == other.it
     }
 
     /// `operator!=`.
     pub fn not_equals(&self, other: &Self) -> bool {
-        self.it != other.it
+        !self.equals(other)
     }
 
-    /// `operator<` (`None`, the null pointer, orders first).
-    pub fn less(&self, other: &Self) -> bool {
-        self.it < other.it
+    /// The reference's pointer order (see the module notes): null first, offsets within one
+    /// string, unspecified across strings.
+    fn order(&self, other: &Self, upstream: &'static str) -> UiResult<core::cmp::Ordering> {
+        use core::cmp::Ordering;
+        match (self.it, other.it) {
+            (None, None) => Ok(Ordering::Equal),
+            (None, Some(_)) => Ok(Ordering::Less),
+            (Some(_), None) => Ok(Ordering::Greater),
+            (Some((a, x)), Some((b, y))) if a == b => Ok(x.cmp(&y)),
+            (Some(_), Some(_)) => Err(UiHeaderError::Unspecified {
+                upstream,
+                reason: "ordering pointers into different strings",
+            }),
+        }
     }
 
-    /// `operator<=`.
-    pub fn less_equal(&self, other: &Self) -> bool {
-        self.it <= other.it
+    /// `operator<`.
+    ///
+    /// # Errors
+    /// [`UiHeaderError::Unspecified`] for positions in two different strings.
+    pub fn less(&self, other: &Self) -> UiResult<bool> {
+        Ok(self.order(other, "UTF8::uni_iter::operator<")?.is_lt())
     }
 
-    /// `operator>`.
-    pub fn greater(&self, other: &Self) -> bool {
-        self.it > other.it
+    /// `operator<=`; errors as [`Self::less`].
+    pub fn less_equal(&self, other: &Self) -> UiResult<bool> {
+        Ok(self.order(other, "UTF8::uni_iter::operator<=")?.is_le())
     }
 
-    /// `operator>=`.
-    pub fn greater_equal(&self, other: &Self) -> bool {
-        self.it >= other.it
+    /// `operator>`; errors as [`Self::less`].
+    pub fn greater(&self, other: &Self) -> UiResult<bool> {
+        Ok(self.order(other, "UTF8::uni_iter::operator>")?.is_gt())
+    }
+
+    /// `operator>=`; errors as [`Self::less`].
+    pub fn greater_equal(&self, other: &Self) -> UiResult<bool> {
+        Ok(self.order(other, "UTF8::uni_iter::operator>=")?.is_ge())
     }
 }
 
@@ -555,12 +689,15 @@ mod tests {
     #[test]
     fn iterators() {
         let s = u(b"ab");
-        let begin = s.ubegin();
-        let end = s.uend();
-        assert!(begin.less(&end) && UniIter::new().less(&begin));
+        let begin = s.ubegin(StringId(1));
+        let end = s.uend(StringId(1));
+        assert_eq!(begin.less(&end), Ok(true));
+        assert_eq!(UniIter::new().less(&begin), Ok(true));
+        assert_eq!(UniIter::new().less_equal(&UniIter::new()), Ok(true));
         assert_eq!(s.minus(&end, 2), Ok(begin));
         assert!(s.minus(&end, -1).is_err());
         assert!(s.minus(&UniIter::new(), 1).is_err());
+        assert_eq!(s.minus(&UniIter::new(), 0), Ok(UniIter::new()));
         assert!(matches!(
             s.code_point(&begin),
             Err(UiHeaderError::Unported { .. })
@@ -569,5 +706,90 @@ mod tests {
             s.code_point(&UniIter::new()),
             Err(UiHeaderError::Undefined { .. })
         ));
+    }
+
+    #[test]
+    fn iterators_of_different_strings() {
+        // The C++ compares raw pointers: positions in two live strings are never equal, even two
+        // empty strings' beginnings or strings with equal contents.
+        let (a, b, e, f) = (u(b"ab"), u(b"ab"), u(b""), u(b""));
+        let pairs = [
+            (a.ubegin(StringId(1)), b.ubegin(StringId(2))),
+            (a.uend(StringId(1)), b.uend(StringId(2))),
+            (a.uend(StringId(1)), b.ubegin(StringId(2))),
+            (e.ubegin(StringId(3)), f.ubegin(StringId(4))),
+        ];
+        for (x, y) in pairs {
+            assert!(!x.equals(&y) && x.not_equals(&y));
+            for order in [
+                x.less(&y),
+                x.less_equal(&y),
+                x.greater(&y),
+                x.greater_equal(&y),
+            ] {
+                assert!(matches!(order, Err(UiHeaderError::Unspecified { .. })));
+            }
+        }
+        assert!(e.ubegin(StringId(3)).equals(&e.uend(StringId(3))));
+        assert!(a.ubegin(StringId(1)).not_equals(&UniIter::new()));
+        assert_eq!(a.ubegin(StringId(1)).greater(&UniIter::new()), Ok(true));
+    }
+
+    /// The bodies around `uni_forward`, with a callee that decodes like it for these bytes.
+    #[test]
+    fn increment_advances_by_uni_forward() {
+        let mut seen = Vec::new();
+        let mut forward = |seq: &[u8], want: bool| -> UiResult<(i32, Option<u32>)> {
+            seen.push(seq.to_vec());
+            Ok(match seq.first().copied().unwrap_or(0) {
+                c @ 0..=0x7f => (1, want.then_some(u32::from(c))),
+                0xc3 => (2, want.then_some(0xe9)),
+                _ => (0, None),
+            })
+        };
+        // "a", U+00E9, "b".
+        let s = u(&[0x61, 0xc3, 0xa9, 0x62]);
+        let id = StringId(7);
+        let mut it = s.ubegin(id);
+        assert_eq!(s.increment_with(&mut it, &mut forward), Ok(()));
+        assert_eq!((it.string(), it.offset()), (Some(id), Some(1)));
+        assert_eq!(s.code_point_with(&it, &mut forward), Ok(0xe9));
+        let before = s.post_increment_with(&mut it, &mut forward);
+        assert_eq!(before.map(|b| b.offset()), Ok(Some(1)));
+        assert_eq!(it.offset(), Some(3));
+        assert_eq!(s.increment_with(&mut it, &mut forward), Ok(()));
+        assert!(it.equals(&s.uend(id)));
+        // At the end uni_forward reads the terminator and returns 1: one past it is outside.
+        assert!(matches!(
+            s.increment_with(&mut it, &mut forward),
+            Err(UiHeaderError::Undefined { .. })
+        ));
+        assert_eq!(it.offset(), Some(4));
+        // An invalid byte: no step, and operator* reads an uninitialized result.
+        let bad = u(&[0x80]);
+        let mut at = bad.ubegin(StringId(8));
+        assert_eq!(bad.increment_with(&mut at, &mut forward), Ok(()));
+        assert_eq!(at.offset(), Some(0));
+        assert!(matches!(
+            bad.code_point_with(&at, &mut forward),
+            Err(UiHeaderError::Undefined { .. })
+        ));
+        // The sequences: four bytes, else the rest and the terminator.
+        assert_eq!(
+            seen,
+            [
+                vec![0x61, 0xc3, 0xa9, 0x62],
+                vec![0xc3, 0xa9, 0x62, 0],
+                vec![0xc3, 0xa9, 0x62, 0],
+                vec![0x62, 0],
+                vec![0],
+                vec![0x80, 0],
+                vec![0x80, 0],
+            ]
+        );
+        // A count that leaves the string is refused and the iterator kept.
+        let mut far = |_: &[u8], _: bool| -> UiResult<(i32, Option<u32>)> { Ok((9, None)) };
+        assert!(bad.post_increment_with(&mut at, &mut far).is_err());
+        assert_eq!(at.offset(), Some(0));
     }
 }

@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 use std::ffi::CStr;
 
-use kicad_core::utf8::{UniIter, Utf8};
+use kicad_core::ui_header::UiResult;
+use kicad_core::utf8::{StringId, UniIter, Utf8};
 use kicad_map_helpers::wx_string::{WChar, WxString};
 use serde_json::{json, Value};
 
@@ -44,10 +45,20 @@ struct UIter {
     valid: bool,
 }
 
+/// The `UTF8::uni_forward` callee the `uni_iter` bodies run: [`Utf8::uni_forward`] (deferred) in
+/// production; tests pass a stand-in to exercise the continuation after it.
+pub(crate) type Forward = fn(&[u8], bool) -> UiResult<(i32, Option<u32>)>;
+
+/// A script string's identity: its id, never reused in one script (a destroyed string keeps it).
+fn identity(id: i64) -> Res<StringId> {
+    Ok(StringId(u64::try_from(id).map_err(|_| "invalid id")?))
+}
+
 struct Script {
     events: Vec<Value>,
     strings: BTreeMap<i64, Option<Utf8>>,
     iters: BTreeMap<i64, UIter>,
+    forward: Forward,
 }
 
 impl Script {
@@ -174,9 +185,9 @@ impl Script {
                 let sid = self.text(step, "s")?;
                 let s = self.get(sid)?;
                 let it = if call == "ubegin" {
-                    s.ubegin()
+                    s.ubegin(identity(sid)?)
                 } else {
-                    s.uend()
+                    s.uend(identity(sid)?)
                 };
                 let id = read_id(step, "u")?;
                 self.store(id, it, Some(sid));
@@ -206,18 +217,20 @@ impl Script {
                     return undefined("uni_iter steps past the end");
                 }
                 let s = self.get(owner)?;
+                let mut forward = self.forward;
                 let mut it = record.it;
-                if stepping {
-                    // uni_forward is defined in utf8.cpp: the step defers there.
-                    if post {
-                        s.post_increment(&mut it)?;
-                    } else {
-                        s.increment(&mut it)?;
-                    }
-                    return Err("uni_forward returned".into());
+                let uid = read_id(step, "u")?;
+                if post {
+                    let before = s.post_increment_with(&mut it, &mut forward)?;
+                    self.store(read_id(step, "v")?, before, Some(owner));
+                    self.store(uid, it, Some(owner));
+                } else if stepping {
+                    s.increment_with(&mut it, &mut forward)?;
+                    self.store(uid, it, Some(owner));
+                } else {
+                    let code = s.code_point_with(&it, &mut forward)?;
+                    self.push(json!(["code", code]));
                 }
-                let code = s.code_point(&it)?;
-                self.push(json!(["code", code]));
                 return Ok(());
             }
             "uminus" => {
@@ -240,18 +253,13 @@ impl Script {
                 let a = self.iterator(step, "u")?;
                 let b = self.iterator(step, "v")?;
                 let cmp = read_text(step, "cmp")?;
-                if let (Some(x), Some(y)) = (a.owner, b.owner) {
-                    if x != y {
-                        return undefined("comparing pointers into different strings");
-                    }
-                }
                 let result = match cmp {
                     "eq" => a.it.equals(&b.it),
                     "ne" => a.it.not_equals(&b.it),
-                    "lt" => a.it.less(&b.it),
-                    "le" => a.it.less_equal(&b.it),
-                    "gt" => a.it.greater(&b.it),
-                    "ge" => a.it.greater_equal(&b.it),
+                    "lt" => a.it.less(&b.it)?,
+                    "le" => a.it.less_equal(&b.it)?,
+                    "gt" => a.it.greater(&b.it)?,
+                    "ge" => a.it.greater_equal(&b.it)?,
                     _ => return Err("unknown comparison".into()),
                 };
                 self.push(json!(["cmp", result]));
@@ -262,8 +270,15 @@ impl Script {
                 let bytes = read_hex(field(step, "bytes")?, "bytes")?;
                 let want = read_bool(step, "result")?;
                 let buffer = c_string(&bytes)?;
-                Utf8::uni_forward(&buffer, want)?;
-                return Err("uni_forward returned".into());
+                let (count, result) = (self.forward)(&buffer, want)?;
+                // The adapter's `unsigned result = 0` is reported when a result was asked for.
+                let result = if want {
+                    json!(result.unwrap_or(0))
+                } else {
+                    Value::Null
+                };
+                self.push(json!(["uni_forward", count, result]));
+                return Ok(());
             }
             "is_utf8" => {
                 check_keys(step, &["call", "bytes"])?;
@@ -460,12 +475,18 @@ impl Script {
 }
 
 pub(crate) fn run(input: &Value) -> Res<Value> {
+    run_with(input, Utf8::uni_forward)
+}
+
+/// [`run`] with the `uni_forward` callee supplied.
+pub(crate) fn run_with(input: &Value, forward: Forward) -> Res<Value> {
     check_keys(input, &["op", "steps"])?;
     let steps = read_array(input, "steps", MAX_STEPS)?;
     let mut script = Script {
         events: Vec::new(),
         strings: BTreeMap::new(),
         iters: BTreeMap::new(),
+        forward,
     };
     for step in steps {
         script.step(step)?;
