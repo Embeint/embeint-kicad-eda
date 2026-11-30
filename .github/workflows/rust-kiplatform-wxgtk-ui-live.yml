@@ -15,22 +15,43 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kiplatform-wxgtk/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-kiplatform-wxgtk-ui-shim/**
+      - rust/kicad-kiplatform-wxgtk/**
       - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
-      - rust/kicad-rtree/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
-      - rust/kicad-boost-random/**
-      - rust/kicad-difftest/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/oracle/.gitattributes
+      - port/oracle/CMakeLists.txt
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.cpp
+      - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_iec60664_guards.py
+      - port/oracle/test_protocol.py
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kiplatform-wxgtk-ui-p001-controls.jsonl
+      - port/oracle/shims/kiplatform_wxgtk_ui_p001.cpp
+      - port/oracle/test_kiplatform_wxgtk_ui_p001_inputs.py
       - .gitattributes
       - port/.gitattributes
-      - port/oracle/**
       - port/cases/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl
       - port/goldens/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kiplatform.port.wxgtk.application.ui.p001*
