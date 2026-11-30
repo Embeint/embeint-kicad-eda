@@ -289,6 +289,38 @@ target_include_directories( json-schema-validator-reference PRIVATE "${CMAKE_BIN
 target_compile_options( json-schema-validator-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( json-schema-validator-reference PUBLIC kimath core nlohmann_json )
 
+# The include.application.pure.p003 adapter's second ki::any module (a harness construct, not
+# KiCad code). reference/include_pure_p003_any_module.cpp includes the unchanged pinned
+# ki_any.h and is compiled once, with hidden visibility; its object is then partially linked
+# with its COMDAT groups dissolved (ld -r --force-group-allocation) and every hidden symbol made
+# local (objcopy --localize-hidden). Its any::Manager_Internal<T> / Manager_External<T>
+# m_manage_fn, and its other template copies, are therefore instantiations of its own that the
+# final link never merges with the adapter's: the static equivalent of a shared library built
+# with -fvisibility=hidden and linked -Wl,-Bsymbolic, where two managers of one type differ
+# while the type's hash_code is equal, without making the oracle depend on a library beside
+# it. Only its three extern "C" entry points stay global and nothing in it is weak, so
+# its place in the link selects no other definition; it needs no nlohmann_json. The archive is
+# linked after every earlier archive (json-schema-validator-reference) in both executables.
+add_library( include-pure-p003-any-module OBJECT
+    "${ORACLE_OVERLAY}/reference/include_pure_p003_any_module.cpp" )
+target_compile_options( include-pure-p003-any-module PRIVATE -fvisibility=hidden
+                        -fvisibility-inlines-hidden )
+set( INCLUDE_PURE_P003_ANY_MODULE "${CMAKE_BINARY_DIR}/libinclude-pure-p003-any-module.a" )
+add_custom_command( OUTPUT "${INCLUDE_PURE_P003_ANY_MODULE}"
+    COMMAND "${CMAKE_LINKER}" -r --force-group-allocation -o include_pure_p003_any_module.r.o
+            $<TARGET_OBJECTS:include-pure-p003-any-module>
+    COMMAND "${CMAKE_OBJCOPY}" --localize-hidden include_pure_p003_any_module.r.o
+            include_pure_p003_any_module.o
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "${INCLUDE_PURE_P003_ANY_MODULE}"
+    COMMAND "${CMAKE_AR}" qc "${INCLUDE_PURE_P003_ANY_MODULE}" include_pure_p003_any_module.o
+    BYPRODUCTS "${CMAKE_BINARY_DIR}/include_pure_p003_any_module.r.o"
+               "${CMAKE_BINARY_DIR}/include_pure_p003_any_module.o"
+    DEPENDS include-pure-p003-any-module $<TARGET_OBJECTS:include-pure-p003-any-module>
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+    COMMAND_EXPAND_LISTS VERBATIM )
+add_custom_target( include-pure-p003-any-module-reference
+                   DEPENDS "${INCLUDE_PURE_P003_ANY_MODULE}" )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -773,7 +805,10 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
                        gal-display-options-reference page-info-reference
-                       json-schema-validator-reference )
+                       json-schema-validator-reference
+                       # After json-schema-validator-reference: the p003 second ki::any module.
+                       "${INCLUDE_PURE_P003_ANY_MODULE}" )
+add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -811,7 +846,8 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
          library-table-reference gal-display-options-reference page-info-reference
-         json-schema-validator-reference kicad-oracle )
+         json-schema-validator-reference include-pure-p003-any-module
+         include-pure-p003-any-module-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -871,7 +907,10 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
                        gal-display-options-reference page-info-reference
-                       json-schema-validator-reference )
+                       json-schema-validator-reference
+                       # After json-schema-validator-reference: the p003 second ki::any module.
+                       "${INCLUDE_PURE_P003_ANY_MODULE}" )
+add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()

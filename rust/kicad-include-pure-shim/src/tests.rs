@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::*;
 
-const CASES: usize = 792;
+const CASES: usize = 816;
 const DEFERRED: usize = 13;
-const CONTROLS: usize = 96;
+const CONTROLS: usize = 104;
 
 fn request(input: Value) -> String {
     json!({"unit": UNIT, "case": "t", "input": input}).to_string()
@@ -67,6 +67,41 @@ fn internal_transfer_moves_and_destroys_external_hands_over() {
     assert_eq!(
         reply["result"]["final"],
         json!([["BIG", "destroy", [4, 0, 0, 0, 0, 0]]])
+    );
+}
+
+/// An object made by the second module has a manager distinct from the adapter's for the same
+/// type, and the casts accept it through the equal hash_code.
+#[test]
+fn another_modules_object_casts_by_hash_code() {
+    let reply = dispatch(&request(json!({"op": "any", "slots": 3, "steps": [
+        {"op": "module", "slot": 0, "type": "int", "args": {"value": 42}},
+        {"op": "in_place", "slot": 1, "type": "int", "args": {"value": 1}},
+        {"op": "same_manager", "a": 0, "b": 1},
+        {"op": "cast_ptr", "slot": 0, "target": "int", "const": true},
+        {"op": "cast_ref", "slot": 0, "type": "int", "const": false},
+        {"op": "cast_ref", "slot": 0, "type": "double", "const": true},
+        {"op": "module", "slot": 2, "type": "double", "args": {"bits": "0000000000000000"}},
+        {"op": "cast_ptr", "slot": 2, "target": "int", "const": false},
+        {"op": "same_manager", "a": 2, "b": 0}
+    ]})));
+    let r: Vec<Value> = reply["result"]["steps"]
+        .as_array()
+        .map(|steps| steps.iter().map(|s| s["r"].clone()).collect())
+        .unwrap_or_default();
+    assert_eq!(
+        r,
+        [
+            Value::Null,
+            Value::Null,
+            json!(false),
+            json!(42),
+            json!(42),
+            json!({"thrown": "bad_any_cast", "what": "bad ki::any_cast"}),
+            Value::Null,
+            Value::Null,
+            json!(false)
+        ]
     );
 }
 

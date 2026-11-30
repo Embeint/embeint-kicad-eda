@@ -28,7 +28,12 @@
 //   std::vector<int> and three recording types whose constructors, copies, moves and
 //   destructors log events (SMALL fits ki::any's buffer with a noexcept move; BIG is too large;
 //   THROWING_MOVE's move constructor is not noexcept). A poisoned recording object throws from
-//   its copy constructor (THROWING_MOVE also from its move constructor).
+//   its copy constructor (THROWING_MOVE also from its move constructor). "module" makes an int,
+//   double or std::vector<int> any in reference/include_pure_p003_any_module.cpp, whose
+//   Manager<T>::m_manage_fn instantiations are distinct from this file's (a harness construct
+//   standing for a shared library), so any_cast<T> here accepts it only by its type's
+//   hash_code; "same_manager" compares two slots' private m_manager (read from the object
+//   representation, as ki::any has no accessor).
 // - "schema_validator": the genuine pinned JSON_SCHEMA_VALIDATOR( const nlohmann::json& ) and
 //   Validate (common/json_schema_validator.cpp, json-schema-validator-reference) with the
 //   header's default aInitialUri and a recording error handler, then the defaulted destructor.
@@ -38,6 +43,7 @@
 #include "registry.h"
 #include "reference/include_pure_p003_input.h"
 #include "reference/include_pure_p003_probe.h"
+#include "reference/include_pure_p003_any_module.h"
 #include <frame_type.h>
 #include <gal_display_options_common.h>
 #include <gr_basic.h>
@@ -53,6 +59,7 @@
 #include <json_conversions.h>
 #include <json_schema_validator.h>
 #include <ki_any.h>
+#include <cstring>
 #include <deque>
 #include <memory>
 #include <optional>
@@ -1203,6 +1210,15 @@ int readSlot( const JSON& aValue, int aSlots )
 }
 
 
+/// Whether aA and aB hold the same m_manager: ki::any's first member, read from the object
+/// representation (no accessor exists; a harness observation).
+bool sameManager( const ki::any& aA, const ki::any& aB )
+{
+    static_assert( sizeof( ki::any ) == 2 * sizeof( void* ) );
+    return std::memcmp( &aA, &aB, sizeof( void ( * )() ) ) == 0;
+}
+
+
 JSON runAny( const JSON& aInput )
 {
     checkKeys( aInput, { "op", "slots", "steps" } );
@@ -1329,6 +1345,40 @@ JSON runAny( const JSON& aInput )
                                                    } );
                               } );
         }
+        else if( op == "module" )
+        {
+            // The any is made by the second module, then moved into the slot.
+            checkKeys( step, { "op", "slot", "type", "args" } );
+            const int         s = readSlot( step.at( "slot" ), nslots );
+            const std::string type = readType( step.at( "type" ) );
+
+            if( recordType( type ) )
+                refuse( "type has no module constructor" );
+
+            const JSON& args = object( step.at( "args" ) );
+            ki::any     tmp;
+
+            if( type == "int" )
+            {
+                checkKeys( args, { "value" } );
+                IncludePureP003ModuleInt( &tmp, readInt( args.at( "value" ) ) );
+            }
+            else if( type == "double" )
+            {
+                checkKeys( args, { "bits" } );
+                IncludePureP003ModuleDouble( &tmp, decodeBits( args.at( "bits" ) ) );
+            }
+            else
+            {
+                checkKeys( args, { "count", "value" } );
+                const int count = readBounded( args.at( "count" ), 0, int( MAX_VECTOR ) );
+                const int value = readInt( args.at( "value" ) );
+                IncludePureP003ModuleVector( &tmp, static_cast<unsigned long>( count ), value );
+            }
+
+            result = construct( s, [&]( std::optional<ki::any>& aSlot )
+                                { aSlot.emplace( std::move( tmp ) ); } );
+        }
         else if( op == "destroy" )
         {
             checkKeys( step, { "op", "slot" } );
@@ -1373,6 +1423,14 @@ JSON runAny( const JSON& aInput )
                                           return nullptr;
                                       } );
                 }
+            }
+            else if( op == "same_manager" )
+            {
+                checkKeys( step, { "op", "a", "b" } );
+                const std::optional<int> a = engaged( "a" );
+                const std::optional<int> b = engaged( "b" );
+                result = a && b ? JSON( sameManager( *slots[*a], *slots[*b] ) )
+                                : JSON( DISENGAGED );
             }
             else if( op == "assign_value" )
             {

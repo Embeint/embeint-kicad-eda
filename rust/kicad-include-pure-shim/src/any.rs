@@ -2,14 +2,17 @@
 //! The `any` request: a `ki::any` program over slots (the C++ adapter's
 //! `std::vector<std::optional<ki::any>>`) holding `int`, `double`, `std::vector<int>` and the
 //! adapter's recording types `SMALL`, `BIG` and `THROWING_MOVE`, which log their
-//! constructions, copies, moves and destructions to the case's event log.
+//! constructions, copies, moves and destructions to the case's event log. "module" objects
+//! are made by [`MODULE`], the adapter's second ki::any module
+//! (`reference/include_pure_p003_any_module.cpp`), whose managers are not the adapter's.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use kicad_include_pure::ki_any::{
     any_cast_copy, any_cast_move, any_cast_mut, any_cast_ptr, any_cast_ptr_mut, any_cast_ref,
-    make_any, make_any_il, swap, AnyError, AnyType, CastTarget, Const, KiAny, Thrown, TypeInfo,
+    make_any, make_any_il, swap, AnyError, AnyType, CastTarget, Const, KiAny, Module, Thrown,
+    TypeInfo,
 };
 use serde_json::{json, Value};
 
@@ -19,6 +22,9 @@ use crate::{int, Error, Obj, Res};
 const MAX_SLOTS: i32 = 8;
 const MAX_VECTOR: usize = 64;
 const DISENGAGED: &str = "disengaged";
+
+/// The adapter's second ki::any module, with its own manager instantiations.
+const MODULE: Module = Module::new(1);
 
 /// The case's event log, shared by every recording object of the case.
 pub(crate) type Log = Rc<RefCell<Vec<Value>>>;
@@ -268,6 +274,7 @@ fn thrown(e: AnyError) -> Res<Value> {
     match e {
         AnyError::BadAnyCast(b) => Ok(json!({"thrown": "bad_any_cast", "what": b.what()})),
         AnyError::Thrown(t) => Ok(json!({"thrown": t.kind, "what": t.what})),
+        AnyError::Undefined(u) => Err(Error::from(u.what())),
         AnyError::Terminate => Err(Error::from("std::terminate")),
     }
 }
@@ -531,29 +538,38 @@ fn emplace_il_state(x: &mut KiAny, args: &ListArgs, log: &Log) -> Result<Value, 
     })
 }
 
-fn ptr_state<V: CastTarget>(any: Option<&mut KiAny>, is_const: bool) -> Value
+fn ptr_state<V: CastTarget>(any: Option<&mut KiAny>, is_const: bool) -> Res<Value>
 where
     V::Value: State,
 {
-    match any {
+    let undefined = |u: kicad_include_pure::ki_any::UndefinedAccess| Error::from(u.what());
+    Ok(match any {
         None => {
             if is_const {
-                any_cast_ptr::<V>(None).map_or(Value::Null, State::state_json)
+                any_cast_ptr::<V>(None)
+                    .map_err(undefined)?
+                    .map_or(Value::Null, State::state_json)
             } else {
-                any_cast_ptr_mut::<V>(None).map_or(Value::Null, |v| v.state_json())
+                any_cast_ptr_mut::<V>(None)
+                    .map_err(undefined)?
+                    .map_or(Value::Null, |v| v.state_json())
             }
         }
         Some(a) => {
             if is_const {
-                any_cast_ptr::<V>(Some(a)).map_or(Value::Null, State::state_json)
+                any_cast_ptr::<V>(Some(a))
+                    .map_err(undefined)?
+                    .map_or(Value::Null, State::state_json)
             } else {
-                any_cast_ptr_mut::<V>(Some(a)).map_or(Value::Null, |v| v.state_json())
+                any_cast_ptr_mut::<V>(Some(a))
+                    .map_err(undefined)?
+                    .map_or(Value::Null, |v| v.state_json())
             }
         }
-    }
+    })
 }
 
-fn cast_ptr(target: &str, any: Option<&mut KiAny>, is_const: bool) -> Value {
+fn cast_ptr(target: &str, any: Option<&mut KiAny>, is_const: bool) -> Res<Value> {
     match target {
         "const int" => ptr_state::<Const<Int>>(any, is_const),
         "const SMALL" => ptr_state::<Const<Small>>(any, is_const),
@@ -726,6 +742,25 @@ fn run_step(step: &Obj, o: &str, n: i32, slots: &mut [Option<KiAny>], log: &Log)
                 emplace_slot(slots, s, || construct_any_il(o, &args, log))
             }
         }
+        "module" => {
+            // The any is made by the second module, then moved into the slot.
+            keys(step, &["op", "slot", "type", "args"])?;
+            let s = slot(&step["slot"], n)?;
+            let type_ = read_type(&step["type"])?;
+            if record_type(type_) {
+                return Err("type has no module constructor".into());
+            }
+            let made = match in_place_args(type_, &step["args"])? {
+                Args::Int(v) => MODULE.in_place::<Int>(|| Ok(Int(v))),
+                Args::Double(v) => MODULE.in_place::<Double>(|| Ok(Double(v))),
+                Args::Vector(n, v) => MODULE.in_place::<Vector>(|| Ok(Vector(vec![v; n]))),
+                Args::Rec(..) => return Err("type has no module constructor".into()),
+            };
+            match made {
+                Ok(mut tmp) => emplace_slot(slots, s, || KiAny::move_from(&mut tmp)),
+                Err(e) => thrown(e),
+            }
+        }
         "destroy" => {
             keys(step, &["op", "slot"])?;
             let s = slot(&step["slot"], n)?;
@@ -776,6 +811,18 @@ fn run_step(step: &Obj, o: &str, n: i32, slots: &mut [Option<KiAny>], log: &Log)
                 *sb = Some(y);
             }
             guarded(r.map(|()| Value::Null))
+        }
+        "same_manager" => {
+            keys(step, &["op", "a", "b"])?;
+            let a = engaged(slots, "a")?;
+            let b = engaged(slots, "b")?;
+            let (Some(x), Some(y)) = (
+                a.and_then(|a| slots.get(a)).and_then(Option::as_ref),
+                b.and_then(|b| slots.get(b)).and_then(Option::as_ref),
+            ) else {
+                return Ok(Value::from(DISENGAGED));
+            };
+            Ok(json!(x.manager() == y.manager()))
         }
         "assign_value" => {
             keys(step, &["op", "slot", "type", "args", "rvalue"])?;
@@ -840,16 +887,12 @@ fn run_step(step: &Obj, o: &str, n: i32, slots: &mut [Option<KiAny>], log: &Log)
             let target = read_target(&step["target"])?;
             let is_const = boolean(&step["const"])?;
             if step["slot"].is_null() {
-                return Ok(cast_ptr(target, None, is_const));
+                return cast_ptr(target, None, is_const);
             }
             let Some(s) = engaged(slots, "slot")? else {
                 return Ok(Value::from(DISENGAGED));
             };
-            Ok(cast_ptr(
-                target,
-                slots.get_mut(s).and_then(Option::as_mut),
-                is_const,
-            ))
+            cast_ptr(target, slots.get_mut(s).and_then(Option::as_mut), is_const)
         }
         "cast_ref" | "cast_copy" => {
             keys(step, &["op", "slot", "type", "const"])?;
