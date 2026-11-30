@@ -18,7 +18,6 @@ on:
       - rust/kicad-math/**
       - rust/kicad-md5/**
       - rust/kicad-properties-p001-shim/**
-      - rust/kicad-properties-shim/**
       - rust/kicad-properties/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
@@ -27,7 +26,6 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - port/cases/include.properties.application.ui.p002.jsonl
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
       - port/oracle/.gitattributes
@@ -47,9 +45,7 @@ on:
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/properties-p001-controls.jsonl
-      - port/oracle/fixtures/properties-p002-controls.jsonl
       - port/oracle/shims/properties_p001.cpp
-      - port/oracle/shims/properties_p002.cpp
       - .gitattributes
       - port/.gitattributes
       - port/cases/include.properties.application.ui.p001.jsonl
@@ -114,7 +110,7 @@ jobs:
           cat port/cases/include.properties.application.ui.p001.jsonl "$out/controls.jsonl" \
             | rust/target/debug/kicad-properties-p001-shim > "$out/rust-native.jsonl"
           export KICAD_PROPERTIES_P001_WASM_REFERENCE="$out/rust-native.jsonl"
-          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-properties-shim \
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-properties-p001-shim \
             --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
           node rust/kicad-properties-p001-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

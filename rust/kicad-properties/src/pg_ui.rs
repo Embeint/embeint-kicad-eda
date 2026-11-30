@@ -28,7 +28,7 @@ use alloc::boxed::Box;
 
 use kicad_gal::color4d::Color4D;
 
-use crate::property::CoordType;
+use crate::property::{CoordType, PropertyError, PropertyResult};
 use crate::{unported, PropertiesResult, WxString, COMMON_PROPERTIES_P001_UNIT};
 
 fn deferred<T>(upstream: &'static str) -> PropertiesResult<T> {
@@ -470,8 +470,8 @@ pub enum PgMember {
 /// `PGPROPERTY_COLORENUM` over its `wxEnumProperty` base `B`, with the host's `wxColour` `C`.
 pub struct PgPropertyColorEnum<B, C> {
     pub base: B,
-    /// `m_colorFunc`.
-    color_func: Box<dyn Fn(i32) -> C>,
+    /// `m_colorFunc`; `None` is an empty `std::function`, which `SetColorFunc` accepts.
+    color_func: Option<Box<dyn Fn(i32) -> C>>,
 }
 
 impl<B, C: 'static> PgPropertyColorEnum<B, C> {
@@ -482,18 +482,23 @@ impl<B, C: 'static> PgPropertyColorEnum<B, C> {
     pub fn new(base: B, null_colour: fn() -> C) -> Self {
         Self {
             base,
-            color_func: Box::new(move |_| null_colour()),
+            color_func: Some(Box::new(move |_| null_colour())),
         }
     }
 
-    /// `void SetColorFunc( std::function<wxColour( int aValue )> aFunc )`.
-    pub fn set_color_func(&mut self, func: Box<dyn Fn(i32) -> C>) {
+    /// `void SetColorFunc( std::function<wxColour( int aValue )> aFunc )`; `None` is an empty
+    /// (default-constructed) function.
+    pub fn set_color_func(&mut self, func: Option<Box<dyn Fn(i32) -> C>>) {
         self.color_func = func;
     }
 
-    /// `wxColour GetColor( int aValue )`: `m_colorFunc( aValue )`.
-    pub fn get_color(&self, value: i32) -> C {
-        (self.color_func)(value)
+    /// `wxColour GetColor( int aValue )`: `m_colorFunc( aValue )`, which throws
+    /// `std::bad_function_call` when the function is empty.
+    pub fn get_color(&self, value: i32) -> PropertyResult<C> {
+        match &self.color_func {
+            Some(func) => Ok(func(value)),
+            None => Err(PropertyError::BadFunctionCall),
+        }
     }
 
     /// `OnMeasureImage( aItem = -1 ) const` and `OnCustomPaint`. Deferred.

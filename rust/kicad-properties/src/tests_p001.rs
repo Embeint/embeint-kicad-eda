@@ -283,9 +283,14 @@ fn property_grid_inline_bodies() {
     assert!(angle.validate_value());
 
     let mut colours = PgPropertyColorEnum::new((), || -1);
-    assert_eq!(colours.get_color(3), -1);
-    colours.set_color_func(Box::new(|v| v * 2));
-    assert_eq!(colours.get_color(3), 6);
+    assert_eq!(colours.get_color(3), Ok(-1));
+    colours.set_color_func(Some(Box::new(|v| v * 2)));
+    assert_eq!(colours.get_color(3), Ok(6));
+    // SetColorFunc( {} ) then GetColor: the empty std::function throws std::bad_function_call.
+    colours.set_color_func(None);
+    assert_eq!(colours.get_color(3), Err(PropertyError::BadFunctionCall));
+    colours.set_color_func(Some(Box::new(|v| v + 1)));
+    assert_eq!(colours.get_color(3), Ok(4));
 
     let distance = fixtures::distance(CoordType::ABS_Y_COORD);
     assert_eq!(distance.coord_type(), CoordType::ABS_Y_COORD);

@@ -31,6 +31,14 @@ the range tests let through; such requests are controls. A value of exactly `2^6
 ## Property grid classes need their .cpp files
 
 Each `PGPROPERTY_*`, `PG_*_EDITOR` and `PG_CELL_RENDERER` has an out-of-line virtual function, so
-its vtable is emitted only with `pg_properties.cpp` / `pg_editors.cpp` / `pg_cell_renderer.cpp`,
-which need `EDA_DRAW_FRAME`. The shared oracle cannot build them; their inline bodies are
-unit-tested only until unit common.properties.application.ui.p001 provides those files.
+its vtable is emitted only with `pg_properties.cpp` / `pg_editors.cpp` / `pg_cell_renderer.cpp`.
+The first two need `EDA_DRAW_FRAME` and the units/editor machinery; `pg_cell_renderer.cpp` needs
+the colour swatch rendering and `PGPROPERTY_COLOR4D`'s RTTI, so its link closure reaches the
+property-grid implementation too. The present shared oracle compiles none of them, so their inline
+bodies are unit-tested only until unit common.properties.application.ui.p001 provides those files
+and the oracle's reference closure is extended to them (a limit of the current harness, not an
+impossible one).
+
+`PGPROPERTY_COLORENUM::SetColorFunc` accepts an empty `std::function`, and `GetColor` then throws
+`std::bad_function_call`; the port keeps that branch (`set_color_func(None)`, then
+`PropertyError::BadFunctionCall`), unit-tested with the nonempty replacements.
