@@ -66,19 +66,27 @@ fn undefined_requests_are_refused_before_deferrals() {
     ));
     assert_eq!(e["message"], UNDEFINED);
     // A get<enum> of an int value.
-    let e = error(property("bool", "property", json!([{"do": "get", "type": "enum_a"}])));
+    let e = error(property(
+        "bool",
+        "property",
+        json!([{"do": "get", "type": "enum_a"}]),
+    ));
     assert_eq!(e["message"], UNDEFINED);
 }
 
 #[test]
 fn variant_data_defers_unless_fixture() {
     let ctor = json!({"kind": "angle", "bits": hex16(90.0f64.to_bits())});
-    let e = error(json!({"op": "variant_data", "class": "eda_angle", "ctor": ctor,
-                         "fixture": false, "steps": []}));
+    let e = error(
+        json!({"op": "variant_data", "class": "eda_angle", "ctor": ctor,
+                         "fixture": false, "steps": []}),
+    );
     assert_eq!(e["kind"], "unported");
     assert_eq!(e["unit"], "common.properties.application.ui.p001");
-    let r = result(json!({"op": "variant_data", "class": "eda_angle", "ctor": ctor,
-                          "fixture": true, "steps": [{"do": "get_type"}]}));
+    let r = result(
+        json!({"op": "variant_data", "class": "eda_angle", "ctor": ctor,
+                          "fixture": true, "steps": [{"do": "get_type"}]}),
+    );
     assert_eq!(r["results"][0], chars("EDA_ANGLE"));
 }
 

@@ -240,7 +240,9 @@ impl<B> PgRatioEditor<B> {
     pub fn control(&self, member: Control) -> PropertiesResult<()> {
         deferred(match member {
             // UNPORTED(common.properties.application.ui.p001): PG_RATIO_EDITOR::UpdateControl
-            Control::UpdateControl => "PG_RATIO_EDITOR::UpdateControl(wxPGProperty*, wxWindow*) const",
+            Control::UpdateControl => {
+                "PG_RATIO_EDITOR::UpdateControl(wxPGProperty*, wxWindow*) const"
+            }
             // UNPORTED(common.properties.application.ui.p001): PG_RATIO_EDITOR::GetValueFromControl
             _ => "PG_RATIO_EDITOR::GetValueFromControl(wxVariant&, wxPGProperty*, wxWindow*) const",
         })
@@ -303,7 +305,10 @@ impl<B, N> PgNamedEditor<B, N> {
     }
 
     /// `static wxString BuildEditorName( EDA_DRAW_FRAME* aFrame )`. Deferred.
-    pub fn build_editor_name(class: NamedEditor, _frame: Option<FrameId>) -> PropertiesResult<WxString> {
+    pub fn build_editor_name(
+        class: NamedEditor,
+        _frame: Option<FrameId>,
+    ) -> PropertiesResult<WxString> {
         deferred(match class {
             // UNPORTED(common.properties.application.ui.p001): PG_FPID_EDITOR::BuildEditorName
             NamedEditor::Fpid => "PG_FPID_EDITOR::BuildEditorName(EDA_DRAW_FRAME*)",
@@ -443,7 +448,9 @@ impl<B> PgPropertyAngle<B> {
     pub fn deferred_member(&self, member: PgMember) -> PropertiesResult<()> {
         deferred(match member {
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_ANGLE::StringToValue
-            PgMember::StringToValue => "PGPROPERTY_ANGLE::StringToValue(wxVariant&, const wxString&, int) const",
+            PgMember::StringToValue => {
+                "PGPROPERTY_ANGLE::StringToValue(wxVariant&, const wxString&, int) const"
+            }
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_ANGLE::ValueToString
             PgMember::ValueToString => "PGPROPERTY_ANGLE::ValueToString(wxVariant&, int) const",
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_ANGLE::DoGetValidator
@@ -517,7 +524,9 @@ impl<B> PgPropertyString<B> {
     pub fn deferred_member(&self, member: PgMember) -> PropertiesResult<()> {
         deferred(match member {
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_STRING::StringToValue
-            PgMember::StringToValue | PgMember::DoGetValidator => "PGPROPERTY_STRING::StringToValue(wxVariant&, const wxString&, int) const",
+            PgMember::StringToValue | PgMember::DoGetValidator => {
+                "PGPROPERTY_STRING::StringToValue(wxVariant&, const wxString&, int) const"
+            }
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_STRING::ValueToString
             PgMember::ValueToString => "PGPROPERTY_STRING::ValueToString(wxVariant&, int) const",
         })
@@ -570,7 +579,9 @@ impl OutOfLineProperty {
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_RATIO::PGPROPERTY_RATIO
             Self::Ratio => "PGPROPERTY_RATIO::PGPROPERTY_RATIO()",
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_BOOL::PGPROPERTY_BOOL
-            Self::Bool => "PGPROPERTY_BOOL::PGPROPERTY_BOOL(const wxString&, const wxString&, bool)",
+            Self::Bool => {
+                "PGPROPERTY_BOOL::PGPROPERTY_BOOL(const wxString&, const wxString&, bool)"
+            }
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_TIME::PGPROPERTY_TIME
             Self::Time => "PGPROPERTY_TIME::PGPROPERTY_TIME(EDA_DRAW_FRAME*)",
             // UNPORTED(common.properties.application.ui.p001): PGPROPERTY_NET::PGPROPERTY_NET

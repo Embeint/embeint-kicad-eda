@@ -254,8 +254,7 @@ impl WxAny {
             Self::Double(value) => match dst {
                 ValueClass::Int => {
                     // UseIntMinF and UseIntMaxF are -2^63 and 2^63; NaN passes both tests.
-                    if *value < -9_223_372_036_854_775_808.0
-                        || *value > 9_223_372_036_854_775_808.0
+                    if *value < -9_223_372_036_854_775_808.0 || *value > 9_223_372_036_854_775_808.0
                     {
                         None
                     } else {

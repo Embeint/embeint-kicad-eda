@@ -278,16 +278,30 @@ macro_rules! scalar_value {
 
 // static_cast between integer types is modulo 2^N ([conv.integral], C++20).
 scalar_value!(i32, "i", Int, Int, i64::from, |v: i64| v as i32, Some);
-scalar_value!(u32, "j", Uint, Uint, u64::from, |v: u64| v as u32, |v: i32| Some(
-    v as u32
+scalar_value!(
+    u32,
+    "j",
+    Uint,
+    Uint,
+    u64::from,
+    |v: u64| v as u32,
+    |v: i32| Some(v as u32)
+);
+scalar_value!(i64, "x", Int, Int, |v: i64| v, |v: i64| v, |v: i32| Some(
+    i64::from(v)
 ));
-scalar_value!(i64, "x", Int, Int, |v: i64| v, |v: i64| v, |v: i32| Some(i64::from(
-    v
-)));
-scalar_value!(f64, "d", Double, Double, |v: f64| v, |v: f64| v, |v: i32| Some(
-    f64::from(v)
-));
-scalar_value!(bool, "b", Bool, Bool, |v: bool| v, |v: bool| v, |v: i32| Some(v != 0));
+scalar_value!(
+    f64,
+    "d",
+    Double,
+    Double,
+    |v: f64| v,
+    |v: f64| v,
+    |v: i32| Some(f64::from(v))
+);
+scalar_value!(bool, "b", Bool, Bool, |v: bool| v, |v: bool| v, |v: i32| {
+    Some(v != 0)
+});
 scalar_value!(
     EdaAngle,
     "9EDA_ANGLE",
@@ -407,9 +421,7 @@ macro_rules! enum_property_value {
         impl $crate::property::PropertyValue for $t {
             const IS_ENUM: bool = true;
             fn class() -> $crate::wx_any::ValueClass {
-                $crate::wx_any::ValueClass::Enum(
-                    <$t as $crate::type_id::KicadType>::TYPE_INFO_NAME,
-                )
+                $crate::wx_any::ValueClass::Enum(<$t as $crate::type_id::KicadType>::TYPE_INFO_NAME)
             }
             fn to_any(&self) -> $crate::PropertiesResult<$crate::wx_any::WxAny> {
                 Ok($crate::wx_any::WxAny::Enum($crate::wx_any::EnumAny {
@@ -417,9 +429,7 @@ macro_rules! enum_property_value {
                     value: $crate::property::EnumValue::to_i64(*self),
                 }))
             }
-            fn from_any(
-                any: &$crate::wx_any::WxAny,
-            ) -> $crate::PropertiesResult<Option<Self>> {
+            fn from_any(any: &$crate::wx_any::WxAny) -> $crate::PropertiesResult<Option<Self>> {
                 $crate::property::enum_from_any::<$t>(any)
             }
             fn from_int(value: i32) -> Option<Self> {
@@ -488,7 +498,10 @@ pub struct Getter<O, T> {
 
 impl<O, T> Getter<O, T> {
     /// `GETTER( FuncType aFunc )`: stores the pointer, then `wxCHECK( m_func, /*void*/ )`.
-    pub fn new(func: Option<GetterFn<O, T>>, ctx: &mut PropertyContext<'_>) -> PropertyResult<Self> {
+    pub fn new(
+        func: Option<GetterFn<O, T>>,
+        ctx: &mut PropertyContext<'_>,
+    ) -> PropertyResult<Self> {
         if func.is_none() {
             ctx.assert(&ASSERT_GETTER)?;
         }
@@ -512,7 +525,10 @@ pub struct Setter<O, T> {
 
 impl<O, T> Setter<O, T> {
     /// `SETTER( FuncType aFunc )`: stores the pointer, then `wxCHECK( m_func, /*void*/ )`.
-    pub fn new(func: Option<SetterFn<O, T>>, ctx: &mut PropertyContext<'_>) -> PropertyResult<Self> {
+    pub fn new(
+        func: Option<SetterFn<O, T>>,
+        ctx: &mut PropertyContext<'_>,
+    ) -> PropertyResult<Self> {
         if func.is_none() {
             ctx.assert(&ASSERT_SETTER)?;
         }
@@ -710,7 +726,9 @@ impl PropertyBase {
     /// `bool IsIndeterminate( INSPECTABLE* aObject ) const`:
     /// `m_indeterminateFunc && m_indeterminateFunc( aObject )`.
     pub fn is_indeterminate(&self, object: Option<InspectableId>) -> bool {
-        self.indeterminate_func.as_ref().is_some_and(|func| func(object))
+        self.indeterminate_func
+            .as_ref()
+            .is_some_and(|func| func(object))
     }
 
     /// `SetIndeterminateFunc( aFunc )`.
@@ -970,9 +988,7 @@ pub fn set(
                     return Ok(());
                 }
                 match var {
-                    WxVariant::OptionalDouble(data) => {
-                        a = WxAny::OptionalDouble(data.opt_value())
-                    }
+                    WxVariant::OptionalDouble(data) => a = WxAny::OptionalDouble(data.opt_value()),
                     _ => return Err(undefined("static_cast to a variant data of another class")),
                 }
             }

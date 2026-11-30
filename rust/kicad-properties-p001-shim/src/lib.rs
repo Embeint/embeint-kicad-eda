@@ -38,10 +38,10 @@ use kicad_gal::color4d::Color4D;
 use kicad_math::eda_angle::EdaAngle;
 use kicad_properties::pg_choices::{PgChoices, PG_INVALID_VALUE};
 use kicad_properties::property::{
-    get, set, Assertion, ChoicesFn, CoordType, DerivedFrom, DummyProperty, EnumMap,
-    EnumMapSlot, EnumProperty, EnumValue, GetterFn, Property, PropertyContext, PropertyDisplay,
-    PropertyError, PropertyResult, PropertyValue, SetValue, SetterFn, TypeCast, TypedProperty,
-    Untranslated, ValidatorSlot,
+    get, set, Assertion, ChoicesFn, CoordType, DerivedFrom, DummyProperty, EnumMap, EnumMapSlot,
+    EnumProperty, EnumValue, GetterFn, Property, PropertyContext, PropertyDisplay, PropertyError,
+    PropertyResult, PropertyValue, SetValue, SetterFn, TypeCast, TypedProperty, Untranslated,
+    ValidatorSlot,
 };
 use kicad_properties::property_mgr::{InspectableId, InspectablePredicate, ObjectRef};
 use kicad_properties::property_validators::{
@@ -53,12 +53,8 @@ use kicad_properties::std_optional_variants::{
 };
 use kicad_properties::type_id::{hash_code, type_hash, type_info_name, KicadType};
 use kicad_properties::variant_data::{Color4dVariantData, EdaAngleVariantData, WxVariant};
-use kicad_properties::wx_any::{
-    AnyColor4D, EnumAny, EnumMaps, ErasedEnumMap, ValueClass, WxAny,
-};
-use kicad_properties::{
-    enum_property_value, EdaItemId, PropertiesError, WxString, P001_UNIT,
-};
+use kicad_properties::wx_any::{AnyColor4D, EnumAny, EnumMaps, ErasedEnumMap, ValueClass, WxAny};
+use kicad_properties::{enum_property_value, EdaItemId, PropertiesError, WxString, P001_UNIT};
 use serde_json::{json, Map, Value};
 
 /// Most steps in one program (shared with the C++ adapter).
@@ -570,7 +566,12 @@ fn with_context<R>(
 }
 
 fn drain(log: &RefCell<Vec<Assertion>>) -> Value {
-    Value::Array(log.borrow_mut().drain(..).map(|a| assertion_json(&a)).collect())
+    Value::Array(
+        log.borrow_mut()
+            .drain(..)
+            .map(|a| assertion_json(&a))
+            .collect(),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -607,7 +608,10 @@ fn choices_op(v: &Map<String, Value>) -> Result<Value, Error> {
         program.push(match op {
             "add" => {
                 keys(o, &["do", "label", "value"])?;
-                ChoiceStep::Add(units(get_field(o, "label")?)?, int32(get_field(o, "value")?)?)
+                ChoiceStep::Add(
+                    units(get_field(o, "label")?)?,
+                    int32(get_field(o, "value")?)?,
+                )
             }
             "add_default" => {
                 keys(o, &["do", "label"])?;
@@ -1000,7 +1004,9 @@ fn field_class(f: Field) -> ValueClass {
 fn set_field(item: &mut Item, f: Field, v: &Value) -> Result<(), String> {
     match f {
         Field::Int => item.int = int32(v)?,
-        Field::Uint => item.uint = u32::try_from(unsigned(v, u32::MAX.into())?).map_err(|e| e.to_string())?,
+        Field::Uint => {
+            item.uint = u32::try_from(unsigned(v, u32::MAX.into())?).map_err(|e| e.to_string())?
+        }
         Field::LongLong => item.long_long = signed(v, i64::MIN, i64::MAX)?,
         Field::Double => item.double = double(v)?,
         Field::Bool => item.boolean = boolean(v)?,
@@ -1092,7 +1098,8 @@ fn choices_fn(c: ChoicesFunc) -> Option<ChoicesFn> {
             let mut choices = PgChoices::new();
             let count = o.map_or(0, |InspectableId(i)| i + 1);
             for i in 0..count {
-                let label = WxString::from_units(&[0x43, 0x30 + i as i32]).map_err(|_| alloc_err())?;
+                let label =
+                    WxString::from_units(&[0x43, 0x30 + i as i32]).map_err(|_| alloc_err())?;
                 choices.add(&label, PG_INVALID_VALUE)?;
             }
             Ok(choices)
@@ -1220,7 +1227,11 @@ fn variant_req(v: &Value) -> Result<VariantReq, String> {
         }
         "optional_int" => {
             let value = scalar(o)?;
-            VariantReq::OptionalInt(if value.is_null() { None } else { Some(int32(&value)?) })
+            VariantReq::OptionalInt(if value.is_null() {
+                None
+            } else {
+                Some(int32(&value)?)
+            })
         }
         "optional_double" => {
             let b = bits(o)?;
@@ -1279,11 +1290,17 @@ fn property_step(v: &Value) -> Result<Step, String> {
         }
         "set_help" => Step::SetHelp(units(&with(o, "text")?)?),
         "available" => Step::Available(handle(&with(o, "object")?)?),
-        "set_available" => Step::SetAvailable(predicate(with(o, "func")?.as_str().ok_or("expected string")?)?),
+        "set_available" => Step::SetAvailable(predicate(
+            with(o, "func")?.as_str().ok_or("expected string")?,
+        )?),
         "writeable" => Step::Writeable(handle(&with(o, "object")?)?),
-        "set_writeable" => Step::SetWriteable(predicate(with(o, "func")?.as_str().ok_or("expected string")?)?),
+        "set_writeable" => Step::SetWriteable(predicate(
+            with(o, "func")?.as_str().ok_or("expected string")?,
+        )?),
         "indeterminate" => Step::Indeterminate(handle(&with(o, "object")?)?),
-        "set_indeterminate" => Step::SetIndeterminate(predicate(with(o, "func")?.as_str().ok_or("expected string")?)?),
+        "set_indeterminate" => Step::SetIndeterminate(predicate(
+            with(o, "func")?.as_str().ok_or("expected string")?,
+        )?),
         "choices" => {
             only(o)?;
             Step::Choices
@@ -1317,7 +1334,8 @@ fn property_step(v: &Value) -> Result<Step, String> {
             Step::Display
         }
         "set_display" => Step::SetDisplay(
-            PropertyDisplay::new(unsigned(&with(o, "value")?, 15)? as u8).ok_or("integer out of range")?,
+            PropertyDisplay::new(unsigned(&with(o, "value")?, 15)? as u8)
+                .ok_or("integer out of range")?,
         ),
         "coord" => {
             only(o)?;
@@ -1341,7 +1359,14 @@ fn property_step(v: &Value) -> Result<Step, String> {
                 _ => return Err("unknown flag".into()),
             };
             let value = get_field(o, "value")?;
-            Step::SetFlag(flag, if value.is_null() { None } else { Some(boolean(value)?) })
+            Step::SetFlag(
+                flag,
+                if value.is_null() {
+                    None
+                } else {
+                    Some(boolean(value)?)
+                },
+            )
         }
         "group" => {
             only(o)?;
@@ -1415,8 +1440,8 @@ fn property_req(v: &Map<String, Value>) -> Result<PropertyReq, String> {
     }
     let display = PropertyDisplay::new(unsigned(get_field(v, "display")?, 15)? as u8)
         .ok_or("integer out of range")?;
-    let coord = CoordType::new(unsigned(get_field(v, "coord")?, 7)? as u8)
-        .ok_or("integer out of range")?;
+    let coord =
+        CoordType::new(unsigned(get_field(v, "coord")?, 7)? as u8).ok_or("integer out of range")?;
     // DUMMY_PROPERTY's constructor takes only the name.
     if kind == Kind::Dummy
         && (coord != CoordType::NOT_A_COORD || display != PropertyDisplay::PT_DEFAULT)
@@ -1602,14 +1627,20 @@ fn typed_get_json(
 ) -> PropertyResult<Value> {
     Ok(match t {
         Target::Int => json!({"type": "int", "value": get::<i32>(property, object, ctx)?}),
-        Target::Unsigned => json!({"type": "unsigned", "value": get::<u32>(property, object, ctx)?}),
-        Target::LongLong => json!({"type": "long_long", "value": get::<i64>(property, object, ctx)?}),
+        Target::Unsigned => {
+            json!({"type": "unsigned", "value": get::<u32>(property, object, ctx)?})
+        }
+        Target::LongLong => {
+            json!({"type": "long_long", "value": get::<i64>(property, object, ctx)?})
+        }
         Target::UnsignedLongLong => {
             return Err(PropertyError::Properties(PropertiesError::Undefined {
                 upstream: "get<unsigned long long> is not requested",
             }))
         }
-        Target::Double => json!({"type": "double", "bits": bits(get::<f64>(property, object, ctx)?)}),
+        Target::Double => {
+            json!({"type": "double", "bits": bits(get::<f64>(property, object, ctx)?)})
+        }
         Target::Bool => json!({"type": "bool", "value": get::<bool>(property, object, ctx)?}),
         Target::String => {
             json!({"type": "string", "units": units_json(&get::<WxString>(property, object, ctx)?)})
@@ -1642,10 +1673,20 @@ fn make_property<T: PropertyValue, B: KicadType + 'static>(
     let s = req.setter.then_some(setter);
     Ok(match req.kind {
         Kind::Property => Box::new(TypedProperty::<Item, T, B>::new(
-            &req.name, s, g, req.display, req.coord, ctx,
+            &req.name,
+            s,
+            g,
+            req.display,
+            req.coord,
+            ctx,
         )?),
         Kind::Enum => Box::new(EnumProperty::<Item, T, B>::new(
-            &req.name, s, g, req.display, req.coord, ctx,
+            &req.name,
+            s,
+            g,
+            req.display,
+            req.coord,
+            ctx,
         )?),
         Kind::Dummy => Box::new(DummyProperty::<Item, T, B>::new(&req.name)?),
     })
@@ -1697,13 +1738,25 @@ fn prepopulate(enums: &mut Enums, req: &PropertyReq) -> Result<(), Error> {
         for (value, name) in map {
             match which {
                 WhichEnum::A => {
-                    enums.a.instance().map(EnumA(*value as i32), name).map_err(lift)?;
+                    enums
+                        .a
+                        .instance()
+                        .map(EnumA(*value as i32), name)
+                        .map_err(lift)?;
                 }
                 WhichEnum::B => {
-                    enums.b.instance().map(EnumB(*value as u8), name).map_err(lift)?;
+                    enums
+                        .b
+                        .instance()
+                        .map(EnumB(*value as u8), name)
+                        .map_err(lift)?;
                 }
                 WhichEnum::Int => {
-                    enums.int.instance().map(*value as i32, name).map_err(lift)?;
+                    enums
+                        .int
+                        .instance()
+                        .map(*value as i32, name)
+                        .map_err(lift)?;
                 }
             }
         }
@@ -1734,7 +1787,10 @@ fn run_step(
     Ok(match step {
         Step::Name => Ok(units_json(property.base().name())),
         Step::Help => Ok(units_json(property.base().help_string())),
-        Step::SetHelp(text) => property.base_mut().set_help_string(text).map(|_| Value::Null),
+        Step::SetHelp(text) => property
+            .base_mut()
+            .set_help_string(text)
+            .map(|_| Value::Null),
         Step::Available(h) => property.base().available(inspectable(*h)).map(|b| json!(b)),
         Step::SetAvailable(p) => {
             property.base_mut().set_available_func(predicate_fn(*p));
@@ -1760,7 +1816,10 @@ fn run_step(
             property.set_choices(&choices, ctx).map(|_| Value::Null)
         }
         Step::TranslateChoices => property.translate_choices(ctx).map(|_| Value::Null),
-        Step::GetChoices(h) => property.base().get_choices(inspectable(*h)).map(|c| choices_json(&c)),
+        Step::GetChoices(h) => property
+            .base()
+            .get_choices(inspectable(*h))
+            .map(|c| choices_json(&c)),
         Step::SetChoicesFunc(c) => {
             property.base_mut().set_choices_func(choices_fn(*c));
             Ok(Value::Null)
@@ -2022,14 +2081,20 @@ fn cast_json(
     base: u64,
     derived: u64,
 ) -> Result<Value, Error> {
-    let input = if null { None } else { Some(ObjectRef(CAST_ADDRESS)) };
+    let input = if null {
+        None
+    } else {
+        Some(ObjectRef(CAST_ADDRESS))
+    };
     let out = cast(input)?;
     let delta = match (input, out) {
         (Some(ObjectRef(i)), Some(ObjectRef(o))) => json!(o as i64 - i as i64),
         _ => Value::Null,
     };
-    Ok(json!({"null": out.is_none(), "delta": delta, "base_hash": hex16(base),
-              "derived_hash": hex16(derived)}))
+    Ok(
+        json!({"null": out.is_none(), "delta": delta, "base_hash": hex16(base),
+              "derived_hash": hex16(derived)}),
+    )
 }
 
 fn type_cast_op(v: &Map<String, Value>) -> Result<Value, Error> {
@@ -2039,7 +2104,13 @@ fn type_cast_op(v: &Map<String, Value>) -> Result<Value, Error> {
     macro_rules! run_cast {
         ($b:ty) => {{
             let cast = TypeCast::<$b, Item>::new();
-            let f = |p| if constant { cast.cast_const(p) } else { cast.cast(p) };
+            let f = |p| {
+                if constant {
+                    cast.cast_const(p)
+                } else {
+                    cast.cast(p)
+                }
+            };
             cast_json(&f, null, cast.base_hash(), cast.derived_hash())
         }};
     }
@@ -2080,7 +2151,12 @@ pub fn dispatch(line: &str) -> Value {
     let request = match kicad_difftest::request::parse(line) {
         Ok(request) => request,
         Err(_) => {
-            return failure(unit, case, "invalid_request", "invalid JSON or duplicate key")
+            return failure(
+                unit,
+                case,
+                "invalid_request",
+                "invalid JSON or duplicate key",
+            )
         }
     };
     if let Some(value) = request.get("unit").filter(|v| v.is_string()) {
@@ -2097,7 +2173,12 @@ pub fn dispatch(line: &str) -> Value {
         || case.as_str().is_none_or(str::is_empty)
         || !request["input"].is_object()
     {
-        return failure(unit, case, "invalid_request", "expected unit, case, input object");
+        return failure(
+            unit,
+            case,
+            "invalid_request",
+            "expected unit, case, input object",
+        );
     }
     if unit != P001_UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");

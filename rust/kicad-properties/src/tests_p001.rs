@@ -15,9 +15,9 @@ use crate::pg_ui::{
     PgPropertyString, PgRatioEditor,
 };
 use crate::property::{
-    get, set, Assertion, CoordType, DummyProperty, EnumMapSlot, EnumProperty,
-    EnumValue, Property, PropertyContext, PropertyDisplay, PropertyError, SetValue,
-    TypedProperty, Untranslated, ASSERT_ENUM_CHOICES, ASSERT_GETTER, ASSERT_PROPERTY_SETTER,
+    get, set, Assertion, CoordType, DummyProperty, EnumMapSlot, EnumProperty, EnumValue, Property,
+    PropertyContext, PropertyDisplay, PropertyError, SetValue, TypedProperty, Untranslated,
+    ASSERT_ENUM_CHOICES, ASSERT_GETTER, ASSERT_PROPERTY_SETTER,
 };
 use crate::type_id::{type_hash, KicadType};
 use crate::wx_any::{EnumMaps, ErasedEnumMap, NoEnums, ValueClass, WxAny};
@@ -244,12 +244,18 @@ fn any_conversions_follow_wx() {
     let mut enums = NoEnums;
     let int = |v| WxAny::Int(v);
     assert_eq!(int(-1).get_as(ValueClass::Uint, &mut enums), Ok(None));
-    assert_eq!(int(5).get_as(ValueClass::Double, &mut enums), Ok(Some(WxAny::Double(5.0))));
+    assert_eq!(
+        int(5).get_as(ValueClass::Double, &mut enums),
+        Ok(Some(WxAny::Double(5.0)))
+    );
     assert_eq!(
         int(i64::MIN).get_as(ValueClass::String, &mut enums),
         Ok(Some(WxAny::String(text("-9223372036854775808"))))
     );
-    assert_eq!(WxAny::Bool(true).get_as(ValueClass::Double, &mut enums), Ok(None));
+    assert_eq!(
+        WxAny::Bool(true).get_as(ValueClass::Double, &mut enums),
+        Ok(None)
+    );
     assert_eq!(
         WxAny::String(text("YeS")).get_as(ValueClass::Bool, &mut enums),
         Ok(Some(WxAny::Bool(true)))
@@ -283,10 +289,7 @@ fn property_grid_inline_bodies() {
 
     let distance = fixtures::distance(CoordType::ABS_Y_COORD);
     assert_eq!(distance.coord_type(), CoordType::ABS_Y_COORD);
-    let length = PgPropertyLength {
-        base: (),
-        distance,
-    };
+    let length = PgPropertyLength { base: (), distance };
     assert!(matches!(
         length.string_to_value(&text("1"), 0),
         Err(PropertiesError::Unported { unit, .. }) if unit == COMMON_PROPERTIES_P001_UNIT

@@ -290,11 +290,11 @@ impl WxVariant {
             Self::Long(value) => WxAny::Int(*value),
             Self::Double(value) => WxAny::Double(*value),
             Self::Bool(value) => WxAny::Bool(*value),
-            Self::String(value) => WxAny::String(value.try_clone().map_err(|_| {
-                PropertiesError::Alloc {
+            Self::String(value) => {
+                WxAny::String(value.try_clone().map_err(|_| PropertiesError::Alloc {
                     upstream: "wxVariantDataString::GetAsAny",
-                }
-            })?),
+                })?)
+            }
             Self::OptionalInt(data) => {
                 let mut any = WxAny::Null;
                 data.get_as_any(&mut any);
@@ -327,8 +327,7 @@ impl WxVariant {
             Self::Double(value) => {
                 // (long) double: defined only when the truncated value fits in long.
                 // Every double in [-2^63, 2^63) truncates into long; NaN fails both tests.
-                if *value >= -9_223_372_036_854_775_808.0 && *value < 9_223_372_036_854_775_808.0
-                {
+                if *value >= -9_223_372_036_854_775_808.0 && *value < 9_223_372_036_854_775_808.0 {
                     Ok(*value as i64)
                 } else {
                     Err(PropertyError::Properties(PropertiesError::Undefined {
