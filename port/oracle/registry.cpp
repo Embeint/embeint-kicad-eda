@@ -78,6 +78,7 @@ void RegisterPropertiesP002( REGISTRY& aRegistry );
 // Built only with the system libwayland-client headers, with the wxgtk Wayland adapter.
 void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
 #endif
+void RegisterCommonGalP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -165,6 +166,7 @@ REGISTRY MakeRegistry()
 #ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
     RegisterKiplatformWxgtkUiP001( registry );
 #endif
+    RegisterCommonGalP001( registry );
     return registry;
 }
 
