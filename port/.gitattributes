@@ -68,3 +68,8 @@ cases/libs.kinng.*.jsonl text eol=lf
 goldens/libs.kinng.*.jsonl text eol=lf
 goldens/evidence/libs.kinng.*.json text eol=lf
 oracle/fixtures/kinng-controls.jsonl text eol=lf
+# The include/gal pure header corpus, controls and golden: --check and the evidence hashes compare exact bytes.
+cases/include.gal.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/gal-pure-controls.jsonl text eol=lf
+goldens/include.gal.application.pure.p001.jsonl text eol=lf
+goldens/evidence/include.gal.application.pure.p001*.json text eol=lf
