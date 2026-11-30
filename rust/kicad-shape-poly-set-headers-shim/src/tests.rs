@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use super::*;
+
+fn request(steps: Value) -> Value {
+    dispatch(&json!({"unit": UNIT, "case": "t", "input": {"steps": steps}}).to_string())
+}
+
+#[test]
+fn an_outline_iterates_its_vertices() {
+    let reply = request(json!([
+        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0], [10, 10]]}]},
+        {"op": "iter_make", "it": 0, "set": 0, "const": false, "factory": "all"},
+        {"op": "iter", "it": 0, "call": "get"},
+        {"op": "iter", "it": 0, "call": "advance"},
+        {"op": "iter", "it": 0, "call": "get"},
+        {"op": "iter", "it": 0, "call": "is_end_contour"},
+        {"op": "outline_count", "set": 0}
+    ]));
+    assert_eq!(
+        reply["result"]["replies"],
+        json!([null, null, [0, 0], null, [10, 0], false, 1])
+    );
+}
+
+#[test]
+fn a_triangle_reports_its_area_and_asserts_outside_its_points() {
+    let reply = request(json!([
+        {"op": "tp_new", "tp": 0, "source": 3},
+        {"op": "tp_set_vertices", "tp": 0, "vertices": [[0, 0], [4, 0], [0, 3]]},
+        {"op": "tp_set_triangles", "tp": 0, "triangles": [[0, 1, 2]]},
+        {"op": "tp_tri", "tp": 0, "index": 0, "call": "area"},
+        {"op": "tri", "tri": [0, 1, 2], "parent": 0, "call": "get_point", "i": 5}
+    ]));
+    assert_eq!(
+        reply["result"]["replies"][3],
+        json!(format!("{:016x}", 6.0f64.to_bits()))
+    );
+    assert_eq!(reply["result"]["replies"][4], json!([0, 0]));
+    assert_eq!(reply["result"]["assertions"][0]["line"], json!(109));
+}
+
+#[test]
+fn undefined_and_unported_replies() {
+    let reply = request(json!([{"op": "tri", "tri": [0, 1, 2], "parent": null, "call": "area"}]));
+    assert_eq!(reply["error"]["message"], json!(UNDEFINED));
+    let reply = request(json!([
+        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0], [10, 10]]}]},
+        {"op": "unit_set", "set": 0, "index": 0}
+    ]));
+    assert_eq!(reply["error"]["kind"], json!("unported"));
+    assert_eq!(reply["error"]["upstream"], json!("SHAPE_POLY_SET::Subset"));
+}

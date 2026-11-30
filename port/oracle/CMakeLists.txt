@@ -506,6 +506,12 @@ if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/re
 else()
     message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
 endif()
+# The shape_poly_set.h / shape_poly_tri_index.h header adapter follows every previously qualified
+# object, the libs/kinng adapter included, so none of its weak template copies (VECTOR2, SEG, BOX2,
+# SHAPE_LINE_CHAIN, SHAPE_POLY_SET, the packed R-tree, JSON helpers) is selected ahead of an
+# earlier adapter's.
+set( SHAPE_POLY_SET_P005_SHIM "${ORACLE_OVERLAY}/shims/kimath_include_geometry_p005.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_POLY_SET_P005_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -542,7 +548,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${SHAPE_POLY_SET_P005_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -618,7 +625,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${SHAPE_POLY_SET_P005_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
