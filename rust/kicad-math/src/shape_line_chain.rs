@@ -10,9 +10,11 @@
 //! [`ShapeLineChain`] keeps the C++ members: the vertices, the per-vertex shape indices, the arcs,
 //! the arc accuracy, the closed flag, the width and the cached bounding box. Every inline body of
 //! the header is a method here, with the C++ evaluation order; out-of-line members it calls
-//! (shape_line_chain.cpp, `libs.kimath.src.geometry.shape_line_chain.application.ui.p001` and
-//! `p002`; shape_arc.cpp, `libs.kimath.src.geometry.shape_arc.application.ui.p001`) return
+//! (shape_line_chain.cpp lines 1 to 2027, `libs.kimath.src.geometry.shape_line_chain.application.ui.p001`;
+//! shape_arc.cpp, `libs.kimath.src.geometry.shape_arc.application.ui.p001`) return
 //! [`ShapeError::Unported`] naming their owner, after any mutation the C++ has made before the call.
+//! The shape_line_chain.cpp bodies of lines 2028 to 3308 (`IsSharedPt`, `Clone`, ...) are
+//! [`crate::shape_line_chain_source`]'s.
 //!
 //! Undefined C++ evaluations (signed overflow, an index outside a vector, a floating-to-integer
 //! conversion out of range) are refused with [`ShapeError::Undefined`] at the first such operation.
@@ -37,7 +39,7 @@ pub const UNIT: &str = "libs.kimath.include.geometry.application.ui.p004";
 /// `SHAPE_LINE_CHAIN_BASE::SquaredDistance`, the `SHAPE_IS_PT` and `SHAPES_ARE_PT` definitions).
 pub const SHAPE_LINE_CHAIN_P001_UNIT: &str =
     "libs.kimath.src.geometry.shape_line_chain.application.ui.p001";
-/// Owner of shape_line_chain.cpp lines 2028 to 3308 (`Clone`, `IsSharedPt`).
+/// Owner of shape_line_chain.cpp lines 2028 to 3308 ([`crate::shape_line_chain_source`]).
 pub const SHAPE_LINE_CHAIN_P002_UNIT: &str =
     "libs.kimath.src.geometry.shape_line_chain.application.ui.p002";
 
@@ -167,23 +169,23 @@ pub enum ReserveError {
 #[derive(Debug)]
 pub struct ShapeLineChain {
     /// `m_points`: the vertices.
-    points: Vec<Vector2I>,
+    pub(crate) points: Vec<Vector2I>,
     /// `m_shapes`: per vertex, the indices of up to two arcs the point belongs to.
-    shapes: Vec<(i64, i64)>,
+    pub(crate) shapes: Vec<(i64, i64)>,
     /// `m_arcs`.
-    arcs: Vec<ShapeArc>,
+    pub(crate) arcs: Vec<ShapeArc>,
     /// `m_arcs.capacity()` as libstdc++ keeps it (the Rust vector's own capacity is not
     /// specified to match). Only the copy assignment observes it: it decides whether that
     /// assignment reallocates (and copy-constructs every arc) or assigns the existing arcs first.
-    arcs_capacity: usize,
+    pub(crate) arcs_capacity: usize,
     /// `m_accuracy`: the maxError to use when converting arcs to points. No inline body reads it.
-    accuracy: i32,
+    pub(crate) accuracy: i32,
     /// `m_closed`.
-    closed: bool,
+    pub(crate) closed: bool,
     /// `m_width`.
-    width: i32,
+    pub(crate) width: i32,
     /// `m_bbox`: the cached bounding box.
-    bbox: Box2I,
+    pub(crate) bbox: Box2I,
 }
 
 impl Default for ShapeLineChain {
@@ -502,10 +504,10 @@ impl ShapeLineChain {
         self.arcs.len()
     }
 
-    /// `IsSharedPt( size_t aIndex )` (shape_line_chain.cpp).
-    pub fn is_shared_pt(&self, _index: u64) -> ShapeResult<bool> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p002): SHAPE_LINE_CHAIN::IsSharedPt
-        unported("SHAPE_LINE_CHAIN::IsSharedPt", SHAPE_LINE_CHAIN_P002_UNIT)
+    /// `IsSharedPt( size_t aIndex )` (shape_line_chain.cpp,
+    /// [`ShapeLineChain::is_shared_pt_impl`]).
+    pub fn is_shared_pt(&self, index: u64) -> ShapeResult<bool> {
+        Ok(self.is_shared_pt_impl(index))
     }
 
     /// `m_shapes[aSegment]`, undefined outside the vector.
@@ -589,6 +591,30 @@ impl ShapeLineChain {
         Ok(root as i32)
     }
 
+    /// Memberwise state, for harnesses that reproduce a chain the C++ adapter builds by setting
+    /// its private members (shape indices and arcs come only from out-of-line bodies otherwise).
+    /// Not a C++ constructor: the arc capacity is the arc count, as after a copy construction,
+    /// the accuracy is 0 and the cached box is the given one.
+    pub fn from_members(
+        points: Vec<Vector2I>,
+        shapes: Vec<(i64, i64)>,
+        arcs: Vec<ShapeArc>,
+        closed: bool,
+        width: i32,
+        bbox: Box2I,
+    ) -> Self {
+        Self {
+            points,
+            shapes,
+            arcs_capacity: arcs.len(),
+            arcs,
+            closed,
+            width,
+            bbox,
+            ..Self::new()
+        }
+    }
+
     /// Memberwise state with arcs, for in-crate tests: the C++ reaches arcs only through
     /// out-of-line members (shape_line_chain.cpp and shape_arc.cpp). The arc capacity is the arc
     /// count, as after a copy construction.
@@ -621,10 +647,9 @@ impl Shape for ShapeLineChain {
         ShapeType::LineChain
     }
 
-    /// `Clone` (shape_line_chain.cpp).
+    /// `Clone` (shape_line_chain.cpp, [`ShapeLineChain::clone_shape_impl`]).
     fn clone_shape(&self) -> ShapeResult<Option<Box<dyn Shape>>> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p002): SHAPE_LINE_CHAIN::Clone
-        unported("SHAPE_LINE_CHAIN::Clone", SHAPE_LINE_CHAIN_P002_UNIT)
+        self.clone_shape_impl()
     }
 
     /// `Collide( const VECTOR2I& ... )` (shape_line_chain.cpp).
