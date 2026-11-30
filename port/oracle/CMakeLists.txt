@@ -191,12 +191,15 @@ target_include_directories( io-base-reference PUBLIC "${CMAKE_BINARY_DIR}" )
 target_compile_options( io-base-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( io-base-reference PUBLIC kimath calculator-reader-reference )
 
-# The genuine VIEW_ITEM, VIEW_GROUP and VIEW_OVERLAY classes; the five VIEW members they refer
-# to (the unported VIEW) fail closed.
+# The genuine VIEW_ITEM, VIEW_GROUP, VIEW_OVERLAY, VIEW and VIEW_CONTROLS classes, with the pinned
+# common/trace_helpers.cpp for the wxLogTrace masks view.cpp names (traceGalGroups, traceRhi).
 add_library( view-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/view/view_item.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/view/view_group.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/view/view_overlay.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/view/view.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_controls.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/trace_helpers.cpp"
     "${ORACLE_OVERLAY}/reference/view_unreachable.cpp" )
 target_include_directories( view-reference PUBLIC
     "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" "${CMAKE_BINARY_DIR}" )
@@ -506,6 +509,12 @@ if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/re
 else()
     message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
 endif()
+# The include/view view.h and view_controls.h adapter follows every previously qualified object,
+# the kinng adapters included, so none of its weak template copies (JSON helpers, wxString) is
+# selected ahead of an earlier adapter's. Its VIEW and VIEW_CONTROLS are the genuine pinned
+# common/view/view.cpp and view_controls.cpp of the view-reference archive.
+set( VIEW_P001_SHIM "${ORACLE_OVERLAY}/shims/view_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${VIEW_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -542,7 +551,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${VIEW_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -618,7 +628,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${VIEW_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
