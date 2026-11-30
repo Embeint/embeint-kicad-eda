@@ -45,4 +45,6 @@ SOURCE_PATHS = (
     "common/eda_units.cpp", "common/origin_transforms.cpp",
     "libs/kiplatform/port/wxgtk/touchpad.cpp", "libs/kiplatform/port/wxgtk/ui.cpp",
     "libs/kiplatform/port/wxgtk/webview.cpp",
+    "common/libraries/library_table.cpp", "common/libraries/library_table_parser.cpp",
+    "thirdparty/expected",
 )
