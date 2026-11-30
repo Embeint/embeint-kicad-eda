@@ -20,8 +20,11 @@ views do), so each case states the members it depends on. The genuine `VIEW()` s
 layers, ids and rendering orders `0..2047`, visible, cached; `m_orderedLayers` 2047 down to 0;
 `m_boundary` origin `(-1073741824, -1073741824)` size `(2147483647, 2147483647)`; scale 4, limits
 0.2 and 50000; every target dirty and edited; `m_nextDrawPriority` 1 and one pending update (the
-preview group added on layer 287). The Rust adapter rebuilds it, because `VIEW()` is deferred, and
-each reply's snapshot compares the rebuild member by member.
+preview group added on layer 287). The Rust adapter rebuilds the part of it the header bodies read, because `VIEW()` is
+deferred, and each reply's snapshot compares that projection (scalar members, requested layers,
+visibility cache); the preview group, layer R-tree contents, item/pending lists, cached-flag
+cache and LOD-read state are not rebuilt or compared, and no compared inline body reads them.
+These are header-method comparisons on an explicit fixture, not a constructor comparison.
 
 ## ViewItemDataKey contract
 
