@@ -3,37 +3,44 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      # The kicad-view-ui-shim crate closure (every #[path] and include_str! input lies inside it).
-      - rust/kicad-view/**
-      - rust/kicad-view-ui-shim/**
-      - rust/kicad-math/**
-      - rust/kicad-map-helpers/**
-      - rust/kicad-rtree/**
-      - rust/kicad-rtree-node/**
-      - rust/kicad-rtree-cow-packed/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-difftest/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-view-ui-shim/**
+      - rust/kicad-view/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - .gitattributes
-      - port/.gitattributes
-      # The shared oracle build and this unit's adapter, reference and fixtures.
+      - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
-      - port/oracle/registry.cpp
-      - port/oracle/registry.h
-      - port/oracle/pin.py
-      - port/oracle/prepare.py
-      - port/oracle/verify_archive.py
       - port/oracle/audit.py
       - port/oracle/build.sh
       - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
       - port/oracle/protocol.cpp
       - port/oracle/protocol.h
-      - port/oracle/shims/view_p001.cpp
-      - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/registry.cpp
+      - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_protocol.py
+      - port/oracle/verify_archive.py
       - port/oracle/fixtures/view-ui-controls.jsonl
+      - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/shims/view_p001.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/include.view.application.ui.p001.jsonl
+      - port/goldens/include.view.application.ui.p001.jsonl
+      - port/goldens/evidence/include.view.application.ui.p001*
       - port/units/include.view.application.ui.p001.toml
       - .github/workflows/rust-view-ui-live.yml
   workflow_dispatch:
