@@ -323,10 +323,15 @@ fn equal_hashes_of_distinct_types_form_the_pointer_and_refuse_the_read() -> Resu
         read::<Probe>(&produced),
         Err(AnyError::Undefined(UndefinedAccess))
     );
-    // The reference casts bind the reference; using it is the refused access.
-    assert!(any_cast_ref::<Probe>(&produced)?.get().is_err());
-    let mut r = any_cast_mut::<Probe>(&mut produced)?;
-    assert_eq!(r.get_mut(), Err(UndefinedAccess));
+    // Binding a Probe reference to the OtherProbe is itself undefined: refused at the cast.
+    assert_eq!(
+        any_cast_ref::<Probe>(&produced).err(),
+        Some(AnyError::Undefined(UndefinedAccess))
+    );
+    assert_eq!(
+        any_cast_mut::<Probe>(&mut produced).err(),
+        Some(AnyError::Undefined(UndefinedAccess))
+    );
     // The value casts read (copy or move) the object.
     assert_eq!(
         any_cast_copy::<Probe>(&produced),

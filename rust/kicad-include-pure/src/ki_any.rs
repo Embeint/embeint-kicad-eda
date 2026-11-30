@@ -648,14 +648,16 @@ impl KiAny {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Address(usize);
 
-/// The non-null `const U*` a pointer `any_cast` returned, and the `const U&` a reference
-/// `any_cast` binds to `*p`: `any::Manager<U>::do_access( m_storage )` for an object
-/// `any_caster` accepted.
+/// The non-null `const U*` a pointer `any_cast` returned (`any::Manager<U>::do_access(
+/// m_storage )` for an object `any_caster` accepted), or the `const U&` a reference `any_cast`
+/// bound to `*p`.
 ///
-/// Forming, null-checking and comparing the pointer, and binding the reference, read nothing,
-/// so they are defined even when the contained object is not a `U` (distinct C++ types with
-/// equal `hash_code`s). [`AnyPtr::get`] is the typed access through it (`*p` read, or the
-/// reference used): the object when it is a `U`, whichever module's manager made it, else
+/// Forming, null-checking and comparing the pointer read nothing, so they are defined even when
+/// the contained object is not a `U` (distinct C++ types with equal `hash_code`s). Binding a
+/// reference is not: `return static_cast<const U&>( *p )` binds a `U` glvalue to an object of
+/// another class type, so the reference casts refuse that at the cast ([`UndefinedAccess`]) and
+/// only ever return a pointer to a `U`. [`AnyPtr::get`] is the typed access through a pointer
+/// (`*p` read): the object when it is a `U`, whichever module's manager made it, else
 /// [`UndefinedAccess`].
 pub struct AnyPtr<'a, U> {
     /// The contained object (with its manager).
@@ -869,20 +871,31 @@ impl Module {
     }
 
     /// `any_cast<const U&>( const any& )` compiled in this module: the reference bound to the
-    /// contained object (an [`AnyPtr`]; using it is the access), or `bad_any_cast`.
+    /// contained object (an [`AnyPtr`] to a `U`), or `bad_any_cast`. Binding `static_cast<const
+    /// U&>( *p )` to an accepted object of another type (equal `hash_code`s) is undefined, so it
+    /// is refused here, at the cast, not at a later use.
     pub fn any_cast_ref<V: CastTarget>(
         self,
         any: &KiAny,
     ) -> Result<AnyPtr<'_, V::Value>, AnyError> {
-        Ok(self.any_cast_ptr::<V>(Some(any))?.ok_or(BadAnyCast)?)
+        let p = self.any_cast_ptr::<V>(Some(any))?.ok_or(BadAnyCast)?;
+        if !p.is_object() {
+            return Err(AnyError::Undefined(UndefinedAccess));
+        }
+        Ok(p)
     }
 
-    /// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )` compiled in this module.
+    /// `any_cast<U&>( any& )` and `any_cast<U&&>( any&& )` compiled in this module: as
+    /// [`Module::any_cast_ref`], the incompatible binding refused at the cast.
     pub fn any_cast_mut<V: CastTarget>(
         self,
         any: &mut KiAny,
     ) -> Result<AnyPtrMut<'_, V::Value>, AnyError> {
-        Ok(self.any_cast_ptr_mut::<V>(Some(any))?.ok_or(BadAnyCast)?)
+        let p = self.any_cast_ptr_mut::<V>(Some(any))?.ok_or(BadAnyCast)?;
+        if !p.is_object() {
+            return Err(AnyError::Undefined(UndefinedAccess));
+        }
+        Ok(p)
     }
 
     /// `any_cast<U>( const any& )` and `any_cast<U>( any& )` compiled in this module: a copy

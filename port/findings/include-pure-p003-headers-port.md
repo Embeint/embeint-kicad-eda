@@ -81,7 +81,7 @@ hash accepts an object of another type: distinct C++ types with equal hashes, su
 translation units' anonymous-namespace `struct Probe { int value; }` (distinct types, the same
 mangled name `N12_GLOBAL__N_15ProbeE`, since `name()` drops the leading `*`), where
 `any_cast<Probe>( &produced ) != nullptr` is defined and true. The Rust model therefore separates
-the cast from the access. A pointer or reference cast yields an opaque `AnyPtr`/`AnyPtrMut`: it
+the cast from the access. A pointer cast yields an opaque `AnyPtr`/`AnyPtrMut`: it
 reports the accepted (non-null) pointer and an `Address` for identity comparisons
 (`Manager_Internal<U>` gives the buffer's address, `Manager_External<U>` the stored heap pointer)
 without manufacturing a Rust reference. `AnyPtr::get`/`AnyPtrMut::get_mut` are the typed access
@@ -89,7 +89,10 @@ and return `UndefinedAccess` when the object is of another type, as do the value
 `static_cast<U>( *p )` copies or moves through the pointer; nothing is reinterpreted. The one cast
 that is undefined by itself is `Manager_External<U>::do_access` on an object that lives in the
 buffer (an internal-storage type accepted for an external-storage `U`): it reads
-`m_storage.m_ptr`, whose storage the object reused, so the pointer cast is refused there.
+`m_storage.m_ptr`, whose storage the object reused, so the pointer cast is refused there. The
+reference casts (`any_cast<const U&>`, `<U&>`, `<U&&>`) return `static_cast<U&>( *p )`, which binds
+a `U` glvalue to the accepted object: when that object is of another class type the binding itself
+is undefined, so they refuse at the cast and only return a pointer to a `U`.
 The oracle compares the defined part: the second module also makes an any of its own
 anonymous-namespace `Probe`, the adapter has another, and its `probe` pointer cast reports only
 whether `any_cast<Probe>` returns `nullptr` (`any-module-probe`: non-null by the hash, through
