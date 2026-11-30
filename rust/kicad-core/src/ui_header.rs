@@ -20,7 +20,8 @@ use core::fmt;
 /// This unit: `json_serializers.h`, `kicad_algo.h`, `multivector.h`, `raii.h` and `utf8.h`.
 pub const UI_HEADER_UNIT: &str = "libs.core.include.core.application.ui.p001";
 
-/// The unit owning `libs/core/utf8.cpp`, where `utf8.h`'s out-of-line members are defined.
+/// The unit owning `libs/core/utf8.cpp`, where `utf8.h`'s out-of-line members are defined
+/// ([`crate::utf8_source`] and the crate `kicad_core_utf8`).
 pub const UTF8_SOURCE_UNIT: &str = "libs.core.application.ui.p001";
 
 /// The upstream symbol of the host assertion effect.
@@ -83,19 +84,13 @@ impl fmt::Display for UiHeaderError {
 /// Result of the bodies of this unit.
 pub type UiResult<T> = Result<T, UiHeaderError>;
 
-/// A deferral naming `utf8.cpp`'s unit.
-pub(crate) const fn unported_utf8<T>(upstream: &'static str) -> UiResult<T> {
-    Err(UiHeaderError::Unported {
-        upstream,
-        unit: UTF8_SOURCE_UNIT,
-    })
-}
-
 /// The arguments of one `wxOnAssert( __FILE__, __LINE__, __WXFUNCTION__, cond, msg )` call.
 /// `__FILE__` is the compiler's spelling of the header path and is left to the host.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WxAssert {
-    /// The pinned header the assertion is in, relative to `libs/core/include/core`.
+    /// The pinned file the assertion is in: a header relative to `libs/core/include/core`,
+    /// `utf8.cpp` for `libs/core/utf8.cpp`, or `strconv.cpp` for wxWidgets 3.2.4's
+    /// `src/common/strconv.cpp` (reached through the `utf8.cpp` conversions).
     pub header: &'static str,
     /// `__LINE__` in that header.
     pub line: u32,
@@ -122,4 +117,4 @@ pub fn deferred_assert(_assert: &WxAssert) -> UiResult<()> {
 }
 
 /// `wxFAIL_MSG( msg )`'s condition argument.
-pub(crate) const FAIL_CONDITION: &str = "\"Assert failure\"";
+pub const FAIL_CONDITION: &str = "\"Assert failure\"";

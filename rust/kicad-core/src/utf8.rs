@@ -31,20 +31,20 @@
 //! standard guarantees no larger range for a string's storage, so the pointer arithmetic is
 //! undefined there.
 //!
-//! The members `utf8.h` declares but `libs/core/utf8.cpp` defines (unit [`crate::ui_header::UTF8_SOURCE_UNIT`])
-//! return [`UiHeaderError::Unported`] naming that unit: `IsUTF8`, `UTF8( const wxString& )`,
-//! `UTF8( const wchar_t* )`, `operator+=( unsigned )`, `operator=( const wxString& )`,
-//! `wx_str()`, `operator wxString()`, `uni_forward` and `operator<<`. `uni_iter`'s `operator++`,
-//! `operator++( int )`, `operator*` and `operator->` are this unit's bodies around a
-//! `uni_forward` call: they take the callee as a parameter ([`UniForward`]; the `_with` forms)
-//! and implement what follows it. The plain forms pass [`Utf8::uni_forward`], so they defer
-//! there today.
+//! The members `utf8.h` declares but `libs/core/utf8.cpp` defines (unit
+//! [`crate::ui_header::UTF8_SOURCE_UNIT`]) are that unit's: `uni_forward` and `IsUTF8` are in
+//! [`crate::utf8_source`]; `UTF8( const wxString& )`, `UTF8( const wchar_t* )`,
+//! `operator+=( unsigned )`, `operator=( const wxString& )`, `wx_str()`, `operator wxString()`
+//! and `operator<<` extend [`Utf8`] from the crate `kicad_core_utf8`, which has the wx
+//! conversions and `std::ostream` model they need. `uni_iter`'s `operator++`, `operator++( int )`,
+//! `operator*` and `operator->` are this unit's bodies around a `uni_forward` call: the `_with`
+//! forms take the callee as a parameter ([`UniForward`]) and implement what follows it; the plain
+//! forms pass the genuine [`Utf8::uni_forward`] (`operator*`'s, [`Utf8::code_point`], with the
+//! caller's assertion handler, as its `aResult` is not null).
 
 use core::ffi::CStr;
 
-use kicad_map_helpers::wx_string::{WChar, WxString};
-
-use crate::ui_header::{unported_utf8, UiHeaderError, UiResult};
+use crate::ui_header::{UiHeaderError, UiResult};
 
 /// `UTF8::npos` (`std::string::npos`).
 pub const NPOS: u64 = u64::MAX;
@@ -174,18 +174,6 @@ impl Utf8 {
         Self::from_string(&self.m_s)
     }
 
-    /// `UTF8( const wxString& o )`, defined in `utf8.cpp`.
-    pub fn from_wx_string(_o: &WxString) -> UiResult<Self> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::UTF8(const wxString&)
-        unported_utf8("UTF8::UTF8(const wxString&)")
-    }
-
-    /// `UTF8( const wchar_t* txt )`, defined in `utf8.cpp`.
-    pub fn from_wchar(_txt: &[WChar]) -> UiResult<Self> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::UTF8(const wchar_t*)
-        unported_utf8("UTF8::UTF8(const wchar_t*)")
-    }
-
     /// `c_str()`: the bytes before the terminator (embedded NULs included; a C string reader
     /// stops at the first).
     pub fn c_str(&self) -> &[u8] {
@@ -305,18 +293,6 @@ impl Utf8 {
         self.append(s.to_bytes())
     }
 
-    /// `operator+=( unsigned w_ch )`, defined in `utf8.cpp`.
-    pub fn append_unicode(&mut self, _w_ch: u32) -> UiResult<&mut Self> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::operator+=(unsigned int)
-        unported_utf8("UTF8::operator+=(unsigned int)")
-    }
-
-    /// `operator=( const wxString& o )`, defined in `utf8.cpp`.
-    pub fn assign_wx_string(&mut self, _o: &WxString) -> UiResult<&mut Self> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::operator=(const wxString&)
-        unported_utf8("UTF8::operator=(const wxString&)")
-    }
-
     /// `operator=( const std::string& o )`.
     pub fn assign_string(&mut self, o: &[u8]) -> UiResult<&mut Self> {
         self.m_s = copy(o)?;
@@ -369,18 +345,6 @@ impl Utf8 {
         &self.m_s
     }
 
-    /// `wx_str()`, defined in `utf8.cpp`.
-    pub fn wx_str(&self) -> UiResult<WxString> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::wx_str
-        unported_utf8("UTF8::wx_str")
-    }
-
-    /// `operator wxString()`, defined in `utf8.cpp`.
-    pub fn to_wx_string(&self) -> UiResult<WxString> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::operator wxString
-        unported_utf8("UTF8::operator wxString")
-    }
-
     /// `begin()` .. `end()`: the bytes, read only.
     pub fn bytes(&self) -> core::slice::Iter<'_, u8> {
         self.m_s.iter()
@@ -401,17 +365,10 @@ impl Utf8 {
         }
     }
 
-    /// `static int uni_forward( const unsigned char* aSequence, unsigned* aResult )`, defined in
-    /// `utf8.cpp`.
-    pub fn uni_forward(_sequence: &[u8], _want_result: bool) -> UiResult<(i32, Option<u32>)> {
-        // UNPORTED(libs.core.application.ui.p001): UTF8::uni_forward
-        unported_utf8("UTF8::uni_forward")
-    }
-
     /// What `uni_forward( it, ... )` can read at `it`: it reads at most four bytes and stops at
     /// the first that is not a continuation byte (a NUL never is), so this is the next four
     /// bytes, or the rest of the string and its terminating NUL. Embedded NULs stay.
-    fn sequence_at(&self, it: &UniIter) -> UiResult<Sequence> {
+    pub(crate) fn sequence_at(&self, it: &UniIter) -> UiResult<Sequence> {
         let Some((_, offset)) = it.it else {
             return Err(UiHeaderError::Undefined {
                 upstream: "UTF8::uni_forward",
@@ -435,9 +392,11 @@ impl Utf8 {
     }
 
     /// `uni_iter::operator++()` on an iterator of this string: `it += uni_forward( it )`, with
-    /// the production [`Self::uni_forward`].
+    /// the genuine [`Self::uni_forward`] and a null `aResult` (so no assertion is reachable).
     pub fn increment(&self, it: &mut UniIter) -> UiResult<()> {
-        self.increment_with(it, &mut Self::uni_forward)
+        self.increment_with(it, &mut |sequence: &[u8], _| {
+            Self::uni_forward(sequence, None)
+        })
     }
 
     /// `uni_iter::operator++()` with the `uni_forward` callee supplied by the caller: the
@@ -458,9 +417,11 @@ impl Utf8 {
     }
 
     /// `uni_iter::operator++( int )`: copies the iterator, steps it as `operator++()` does and
-    /// returns the copy (production [`Self::uni_forward`]).
+    /// returns the copy (the genuine [`Self::uni_forward`]).
     pub fn post_increment(&self, it: &mut UniIter) -> UiResult<UniIter> {
-        self.post_increment_with(it, &mut Self::uni_forward)
+        self.post_increment_with(it, &mut |sequence: &[u8], _| {
+            Self::uni_forward(sequence, None)
+        })
     }
 
     /// `uni_iter::operator++( int )` with the `uni_forward` callee supplied by the caller.
@@ -475,12 +436,6 @@ impl Utf8 {
         let ret = *it;
         self.increment_with(it, uni_forward)?;
         Ok(ret)
-    }
-
-    /// `uni_iter::operator*()` (and `operator->()`): the code point at the position (production
-    /// [`Self::uni_forward`]).
-    pub fn code_point(&self, it: &UniIter) -> UiResult<u32> {
-        self.code_point_with(it, &mut Self::uni_forward)
     }
 
     /// `uni_iter::operator*()` with the `uni_forward` callee supplied by the caller: the value
@@ -534,13 +489,13 @@ const OUTSIDE: UiHeaderError = UiHeaderError::Undefined {
 };
 
 /// The bytes [`Utf8::sequence_at`] gives `uni_forward`: at most four bytes and a terminator.
-struct Sequence {
+pub(crate) struct Sequence {
     bytes: [u8; 5],
     len: usize,
 }
 
 impl Sequence {
-    fn as_slice(&self) -> &[u8] {
+    pub(crate) fn as_slice(&self) -> &[u8] {
         self.bytes.get(..self.len).unwrap_or_default()
     }
 }
@@ -550,18 +505,6 @@ impl Sequence {
 /// `aResult` is non-null, the count it returns and the value it stores through `aResult`
 /// (`None` if it stores none).
 pub type UniForward<'a> = dyn FnMut(&[u8], bool) -> UiResult<(i32, Option<u32>)> + 'a;
-
-/// `IsUTF8( const char* aString )`, defined in `utf8.cpp`.
-pub fn is_utf8(_string: &CStr) -> UiResult<bool> {
-    // UNPORTED(libs.core.application.ui.p001): IsUTF8
-    unported_utf8("IsUTF8")
-}
-
-/// `operator<<( std::ostream&, const UTF8& )`, defined in `utf8.cpp`; the stream is a host value.
-pub fn write_to_stream<S>(_stream: &mut S, _rhs: &Utf8) -> UiResult<()> {
-    // UNPORTED(libs.core.application.ui.p001): operator<<(std::ostream&, const UTF8&)
-    unported_utf8("operator<<(std::ostream&, const UTF8&)")
-}
 
 /// A live `UTF8`'s identity: the host's handle for its storage (the address `data()` returns in
 /// the reference). The host gives each live string a distinct one; identities carry no order.
@@ -698,12 +641,29 @@ mod tests {
         assert!(s.minus(&end, -1).is_err());
         assert!(s.minus(&UniIter::new(), 1).is_err());
         assert_eq!(s.minus(&UniIter::new(), 0), Ok(UniIter::new()));
+        let mut on_assert = crate::utf8_source::deferred_assert;
+        assert_eq!(s.code_point(&begin, &mut on_assert), Ok(u32::from(b'a')));
         assert!(matches!(
-            s.code_point(&begin),
+            s.code_point(&UniIter::new(), &mut on_assert),
+            Err(UiHeaderError::Undefined { .. })
+        ));
+        // The genuine uni_forward steps over one sequence at a time.
+        let e = u(&[0xC3, 0xA9, 0x41]);
+        let mut it = e.ubegin(StringId(2));
+        assert_eq!(e.increment(&mut it), Ok(()));
+        assert_eq!(it.offset(), Some(2));
+        assert_eq!(e.post_increment(&mut it).map(|b| b.offset()), Ok(Some(2)));
+        assert!(it.equals(&e.uend(StringId(2))));
+        // An invalid lead: the assertion (deferred in production), then the uninitialized read.
+        let bad = u(&[0x80]);
+        let at = bad.ubegin(StringId(3));
+        assert!(matches!(
+            bad.code_point(&at, &mut on_assert),
             Err(UiHeaderError::Unported { .. })
         ));
+        let mut returning = |_: &crate::ui_header::WxAssert| Ok(());
         assert!(matches!(
-            s.code_point(&UniIter::new()),
+            bad.code_point(&at, &mut returning),
             Err(UiHeaderError::Undefined { .. })
         ));
     }

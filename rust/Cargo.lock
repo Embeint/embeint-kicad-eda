@@ -775,7 +775,6 @@ dependencies = [
 name = "kicad-core"
 version = "0.1.0"
 dependencies = [
- "kicad-map-helpers",
  "stack_dst",
 ]
 
@@ -823,9 +822,33 @@ version = "0.1.0"
 dependencies = [
  "kicad-core",
  "kicad-core-json",
+ "kicad-core-utf8",
  "kicad-difftest",
  "kicad-font",
  "kicad-map-helpers",
+ "kicad-wx-stl-compat",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-core-utf8"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-font",
+ "kicad-map-helpers",
+ "kicad-wx-stl-compat",
+]
+
+[[package]]
+name = "kicad-core-utf8-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-core-utf8",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "kicad-wx-stl-compat",
  "serde_json",
 ]
 

@@ -62,34 +62,12 @@ fn production_assertion_host_defers() {
     );
 }
 
+/// The UTF8 scripts call the genuine `utf8.cpp` bodies (unit `libs.core.application.ui.p001`):
+/// `++` stores the moved iterator, `++(int)` stores the copy then the moved iterator, `*` reports
+/// the code point, and the static `uni_forward`, `IsUTF8`, the conversions and `operator<<` report
+/// their values, as the C++ adapter does.
 #[test]
-fn utf8_members_defer_to_the_source_unit() {
-    let reply = dispatch(&request(
-        "uni",
-        json!({"op":"utf8","steps":[{"call":"new","s":1,"from":"string","bytes":"616263"},{"call":"compare","s":1,"bytes":"80"},{"call":"ubegin","s":1,"u":1},{"call":"uinc","u":1}]}),
-    ));
-    assert_eq!(
-        reply["error"],
-        json!({"kind": "unported", "unit": "libs.core.application.ui.p001", "upstream": "UTF8::uni_forward"})
-    );
-}
-
-/// A stand-in `uni_forward` for ASCII, `c3 xx` and invalid lead bytes.
-fn stand_in_forward(
-    seq: &[u8],
-    want: bool,
-) -> Result<(i32, Option<u32>), kicad_core::ui_header::UiHeaderError> {
-    Ok(match seq.first().copied().unwrap_or(0) {
-        c @ 0..=0x7f => (1, want.then_some(u32::from(c))),
-        0xc3 => (2, want.then_some(0xe9)),
-        _ => (0, None),
-    })
-}
-
-/// The adapter continues after `uni_forward` as the C++ adapter does: `++` stores the moved
-/// iterator, `++(int)` stores the copy then the moved iterator, `*` reports the code point.
-#[test]
-fn uni_iter_continuations_after_uni_forward() {
+fn uni_iter_and_utf8_members_run_the_genuine_bodies() {
     let input = json!({"op":"utf8","steps":[
         {"call":"new","s":1,"from":"string","bytes":"61c3a962"},
         {"call":"ubegin","s":1,"u":1},
@@ -102,27 +80,41 @@ fn uni_iter_continuations_after_uni_forward() {
         {"call":"ucmp","u":1,"v":3,"cmp":"eq"},
         {"call":"uni_forward","bytes":"c3a9","result":true},
         {"call":"uni_forward","bytes":"80","result":true},
-        {"call":"uni_forward","bytes":"41","result":false}]});
-    let reply = utf8_ops::run_with(&input, stand_in_forward).map_err(|e| format!("{e:?}"));
+        {"call":"uni_forward","bytes":"41","result":false},
+        {"call":"is_utf8","bytes":"61c3"},
+        {"call":"wx_str","s":1},
+        {"call":"stream","s":1},
+        {"call":"append_unicode","s":1,"w":8364},
+        {"call":"c_str","s":1}]});
+    let reply = returning(&request("genuine", input.clone()));
     assert_eq!(
-        reply,
-        Ok(json!({"events":[
+        reply["result"],
+        json!({"assertions":[["assert","utf8.cpp",106,"uni_forward","\"Assert failure\"",
+                "uni_forward: invalid start byte"]],
+            "events":[
             ["uiter",1,1,0],["uiter",1,1,1],["code",0xe9],["uiter",2,1,1],["uiter",1,1,3],
             ["code",0xe9],["uiter",1,1,4],["uiter",3,1,4],["cmp",true],
-            ["uni_forward",2,0xe9],["uni_forward",0,0],["uni_forward",1,null]]}))
+            ["uni_forward",2,0xe9],["uni_forward",0,0],["uni_forward",1,null],["is_utf8",false],
+            ["wx",[0x61,0xe9,0x62]],["stream","61c3a962"],["c_str","61c3a962e282ac"]]})
+    );
+    // The production host defers at that assertion.
+    assert_eq!(
+        dispatch(&request("genuine", input))["error"],
+        json!({"kind": "unported", "unit": UNIT, "upstream": "wxOnAssert"})
     );
     // An invalid sequence: no step; operator* would read an uninitialized result.
     let bad = json!({"op":"utf8","steps":[
         {"call":"new","s":1,"from":"string","bytes":"80"},
         {"call":"ubegin","s":1,"u":1},{"call":"uinc","u":1},{"call":"uderef","u":1}]});
-    let reply = utf8_ops::run_with(&bad, stand_in_forward).map_err(|e| format!("{e:?}"));
-    assert_eq!(
-        reply,
-        Err(
-            r#"Invalid("undefined: reading the uninitialized result uni_forward did not store")"#
-                .into()
-        )
-    );
+    for reply in [
+        dispatch(&request("bad", bad.clone())),
+        returning(&request("bad", bad)),
+    ] {
+        assert_eq!(
+            reply["error"]["message"],
+            "undefined: reading the uninitialized result uni_forward did not store"
+        );
+    }
 }
 
 #[test]
