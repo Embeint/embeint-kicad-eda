@@ -272,6 +272,22 @@ target_compile_options( page-info-reference PRIVATE -ffunction-sections -fdata-s
 target_link_libraries( page-info-reference PUBLIC properties-reference kimath fmt::fmt
                        nlohmann_json )
 
+# The genuine pinned common/array_axis.cpp, common/array_options.cpp and common/increment.cpp,
+# unchanged, for the include.application.pure.p001 header adapter: ARRAY_AXIS's constructor and
+# members, which the inline ARRAY_GRID_OPTIONS and ARRAY_CIRCULAR_OPTIONS constructors call, the
+# overrides of those options (their vtables are keyed to array_options.cpp, whose RotatePoint is
+# kimath's) and increment.cpp's AlphabeticFromIndex, which ARRAY_AXIS::GetItemNumber calls. No
+# other archive compiles them. Each function is its own section, so the final link keeps only
+# what the adapter reaches; the archive links the vendored nlohmann_json target like the other
+# reference archives.
+add_library( array-options-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/array_axis.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/array_options.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/increment.cpp" )
+target_include_directories( array-options-reference PUBLIC "${CMAKE_BINARY_DIR}" )
+target_compile_options( array-options-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -682,6 +698,22 @@ set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTOR
 # through ORACLE_COLOUR_WRAPS.
 set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
+# The include.application.pure.p001 header adapter (3d_enums.h, array_axis.h, array_options.h,
+# base_set.h, base_units.h, board_design_settings_defaults.h, config_map.h and their siblings)
+# follows every previously qualified object, the common/gal application ui adapter included, so
+# none of its weak template copies (wxString, std::optional, std::vector, VECTOR2, EDA_ANGLE,
+# dynamic_bitset, JSON helpers) is selected ahead of an earlier adapter's; its
+# array-options-reference archive is linked after every earlier archive.
+# reference/include_pure_p001_defaults.cpp compiles build_version.h, clipboard.h and common.h
+# with the declarations that carry default arguments renamed and defines only the renamed
+# recording functions; reference/include_pure_p001_formatter.cpp compiles column_formatter.h
+# with REPORTER and COLUMN_FORMATTER renamed and defines only the renamed REPORTER's
+# Report( const KI_ERROR& ) (no genuine symbol of common/build_version.cpp, clipboard.cpp,
+# common.cpp, column_formatter.cpp or reporter.cpp).
+set( INCLUDE_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/include_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_PURE_P001_SHIM}" )
+set( INCLUDE_PURE_P001_PROBES "${ORACLE_OVERLAY}/reference/include_pure_p001_defaults.cpp"
+     "${ORACLE_OVERLAY}/reference/include_pure_p001_formatter.cpp" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -729,7 +761,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                # After the common/gal application ui adapter (COMMON_GAL_P001_SHIM).
+                "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -737,7 +771,9 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       # After page-info-reference: the include.application.pure.p001 archive.
+                       array-options-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -775,7 +811,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
          library-table-reference gal-display-options-reference page-info-reference
-         kicad-oracle )
+         array-options-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -824,7 +860,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                # After the common/gal application ui adapter (COMMON_GAL_P001_SHIM).
+                "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -832,7 +870,9 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       # After page-info-reference: the include.application.pure.p001 archive.
+                       array-options-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
