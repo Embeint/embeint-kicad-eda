@@ -133,15 +133,23 @@ where the result is visual. Never relax comparison or hide a broken case.
 ## Live workflow triggers
 
 A unit's live workflow (`.github/workflows/rust-*-live.yml`) runs on a pull request
-only when the request changes that unit's own inputs; the `rust-port` gate runs on
-every PR, builds the same shared oracle and compares every unit's corpus, so it is
-the cross-unit check. `port/tools/check_live_triggers.py` derives each filter from
-the job and the gate fails on drift. The inputs are:
+when the request changes one of the inputs the job builds, runs or reads.
+`port/tools/check_live_triggers.py` derives each filter from the job and the
+`rust-port` gate fails on drift. The inputs are:
 
 - the workspace closure (`cargo metadata`) of every package the job names with
   `-p` or runs from `rust/target`, `kicad-difftest` included, plus
-  `rust/Cargo.toml`, `rust/Cargo.lock`, `rust/vendor/**` and any other `rust/`
-  file the job names;
+  `rust/Cargo.toml`, `rust/Cargo.lock` and `rust/vendor/**`;
+- what those crates' sources pull in that cargo metadata does not report:
+  `#[path = "..."]` modules and `include_str!`/`include_bytes!`/`include!`
+  literals, from every target of a named package (tests, examples and benches,
+  which `--all-targets` builds) and from `src/` and `build.rs` of its dependencies;
+- every tracked file the job names (the scripts it runs, the files it reads,
+  `unittest discover` modules, `rust/$shim/...` paths within its crates), what a
+  tool it runs reads implicitly (`west update` reads `west.yml`), and what those
+  scripts read or run in turn: Python imports from the script's directory,
+  literal repository paths and joined path literals, and file names next to the
+  script (comments and docstrings are not reads);
 - for a job that runs `port/oracle/build.sh`, every shared file the oracle is
   built, registered, tested and driven through: `CMakeLists.txt`, `registry.cpp`,
   `registry.h`, `audit.py`, `build.sh`, `main.cpp`, `pin.py`, `prepare.py`,
@@ -150,18 +158,19 @@ the job and the gate fails on drift. The inputs are:
   (compiled object bindings, wrapper lists, optional-dependency branches, shared
   input validators), so no job leaves them to the gate;
 - the unit's own oracle files: overlay files that name one of the job's units,
-  files the job or its crates name by path, their local includes, and
-  `reference/` sources that include one of those headers;
+  files the job, its crates or its scripts name by path, their local includes,
+  and `reference/` sources that include one of those headers. The shared harness
+  scripts are not followed (they read every adapter): another unit's adapter is
+  that unit's input, and the gate builds and compares every unit's corpus;
 - both `.gitattributes` files, each unit's case, golden, golden evidence and
   unit record, and the workflow itself.
 
 Write a new unit's workflow with a `pull_request` `paths:` list naming at least
 the workflow itself, then run `python port/tools/check_live_triggers.py --write`
-to generate its filter; keep an input the derivation cannot see (another unit's
-case generator, say) as an extra entry below the generated list, with a comment.
-An extra must name files, not glob over `port/oracle/`. `--triggered <base>` lists the live
-jobs a branch runs. Every `apt-get update` and `install` uses
-`-o Acquire::Retries=5`.
+to generate its filter. Keep an input the derivation cannot see as an extra entry
+below the generated list, with a comment giving the reason; an extra must name
+files, not glob over `port/oracle/`. `--triggered <base>` lists the live jobs a
+branch runs. Every `apt-get update` and `install` uses `-o Acquire::Retries=5`.
 
 ## Portable code and architecture
 
