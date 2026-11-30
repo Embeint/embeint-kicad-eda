@@ -978,6 +978,7 @@ dependencies = [
 name = "kicad-io"
 version = "0.1.0"
 dependencies = [
+ "kicad-core",
  "kicad-map-helpers",
 ]
 
