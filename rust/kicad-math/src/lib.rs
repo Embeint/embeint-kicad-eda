@@ -105,6 +105,10 @@ pub mod shape_index_list;
 pub mod shape_line_chain;
 #[cfg(test)]
 mod shape_line_chain_tests;
+pub mod shape_poly_set;
+#[cfg(test)]
+mod shape_poly_set_tests;
+pub mod shape_poly_tri_index;
 #[cfg(test)]
 mod shape_tests;
 pub mod transform_trs;
