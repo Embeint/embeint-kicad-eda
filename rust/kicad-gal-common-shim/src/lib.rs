@@ -427,8 +427,14 @@ fn run(v: &Value, options: Options, log: &dyn KimathLog) -> Result<Value> {
             let entries: Vec<Value> = COLOR_REFS
                 .iter()
                 .map(|c| {
-                    json!([c.m_blue, c.m_green, c.m_red, c.m_numcolor.underlying(),
-                           c.m_color_name, c.m_light_color.underlying()])
+                    json!([
+                        c.m_blue,
+                        c.m_green,
+                        c.m_red,
+                        c.m_numcolor.underlying(),
+                        c.m_color_name,
+                        c.m_light_color.underlying()
+                    ])
                 })
                 .collect();
             json!({ "entries": entries })
@@ -443,8 +449,8 @@ fn run(v: &Value, options: Options, log: &dyn KimathLog) -> Result<Value> {
         "from_eda_color" => {
             keys(v, &["op", "value"])?;
             let value = int32(field(v, "value")?, "value")?;
-            let color = EdaColor::from_underlying(value)
-                .ok_or("undefined: static_cast<EDA_COLOR_T>")?;
+            let color =
+                EdaColor::from_underlying(value).ok_or("undefined: static_cast<EDA_COLOR_T>")?;
             json!({"color": color_json(&Color4D::from_eda_color(color))})
         }
         "from_wx_colour" => {
