@@ -85,39 +85,60 @@ deque (every accessor, `GetTriangle`, the TRI vertex reads, the iterators' `CPol
 and `CPoint`, `pop_back` on an empty polygon), a null TRI parent, `int` overflow (`aHole + 1`,
 `aPolygonIndex + 1`, `-INT_MIN`, `Area`'s subtractions, `Move`, the iterators' increments, the
 circle and chain `BBox` of `AnyTriangleHit`), a read of a destroyed set through its iterator,
-a null `TRIANGULATION_INDEX` queried, and `SquaredDistance` reaching a polygon without contours
-(`m_polys[i][0]`).
+a null `TRIANGULATION_INDEX` queried, `SquaredDistance` reaching a polygon without contours
+(`m_polys[i][0]`), and a simplifying `CacheTriangulation` reaching one (`splitCollinearOutlines`
+reads `m_polys[i][0]`, after every earlier polygon passed the domain).
 
 Verified domains (out-of-line calls the port defers, whose undefined domain is not replayed):
 coordinates, amounts, clearances and radii within 2^20, a max error in [1, 2^20]; `SetClosed`
-only on chains whose first and last points differ; `Segment` with an index its wxCHECK accepts;
-`Refine` on at most one triangle; the triangulation's indices valid wherever `TRI::BBox` or a
-`Collide` dereferences them; `SquaredDistance` only on contours that each have a segment (it
-visits every segment through `SHAPE_LINE_CHAIN::Segment`, whose wxCHECK fallback is outside the
-domain; the whole set is checked, so a contour the loop would not reach is refused too);
-`CacheTriangulation` only on an empty set. `Subset`'s own undefined domain and
-`SquaredDistance`'s (a polygon without contours, after every earlier polygon passed the domain)
-are replayed exactly. Rust makes the same domain checks at the same points, so such a request is
-refused alike.
+only on chains whose first and last points differ; the segment iterator's `Get` with an index
+`Segment`'s wxCHECK accepts; `Refine` on at most one triangle; the triangulation's indices valid
+wherever `TRI::BBox` or a `Collide` dereferences them; `SquaredDistance` with every coordinate
+of the set and the query within 2^30 - 1 (below); `CacheTriangulation` only where no outline is
+left to triangulate (below). `Subset`'s own undefined domain and the polygon without contours
+of `SquaredDistance` and of a simplifying `CacheTriangulation` are replayed exactly. Rust makes
+the same domain checks at the same points, so such a request is refused alike.
 
-Configuration: the shared oracle's `ADVANCED_CFG::GetCfg` fails closed. `SquaredDistance( aPoint )`
-never reaches it: per polygon it reads the outline, runs `SHAPE_LINE_CHAIN::PointInside` with
-accuracy 1 and no bounding-box cache on the outline and holes (`rescale` and integer
-comparisons), and otherwise takes `SEG::SquaredDistance` over every segment with holes; the
-oracle runs that genuine callee on polygons, and Rust defers it to p002. `CacheTriangulation`
-reaches it on any outline: both branches of its loop construct a `POLYGON_TRIANGULATION`, whose
-constructor reads `m_TriangulateSimplificationLevel`; only the empty set is replayed. Simplifying
-an empty set (`splitCollinearOutlines` and a Clipper2 union of nothing) reads no configuration,
-so `aSimplify` is replayed there.
+`SquaredDistance( aPoint )`: without polygons it returns `ECOORD_MAX` and reads nothing, so the
+query is unrestricted. Otherwise it visits every polygon: the outline (`m_polys[i][0]`),
+`SHAPE_LINE_CHAIN::PointInside` with accuracy 1 and no bounding-box cache on the outline and
+holes (`rescale` and integer comparisons), then `SEG::SquaredDistance` to the segments with
+holes until one is at distance 0. A contour without segments reaches `SHAPE_LINE_CHAIN::Segment`'s
+defined wxCHECK fallback (the last point as a degenerate segment, or the origin for an empty
+chain); the oracle records the assertion, so such contours are replayed whether or not the
+loop reaches them (`hand-distance-unvisited-singleton-hole` stops before its hole and records
+none). The bound 2^30 - 1 on every point and the query is sufficient for this arc-free path:
+every `int` difference fits, `PointInside`'s `int` `rescale` numerator and rounding term fit
+`int64` (its quotient narrows to `int`, defined in C++20), and `SEG`'s dot products and squared
+norms stay below 8 * B^2 < 2^63; `CrossWide` and the `double` quotient stay in range. It is a
+uniform bound, so a point beyond it is refused even in a contour the loop would not reach.
 
-The `wxASSERT_MSG` of `SquaredDistance` with `aOutlineOnly` (a deferred callee) is recorded by
-the oracle's assertion recorder with TRI's wxCHECKs.
+Configuration: the shared oracle's `ADVANCED_CFG::GetCfg` fails closed. `SquaredDistance` never
+reaches it. `CacheTriangulation` reaches it for every outline its loop triangulates: both
+branches construct a `POLYGON_TRIANGULATION`, whose constructor reads
+`m_TriangulateSimplificationLevel`. Without `aSimplify` the loop runs over the set itself, so
+only the empty set is replayed. With it, the loop runs over a simplified copy:
+`splitCollinearOutlines` splits nothing in an outline of at most two points, and the Clipper2
+union of contours of at most two points encloses no area, so no outline is left, the loop never
+runs and the fallback loop has nothing to fracture. A simplifying call is replayed on sets whose
+contours all have at most two points within 2^20 (`hand-cache-simplify-open-segment`,
+`hand-cache-simplify-degenerate-set`, the `cache-*` family); a longer contour stays outside the
+verified domain.
+
+The wxCHECK of `Segment` that `SquaredDistance` reaches and the `wxASSERT_MSG` of
+`SquaredDistance` with `aOutlineOnly` (deferred callees) are recorded by the oracle's assertion
+recorder with TRI's wxCHECKs.
 
 ## Generator
 
 `generate_cases.py` replays every program on an exact integer model of the adapter (no float
-arithmetic, no libm). Random programs grow step by step; a step the model refuses is kept in one
-program in four (a control) and cut otherwise. `--check` verifies the committed bytes.
+arithmetic, no libm). The model only classifies: generation never consults it, so a model
+correction reclassifies programs without rewriting any. The families of the first corpus
+(`6f6a7bb679`) draw from one shared generator and cut three in four of the programs that corpus
+refused before the refused step; `legacy_generation.json` freezes those 2628 decisions and the
+shared state where the `distance-*` family of `99cc353158` began, so every earlier program keeps
+its identifier and exact input. Later families (`sqdist-*`, `cache-*`) draw from generators
+seeded by the program's own name and are never cut. `--check` verifies the committed bytes.
 
 ## Evidence (local, diagnostic; hosted CI is the reference)
 
@@ -127,20 +148,24 @@ poppler-glib development package the shared oracle needs was unpacked into a pri
 
 | Check | Result |
 | --- | --- |
-| difftest `--partial` | 4166 cases, 3327 compared, 839 deferred, 0 failures, 0 unprocessed |
-| controls | 751 refused as recorded on both programs (101 after a Rust deferral, where Rust's reply is that deferral) |
+| difftest `--partial` | 4523 cases, 3326 compared, 1197 deferred, 0 failures, 0 unprocessed |
+| oracle | a result for every public case: no refusal, no exception, no configuration read |
+| controls | 858 refused as recorded on both programs (154 after a Rust deferral, where Rust's reply is that deferral) |
 | wasm replay | every case and control identical, import-free |
 | generator `--check` | identical on Windows and in WSL |
 | model | every public case's Rust reply is the result or the exact deferral the replay predicts |
+| earlier programs | all 4654 of `6f6a7bb679` and all 4917 of `99cc353158` present under their identifiers; every `6f6a7bb679` input unchanged |
 
-Deferred cases by owner (the first deferral Rust reaches): `mergeFirstLastPointIfNeeded` 271,
-`SHAPE::Collide( const SHAPE* )` 168, `GetRelativeIndices` 100, `SquaredDistance` 77, `TRI::BBox` 57,
-`Segment` 38, `cacheTriangulation` 27, `Append( const SHAPE_POLY_SET& )` 26, `Refine` 15,
-`SHAPE_LINE_CHAIN_BASE::Collide` 15, `Inflate` 13, `Subset` 12, `TRIANGULATED_POLYGON::operator=` 8,
-its copy constructor 6, `AddTriangle` 6. Controls: 650 undefined (57 after a Rust deferral), 73
-outside a deferred call's verified domain (34 after a Rust deferral), 28 malformed (10 after a Rust
-deferral: an empty iterator slot left by `IterateFromVertexWithHoles`'s exception, or iterators of
-different kinds). Every undefined control on an iterator of a destroyed set (14) refuses a call
+Deferred cases by owner (the first deferral Rust reaches): `mergeFirstLastPointIfNeeded` 415,
+`SquaredDistance` 231, `SHAPE::Collide( const SHAPE* )` 168, `GetRelativeIndices` 94,
+`cacheTriangulation` 91, `TRI::BBox` 61, `Segment` 38, `Append( const SHAPE_POLY_SET& )` 27,
+`Refine` 15, `SHAPE_LINE_CHAIN_BASE::Collide` 15, `Inflate` 13, `Subset` 9,
+`TRIANGULATED_POLYGON::operator=` 8, its copy constructor 6, `AddTriangle` 6. The oracle runs 51
+simplifying `CacheTriangulation` calls on nonempty degenerate sets and records `Segment`'s wxCHECK
+in 133 distance cases. Controls: 677 undefined (69 after a Rust deferral), 151 outside a deferred
+call's verified domain (73 after a Rust deferral), 30 malformed (12 after a Rust deferral: an
+empty iterator slot left by `IterateFromVertexWithHoles`'s exception, or iterators of different
+kinds). Every undefined control on an iterator of a destroyed set (14) refuses a call
 that reads `m_poly` on its path; the destroyed set's `operator bool` before the last polygon is
 public (`hand-dangling-bool-*`, mutable and const).
 
@@ -153,6 +178,7 @@ public (`hand-dangling-bool-*`, mutable and const).
   results are compared.
 - The segment iterator's `Get` defers at `Segment`; every other iterator body is compared.
 - `SquaredDistance` and `cacheTriangulation` defer to p002: the oracle executes them on their
-  domain (polygons for `SquaredDistance`), and they become comparable when p002 ports them. Its
+  domain (polygons for `SquaredDistance`, sets that leave no outline to triangulate for
+  `cacheTriangulation`), and they become comparable when p002 ports them. Its
   `PointInside` narrows `rescale`'s 64-bit quotient to `int`, which wraps (defined in C++20) for
   a nearly horizontal edge and a distant point; the p002 port must reproduce that.
