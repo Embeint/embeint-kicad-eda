@@ -11,21 +11,20 @@ workflow triggers") derives the inputs from the job itself:
   kind of a named package, normal and build dependencies of the rest. Plus
   rust/Cargo.toml, rust/Cargo.lock and rust/vendor/**, and any other rust/ file
   the job names.
-* Oracle: the shared harness every adapter is built and driven through
-  (HARNESS), and the unit's own overlay files: those that name one of the job's
-  units, those the job or its named crates refer to by path, their local
-  includes, and reference/ sources that include one of those headers.
-  CMakeLists.txt and registry.cpp gain an entry for every new adapter; they are
-  not a unit's input. The rust-port gate builds the same oracle and compares
-  every unit's corpus, so it is the cross-unit check for them.
+* Oracle: for a job that runs port/oracle/build.sh, the shared files every
+  adapter is built, registered, tested and driven through (HARNESS, including
+  CMakeLists.txt and registry.cpp). And the unit's own overlay files: those
+  that name one of the job's units, those the job or its named crates refer to
+  by path, their local includes, and reference/ sources that include one of
+  those headers.
 * Records: both .gitattributes files, and for every unit the job names its
   case, golden, golden evidence and unit record. And the workflow itself.
 
 Extra filter entries are kept (an input the derivation cannot see, such as a
 generator another unit's script imports) when they match a tracked file and
-are not already covered. A filter must not match CMakeLists.txt or
-registry.cpp. Every apt-get update/install in a rust-*.yml workflow must retry
-downloads (Acquire::Retries).
+are not already covered. An extra must not be a glob over port/oracle/ (name
+the files the job reads). Every apt-get update/install in a rust-*.yml workflow
+must retry downloads (Acquire::Retries).
 
   check_live_triggers.py                  check every live workflow (exit 1 on drift)
   check_live_triggers.py --write          rewrite the filters to the derived paths
@@ -47,16 +46,16 @@ WORKFLOWS = ".github/workflows"
 LIVE_GLOB = "rust-*-live.yml"
 ORACLE = "port/oracle/"
 
-# Shared harness: a change here changes how every adapter is built or driven.
+# Shared harness: a change here changes how every adapter is built, registered, tested
+# or driven. CMakeLists.txt (flags, optional-dependency branches, wrapper lists) and
+# registry.cpp (shared input validators) also feed checks only the live jobs run, such
+# as compiled object bindings and wrapper lists, so they are in every oracle job's filter.
 HARNESS = tuple(ORACLE + name for name in (
-    "audit.py", "build.sh", "main.cpp", "pin.py", "prepare.py", "protocol.cpp",
-    "protocol.h", "registry.h", "verify_archive.py"))
-# Appended to by every new adapter: compared by the rust-port gate, never a unit's input.
-SHARED_REGISTRATION = (ORACLE + "CMakeLists.txt", ORACLE + "registry.cpp")
-# Descriptions of every unit, and tests of the harness itself that only build.sh's
-# ctest (in every live job and the gate) runs: not a unit's input.
-NOT_UNIT_INPUTS = SHARED_REGISTRATION + tuple(ORACLE + name for name in (
-    "README.md", "validation.md", "test_protocol.py", "test_guards.py", "test_dispatch.cpp"))
+    ".gitattributes", "CMakeLists.txt", "audit.py", "build.sh", "main.cpp", "pin.py",
+    "prepare.py", "protocol.cpp", "protocol.h", "registry.cpp", "registry.h",
+    "test_dispatch.cpp", "test_guards.py", "test_protocol.py", "verify_archive.py"))
+# Descriptions of every unit, neither built nor run: not a unit's input.
+NOT_UNIT_INPUTS = tuple(ORACLE + name for name in ("README.md", "validation.md", ".gitignore"))
 RECORDS = (".gitattributes", "port/.gitattributes")
 CARGO = ("rust/Cargo.toml", "rust/Cargo.lock", "rust/vendor/**")
 APT = re.compile(r"\bapt-get\b(?P<args>[^\n]*?)\b(?P<verb>update|install)\b")
@@ -178,8 +177,8 @@ def oracle_inputs(root, files, units, references):
     texts = {path: read_text(root, path) for path in overlay if path not in excluded}
     chosen = {path for path, text in texts.items() if mentions_unit(text, units)}
     # A file the job or its crates name is an input even when shared (a native harness
-    # that copies protocol.cpp), except the registration files the gate covers.
-    chosen |= {path for path in references if path in files and path not in SHARED_REGISTRATION}
+    # that copies protocol.cpp).
+    chosen |= {path for path in references if path in files and path not in NOT_UNIT_INPUTS}
     changed = True
     while changed:
         changed = False
@@ -311,9 +310,8 @@ def analyse(root, workflow, files, packages, all_units, text=None):
             errors.append(f"negated path not supported: {entry}")
             continue
         hits = [path for path in files if matches(entry, path)]
-        bad = [path for path in SHARED_REGISTRATION if matches(entry, path)]
-        if bad:
-            errors.append(f"{entry} matches shared registration {', '.join(bad)} (the gate covers it)")
+        if entry.startswith(ORACLE) and any(char in entry for char in "*?["):
+            errors.append(f"{entry} is a glob over the oracle overlay: name the files the job reads")
         elif not hits:
             errors.append(f"extra path matches no tracked file: {entry}")
         elif all(any(matches(path_, hit) for path_ in derived) for hit in hits):

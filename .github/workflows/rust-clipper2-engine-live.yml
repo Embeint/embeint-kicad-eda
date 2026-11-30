@@ -17,6 +17,8 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/oracle/.gitattributes
+      - port/oracle/CMakeLists.txt
       - port/oracle/audit.py
       - port/oracle/build.sh
       - port/oracle/main.cpp
@@ -24,7 +26,11 @@ on:
       - port/oracle/prepare.py
       - port/oracle/protocol.cpp
       - port/oracle/protocol.h
+      - port/oracle/registry.cpp
       - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/clipper2-engine-p001-controls.jsonl
       - port/oracle/reference/clipper2_include_p002_guard.cpp

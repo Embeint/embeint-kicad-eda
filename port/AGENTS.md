@@ -142,21 +142,24 @@ the job and the gate fails on drift. The inputs are:
   `-p` or runs from `rust/target`, `kicad-difftest` included, plus
   `rust/Cargo.toml`, `rust/Cargo.lock`, `rust/vendor/**` and any other `rust/`
   file the job names;
-- for a job that runs `port/oracle/build.sh`, the shared harness every adapter is
-  built and driven through (`audit.py`, `build.sh`, `main.cpp`, `pin.py`,
-  `prepare.py`, `protocol.*`, `registry.h`, `verify_archive.py`);
+- for a job that runs `port/oracle/build.sh`, every shared file the oracle is
+  built, registered, tested and driven through: `CMakeLists.txt`, `registry.cpp`,
+  `registry.h`, `audit.py`, `build.sh`, `main.cpp`, `pin.py`, `prepare.py`,
+  `protocol.*`, `verify_archive.py`, the harness self-tests and
+  `port/oracle/.gitattributes`. These feed checks only the live jobs run
+  (compiled object bindings, wrapper lists, optional-dependency branches, shared
+  input validators), so no job leaves them to the gate;
 - the unit's own oracle files: overlay files that name one of the job's units,
   files the job or its crates name by path, their local includes, and
   `reference/` sources that include one of those headers;
 - both `.gitattributes` files, each unit's case, golden, golden evidence and
   unit record, and the workflow itself.
 
-Never add `port/oracle/**`, `CMakeLists.txt` or `registry.cpp`: every new adapter
-appends to them, and the gate covers them. Write a new unit's workflow with a
-`pull_request` `paths:` list naming at least the workflow itself, then run
-`python port/tools/check_live_triggers.py --write` to generate its filter; keep an
-input the derivation cannot see (another unit's case generator, say) as an extra
-entry below the generated list, with a comment. `--triggered <base>` lists the live
+Write a new unit's workflow with a `pull_request` `paths:` list naming at least
+the workflow itself, then run `python port/tools/check_live_triggers.py --write`
+to generate its filter; keep an input the derivation cannot see (another unit's
+case generator, say) as an extra entry below the generated list, with a comment.
+An extra must name files, not glob over `port/oracle/`. `--triggered <base>` lists the live
 jobs a branch runs. Every `apt-get update` and `install` uses
 `-o Acquire::Retries=5`.
 
