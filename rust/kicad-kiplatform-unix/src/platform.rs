@@ -9,18 +9,18 @@ use kicad_kiplatform::environment::{EnvPlatform, ProxyConfig};
 use kicad_kiplatform::io::{
     FileLock, FileLockState, IoPlatform, MappedFile, RuntimeError, TargetAttrs,
 };
-use kicad_kiplatform::owners::OS_COMMON_UI;
 use kicad_kiplatform::printing::{PrintResult, PrintingPlatform};
 use kicad_kiplatform::secrets::{GetDone, SecretsPlatform, StoreDone};
 use kicad_map_helpers::WxString;
 
+use crate::common_io::CommonIo;
 use crate::environment::{BuildConfig, REFERENCE_BUILD};
 use crate::host::UnixHost;
 use crate::printing::{Printing, WxPrintData};
-use crate::{app, environment, io, printing, secrets, Ptr, Result, UnixError};
+use crate::{app, common_io, environment, io, printing, secrets, Ptr, Result, UnixError};
 
 /// The Linux platform over a host: the host, the wxWidgets build `ENV::Init` is compiled
-/// against, and `printing.cpp`'s `s_lastSettings`.
+/// against, `printing.cpp`'s `s_lastSettings` and `os/common/io.cpp`'s `s_counter`.
 pub struct UnixPlatform<H> {
     /// The effects.
     pub host: H,
@@ -28,16 +28,19 @@ pub struct UnixPlatform<H> {
     pub build: BuildConfig,
     /// `printing.cpp`'s translation-unit state.
     pub printing: Printing,
+    /// `os/common/io.cpp`'s translation-unit state.
+    pub common_io: CommonIo,
 }
 
 impl<H: UnixHost> UnixPlatform<H> {
-    /// A platform with the process state the reference starts with (`s_lastSettings` null),
-    /// for the pinned reference build.
+    /// A platform with the process state the reference starts with (`s_lastSettings` null,
+    /// `s_counter` zero), for the pinned reference build.
     pub fn new(host: H) -> Self {
         Self {
             host,
             build: REFERENCE_BUILD,
             printing: Printing::default(),
+            common_io: CommonIo::default(),
         }
     }
 
@@ -52,14 +55,6 @@ impl<H: UnixHost> UnixPlatform<H> {
         self.printing
             .print_pdf_fit(&mut self.host, file, fit_to_page, current_page)
     }
-}
-
-/// A member of `os/common/io.cpp`, owned by [`OS_COMMON_UI`].
-fn common_io<T>(upstream: &'static str) -> Result<T> {
-    Err(UnixError::Unported {
-        upstream,
-        unit: OS_COMMON_UI,
-    })
 }
 
 impl<H: UnixHost> AppPlatform for UnixPlatform<H> {
@@ -203,36 +198,38 @@ impl<H: UnixHost> IoPlatform for UnixPlatform<H> {
     fn flush_to_disk(&mut self, fp: Option<&mut Ptr>) -> Result<bool> {
         io::flush_to_disk(&mut self.host, fp.map(|fp| *fp))
     }
-    fn flush_directory(&mut self, _dir_path: &WxString) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FlushDirectory
-        common_io("KIPLATFORM::IO::FlushDirectory")
+    fn flush_directory(&mut self, dir_path: &WxString) -> Result<bool> {
+        common_io::flush_directory(&mut self.host, dir_path)
     }
     fn atomic_rename(
         &mut self,
-        _src: &WxString,
-        _dst: &WxString,
-        _error: Option<&mut WxString>,
+        src: &WxString,
+        dst: &WxString,
+        error: Option<&mut WxString>,
     ) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::AtomicRename
-        common_io("KIPLATFORM::IO::AtomicRename")
+        common_io::atomic_rename(&mut self.host, src, dst, error)
     }
-    fn make_sibling_temp_path(&mut self, _target_path: &WxString) -> Result<WxString> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::MakeSiblingTempPath
-        common_io("KIPLATFORM::IO::MakeSiblingTempPath")
+    fn make_sibling_temp_path(&mut self, target_path: &WxString) -> Result<WxString> {
+        common_io::make_sibling_temp_path(&mut self.host, &mut self.common_io, target_path)
     }
     fn open_unique_sibling_temp_file(
         &mut self,
-        _target_path: &WxString,
-        _mode: &WxString,
-        _temp_path_out: Option<&mut WxString>,
-        _error: Option<&mut WxString>,
+        target_path: &WxString,
+        mode: &WxString,
+        temp_path_out: Option<&mut WxString>,
+        error: Option<&mut WxString>,
     ) -> Result<Option<Ptr>> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::OpenUniqueSiblingTempFile
-        common_io("KIPLATFORM::IO::OpenUniqueSiblingTempFile")
+        common_io::open_unique_sibling_temp_file(
+            &mut self.host,
+            &mut self.common_io,
+            target_path,
+            mode,
+            temp_path_out,
+            error,
+        )
     }
-    fn resolve_symlink_target(&mut self, _path: &WxString) -> Result<WxString> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::ResolveSymlinkTarget
-        common_io("KIPLATFORM::IO::ResolveSymlinkTarget")
+    fn resolve_symlink_target(&mut self, path: &WxString) -> Result<WxString> {
+        common_io::resolve_symlink_target(&mut self.host, path)
     }
     fn capture_target_attributes(&mut self, path: &WxString) -> Result<TargetAttrs> {
         Ok(io::capture_target_attributes(path))
@@ -242,21 +239,25 @@ impl<H: UnixHost> IoPlatform for UnixPlatform<H> {
     }
     fn commit_temp_file(
         &mut self,
-        _temp_path: &WxString,
-        _target_path: &WxString,
-        _error: Option<&mut WxString>,
+        temp_path: &WxString,
+        target_path: &WxString,
+        error: Option<&mut WxString>,
     ) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::CommitTempFile
-        common_io("KIPLATFORM::IO::CommitTempFile")
+        common_io::commit_temp_file(&mut self.host, temp_path, target_path, error)
     }
     fn atomic_write_file(
         &mut self,
-        _target_path: &WxString,
-        _data: &[u8],
-        _error: Option<&mut WxString>,
+        target_path: &WxString,
+        data: &[u8],
+        error: Option<&mut WxString>,
     ) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::AtomicWriteFile
-        common_io("KIPLATFORM::IO::AtomicWriteFile")
+        common_io::atomic_write_file(
+            &mut self.host,
+            &mut self.common_io,
+            target_path,
+            data,
+            error,
+        )
     }
     fn mapped_file_open(
         &mut self,
@@ -269,49 +270,40 @@ impl<H: UnixHost> IoPlatform for UnixPlatform<H> {
     }
     fn file_lock_acquire(
         &mut self,
-        _lock: &mut FileLock,
-        _path: &WxString,
-        _created: &mut bool,
+        lock: &mut FileLock,
+        path: &WxString,
+        created: &mut bool,
     ) -> Result<FileLockState> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::Acquire
-        common_io("KIPLATFORM::IO::FILE_LOCK::Acquire")
+        common_io::file_lock_acquire(&mut self.host, lock, path, created)
     }
     fn file_lock_open_for_inspect(
         &mut self,
-        _lock: &mut FileLock,
-        _path: &WxString,
-        _held_by_another: &mut bool,
+        lock: &mut FileLock,
+        path: &WxString,
+        held_by_another: &mut bool,
     ) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::OpenForInspect
-        common_io("KIPLATFORM::IO::FILE_LOCK::OpenForInspect")
+        common_io::file_lock_open_for_inspect(&mut self.host, lock, path, held_by_another)
     }
-    fn file_lock_is_open(&self, _lock: &FileLock) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::IsOpen
-        common_io("KIPLATFORM::IO::FILE_LOCK::IsOpen")
+    fn file_lock_is_open(&self, lock: &FileLock) -> Result<bool> {
+        Ok(common_io::file_lock_is_open(lock))
     }
-    fn file_lock_read_all(&self, _lock: &FileLock, _contents: &mut Vec<u8>) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::ReadAll
-        common_io("KIPLATFORM::IO::FILE_LOCK::ReadAll")
+    fn file_lock_read_all(&mut self, lock: &FileLock, contents: &mut Vec<u8>) -> Result<bool> {
+        common_io::file_lock_read_all(&mut self.host, lock, contents)
     }
-    fn file_lock_rewrite(&mut self, _lock: &mut FileLock, _contents: &[u8]) -> Result<bool> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::Rewrite
-        common_io("KIPLATFORM::IO::FILE_LOCK::Rewrite")
+    fn file_lock_rewrite(&mut self, lock: &mut FileLock, contents: &[u8]) -> Result<bool> {
+        common_io::file_lock_rewrite(&mut self.host, lock, contents)
     }
-    fn file_lock_release(&mut self, _lock: &mut FileLock) -> Result<()> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::Release
-        common_io("KIPLATFORM::IO::FILE_LOCK::Release")
+    fn file_lock_release(&mut self, lock: &mut FileLock) -> Result<()> {
+        common_io::file_lock_release(&mut self.host, lock)
     }
-    fn file_lock_destroy(&mut self, _lock: FileLock) -> Result<()> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::~FILE_LOCK
-        common_io("KIPLATFORM::IO::FILE_LOCK::~FILE_LOCK")
+    fn file_lock_destroy(&mut self, lock: FileLock) -> Result<()> {
+        common_io::file_lock_destroy(&mut self.host, lock)
     }
-    fn file_lock_move_construct(&mut self, _other: &mut FileLock) -> Result<FileLock> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::FILE_LOCK(FILE_LOCK&&)
-        common_io("KIPLATFORM::IO::FILE_LOCK::FILE_LOCK(FILE_LOCK&&)")
+    fn file_lock_move_construct(&mut self, other: &mut FileLock) -> Result<FileLock> {
+        common_io::file_lock_move_construct(&mut self.host, other)
     }
-    fn file_lock_move_assign(&mut self, _lock: &mut FileLock, _other: &mut FileLock) -> Result<()> {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001): KIPLATFORM::IO::FILE_LOCK::operator=(FILE_LOCK&&)
-        common_io("KIPLATFORM::IO::FILE_LOCK::operator=(FILE_LOCK&&)")
+    fn file_lock_move_assign(&mut self, lock: &mut FileLock, other: &mut FileLock) -> Result<()> {
+        common_io::file_lock_move_assign(&mut self.host, lock, other)
     }
 }
 

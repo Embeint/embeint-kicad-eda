@@ -157,7 +157,7 @@ impl IoPlatform for Recorder {
     fn file_lock_is_open(&self, _: &FileLock) -> Result<bool, Infallible> {
         Ok(false)
     }
-    fn file_lock_read_all(&self, _: &FileLock, _: &mut Vec<u8>) -> Result<bool, Infallible> {
+    fn file_lock_read_all(&mut self, _: &FileLock, _: &mut Vec<u8>) -> Result<bool, Infallible> {
         Ok(false)
     }
     fn file_lock_rewrite(&mut self, _: &mut FileLock, _: &[u8]) -> Result<bool, Infallible> {
