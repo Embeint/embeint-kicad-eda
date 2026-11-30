@@ -386,9 +386,11 @@ pub trait IoPlatform {
     /// `bool FILE_LOCK::IsOpen() const` (`os/common/io.cpp`).
     fn file_lock_is_open(&self, lock: &FileLock) -> Result<bool, Self::Error>;
 
-    /// `bool FILE_LOCK::ReadAll( std::string& aContents ) const` (`os/common/io.cpp`).
+    /// `bool FILE_LOCK::ReadAll( std::string& aContents ) const` (`os/common/io.cpp`). The
+    /// member is `const` for the lock (`&FileLock`); it seeks and reads the descriptor, so the
+    /// platform making those calls is `&mut`.
     fn file_lock_read_all(
-        &self,
+        &mut self,
         lock: &FileLock,
         contents: &mut Vec<u8>,
     ) -> Result<bool, Self::Error>;

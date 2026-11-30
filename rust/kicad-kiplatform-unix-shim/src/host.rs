@@ -4,13 +4,14 @@
 //! fake does and answers from the case's host script with the same validation and messages;
 //! handles are numbered in creation order with the same counter.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
 use kicad_kiplatform_unix::host::{
     Attribute, Conv, List, Mapping, PendingLookup, PendingStore, PrintSignals, ProxyList,
-    SecretSchema, Signal, StatBuf, Trace, UnixHost, WxAssert,
+    ReadReply, SecretSchema, Signal, StatBuf, Trace, UnixHost, Warning, WxAssert,
+    ATOMIC_SAVE_TRACE, PRINTING_TRACE,
 };
 use kicad_kiplatform_unix::{GStr, Ptr, UnixError};
 use kicad_map_helpers::{WChar, WxString};
@@ -18,7 +19,7 @@ use serde_json::{json, Map, Value};
 
 use crate::json::{
     bits, check_keys, hex, read_bits, read_bool, read_c_text, read_hex, read_integer, read_text,
-    units, Refusal, MAX_ENTRIES, MAX_HANDLES, MAX_REPLIES,
+    units, Refusal, MAX_BYTES, MAX_ENTRIES, MAX_HANDLES, MAX_REPLIES,
 };
 
 /// A scripted converter rule (`SCRIPTED_CONV`).
@@ -170,6 +171,14 @@ pub struct ScriptedHost {
     in_draw_page: bool,
     /// `_exit`: how this process ends when a body terminates it.
     pub exit: fn(i32) -> !,
+    /// The scripted `errno`, which the adapter sets to zero when it arms a case.
+    errno: Cell<i32>,
+    /// Per recorded function, the `errno` values its calls set in order (`errno`).
+    errno_queues: RefCell<BTreeMap<String, VecDeque<i32>>>,
+    /// Whether the `KICAD_ATOMIC_SAVE` trace mask is enabled (`atomic_save_trace`).
+    atomic_save_trace: bool,
+    /// `wxLog::IsEnabled()`, which `wxLogNull` clears and restores.
+    logging: bool,
 }
 
 /// The default `_exit`: a scripted host in a shared process never terminates; the shim runs
@@ -186,8 +195,10 @@ pub const REPLY_FUNCTIONS: &[&str] = &[
     "close",
     "closedir",
     "fclose",
+    "fdopen",
     "fflush",
     "fileno",
+    "flock",
     "fnmatch",
     "fopen",
     "fread",
@@ -195,6 +206,8 @@ pub const REPLY_FUNCTIONS: &[&str] = &[
     "fstat",
     "fsync",
     "ftell",
+    "ftruncate",
+    "fwrite",
     "g_drive_is_removable",
     "g_file_find_enclosing_mount",
     "g_file_get_basename",
@@ -212,7 +225,9 @@ pub const REPLY_FUNCTIONS: &[&str] = &[
     "gtk_print_operation_new",
     "gtk_print_operation_run",
     "gtk_widget_get_toplevel",
+    "getpid",
     "gtk_widget_is_toplevel",
+    "lseek",
     "lstat",
     "madvise",
     "mmap",
@@ -223,9 +238,11 @@ pub const REPLY_FUNCTIONS: &[&str] = &[
     "poppler_document_get_page",
     "poppler_document_new_from_file",
     "posix_fadvise",
+    "read",
     "readdir",
     "readlink",
     "realpath",
+    "rename",
     "secret_password_clear_sync",
     "secret_password_lookup_finish",
     "secret_password_lookup_sync",
@@ -234,10 +251,19 @@ pub const REPLY_FUNCTIONS: &[&str] = &[
     "secret_service_search_sync",
     "setpriority",
     "stat",
+    "strerror",
     "syscall",
+    "unlink",
+    "write",
+    "wxFileName::FileExists",
     "wxGetActiveWindow",
     "wxGetTopLevelParent",
+    "wxRemoveFile",
 ];
+
+/// The recorded functions whose calls a host script may give `errno` values
+/// (`ERRNO_FUNCTIONS`): the calls `os/common/io.cpp` reads `errno` after.
+pub const ERRNO_FUNCTIONS: &[&str] = &["fclose", "fdopen", "flock", "fsync", "open", "rename"];
 
 /// A refusal raised inside a host call, carried through the port as a host error.
 fn host_refusal(message: String) -> UnixError {
@@ -305,6 +331,10 @@ impl ScriptedHost {
             current_fit: true,
             in_draw_page: false,
             exit: abort_exit,
+            errno: Cell::new(0),
+            errno_queues: RefCell::new(BTreeMap::new()),
+            atomic_save_trace: false,
+            logging: true,
         };
         // nlohmann iterates object keys in sorted order.
         let mut keys: Vec<&String> = object.keys().collect();
@@ -312,6 +342,43 @@ impl ScriptedHost {
         for key in keys {
             let value = &object[key.as_str()];
             match key.as_str() {
+                "atomic_save_trace" => {
+                    host.atomic_save_trace = read_bool(value, "atomic_save_trace")?;
+                }
+                "errno" => {
+                    let Some(queues) = value.as_object() else {
+                        return Err(Refusal::Input("expected errno object".into()));
+                    };
+                    let mut functions: Vec<&String> = queues.keys().collect();
+                    functions.sort();
+                    for function in functions {
+                        if !ERRNO_FUNCTIONS.contains(&function.as_str()) {
+                            return Err(Refusal::Input(format!(
+                                "unknown errno function: {function}"
+                            )));
+                        }
+                        let Some(queue) = queues[function.as_str()]
+                            .as_array()
+                            .filter(|q| q.len() <= MAX_REPLIES)
+                        else {
+                            return Err(Refusal::Input(format!(
+                                "expected errno array: {function}"
+                            )));
+                        };
+                        let mut values = VecDeque::new();
+                        for entry in queue {
+                            values.push_back(read_integer(
+                                entry,
+                                "errno",
+                                i64::from(i32::MIN),
+                                i64::from(i32::MAX),
+                            )? as i32);
+                        }
+                        host.errno_queues
+                            .borrow_mut()
+                            .insert(function.clone(), values);
+                    }
+                }
                 "libc" => host.libc = Mode::read(value, "libc")?,
                 "filename" => host.file_name = Mode::read(value, "filename")?,
                 "env" => {
@@ -360,8 +427,21 @@ impl ScriptedHost {
         Ok(host)
     }
 
+    /// `record( call )`: append the call, then set `errno` from the function's queue while it
+    /// has a value left.
     fn record(&self, call: Value) {
+        let function = call.get("fn").and_then(Value::as_str).map(str::to_owned);
         self.calls.borrow_mut().push(call);
+        if let Some(function) = function {
+            if let Some(value) = self
+                .errno_queues
+                .borrow_mut()
+                .get_mut(&function)
+                .and_then(VecDeque::pop_front)
+            {
+                self.errno.set(value);
+            }
+        }
     }
 
     /// `label( pointer, kind )` / `newHandle( kind )`.
@@ -545,6 +625,14 @@ fn literal(text: &str) -> Vec<WChar> {
     text.bytes().map(WChar::from).collect()
 }
 
+/// The units a `%s` of a `wxString` argument prints (`%ls` of `wc_str()`): up to the first NUL.
+fn printed(text: &[WChar]) -> &[WChar] {
+    match text.iter().position(|&u| u == 0) {
+        Some(end) => text.get(..end).unwrap_or(text),
+        None => text,
+    }
+}
+
 impl UnixHost for ScriptedHost {
     fn wx_get_env(&mut self, var: &WxString, want_value: bool) -> HostResult<Option<WxString>> {
         self.record(json!({"fn": "wxGetEnv", "var": units(var), "value_ptr": want_value}));
@@ -635,10 +723,22 @@ impl UnixHost for ScriptedHost {
     }
 
     fn wx_log_trace(&mut self, mask: &str, trace: Trace<'_>) -> HostResult<()> {
-        // The mask is converted with wxConvLibc before IsAllowedTraceMask.
-        if !self.trace || self.libc_literal(mask.as_bytes()).as_deref() != Some(&literal(mask)[..])
-        {
-            return Ok(());
+        match trace {
+            Trace::PopplerLoad { .. } | Trace::GtkPrint { .. } => {
+                // The narrow mask is converted with wxConvLibc before IsAllowedTraceMask.
+                if mask != PRINTING_TRACE
+                    || !self.trace
+                    || self.libc_literal(mask.as_bytes()).as_deref() != Some(&literal(mask)[..])
+                {
+                    return Ok(());
+                }
+            }
+            Trace::CopyPermissions { .. } => {
+                // A wide mask, compared as it is.
+                if mask != ATOMIC_SAVE_TRACE || !self.atomic_save_trace {
+                    return Ok(());
+                }
+            }
         }
         // wxLog prefixes a trace message with its mask: "(mask) ".
         let mut message = literal("(");
@@ -657,6 +757,13 @@ impl UnixHost for ScriptedHost {
             Trace::GtkPrint { message: text } => {
                 message.extend(literal("GTK print failed: "));
                 message.extend(self.libc_argument(text));
+            }
+            Trace::CopyPermissions { target, temp } => {
+                message.extend(literal("Cannot copy permissions from '"));
+                message.extend_from_slice(printed(target));
+                message.extend(literal("' to '"));
+                message.extend_from_slice(printed(temp));
+                message.extend(literal("'"));
             }
         }
         self.record(json!({"fn": "wxLogTrace", "message": message}));
@@ -1049,6 +1156,155 @@ impl UnixHost for ScriptedHost {
     fn access(&mut self, path: &[u8], mode: i32) -> HostResult<i32> {
         self.record(json!({"fn": "access", "path": hex(path), "mode": mode}));
         self.reply_i32("access")
+    }
+
+    fn errno(&mut self) -> HostResult<i32> {
+        Ok(self.errno.get())
+    }
+
+    fn strerror(&mut self, errnum: i32) -> HostResult<Vec<u8>> {
+        self.record(json!({"fn": "strerror", "errnum": errnum}));
+        let value = self.reply("strerror")?;
+        lift(read_c_text(&value, "reply strerror"))
+    }
+
+    fn getpid(&mut self) -> HostResult<i32> {
+        self.record(json!({"fn": "getpid"}));
+        self.reply_i32("getpid")
+    }
+
+    fn open_mode(&mut self, path: &[u8], flags: i32, mode: u32) -> HostResult<i32> {
+        self.record(json!({"fn": "open", "path": hex(path), "flags": flags, "mode": mode}));
+        self.reply_i32("open")
+    }
+
+    fn fdopen(&mut self, fd: i32, mode: &[u8]) -> HostResult<Option<Ptr>> {
+        self.record(json!({"fn": "fdopen", "fd": fd, "mode": hex(mode)}));
+        self.optional_handle("fdopen", "FILE")
+    }
+
+    fn unlink(&mut self, path: &[u8]) -> HostResult<i32> {
+        self.record(json!({"fn": "unlink", "path": hex(path)}));
+        self.reply_i32("unlink")
+    }
+
+    fn rename(&mut self, old_path: &[u8], new_path: &[u8]) -> HostResult<i32> {
+        self.record(json!({"fn": "rename", "old": hex(old_path), "new": hex(new_path)}));
+        self.reply_i32("rename")
+    }
+
+    fn realpath_buf(&mut self, path: &[u8]) -> HostResult<Option<Vec<u8>>> {
+        self.record(json!({"fn": "realpath", "path": hex(path), "resolved_null": false}));
+        let resolved = self.reply_c_text("realpath")?;
+        // The resolved path and its NUL must fit the caller's PATH_MAX buffer.
+        if resolved.as_ref().is_some_and(|r| r.len() >= 4096) {
+            return Err(host_refusal("bad reply realpath".into()));
+        }
+        Ok(resolved)
+    }
+
+    fn fwrite(&mut self, data: &[u8], size: u64, count: u64, stream: Ptr) -> HostResult<u64> {
+        self.record(json!({
+            "fn": "fwrite",
+            "stream": self.name(Some(stream)),
+            "size": size,
+            "count": count,
+            "data": hex(data),
+        }));
+        let max = i64::try_from(count).unwrap_or(i64::MAX);
+        Ok(self.reply_integer("fwrite", 0, max)? as u64)
+    }
+
+    fn fseek(&mut self, stream: Ptr, offset: i64, whence: i32) -> HostResult<i32> {
+        self.record(json!({
+            "fn": "fseek",
+            "stream": self.name(Some(stream)),
+            "offset": offset,
+            "whence": whence,
+        }));
+        self.reply_i32("fseek")
+    }
+
+    fn ftell(&mut self, stream: Ptr) -> HostResult<i64> {
+        self.record(json!({"fn": "ftell", "stream": self.name(Some(stream))}));
+        // A length the fallback buffer can be resized to without exhausting the adapter.
+        self.reply_integer("ftell", i64::MIN, MAX_BYTES as i64)
+    }
+
+    fn fread(&mut self, size: u64, count: u64, stream: Ptr) -> HostResult<(u64, Vec<u8>)> {
+        self.record(json!({
+            "fn": "fread",
+            "stream": self.name(Some(stream)),
+            "size": size,
+            "count": count,
+        }));
+        let value = self.reply("fread")?;
+        let bytes = lift(read_hex(&value, "reply fread"))?;
+        if bytes.len() as u64 > size.saturating_mul(count) {
+            return Err(host_refusal("bad reply fread".into()));
+        }
+        let returned = (bytes.len() as u64).checked_div(size).unwrap_or(0);
+        Ok((returned, bytes))
+    }
+
+    fn flock(&mut self, fd: i32, operation: i32) -> HostResult<i32> {
+        self.record(json!({"fn": "flock", "fd": fd, "operation": operation}));
+        self.reply_i32("flock")
+    }
+
+    fn lseek(&mut self, fd: i32, offset: i64, whence: i32) -> HostResult<i64> {
+        self.record(json!({"fn": "lseek", "fd": fd, "offset": offset, "whence": whence}));
+        self.reply_integer("lseek", i64::MIN, i64::MAX)
+    }
+
+    fn read(&mut self, fd: i32, count: u64) -> HostResult<ReadReply> {
+        self.record(json!({"fn": "read", "fd": fd, "count": count}));
+        let value = self.reply("read")?;
+        self.checked(&value, &["result", "bytes"], "reply read")?;
+        let max = i64::try_from(count).unwrap_or(i64::MAX);
+        let result = lift(read_integer(&value["result"], "reply read", -1, max))?;
+        let bytes = lift(read_hex(&value["bytes"], "reply read"))?;
+        let stored = bytes.len() as u64;
+        if stored > count || (result > 0 && i64::try_from(stored) != Ok(result)) {
+            return Err(host_refusal("bad reply read".into()));
+        }
+        Ok((result, bytes))
+    }
+
+    fn write(&mut self, fd: i32, data: &[u8]) -> HostResult<i64> {
+        self.record(json!({"fn": "write", "fd": fd, "data": hex(data)}));
+        let max = i64::try_from(data.len()).unwrap_or(i64::MAX);
+        self.reply_integer("write", -1, max)
+    }
+
+    fn ftruncate(&mut self, fd: i32, length: i64) -> HostResult<i32> {
+        self.record(json!({"fn": "ftruncate", "fd": fd, "length": length}));
+        self.reply_i32("ftruncate")
+    }
+
+    fn wx_file_exists(&mut self, path: &WxString) -> HostResult<bool> {
+        self.record(json!({"fn": "wxFileName::FileExists", "path": units(path)}));
+        self.reply_bool("wxFileName::FileExists")
+    }
+
+    fn wx_remove_file(&mut self, file: &WxString) -> HostResult<bool> {
+        self.record(json!({"fn": "wxRemoveFile", "file": units(file), "logging": self.logging}));
+        self.reply_bool("wxRemoveFile")
+    }
+
+    fn wx_enable_logging(&mut self, enable: bool) -> HostResult<bool> {
+        let previous = self.logging;
+        self.logging = enable;
+        Ok(previous)
+    }
+
+    fn wx_log_warning(&mut self, warning: Warning<'_>) -> HostResult<()> {
+        let Warning::RestoreAttributes { target } = warning;
+        let mut message = literal("Could not restore file attributes on '");
+        message.extend_from_slice(printed(target));
+        message.extend(literal("' after save"));
+        self.record(json!({"fn": "wxLogWarning", "message": message}));
+        Ok(())
     }
 
     fn secret_password_store_sync(

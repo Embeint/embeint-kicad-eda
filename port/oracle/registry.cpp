@@ -65,10 +65,18 @@ void RegisterColor4D( REGISTRY& aRegistry );
 void RegisterIncludeIoP001( REGISTRY& aRegistry );
 void RegisterViewHeadersP001( REGISTRY& aRegistry );
 void RegisterCommonPureP001( REGISTRY& aRegistry );
+void RegisterViewP001( REGISTRY& aRegistry );
 #ifdef ORACLE_KINNG
 // Built only with the system nng headers (see CMakeLists.txt).
 void RegisterKinngInclude( REGISTRY& aRegistry );
 void RegisterKinngSource( REGISTRY& aRegistry );
+#endif
+void RegisterShapePolySetHeaders( REGISTRY& aRegistry );
+void RegisterKiplatformOsCommonUiP001( REGISTRY& aRegistry );
+void RegisterPropertiesP002( REGISTRY& aRegistry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
+// Built only with the system libwayland-client headers, with the wxgtk Wayland adapter.
+void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
 #endif
 
 
@@ -149,6 +157,13 @@ REGISTRY MakeRegistry()
 #ifdef ORACLE_KINNG
     RegisterKinngInclude( registry );
     RegisterKinngSource( registry );
+#endif
+    RegisterShapePolySetHeaders( registry );
+    RegisterKiplatformOsCommonUiP001( registry );
+    RegisterViewP001( registry );
+    RegisterPropertiesP002( registry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
+    RegisterKiplatformWxgtkUiP001( registry );
 #endif
     return registry;
 }

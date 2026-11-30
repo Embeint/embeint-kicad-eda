@@ -168,7 +168,35 @@ pub enum Trace<'a> {
         /// `error->message`.
         message: &'a [u8],
     },
+    /// `wxLogTrace( wxT( "KICAD_ATOMIC_SAVE" ), wxT( "Cannot copy permissions from '%s' to
+    /// '%s'" ), aTargetPath, aTempPath )` (`os/common/io.cpp`, [`ATOMIC_SAVE_TRACE`]): a wide
+    /// mask and format with two `wxString` arguments, all of their units.
+    CopyPermissions {
+        /// `aTargetPath`.
+        target: &'a [WChar],
+        /// `aTempPath`.
+        temp: &'a [WChar],
+    },
 }
+
+/// `wxLogTrace`'s mask in `os/common/io.cpp`, a wide literal: `KICAD_ATOMIC_SAVE`.
+pub const ATOMIC_SAVE_TRACE: &str = "KICAD_ATOMIC_SAVE";
+
+/// The `wxLogWarning` messages of `os/common/io.cpp`, with their raw arguments; wx formats and
+/// delivers them, so formatting is the host's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Warning<'a> {
+    /// `wxLogWarning( wxT( "Could not restore file attributes on '%s' after save" ),
+    /// aTargetPath )`, all of the argument's units.
+    RestoreAttributes {
+        /// `aTargetPath`.
+        target: &'a [WChar],
+    },
+}
+
+/// The result of `read( fd, buf, count )`: the `ssize_t` it returned and the bytes it stored
+/// (`result` of them when it is positive).
+pub type ReadReply = (i64, Vec<u8>);
 
 /// The `char**` list `g_proxy_resolver_lookup` returns: its pointer (for `g_strfreev`) and its
 /// entries before the terminating `NULL`.
@@ -394,6 +422,77 @@ pub trait UnixHost {
 
     /// `access( path, mode )`.
     fn access(&mut self, path: &[u8], mode: i32) -> Result<i32>;
+
+    // ---- C library, os/common/io.cpp ---------------------------------------------------
+
+    /// The calling thread's `errno` as the C++ reads it after a call.
+    fn errno(&mut self) -> Result<i32>;
+
+    /// `strerror( errnum )`: the message bytes before its NUL.
+    fn strerror(&mut self, errnum: i32) -> Result<Vec<u8>>;
+
+    /// `getpid()`.
+    fn getpid(&mut self) -> Result<i32>;
+
+    /// `open( path, flags, mode )` (`open64`) for flags that read the mode (`O_CREAT`); the
+    /// two-argument call is [`UnixHost::open`].
+    fn open_mode(&mut self, path: &[u8], flags: i32, mode: u32) -> Result<i32>;
+
+    /// `fdopen( fd, mode )`.
+    fn fdopen(&mut self, fd: i32, mode: &[u8]) -> Result<Option<Ptr>>;
+
+    /// `unlink( path )`.
+    fn unlink(&mut self, path: &[u8]) -> Result<i32>;
+
+    /// `rename( oldpath, newpath )`.
+    fn rename(&mut self, old_path: &[u8], new_path: &[u8]) -> Result<i32>;
+
+    /// `realpath( path, resolved )` with a caller's `char resolved[PATH_MAX]`: the bytes stored
+    /// there (before their NUL) when the call returned `resolved`, `None` when it returned null.
+    fn realpath_buf(&mut self, path: &[u8]) -> Result<Option<Vec<u8>>>;
+
+    /// `fwrite( ptr, size, count, stream )` of the `size * count` bytes `data`. `size` and
+    /// `count` are the reference's 64-bit `size_t`, as the result is.
+    fn fwrite(&mut self, data: &[u8], size: u64, count: u64, stream: Ptr) -> Result<u64>;
+
+    /// `fseek( stream, offset, whence )`.
+    fn fseek(&mut self, stream: Ptr, offset: i64, whence: i32) -> Result<i32>;
+
+    /// `ftell( stream )`.
+    fn ftell(&mut self, stream: Ptr) -> Result<i64>;
+
+    /// `fread( ptr, size, count, stream )`: the bytes stored at `ptr` (at most `size * count`)
+    /// and the count of whole elements returned.
+    fn fread(&mut self, size: u64, count: u64, stream: Ptr) -> Result<(u64, Vec<u8>)>;
+
+    /// `flock( fd, operation )`.
+    fn flock(&mut self, fd: i32, operation: i32) -> Result<i32>;
+
+    /// `lseek( fd, offset, whence )` (`lseek64`).
+    fn lseek(&mut self, fd: i32, offset: i64, whence: i32) -> Result<i64>;
+
+    /// `read( fd, buf, count )`; `count` is the reference's 64-bit `size_t`.
+    fn read(&mut self, fd: i32, count: u64) -> Result<ReadReply>;
+
+    /// `write( fd, buf, count )` of the bytes `data` (`count` is their length).
+    fn write(&mut self, fd: i32, data: &[u8]) -> Result<i64>;
+
+    /// `ftruncate( fd, length )` (`ftruncate64`).
+    fn ftruncate(&mut self, fd: i32, length: i64) -> Result<i32>;
+
+    /// `wxFileName::FileExists( path )`.
+    fn wx_file_exists(&mut self, path: &WxString) -> Result<bool>;
+
+    /// `wxRemoveFile( file )`. Whatever the library logs is filtered by the logging state
+    /// [`UnixHost::wx_enable_logging`] set.
+    fn wx_remove_file(&mut self, file: &WxString) -> Result<bool>;
+
+    /// `wxLog::EnableLogging( enable )`, which `wxLogNull`'s constructor and destructor call:
+    /// the previous state.
+    fn wx_enable_logging(&mut self, enable: bool) -> Result<bool>;
+
+    /// `wxLogWarning( ... )`.
+    fn wx_log_warning(&mut self, warning: Warning<'_>) -> Result<()>;
 
     // ---- libsecret ------------------------------------------------------------------------
 

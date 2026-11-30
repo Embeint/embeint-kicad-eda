@@ -19,8 +19,9 @@ Pinned KiCad `4cf939778df04d2b747bb2c4714fc5014a7565c7`: `include/view/view_item
   destructor units must define owner-aware resolution, the detached record's lifetime
   (`unlinkItem` keeps the record) and transfer on re-registration before consuming it.
   `ViewItemBase::set_view_priv_data` is the `VIEW` port's entry point.
-- `KIGFX::VIEW` is the uninhabited placeholder `View` until `include.view.application.ui.p001`
-  ports it, so a `VIEW*` argument is `Option<&View>` and can only be `None` today.
+- `KIGFX::VIEW` was the uninhabited placeholder `View`; `include.view.application.ui.p001` gave
+  it its members (`kicad_view::view::View`). This adapter still passes a null `VIEW*`; that
+  unit's corpus runs the default `ViewGetLOD`/`ViewDraw` with a non-null VIEW.
 - `COLOR4D`'s four members are a layout-only `view_overlay::Color4D` (no `COLOR4D` body); the
   owner `include.gal.application.ui.p001` should adopt or replace it.
 - `INSPECTABLE` (unit `include.application.ui.p008`) is not modelled.
@@ -89,6 +90,8 @@ finds only generated extractor data), so there were no callers to wire: 0 before
   checks every such operation and the corpus test asserts no public case is refused.
 - `BulkLoad`'s floating conversions are always defined here (every entry has `min <= max`).
 - Host budgets: 65536 entries and nodes per tree; programs hold at most 4096.
-- The oracle never destroys a `VIEW_ITEM`: `~VIEW_ITEM` reaches `VIEW::OnDestroy`, which with
-  `IsHiddenOnOverlay`, `IsShownAtScale`, `SortLayers` and `noteLodRead` (reached only from
-  `VIEW_GROUP::ViewDraw`) fails closed in `port/oracle/reference/view_unreachable.cpp`.
+- The oracle never destroys a `VIEW_ITEM`. `VIEW::OnDestroy`, `IsHiddenOnOverlay`,
+  `IsShownAtScale`, `SortLayers` and `noteLodRead` failed closed in
+  `port/oracle/reference/view_unreachable.cpp` until `include.view.application.ui.p001` compiled
+  the pinned view.cpp into the archive; they are genuine now, and this corpus compares unchanged
+  (`port/findings/view-ui-port.md`).

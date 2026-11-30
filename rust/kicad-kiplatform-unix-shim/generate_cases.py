@@ -336,14 +336,13 @@ def io(c):
     mapped("mapped", {"open": [7], "fstat": [stat(size=3)], "close": [0],
                       "mmap": [H(b"\x00\xff\x00")], "madvise": [0], "munmap": [0]},
            U("/x"), {"filename": "fail"})
-    # mmap fails: readIntoBuffer (os/common/io.cpp), deferred to its owner.
+    # mmap fails: readIntoBuffer (os/common/io.cpp, libs.kiplatform.os.common.application.ui.p001).
     for ftell, data in ((2, H("hi")), (-1, ""), (3, H("ab"))):
         mapped("mapped-fallback", {"open": [3], "fstat": [stat(size=2)], "close": [0],
                                    "mmap": [None], "fopen": [True], "fseek": [0, 0],
-                                   "ftell": [ftell], "fread": [data], "fclose": [0]},
-               deferred=True)
+                                   "ftell": [ftell], "fread": [data], "fclose": [0]})
     mapped("mapped-fallback", {"open": [3], "fstat": [stat(size=2)], "close": [0],
-                               "mmap": [None], "fopen": [False]}, deferred=True)
+                               "mmap": [None], "fopen": [False]})
 
 
 def secrets(c):
@@ -710,13 +709,33 @@ def large_sizes(c):
     """MAPPED_FILE sizes around 2^31, 2^32 and 2^63: static_cast<size_t>( st_size ) is the
     64-bit size_t of the reference on every execution target, so each reaches mmap with the
     exact length (a 32-bit usize would make 2^32 an empty file). The scripted mmap fails, so
-    readIntoBuffer defers; the replay in import-free wasm32 runs these too. Appended last so
-    the earlier case identities are unchanged."""
+    readIntoBuffer runs and its fopen fails; the replay in import-free wasm32 runs these too.
+    Appended last so the earlier case identities are unchanged."""
     for size in (2**31, 2**32 - 1, 2**32, 2**32 + 1, 2**63 - 1, -1, -2**63):
         c.add("mapped-large", "io_mapped_file", {"name": U("/x")},
               {"replies": {"open": [3], "fstat": [stat(size=size)], "close": [0],
-                           "mmap": [None], "fopen": [False]}},
-              deferred=True)
+                           "mmap": [None], "fopen": [False]}})
+
+
+def read_into_buffer(c):
+    """The continuations of MAPPED_FILE's readIntoBuffer fallback, which its owner
+    (libs.kiplatform.os.common.application.ui.p001) now supplies: an empty file (the never
+    allocated buffer is null), a whole read through a failing file-name converter, and the
+    exception messages through a failing wxConvLibc. Appended after large_sizes so every earlier
+    case identity is unchanged."""
+    base = {"open": [3], "fstat": [stat(size=5)], "close": [0], "mmap": [None]}
+    c.add("mapped-continuation", "io_mapped_file", {"name": U("/x")},
+          {"replies": dict(base, fopen=[True], fseek=[0, 0], ftell=[0], fread=[""], fclose=[0])})
+    c.add("mapped-continuation", "io_mapped_file", {"name": U("/tmp/café")},
+          {"filename": "fail",
+           "replies": dict(base, fopen=[True], fseek=[-1, -1], ftell=[4], fread=[H("abcd")],
+                           fclose=[-1])})
+    for replies in ({"fopen": [False]},
+                    {"fopen": [True], "fseek": [0], "ftell": [-5], "fclose": [0]},
+                    {"fopen": [True], "fseek": [0, 0], "ftell": [3], "fread": [H("a")],
+                     "fclose": [0]}):
+        c.add("mapped-continuation", "io_mapped_file", {"name": U("/tmp/café")},
+              {"libc": "fail", "replies": dict(base, **replies)})
 
 
 def build():
@@ -729,6 +748,7 @@ def build():
     printing(c)
     reset(c)
     large_sizes(c)
+    read_into_buffer(c)
     controls(c)
     return c
 
