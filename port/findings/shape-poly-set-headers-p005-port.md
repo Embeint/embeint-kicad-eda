@@ -24,17 +24,27 @@ Findings:
    polygon is the set's last: for an empty set an iterator made with a negative outline index
    (`CIterate( -1 )`, whose last polygon is then `OutlineCount() - 1 = -1`) evaluates
    `CPolygon( -1 )`, which is undefined (`hand-empty-set-last-polygon`); `CIterate()` on the
-   same set is defined and false.
-5. `SHAPE_POLY_SET::SquaredDistance` and `cacheTriangulation` read `ADVANCED_CFG` on any polygon
-   (through the containment test and the triangulation's simplification and fracture), and the
-   shared oracle's `ADVANCED_CFG::GetCfg` fails closed. Both are deferred here, so they are
-   replayed only on an empty set; their owner (p002) needs an oracle configuration decision to
-   compare them on polygons.
+   same set is defined and false. Its first test, `m_currentPolygon < m_lastPolygon`, returns
+   true from the iterator's own indices, so it stays defined after the set is destroyed
+   (`hand-dangling-bool-before-last-*`); at the last polygon it reads the dead set.
+5. `SHAPE_POLY_SET::SquaredDistance( aPoint )` reads no `ADVANCED_CFG`: per polygon it reads the
+   outline (`m_polys[i][0]`, undefined for a polygon without contours), runs
+   `SHAPE_LINE_CHAIN::PointInside` with accuracy 1 and no bounding-box cache, and otherwise takes
+   `SEG::SquaredDistance` over every segment, with holes, from `SHAPE_LINE_CHAIN::Segment`. The
+   oracle runs it on polygons (contours with at least one segment, coordinates within 2^20); Rust
+   defers it to p002. That `PointInside` narrows `rescale`'s 64-bit quotient to `int`, which
+   wraps (defined in C++20) for a nearly horizontal edge and a distant point; the p002 port must
+   reproduce it. `cacheTriangulation` does reach `ADVANCED_CFG` on any outline: both branches of
+   its loop construct a `POLYGON_TRIANGULATION`, whose constructor reads
+   `m_TriangulateSimplificationLevel`, and the shared oracle's `ADVANCED_CFG::GetCfg` fails
+   closed. It is replayed only on an empty set (where `aSimplify`, an empty Clipper2 union, reads
+   no configuration); p002 needs an oracle configuration decision to compare it on polygons.
 6. `SquaredDistance( aPoint, true )` raises the `wxASSERT_MSG` "does not yet support
    aOutlineOnly==true" before computing; the adapter records it with the header's wxCHECKs.
 7. No accepted Rust names this unit in a deferral (kicad-view mentions it only in comments), so
    no caller is rewired: 0 before, 0 after.
 
-Confirmation: local diagnostic oracle (GCC 13.3, glibc 2.39 libm): 3951 cases, 3322 compared,
-629 deferred, 0 failures; 703 controls identical on both programs; wasm identical. Hosted CI is
-the reference.
+Confirmation: local diagnostic oracle (GCC 13.3, glibc 2.39 libm): 4166 cases, 3327 compared,
+839 deferred, 0 failures; 751 controls refused as recorded by both programs (650 with identical
+replies on both, 101 after a Rust deferral, where Rust's reply is that exact deferral); wasm
+identical. Hosted CI is the reference.

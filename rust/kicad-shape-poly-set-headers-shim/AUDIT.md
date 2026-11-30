@@ -64,8 +64,12 @@ Without them neither type can exist; both are recorded in the owners' notes.
 - The iterators borrow the set. The C++ holds `SHAPE_POLY_SET* m_poly` and reads the set at
   every call; `detach` and `attach` keep an iterator while its set is edited. `IsAdjacent`
   compares the two sets by address (`core::ptr::eq`), never observing it. An iterator whose set
-  was destroyed dangles: using it is undefined, and comparing it with an iterator of another set
-  is outside the verified domain (a reused address would compare equal).
+  was destroyed dangles: a body that reads `m_poly` through it is undefined, and comparing it
+  with an iterator of another set is outside the verified domain (a reused address would compare
+  equal). Bodies that read only the iterator's own indices stay defined and are replayed:
+  `GetIndex`, `IsLastPolygon`, the segment iterator's `operator bool`, and the vertex iterator's
+  `operator bool` while `m_currentPolygon < m_lastPolygon` (its first test, which returns true;
+  `PolyIteratorState::before_last_polygon`). At or past the last polygon it reads the set.
 - `TRIANGULATION_INDEX` keeps each triangle's polygon and position instead of `const TRI*`;
   every query takes the triangulation it was built from.
 - `std::deque` members are vectors: no inline body observes their element addresses.
@@ -80,17 +84,31 @@ Undefined and refused (both programs, `undefined p005 operation`): an index outs
 deque (every accessor, `GetTriangle`, the TRI vertex reads, the iterators' `CPolygon( i )[c]`
 and `CPoint`, `pop_back` on an empty polygon), a null TRI parent, `int` overflow (`aHole + 1`,
 `aPolygonIndex + 1`, `-INT_MIN`, `Area`'s subtractions, `Move`, the iterators' increments, the
-circle and chain `BBox` of `AnyTriangleHit`), an iterator whose set was destroyed, a null
-`TRIANGULATION_INDEX` queried.
+circle and chain `BBox` of `AnyTriangleHit`), a read of a destroyed set through its iterator,
+a null `TRIANGULATION_INDEX` queried, and `SquaredDistance` reaching a polygon without contours
+(`m_polys[i][0]`).
 
 Verified domains (out-of-line calls the port defers, whose undefined domain is not replayed):
 coordinates, amounts, clearances and radii within 2^20, a max error in [1, 2^20]; `SetClosed`
 only on chains whose first and last points differ; `Segment` with an index its wxCHECK accepts;
 `Refine` on at most one triangle; the triangulation's indices valid wherever `TRI::BBox` or a
-`Collide` dereferences them; `SquaredDistance` and `CacheTriangulation` (without simplification)
-only on an empty set: on any polygon they read `ADVANCED_CFG`, which the shared oracle does not
-provide (it fails closed). `Subset`'s own undefined domain is replayed exactly. Rust makes the
-same domain checks at the same points, so such a request is refused alike.
+`Collide` dereferences them; `SquaredDistance` only on contours that each have a segment (it
+visits every segment through `SHAPE_LINE_CHAIN::Segment`, whose wxCHECK fallback is outside the
+domain; the whole set is checked, so a contour the loop would not reach is refused too);
+`CacheTriangulation` only on an empty set. `Subset`'s own undefined domain and
+`SquaredDistance`'s (a polygon without contours, after every earlier polygon passed the domain)
+are replayed exactly. Rust makes the same domain checks at the same points, so such a request is
+refused alike.
+
+Configuration: the shared oracle's `ADVANCED_CFG::GetCfg` fails closed. `SquaredDistance( aPoint )`
+never reaches it: per polygon it reads the outline, runs `SHAPE_LINE_CHAIN::PointInside` with
+accuracy 1 and no bounding-box cache on the outline and holes (`rescale` and integer
+comparisons), and otherwise takes `SEG::SquaredDistance` over every segment with holes; the
+oracle runs that genuine callee on polygons, and Rust defers it to p002. `CacheTriangulation`
+reaches it on any outline: both branches of its loop construct a `POLYGON_TRIANGULATION`, whose
+constructor reads `m_TriangulateSimplificationLevel`; only the empty set is replayed. Simplifying
+an empty set (`splitCollinearOutlines` and a Clipper2 union of nothing) reads no configuration,
+so `aSimplify` is replayed there.
 
 The `wxASSERT_MSG` of `SquaredDistance` with `aOutlineOnly` (a deferred callee) is recorded by
 the oracle's assertion recorder with TRI's wxCHECKs.
@@ -109,19 +127,22 @@ poppler-glib development package the shared oracle needs was unpacked into a pri
 
 | Check | Result |
 | --- | --- |
-| difftest `--partial` | 3951 cases, 3322 compared, 629 deferred, 0 failures, 0 unprocessed |
-| controls | 703 refused as recorded on both programs (67 after a Rust deferral) |
+| difftest `--partial` | 4166 cases, 3327 compared, 839 deferred, 0 failures, 0 unprocessed |
+| controls | 751 refused as recorded on both programs (101 after a Rust deferral, where Rust's reply is that deferral) |
 | wasm replay | every case and control identical, import-free |
 | generator `--check` | identical on Windows and in WSL |
 | model | every public case's Rust reply is the result or the exact deferral the replay predicts |
 
-Deferred cases by owner: `SHAPE::Collide( const SHAPE* )` 168, `mergeFirstLastPointIfNeeded` 122,
-`GetRelativeIndices` 94, `TRI::BBox` 61, `Segment` 38, `cacheTriangulation` 29,
-`Append( const SHAPE_POLY_SET& )` 27, `SquaredDistance` 18, `SHAPE_LINE_CHAIN_BASE::Collide` 15,
-`Refine` 15, `Inflate` 13, `Subset` 9, `TRIANGULATED_POLYGON::operator=` 8, its copy constructor 6,
-`AddTriangle` 6. Controls: 632 undefined (52 after a Rust deferral), 41 outside a deferred call's
-verified domain (3 after a Rust deferral), 30 malformed (12 after a Rust deferral: an empty iterator
-slot left by `IterateFromVertexWithHoles`'s exception, or iterators of different kinds).
+Deferred cases by owner (the first deferral Rust reaches): `mergeFirstLastPointIfNeeded` 271,
+`SHAPE::Collide( const SHAPE* )` 168, `GetRelativeIndices` 100, `SquaredDistance` 77, `TRI::BBox` 57,
+`Segment` 38, `cacheTriangulation` 27, `Append( const SHAPE_POLY_SET& )` 26, `Refine` 15,
+`SHAPE_LINE_CHAIN_BASE::Collide` 15, `Inflate` 13, `Subset` 12, `TRIANGULATED_POLYGON::operator=` 8,
+its copy constructor 6, `AddTriangle` 6. Controls: 650 undefined (57 after a Rust deferral), 73
+outside a deferred call's verified domain (34 after a Rust deferral), 28 malformed (10 after a Rust
+deferral: an empty iterator slot left by `IterateFromVertexWithHoles`'s exception, or iterators of
+different kinds). Every undefined control on an iterator of a destroyed set (14) refuses a call
+that reads `m_poly` on its path; the destroyed set's `operator bool` before the last polygon is
+public (`hand-dangling-bool-*`, mutable and const).
 
 ## Gaps
 
@@ -131,3 +152,7 @@ slot left by `IterateFromVertexWithHoles`'s exception, or iterators of different
 - `AnyTriangleHit` with any candidate defers at the collision callee; only the no-candidate
   results are compared.
 - The segment iterator's `Get` defers at `Segment`; every other iterator body is compared.
+- `SquaredDistance` and `cacheTriangulation` defer to p002: the oracle executes them on their
+  domain (polygons for `SquaredDistance`), and they become comparable when p002 ports them. Its
+  `PointInside` narrows `rescale`'s 64-bit quotient to `int`, which wraps (defined in C++20) for
+  a nearly horizontal edge and a distant point; the p002 port must reproduce that.
