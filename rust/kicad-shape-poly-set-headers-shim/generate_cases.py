@@ -18,6 +18,14 @@ defined; otherwise it is a control, marked "rust_unported" when the Rust port de
 refusal. Out-of-line calls whose effect the replay does not model (Deflate, CacheTriangulation)
 end their program.
 
+Generation never depends on the classification, so correcting the model reclassifies a program
+without rewriting it or any other. The families of the first corpus (6f6a7bb679) draw from one
+shared generator and cut three in four of the programs that corpus refused before the refused
+step; legacy_generation.json freezes those decisions ("cuts": the step each such program was
+refused at then) and the shared generator's state where the second corpus (99cc353158) began its
+distance family ("distance_state"). Later families draw from a generator seeded by the program's
+own name and are never cut.
+
 Families: accessors and mutators of the polygon list, vertex iterators, segment iterators,
 TRIANGULATED_POLYGON, TRI, the triangulation index with VisitTriangleCandidates and
 AnyTriangleHit, the forwarders into shape_poly_set.cpp, the limits of int, and malformed inputs.
@@ -29,13 +37,17 @@ import json
 from pathlib import Path
 import random
 
-ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 UNIT = 'libs.kimath.include.geometry.application.ui.p005'
 CASES = ROOT / 'port/cases' / f'{UNIT}.jsonl'
 CONTROLS = ROOT / 'port/oracle/fixtures/shape-poly-set-headers-controls.jsonl'
 SEED = 20261130
 INT_MIN, INT_MAX = -2**31, 2**31 - 1
 DOMAIN = 2**20
+# SquaredDistance( aPoint ) on arc-free chains: every int difference fits, rescale's numerator and
+# rounding term fit int64, and SEG's dot products and squared norms stay below 8 * B^2 < 2^63.
+DIST_BOUND = 2**30 - 1
 SETS, TPS, ITERS = 3, 3, 4
 
 P001 = 'libs.kimath.src.geometry.shape_poly_set.application.ui.p001'
@@ -281,25 +293,34 @@ class Sim:
             self.defer(D_INFLATE)
             raise Opaque()
         elif op == 'squared_distance':
-            if not within_pt(st['point']):
-                outside()
-            # Polygon by polygon: the outline m_polys[i][0] (undefined without contours), then
-            # PointInside and SEG distances over contours that each have a segment.
-            for poly in s.polys:
-                if not poly:
+            # Every polygon is visited: one without contours makes m_polys[i][0] undefined. The
+            # point is read only when there is a polygon. A contour without segments reaches
+            # SHAPE_LINE_CHAIN::Segment's defined wxCHECK fallback (recorded by the oracle).
+            if s.polys:
+                if any(not poly for poly in s.polys):
                     undefined()
-                for c in poly:
-                    if any(not within_pt(p) for p in c.points) or c.sc() < 1:
-                        outside()
+                pts = [p for poly in s.polys for c in poly for p in c.points] + [tuple(st['point'])]
+                if any(abs(v) > DIST_BOUND for p in pts for v in p):
+                    outside()
             self.defer(D_SQDIST)
         elif op == 'transform_to_polygon':
             self.defer(D_APPEND)
             self.sets[st['buffer']].polys.extend([c.copy() for c in p] for p in s.polys)
         elif op == 'cache_triangulation':
-            # Any outline reaches a POLYGON_TRIANGULATION, which reads ADVANCED_CFG; simplifying
-            # an empty set reads none.
+            # An outline left to triangulate constructs a POLYGON_TRIANGULATION, which reads
+            # ADVANCED_CFG: without simplification that is every outline. Simplifying copies the
+            # set, splits its collinear outlines (m_polys[i][0], undefined without contours; an
+            # outline of at most two points has nothing to split) and unites it in Clipper2,
+            # where contours of at most two points enclose nothing: no outline is left and the
+            # loop never runs. Polygons are checked in that order.
             if s.polys:
-                outside()
+                if not st.get('simplify', False):
+                    outside()
+                for poly in s.polys:
+                    if not poly:
+                        undefined()
+                    if any(c.pc() > 2 or not all(within_pt(p) for p in c.points) for c in poly):
+                        outside()
             self.defer(D_CACHE)
             raise Opaque()
         elif op == 'set_triangulation':
@@ -596,6 +617,14 @@ def replay(steps):
 # ---------------------------------------------------------------------------------------------
 # Program builders.
 
+LEGACY = json.loads((HERE / 'legacy_generation.json').read_text(encoding='utf-8'))
+LEGACY_CUTS = LEGACY['cuts']
+
+
+def own_rng(name):
+    """The generator of a program outside the first corpus: seeded by its name alone."""
+    return random.Random(f'{SEED}/{name}')
+
 class Corpus:
     def __init__(self):
         self.cases = []
@@ -604,15 +633,17 @@ class Corpus:
         self.deferred = 0
 
     def add(self, name, steps, expect=None, rng=None):
-        """Classify a program. With `rng`, three in four programs a step refuses are cut before
-        that step, so the corpus keeps long defined programs as well as refusals."""
+        """Classify a program. `rng` is the shared generator of a first-corpus family: a program
+        that corpus refused draws from it, and three in four are cut before the step recorded in
+        legacy_generation.json, as that corpus did, so the corpus keeps long defined programs as
+        well as refusals. The current replay only classifies the result."""
         assert name not in self.names, name
         self.names.add(name)
+        if rng is not None:
+            cut = LEGACY_CUTS.get(name)
+            if cut is not None and rng.randrange(4) != 0:
+                steps = steps[:cut]
         verdict, error, rust, k = replay(steps)
-        if verdict == 'control' and rng is not None and rng.randrange(4) != 0:
-            steps = steps[:k]
-            verdict, error, rust, k = replay(steps)
-            assert verdict == 'case', name
         req = {'unit': UNIT, 'case': name, 'input': {'steps': steps}}
         if expect is not None:
             assert verdict == expect, (name, verdict, error)
@@ -1173,8 +1204,11 @@ def forwarder_programs(c, rng):
         c.add(f'forwarders-{k}', steps, rng=rng)
 
 
-def distance_programs(c, rng):
-    """SquaredDistance on sets of open and closed contours, with holes, inside and outside."""
+def distance_programs(c):
+    """SquaredDistance on sets of open and closed contours, with holes, inside and outside (the
+    second corpus's family, from its frozen shared generator state)."""
+    rng = random.Random()
+    rng.setstate((3, tuple(LEGACY['distance_state']), None))
     for k in range(240):
         limits(k)
         steps = []
@@ -1203,6 +1237,90 @@ def distance_programs(c, rng):
                 st['outline_only'] = rng.randrange(2) == 0
             steps.append(st)
         c.add(f'distance-{k}', steps)
+
+
+def bound_distance_programs(c):
+    """SquaredDistance on open and closed contours with holes, segmentless contours (Segment's
+    wxCHECK fallback), polygons without contours, and coordinates up to and past the bound."""
+    def value(rng):
+        r = rng.randrange(40)
+        if r == 0:
+            return rng.choice([DIST_BOUND + 1, -DIST_BOUND - 1, INT_MAX, INT_MIN])
+        if r < 5:
+            return rng.choice([DIST_BOUND, -DIST_BOUND, DIST_BOUND - 1, DOMAIN + 1, -DOMAIN - 1])
+        return rng.randint(-200, 200)
+
+    for k in range(300):
+        name = f'sqdist-{k}'
+        rng = own_rng(name)
+        steps = []
+        for _ in range(rng.randint(0, 3)):
+            x, y = small(rng, 200)
+            w, h = rng.randint(1, 60), rng.randint(1, 60)
+            shape = rng.randrange(6)
+            if shape == 0:
+                outline = {'points': [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], 'closed': True}
+            elif shape == 1:
+                outline = {'points': [[x, y], [x + w, y], [x, y + h]], 'closed': rng.randrange(2) == 0}
+            elif shape == 2:
+                outline = {'points': [[x, y], [x + w, y + h]]}
+            elif shape == 3:
+                outline = {'points': [[value(rng), value(rng)] for _ in range(rng.randint(2, 4))]}
+            else:
+                outline = {'points': points(rng, rng.randint(0, 1))}
+            contours = [outline]
+            for _ in range(rng.choice([0, 0, 1, 2])):
+                hole = rng.randrange(4)
+                if hole == 0:
+                    contours.append({'points': [[x + 1, y + 1], [x + 3, y + 1], [x + 3, y + 3]],
+                                     'closed': rng.randrange(2) == 0})
+                elif hole == 1:
+                    contours.append({'points': points(rng, rng.randint(0, 1))})
+                elif hole == 2:
+                    contours.append({'points': [[value(rng), value(rng)], small(rng)]})
+                else:
+                    contours.append({'points': [[x + 1, y + 1], [x + 2, y + 1]], 'closed': True})
+            if rng.randrange(25) == 0:
+                contours = []
+            steps.append({'op': 'add_polygon', 'set': 0, 'contours': contours})
+        for _ in range(rng.randint(1, 3)):
+            st = {'op': 'squared_distance', 'set': 0,
+                  'point': rng.choice([small(rng, 260), small(rng, 260), [value(rng), value(rng)]])}
+            if rng.randrange(4) == 0:
+                st['outline_only'] = rng.randrange(2) == 0
+            steps.append(st)
+        c.add(name, steps)
+
+
+def cache_programs(c):
+    """CacheTriangulation with and without simplification on sets whose contours have at most two
+    points (simplified to nothing), and on polygons with longer or no contours."""
+    for k in range(150):
+        name = f'cache-{k}'
+        rng = own_rng(name)
+        steps = []
+        for _ in range(rng.choice([0, 1, 1, 2, 3])):
+            contours = []
+            for _ in range(rng.choice([1, 1, 1, 2, 3])):
+                n = rng.choice([0, 1, 2, 2, 2, 2, 3])
+                lim = rng.choice([100, 100, 100, DOMAIN, DOMAIN + 1])
+                cont = {'points': points(rng, n, lim)}
+                if n == 2 and rng.randrange(3) == 0 and cont['points'][0] != cont['points'][1]:
+                    cont['closed'] = True
+                contours.append(cont)
+            if rng.randrange(20) == 0:
+                contours = []
+            steps.append({'op': 'add_polygon', 'set': 0, 'contours': contours})
+        st = {'op': 'cache_triangulation', 'set': 0}
+        r = rng.randrange(6)
+        if r < 4:
+            st['simplify'] = True
+        elif r == 4:
+            st['simplify'] = False
+        if rng.randrange(2):
+            st['build_indexes'] = rng.randrange(2) == 0
+        steps.append(st)
+        c.add(name, steps)
 
 
 def hand_programs(c):
@@ -1291,12 +1409,47 @@ def hand_programs(c):
         {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
         {'op': 'polygon_pop', 'set': 0, 'index': 0},
         {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+    # A segmentless contour reaches Segment's wxCHECK fallback (recorded): the last point as a
+    # degenerate segment, or the origin for an empty chain.
     c.add('hand-distance-segmentless-contour', [
         {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}, {'points': [[1, 1]]}]},
-        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'case')
     c.add('hand-distance-coordinate-domain', [
         {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [DOMAIN + 1, 0]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'case')
+    c.add('hand-distance-singleton-outline', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[7, 11]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'case')
+    c.add('hand-distance-empty-outline', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': []}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'case')
+    # The loop stops at distance 0 on the outline and never reaches the singleton hole.
+    c.add('hand-distance-unvisited-singleton-hole', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}, {'points': [[1, 1]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 0]}], 'case')
+    c.add('hand-distance-segmentless-holes-inside', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [square, {'points': [[5, 5]]}, {'points': []}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [20, 20]},
+        {'op': 'squared_distance', 'set': 0, 'point': [5, 5]}], 'case')
+    bound = DIST_BOUND
+    c.add('hand-distance-bound', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[-bound, -bound], [bound, bound]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [bound, -bound]}], 'case')
+    c.add('hand-distance-bound-closed', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [
+            {'points': [[-bound, -bound], [bound, -bound], [bound, -bound + 1], [-bound, bound]],
+             'closed': True}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [bound, bound]},
+        {'op': 'squared_distance', 'set': 0, 'point': [-bound, -bound + 1]}], 'case')
+    c.add('hand-distance-past-bound', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [bound + 1, 0]]}]},
         {'op': 'squared_distance', 'set': 0, 'point': [5, 3]}], 'control')
+    c.add('hand-distance-query-past-bound', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'squared_distance', 'set': 0, 'point': [-bound - 1, 3]}], 'control')
+    # Without polygons the point is never read.
+    c.add('hand-distance-empty-set-far-query', [
+        {'op': 'squared_distance', 'set': 0, 'point': [INT_MIN, INT_MAX]}], 'case')
     c.add('hand-cache-simplify-empty', [
         {'op': 'cache_triangulation', 'set': 0, 'simplify': True, 'build_indexes': True}], 'case')
     c.add('hand-cache-simplify-default-indexes', [
@@ -1304,6 +1457,25 @@ def hand_programs(c):
     c.add('hand-cache-nonempty', [
         {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0], [0, 10]]}]},
         {'op': 'cache_triangulation', 'set': 0}], 'control')
+    # Simplification removes every outline of at most two points: no POLYGON_TRIANGULATION.
+    c.add('hand-cache-simplify-open-segment', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': True}], 'case')
+    c.add('hand-cache-simplify-degenerate-set', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]], 'closed': True},
+                                                      {'points': [[3, 3]]}, {'points': []}]},
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[-5, 7]]}]},
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': True, 'build_indexes': True}], 'case')
+    c.add('hand-cache-open-segment', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': False}], 'control')
+    c.add('hand-cache-simplify-triangle', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0], [0, 10]]}]},
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': True}], 'control')
+    c.add('hand-cache-simplify-no-contours', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [10, 0]]}]},
+        {'op': 'add_polygon', 'set': 0, 'contours': []},
+        {'op': 'cache_triangulation', 'set': 0, 'simplify': True}], 'control')
     c.add('hand-empty-set-bool', [
         {'op': 'iter_make', 'it': 0, 'set': 0, 'const': True, 'factory': 'all'},
         {'op': 'iter', 'it': 0, 'call': 'bool'}], 'case')
@@ -1376,7 +1548,9 @@ def generate():
     consistent_index_programs(c, rng)
     index_programs(c, rng)
     forwarder_programs(c, rng)
-    distance_programs(c, rng)
+    distance_programs(c)
+    bound_distance_programs(c)
+    cache_programs(c)
     return c
 
 
