@@ -25,6 +25,11 @@ workflow triggers") derives the inputs from the job itself:
   that name one of the job's units, those the job, its crates or its scripts
   refer to by path, their local includes, and reference/ sources that include
   one of those headers.
+* Every corpus: a job running a script that replays every unit's corpus (it
+  names the case directory and globs *.jsonl, as a cross-unit isolation replay
+  does) reads port/cases/**, and when it builds the shared oracle, every
+  adapter compiled into it: port/oracle/**. Both are derived, and entries they
+  cover are dropped.
 * Records: both .gitattributes files, and for every unit the job names its
   case, golden, golden evidence and unit record. And the workflow itself.
 
@@ -94,6 +99,14 @@ DISCOVER = re.compile(r"unittest\s+discover\b[^\n]*?-s\s+(\S+)[^\n]*?-p\s+['\"]?
 VARIABLE_PATH = re.compile(r"(?:port|rust)/[\w./${}-]*\$[\w./${}-]*")
 # Files a tool the job runs reads implicitly, from the working directory.
 TOOL_INPUTS = ((re.compile(r"\bwest\s+update\b"), ("west.yml",)),)
+# A script that replays every unit's corpus (a cross-unit isolation replay): it names the
+# case directory and globs *.jsonl. Matched on script_code, whose tokens are space-joined.
+CASES_DIRECTORY = re.compile(r"""["'](?:port/)?cases/?["']""")
+CORPUS_GLOB = re.compile(r"""\.\s*r?glob\s*\(\s*["']\*\.jsonl["']\s*\)""")
+# What such a job reads: every corpus, and for a job that builds the shared oracle, every
+# adapter compiled into it (each other unit's replies come from its own adapter).
+ALL_CORPORA = "port/cases/**"
+ALL_OVERLAY = ORACLE + "**"
 
 
 @functools.lru_cache(maxsize=None)
@@ -334,6 +347,16 @@ def follow_scripts(root, files, start):
     return found
 
 
+def replays_every_corpus(root, path):
+    """Whether a script replays every unit's corpus: a Python script that names the case
+    directory and globs *.jsonl (test_*_isolation.py). A script that globs another
+    directory as well only widens its job's filter."""
+    if not path.endswith(".py"):
+        return False
+    code = script_code(path, read_text(root, path))
+    return bool(CASES_DIRECTORY.search(code) and CORPUS_GLOB.search(code))
+
+
 @functools.lru_cache(maxsize=None)
 def unit_pattern(unit):
     return re.compile(r"(?<![\w.-])" + re.escape(unit) + r"(?![\w-])")
@@ -414,15 +437,26 @@ def derive(root, workflow_rel, text, files, packages, all_units):
             if path.startswith(directory + "/") and PurePosixPath(path).suffix in TEXT_SUFFIXES:
                 references |= set(findall(ORACLE_FILE, root, path))
     # Only a job that builds the shared oracle depends on its whole harness.
-    harness = list(HARNESS) if ORACLE + "build.sh" in job else []
+    builds_oracle = ORACLE + "build.sh" in job
+    harness = list(HARNESS) if builds_oracle else []
     own = oracle_inputs(root, files, units, references) - set(harness)
+    # A job that replays every unit's corpus reads every case file and, through the oracle
+    # it builds, every adapter: no per-unit list can name them, so they are derived as globs.
+    replay = []
+    if any(replays_every_corpus(root, path) for path in sorted(inputs)):
+        replay = [ALL_CORPORA] + ([ALL_OVERLAY] if builds_oracle else [])
+
+    def uncovered(paths):
+        return [path for path in paths if not any(matches(pattern, path) for pattern in replay)]
+
     records = list(RECORDS)
     for unit in units:
         records += [f"port/cases/{unit}.jsonl", f"port/goldens/{unit}.jsonl",
                     f"port/goldens/evidence/{unit}*", f"port/units/{unit}.toml"]
     records.append(workflow_rel)
     other = [path for path in other if not any(matches(pattern, path) for pattern in records)]
-    paths = crate_patterns + list(CARGO) + other + harness + sorted(own) + records
+    paths = (crate_patterns + list(CARGO) + uncovered(other) + replay + uncovered(harness)
+             + uncovered(sorted(own)) + uncovered(records))
     return paths, errors
 
 

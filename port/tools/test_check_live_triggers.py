@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests for check_live_triggers.py: path semantics and drift detection on real workflows."""
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -26,9 +27,6 @@ SOURCE_LEVEL_INPUTS = {
     "rust-transform-live.yml": [
         "rust/kicad-hash-shim/src/operations.rs",
         "port/cases/libs.kimath.include.application.pure.p001.jsonl"],
-    # The include shim's tests/corpus.rs embeds its corpus.
-    "rust-kiplatform-unix-ui-live.yml": [
-        "port/cases/libs.kiplatform.include.kiplatform.application.pure.p001.jsonl"],
     # The job runs bootstrap_west.py and west update; the bootstrap reads the next two,
     # west update reads west.yml.
     "rust-header-hash-live.yml": [
@@ -40,6 +38,18 @@ SHARED_ORACLE = ["port/oracle/CMakeLists.txt", "port/oracle/registry.cpp", "port
                  "port/oracle/audit.py", "port/oracle/build.sh", "port/oracle/main.cpp",
                  "port/oracle/protocol.cpp", "port/oracle/protocol.h", "port/oracle/registry.h"]
 SHARED_RUST = ["rust/Cargo.toml", "rust/Cargo.lock", ".gitattributes", "port/.gitattributes"]
+# Jobs that replay every other unit's corpus through the base and new oracles (review of PR
+# #131): every case file and every adapter is their input. The unix job's include shim
+# corpus (embedded by its tests/corpus.rs) is one of those case files.
+REPLAY_JOBS = {
+    "rust-kiplatform-os-common-ui-live.yml": "port/oracle/test_kiplatform_os_common_ui_p001_isolation.py",
+    "rust-kiplatform-unix-ui-live.yml": "port/oracle/test_kiplatform_unix_ui_p001_isolation.py",
+}
+REPLAY_INPUTS = ["port/cases/libs.kiplatform.os.unix.application.ui.p001.jsonl",
+                 "port/cases/libs.kiplatform.include.kiplatform.application.pure.p001.jsonl",
+                 "port/cases/libs.kimath.src.trigo.application.ui.p001.jsonl",
+                 "port/oracle/fixtures/kiplatform-unix-ui-p001-controls.jsonl",
+                 "port/oracle/shims/trigo_source_p001.cpp", "port/oracle/CMakeLists.txt"]
 
 
 def without(text, path):
@@ -127,7 +137,8 @@ class DriftTest(unittest.TestCase):
             derived = triggers.analyse(ROOT, workflow, self.files, self.packages, self.units, text)[1]
             for path in SHARED_RUST + (SHARED_ORACLE if builds_oracle else []):
                 with self.subTest(workflow=workflow.name, path=path):
-                    self.assertIn(path, derived)
+                    # Named, or covered by a corpus-replay job's port/oracle/**.
+                    self.assertTrue(any(triggers.matches(entry, path) for entry in derived), path)
         self.assertGreater(oracle_jobs, 40)
 
     def test_removed_shared_input_is_reported(self):
@@ -145,6 +156,51 @@ class DriftTest(unittest.TestCase):
         self.assertIn("port/oracle/protocol.cpp", derived)
         self.assertNotIn("port/oracle/CMakeLists.txt", derived)
         self.assertNotIn("port/oracle/registry.cpp", derived)
+
+    def test_corpus_replay_derives_every_corpus_and_adapter(self):
+        for name, script in REPLAY_JOBS.items():
+            workflow = ROOT / triggers.WORKFLOWS / name
+            text = workflow.read_text(encoding="utf-8")
+            self.assertTrue(triggers.replays_every_corpus(ROOT, script), script)
+            errors, derived, extras = triggers.analyse(ROOT, workflow, self.files, self.packages,
+                                                       self.units, text)
+            self.assertEqual(errors, [], name)
+            self.assertEqual(extras, [], name)
+            self.assertIn(triggers.ALL_CORPORA, derived)
+            self.assertIn(triggers.ALL_OVERLAY, derived)
+            # The globs replace the per-file oracle and case entries they cover.
+            self.assertFalse([path for path in derived if path.startswith(("port/oracle/", "port/cases/"))
+                              and path not in (triggers.ALL_CORPORA, triggers.ALL_OVERLAY)], name)
+            for path in REPLAY_INPUTS:
+                with self.subTest(workflow=name, path=path):
+                    self.assertTrue(any(triggers.matches(entry, path) for entry in derived))
+            for glob in (triggers.ALL_CORPORA, triggers.ALL_OVERLAY):
+                with self.subTest(workflow=name, glob=glob):
+                    self.assertIn(f"missing derived path: {glob}",
+                                  self.errors(without(text, glob), workflow))
+            # Without the replay step the job reads only its own corpus and adapter files.
+            step = re.search(r"      - name: Replay every other unit's corpus.*?(?=      - name:)", text, re.S)
+            self.assertIsNotNone(step, name)
+            derived = triggers.analyse(ROOT, workflow, self.files, self.packages, self.units,
+                                       text.replace(step.group(0), ""))[1]
+            self.assertNotIn(triggers.ALL_CORPORA, derived)
+            self.assertNotIn(triggers.ALL_OVERLAY, derived)
+            self.assertIn("port/oracle/CMakeLists.txt", derived)
+
+    def test_only_replay_scripts_are_detected(self):
+        self.assertTrue(triggers.replays_every_corpus(ROOT, "port/tools/check_goldens_policy.py"))
+        for path in ("port/oracle/test_kiplatform_os_common_ui_p001_inputs.py",
+                     "rust/kicad-kiplatform-common-shim/generate_cases.py",
+                     "port/oracle/build.sh"):
+            with self.subTest(path=path):
+                self.assertFalse(triggers.replays_every_corpus(ROOT, path))
+        # No other live job replays every corpus.
+        for workflow in triggers.live_workflows(ROOT):
+            if workflow.name in REPLAY_JOBS:
+                continue
+            derived = triggers.analyse(ROOT, workflow, self.files, self.packages, self.units)[1]
+            with self.subTest(workflow=workflow.name):
+                self.assertNotIn(triggers.ALL_CORPORA, derived)
 
     def test_unresolved_rust_include_is_reported(self):
         files = set(self.files)

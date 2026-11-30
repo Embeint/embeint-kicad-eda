@@ -14,42 +14,27 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kiplatform/**
-      - rust/kicad-kiplatform-unix/**
-      - rust/kicad-kiplatform-unix-shim/**
-      - rust/kicad-kiplatform-common-shim/**
-      - rust/kicad-map-helpers/**
-      - rust/kicad-difftest/**
-      - rust/kicad-math/**
-      - rust/kicad-rtree/**
-      - rust/kicad-rtree-node/**
-      - rust/kicad-rtree-cow-packed/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
+      - rust/kicad-kiplatform-common-shim/**
+      - rust/kicad-kiplatform-unix-shim/**
+      - rust/kicad-kiplatform-unix/**
+      - rust/kicad-kiplatform/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/cases/**
+      - port/oracle/**
       - .gitattributes
       - port/.gitattributes
-      - port/oracle/CMakeLists.txt
-      - port/oracle/audit.py
-      - port/oracle/build.sh
-      - port/oracle/main.cpp
-      - port/oracle/pin.py
-      - port/oracle/prepare.py
-      - port/oracle/protocol.cpp
-      - port/oracle/protocol.h
-      - port/oracle/registry.cpp
-      - port/oracle/registry.h
-      - port/oracle/verify_archive.py
-      - port/oracle/shims/kiplatform_os_common_ui_p001.cpp
-      - port/oracle/shims/kiplatform_unix_ui_p001.cpp
-      - port/oracle/shims/kiplatform_unix_ui_p001_fakes.h
-      - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
-      - port/oracle/test_kiplatform_unix_ui_p001_forwarding.py
-      - port/oracle/test_kiplatform_os_common_ui_p001_inputs.py
-      - port/oracle/test_kiplatform_os_common_ui_p001_isolation.py
-      - port/oracle/fixtures/kiplatform-os-common-ui-p001-controls.jsonl
-      - port/cases/libs.kiplatform.os.common.application.ui.p001.jsonl
       - port/goldens/libs.kiplatform.os.common.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kiplatform.os.common.application.ui.p001*
       - port/units/libs.kiplatform.os.common.application.ui.p001.toml
