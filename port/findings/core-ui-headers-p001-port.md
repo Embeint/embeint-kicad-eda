@@ -56,8 +56,14 @@ type's serializer is an `AdlSerializer` implementation; the shim supplies the li
 * `libs.core.application.ui.p001` (`libs/core/utf8.cpp`, todo): `IsUTF8`,
   `UTF8::UTF8(const wxString&)`, `UTF8::UTF8(const wchar_t*)`, `UTF8::operator+=(unsigned int)`,
   `UTF8::operator=(const wxString&)`, `UTF8::wx_str`, `UTF8::operator wxString`,
-  `UTF8::uni_forward` and `operator<<(std::ostream&, const UTF8&)`. `uni_iter`'s `operator++`,
-  `operator++(int)`, `operator*` and `operator->` call `uni_forward` first and defer there.
+  `UTF8::uni_forward` and `operator<<(std::ostream&, const UTF8&)`. Only that call defers:
+  `uni_iter`'s `operator++` (`it += uni_forward( it )`, checked: a position outside
+  `[data(), data() + size()]` is refused as undefined), `operator++(int)` (copy, step, return the
+  copy), `operator*` and `operator->` (the stored result; none stored is the uninitialized local,
+  refused as undefined) are implemented after it, taking the callee as a parameter
+  (`Utf8::increment_with` and friends). The production callee defers; a unit test drives them
+  with a stand-in `uni_forward`, and the adapters store and emit the moved iterator (and the
+  postfix copy) as the oracle does.
 * `wxOnAssert` (this unit; no unit ports the wx assertion handler): the production callee of
   `within_wrapped_range`'s `wxCHECK_MSG`, `MULTIVECTOR::operator[]`'s two `wxFAIL_MSG` (lines 266
   and 279) and `wxString::ToUTF8`'s `wxFAIL_MSG`. A returning host continues, as wx's default
@@ -67,17 +73,27 @@ type's serializer is an `AdlSerializer` implementation; the shim supplies the li
 
 Extracted Ubuntu g++-13 13.3.0, hosted `GLIBC_TUNABLES`, the glibc 2.39 libm preload, distribution
 wx 3.2.9 / boost 1.90 / glibc 2.43 (not the hosted wx 3.2.4 / boost 1.83 / glibc 2.39);
-libpoppler-glib-dev extracted into the work root. 1111 fixed-seed public cases:
+libpoppler-glib-dev extracted into the work root. 1159 fixed-seed public cases:
 
 | Assertion host | Compared exactly | Deferred | Failures |
 | --- | --- | --- | --- |
-| production (deferring) | 984 | 127 (83 `wxOnAssert`, 44 `utf8.cpp`) | 0 |
-| returning | 1067 | 44 (`utf8.cpp`) | 0 |
+| production (deferring) | 1032 | 127 (83 `wxOnAssert`, 44 `utf8.cpp`) | 0 |
+| returning | 1115 | 44 (`utf8.cpp`) | 0 |
 
 `check_deferrals.py` confirms the deferrals are exactly the cases reaching an assertion or a
-`utf8.cpp` member. 101 controls (67 malformed requests, 29 undefined inputs, 5 harness limits) are
+`utf8.cpp` member. 105 controls (67 malformed requests, 28 undefined inputs, 10 harness limits) are
 refused identically by the oracle and both Rust hosts; import-free wasm32 agrees with native Rust
 on every case and control.
+
+Review revision (PR #141 review of `1b72ccaf61`): the first set had 1111 cases (984 / 127 and
+1067 / 44) and 101 controls (67 / 29 / 5). Every earlier id keeps its program. `utf8-cmp-strings`
+(`==` between the beginnings of two live strings) was wrongly a control refused as undefined; it
+is now a public case (the C++ gives `false`). Appended: `utf8-cross-000`..`006` (`==`/`!=` across
+two strings for every pair of beginnings, ends and middle positions, empty, copied, equal-content
+and heap strings, after moves, assignments, clears and a destroyed neighbour, and the null
+iterator against itself and positions with all six operators), and `utf8-cross-rand-000`..`039`
+(random scripts comparing any two live iterators); controls `utf8-cmp-strings-lt/-le/-gt/-ge/-ends`
+(orderings across strings, harness limits).
 
 Adoption: `kicad_io::io_base::Utf8` was a stand-in `Vec<u8>` "until its unit ports the class"; it
 is now `kicad_core::utf8::Utf8`. Unit `include.io.generated.ui.p001` re-checked against its golden:
@@ -87,15 +103,40 @@ no caller had a blocked continuation to rerun.
 
 ## Harness limits and refusals
 
-* A `within_wrapped_range` loop of more than 2^28 iterations is a harness limit (both programs);
-  the portable API refuses a floating loop past that bound (`IterationLimit`); integer loops are
-  closed-form in Rust. A floating loop that makes no progress never terminates and is refused.
+* A `within_wrapped_range` loop that terminates but needs more than 2^28 iterations is a harness
+  limit, not a reference behaviour (both programs refuse it: the oracle runs the genuine loop and
+  would not finish; the reference has no bound). The portable API refuses a floating loop past
+  that bound (`IterationLimit`); integer loops are closed-form in Rust. A floating loop whose
+  value stops changing while its condition holds never terminates; a loop without side effects
+  that never terminates is undefined in C++20 (`[intro.progress]`), so that input is refused as
+  undefined. The two are told apart before the call, by simulating the loop.
 * Iterator invalidation follows the standard exactly: the harness models libstdc++'s vector
   capacity growth (`size + max( size, 1 )`), so a `push_back` without reallocation invalidates only
   the past-the-end iterator; `erase` invalidates its position onwards, `clear` the bucket, `unique`
   the compacted tail from the new size.
-* `uni_iter` comparisons across different strings are refused (unspecified pointer order); a null
-  and a non-null iterator order null first (GCC's address order).
+* `uni_iter` holds its string's identity (`StringId`, the host's handle for the live string's
+  storage) and an offset. Every position the header forms lies in `[data(), data() + size()]`,
+  inside the string's own array, so `==` and `!=` are defined for any two iterators and compared:
+  positions in two different live strings are unequal (C++ compares the raw pointers; an
+  invalidated or destroyed string's iterator is refused before any use).
+* `<`, `<=`, `>` and `>=` between positions in two different strings have an unspecified (not
+  undefined) result in C++: the order of two allocations in the reference process. The port
+  cannot reproduce it deterministically, so both programs refuse it as a harness limit
+  (`harness limit: ordering pointers into different strings is unspecified`; the portable API
+  returns `UiHeaderError::Unspecified`).
+* The null iterator against a position is unspecified in C++ as well. The pinned GCC x86-64
+  build compares the addresses as unsigned integers and the null pointer is address 0, so null
+  orders first, deterministically; both programs compare that reference choice (not a portable
+  C++ guarantee, nor `std::less`'s total order, which these operators do not use).
+* `operator*` and `operator->` at an invalid sequence return an uninitialized `unsigned`
+  (`uni_forward` stores nothing and returns 0): undefined. The oracle refuses it before the call
+  (asking the genuine `uni_forward` without a result pointer, which asserts nothing); the Rust body
+  refuses it when the callee stores nothing, with the same message. No public case reaches it
+  (both dereferencing cases are at valid sequences), and Rust defers before it while
+  `uni_forward` is unported, so no control can show it yet.
+* A `uni_iter` step from the end position is refused as undefined: `uni_forward` reads the
+  terminator and returns 1, and the standard guarantees no storage beyond
+  `[data(), data() + size()]`.
 
 ## Follow-ups
 
