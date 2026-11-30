@@ -25,6 +25,12 @@ Hand programs ("edge-*", "limit-*") probe int and int64_t limits; each carries i
 classification, which both programs must reproduce (compare_controls.py and kicad-difftest).
 Malformed requests ("malformed-*") are controls with the decoder's message.
 
+Aliased outputs are harness limits, not invalid C++: Split and OffsetLine may legitimately be
+given the chain itself or one chain for several outputs (the evaluation stays defined), but the
+Rust borrows cannot express that aliasing, so both adapters refuse such a request before any body
+runs ("aliased chains") and the program is a control. Two are hand programs that keep their
+historical "malformed-*-alias" identifiers; the rest are random programs with too few chains.
+
 --check verifies the committed files equal the generator output byte for byte. Git keeps both
 files LF on every host (port/.gitattributes, text eol=lf), so a CRLF copy is stale.
 """
@@ -60,6 +66,11 @@ class Outside(Exception):
 
 class Malformed(Exception):
     """A request the decoder refuses before any body runs; carries the message."""
+
+
+class HarnessLimit(Exception):
+    """A defined request the adapters cannot express (aliased output chains); carries the
+    refusal both adapters return before any body runs."""
 
 
 class Deferred(Exception):
@@ -433,7 +444,7 @@ def model(chains, call):
     elif name == 'split':
         slots = [call['a'], call['pre'], call['mid'], call['post']]
         if len(set(slots)) != 4:
-            raise Malformed('aliased chains')
+            raise HarnessLimit('aliased chains')
         if c.plain() and within(call['start']) and within(call['end']):
             if c.n() == 0:
                 raise Deferred('SHAPE_LINE_CHAIN::Split(const VECTOR2I&, bool)', P001)
@@ -441,7 +452,7 @@ def model(chains, call):
         raise Outside()
     elif name == 'offset_line':
         if len({call['a'], call['left'], call['right']}) != 3:
-            raise Malformed('aliased chains')
+            raise HarnessLimit('aliased chains')
         if c.n() >= 2:
             if (c.plain(OFFSET_DOMAIN) and c.n() <= 8 and 1 <= call['amount'] <= OFFSET_DOMAIN
                     and 1 <= call['max_error'] <= OFFSET_DOMAIN and 0 <= call['corner'] <= 4):
@@ -482,9 +493,9 @@ class Corpus:
             try:
                 for call in inp['calls']:
                     model(chains, call)
-            except (Undefined, Outside, Deferred, Malformed) as e:
+            except (Undefined, Outside, Deferred, Malformed, HarnessLimit) as e:
                 outcome = e
-            if isinstance(outcome, Malformed):
+            if isinstance(outcome, (Malformed, HarnessLimit)):
                 expect = {'kind': 'invalid_input', 'message': str(outcome)}
             elif isinstance(outcome, Undefined):
                 expect = UNDEFINED
@@ -682,7 +693,7 @@ def gen_random(corpus, family, count, finals):
         if rng.random() < 0.85:
             name_final = rng.choice(finals)
             # Split and OffsetLine write distinct chains: most programs give them empty outputs
-            # (the rest keep too few chains and are the decoder's aliasing refusals).
+            # (the rest keep too few chains and are the adapters' aliasing harness limits).
             need = {'split': 4, 'offset_line': 3}.get(name_final, 0)
             if len(chains) < need and rng.random() < 0.85:
                 chains += [{'points': []} for _ in range(need - len(chains))]
@@ -916,10 +927,15 @@ def gen_malformed(corpus):
     bad('area-key', {'chains': [sq], 'calls': [{'call': 'area', 'a': 0, 'x': 1}]}, 'unexpected or missing field')
     bad('seg', {'chains': [sq], 'calls': [{'call': 'nearest_point_seg', 'a': 0, 'seg': [[0, 0]], 'dist': 0}]},
         'expected segment')
-    bad('split-alias', {'chains': [sq, sq, sq], 'calls': [{'call': 'split', 'a': 0, 'start': [0, 0], 'end': [1, 1],
-                                                           'pre': 1, 'mid': 1, 'post': 2}]}, 'aliased chains')
-    bad('offset-alias', {'chains': [sq, sq], 'calls': [{'call': 'offset_line', 'a': 0, 'amount': 1, 'corner': 0,
-                                                        'max_error': 1, 'left': 1, 'right': 0}]}, 'aliased chains')
+    # Harness limits, not malformed requests: aliased outputs are defined C++ the Rust borrows
+    # cannot express, classified by the model as such. The identifiers predate the distinction.
+    def alias(name, inp):
+        corpus.add(f'malformed-{name}', inp)
+
+    alias('split-alias', {'chains': [sq, sq, sq], 'calls': [{'call': 'split', 'a': 0, 'start': [0, 0], 'end': [1, 1],
+                                                             'pre': 1, 'mid': 1, 'post': 2}]})
+    alias('offset-alias', {'chains': [sq, sq], 'calls': [{'call': 'offset_line', 'a': 0, 'amount': 1, 'corner': 0,
+                                                          'max_error': 1, 'left': 1, 'right': 0}]})
     bad('error-loc', {'chains': [sq], 'calls': [{'call': 'transform_to_polygon', 'a': 0, 'error': 0,
                                                  'error_loc': 'middle'}]}, 'unknown error location')
     bad('tracker-op', {'chains': [sq], 'calls': [{'call': 'tracker', 'point': [0, 0], 'ops': [{'op': 'x'}]}]},

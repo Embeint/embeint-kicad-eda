@@ -5,7 +5,10 @@
 Each control is a request the shape_line_chain.cpp p002 adapter refuses: a body or a callee it
 reaches would overflow a signed int or int64_t or read outside m_points, m_shapes or m_arcs
 (classified by generate_cases.py's exact model or hand label), a call into a deferred body
-outside the adapter's verified domain (a harness limit), or a malformed input. The C++ adapter
+outside the adapter's verified domain (a harness limit), aliased output chains for Split or
+OffsetLine (a harness limit too: defined C++ the Rust borrows cannot express, refused before any
+body runs; the two hand programs keep their "malformed-*-alias" identifiers), or a malformed
+input. The C++ adapter
 must refuse it with exactly the recorded error, and so must Rust. A control marked
 "rust_unported" (none at present) would instead have the undefined operation follow a call the
 Rust port defers, and Rust would defer to exactly that owner.
