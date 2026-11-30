@@ -423,13 +423,14 @@ public:
                      { "source", UnitsOf( this->m_source ) } };
     }
 
-    // The LINE_READER members of a genuinely constructed reader: m_line's bytes before its
-    // first nul (each written; new[] leaves the rest indeterminate).
+    // The LINE_READER members of a genuinely constructed reader: the m_length bytes of m_line
+    // (each written; new[] leaves the rest indeterminate, and a ReadLine that throws leaves the
+    // line without its nul).
     JSON GenuineState() const
     {
         return JSON{ { "length", this->m_length },
                      { "line_num", this->m_lineNum },
-                     { "line", this->m_line ? JSON( CString( this->m_line, std::numeric_limits<size_t>::max() ) )
+                     { "line", this->m_line ? JSON( HexBytes( this->m_line, this->m_length ) )
                                             : JSON() },
                      { "capacity", this->m_capacity },
                      { "max_line_length", this->m_maxLineLength },
