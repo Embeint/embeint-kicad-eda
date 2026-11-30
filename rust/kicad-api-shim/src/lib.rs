@@ -9,6 +9,10 @@
 //!   and underlying value, in declaration order.
 //! - `{"op": "plugin_action_scope", "value": INT}`: the `int` cast to the enumeration and back,
 //!   and its equality with each enumerator.
+//! - `{"op": "plugin_action_scope_compare", "left": INT, "right": INT}`: the two `int`s cast to
+//!   the enumeration and compared with `<`, `<=`, `>`, `>=`, `==`, `!=` and `<=>`.
+//! - `{"op": "plugin_action_scope_sort", "values": [INT...]}` (at most 64): the values cast to
+//!   the enumeration, in `std::sort` order and in `std::set` order.
 //! - `{"op": "max_finished_tasks"}`: `API_TASK_SCHEDULER::MAX_FINISHED_TASKS`.
 //! - `{"op": "lifetime", "base": "API_TASK" | "SERIALIZABLE", "script": [STEP...]}`: objects of
 //!   a fixture type implementing [`ApiTask`] or [`Serializable`], owned by `Rc` (C++
@@ -28,6 +32,8 @@
 )]
 
 use std::cell::RefCell;
+use std::cmp::Ordering;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use kicad_api::api_task_scheduler::{ApiTask, MAX_FINISHED_TASKS};
@@ -40,6 +46,7 @@ const UNDEFINED: &str = "undefined task operation";
 const MAX_STEPS: usize = 64;
 const MAX_SLOTS: usize = 64;
 const MAX_TAG: i64 = 999;
+const MAX_VALUES: usize = 64;
 
 type Result<T> = core::result::Result<T, String>;
 
@@ -318,6 +325,13 @@ fn serializable_lifetime(steps: &[Step]) -> Result<Value> {
     Ok(json!({ "events": events }))
 }
 
+/// `static_cast<PLUGIN_ACTION_SCOPE>( oracle::Integer( v, name, INT_MIN, INT_MAX ) )`.
+fn scope(v: &Map<String, Value>, name: &str) -> Result<PluginActionScope> {
+    let value = integer(v, name, i64::from(i32::MIN), i64::from(i32::MAX))?;
+    let value = i32::try_from(value).map_err(|_| format!("integer out of range: {name}"))?;
+    Ok(PluginActionScope::from_int(value))
+}
+
 fn run(v: &Value) -> Result<Value> {
     let o = v.as_object().ok_or("expected object")?;
     match text(o, "op")? {
@@ -339,6 +353,44 @@ fn run(v: &Value) -> Result<Value> {
                 .map(|enumerator| scope == *enumerator)
                 .collect();
             Ok(json!({ "underlying": scope.to_int(), "equals": equals }))
+        }
+        "plugin_action_scope_compare" => {
+            keys(v, &["op", "left", "right"])?;
+            let left = scope(o, "left")?;
+            let right = scope(o, "right")?;
+            let three_way = match left.cmp(&right) {
+                Ordering::Less => -1,
+                Ordering::Equal => 0,
+                Ordering::Greater => 1,
+            };
+            Ok(json!({
+                "lt": left < right,
+                "le": left <= right,
+                "gt": left > right,
+                "ge": left >= right,
+                "eq": left == right,
+                "ne": left != right,
+                "three_way": three_way,
+            }))
+        }
+        "plugin_action_scope_sort" => {
+            keys(v, &["op", "values"])?;
+            let values = o
+                .get("values")
+                .and_then(Value::as_array)
+                .filter(|a| a.len() <= MAX_VALUES)
+                .ok_or("expected values")?;
+            let mut scopes = Vec::with_capacity(values.len());
+            for item in values {
+                let mut element = Map::new();
+                element.insert("values".into(), item.clone());
+                scopes.push(scope(&element, "values")?);
+            }
+            let set: BTreeSet<PluginActionScope> = scopes.iter().copied().collect();
+            scopes.sort();
+            let sorted: Vec<i32> = scopes.into_iter().map(PluginActionScope::to_int).collect();
+            let ordered: Vec<i32> = set.into_iter().map(PluginActionScope::to_int).collect();
+            Ok(json!({ "sorted": sorted, "set": ordered }))
         }
         "max_finished_tasks" => {
             keys(v, &["op"])?;

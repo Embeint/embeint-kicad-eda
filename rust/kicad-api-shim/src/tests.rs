@@ -119,3 +119,35 @@ fn undefined_calls_and_malformed_scripts_are_refused() {
         json!("expected script")
     );
 }
+
+#[test]
+fn scope_comparisons_follow_the_underlying_int() {
+    let compare = reply(json!({"op": "plugin_action_scope_compare", "left": -1, "right": 0}));
+    assert_eq!(
+        compare["result"],
+        json!({"lt": true, "le": true, "gt": false, "ge": false, "eq": false, "ne": true,
+               "three_way": -1})
+    );
+    let compare = reply(json!({"op": "plugin_action_scope_compare", "left": 7, "right": 7}));
+    assert_eq!(compare["result"]["three_way"], json!(0));
+    assert_eq!(compare["result"]["eq"], json!(true));
+    let sort = reply(json!({"op": "plugin_action_scope_sort",
+                            "values": [7, 0, -1, 6, i32::MIN, 0, i32::MAX]}));
+    assert_eq!(
+        sort["result"],
+        json!({"sorted": [i32::MIN, -1, 0, 0, 6, 7, i32::MAX],
+               "set": [i32::MIN, -1, 0, 6, 7, i32::MAX]})
+    );
+    assert_eq!(
+        refusal(json!({"op": "plugin_action_scope_sort", "values": vec![0; 65]})),
+        json!("expected values")
+    );
+    assert_eq!(
+        refusal(json!({"op": "plugin_action_scope_sort", "values": [0, 1.5]})),
+        json!("integer out of range: values")
+    );
+    assert_eq!(
+        refusal(json!({"op": "plugin_action_scope_compare", "left": 0, "right": "1"})),
+        json!("integer out of range: right")
+    );
+}

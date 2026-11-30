@@ -7,7 +7,9 @@
 //
 // - PLUGIN_ACTION_SCOPE (plugin_action_scope.h): each enumerator's underlying value, and for an
 //   arbitrary int the value static_cast to the enumeration and back, with its equality to every
-//   enumerator (an enum class with the implicit int underlying type holds every int);
+//   enumerator (an enum class with the implicit int underlying type holds every int), the
+//   built-in relational, equality and three-way operators on two such values (they compare the
+//   underlying ints), and the order std::sort and std::set give a list of them;
 // - API_TASK_SCHEDULER::MAX_FINISHED_TASKS (api_task_scheduler.h);
 // - the defaulted virtual destructors ~API_TASK (api_task_scheduler.h) and ~SERIALIZABLE
 //   (serializable.h): ORACLE_TASK and ORACLE_SERIALIZABLE, subclasses defined here with one
@@ -24,14 +26,17 @@
 // is undefined and refused with "undefined task operation". rust/kicad-api-shim mirrors this
 // file's validation order and messages.
 #include "registry.h"
+#include <algorithm>
 #include <api/api_task_scheduler.h>
 #include <api/plugin_action_scope.h>
 #include <api/serializable.h>
 #include <climits>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -51,6 +56,7 @@ constexpr const char* UNDEFINED = "undefined task operation";
 constexpr size_t      MAX_STEPS = 64;
 constexpr size_t      MAX_SLOTS = 64;
 constexpr int         MAX_TAG = 999;
+constexpr size_t      MAX_VALUES = 64;
 
 [[noreturn]] void Fail( const std::string& aMessage )
 {
@@ -374,6 +380,52 @@ JSON run( const JSON& aInput )
             equals.push_back( scope == enumerator );
 
         return JSON{ { "underlying", static_cast<int>( scope ) }, { "equals", equals } };
+    }
+
+    if( op == "plugin_action_scope_compare" )
+    {
+        Keys( aInput, { "op", "left", "right" } );
+        const PLUGIN_ACTION_SCOPE left = static_cast<PLUGIN_ACTION_SCOPE>(
+                oracle::Integer( aInput, "left", INT_MIN, INT_MAX ) );
+        const PLUGIN_ACTION_SCOPE right = static_cast<PLUGIN_ACTION_SCOPE>(
+                oracle::Integer( aInput, "right", INT_MIN, INT_MAX ) );
+        const std::strong_ordering order = left <=> right;
+        const int threeWay = order < 0 ? -1 : ( order > 0 ? 1 : 0 );
+
+        return JSON{ { "lt", left < right },  { "le", left <= right }, { "gt", left > right },
+                     { "ge", left >= right }, { "eq", left == right }, { "ne", left != right },
+                     { "three_way", threeWay } };
+    }
+
+    if( op == "plugin_action_scope_sort" )
+    {
+        Keys( aInput, { "op", "values" } );
+        const JSON& values = aInput.at( "values" );
+
+        if( !values.is_array() || values.size() > MAX_VALUES )
+            Fail( "expected values" );
+
+        std::vector<PLUGIN_ACTION_SCOPE> scopes;
+
+        for( const JSON& item : values )
+        {
+            const JSON element = JSON::object( { { "values", item } } );
+            scopes.push_back( static_cast<PLUGIN_ACTION_SCOPE>(
+                    oracle::Integer( element, "values", INT_MIN, INT_MAX ) ) );
+        }
+
+        const std::set<PLUGIN_ACTION_SCOPE> set( scopes.begin(), scopes.end() );
+        std::sort( scopes.begin(), scopes.end() );
+        JSON sorted = JSON::array();
+        JSON ordered = JSON::array();
+
+        for( PLUGIN_ACTION_SCOPE scope : scopes )
+            sorted.push_back( static_cast<int>( scope ) );
+
+        for( PLUGIN_ACTION_SCOPE scope : set )
+            ordered.push_back( static_cast<int>( scope ) );
+
+        return JSON{ { "sorted", sorted }, { "set", ordered } };
     }
 
     if( op == "max_finished_tasks" )
