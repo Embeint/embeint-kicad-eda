@@ -46,6 +46,8 @@ on:
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/common-gal-p001-controls.jsonl
       - port/oracle/kimath_log.h
+      - port/oracle/reference/common_gal_pgm_deferred.cpp
+      - port/oracle/reference/common_gal_pgm_deferred.h
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/shims/color4d_p001.cpp
