@@ -44,7 +44,10 @@ fn transform_to_polygon_goes_through_the_base_and_defers() {
             "calls": [{"call": "transform_to_polygon", "a": 0, "error": 1, "error_loc": "outside"}]
         })));
         assert_eq!(reply["error"]["kind"], json!("unported"));
-        assert_eq!(reply["error"]["upstream"], json!("SHAPE_POLY_SET::AddOutline"));
+        assert_eq!(
+            reply["error"]["upstream"],
+            json!("SHAPE_POLY_SET::AddOutline")
+        );
         assert_eq!(
             reply["error"]["unit"],
             json!("libs.kimath.src.geometry.shape_poly_set.application.ui.p001")
