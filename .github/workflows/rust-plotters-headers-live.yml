@@ -8,10 +8,13 @@ on:
       # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
       - rust/kicad-common/**
+      - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-font/**
       - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-kiplatform-wxgtk/**
+      - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-md5/**

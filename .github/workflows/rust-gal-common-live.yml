@@ -7,6 +7,7 @@ on:
       # triggers"): the unit's Rust closure and source includes, the scripts the
       # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
+      - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-font/**
       - rust/kicad-gal-common-shim/**
@@ -44,8 +45,11 @@ on:
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/common-gal-p001-controls.jsonl
       - port/oracle/kimath_log.h
+      - port/oracle/reference/gal_pure_cursor_probe.cpp
+      - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/shims/color4d_p001.cpp
       - port/oracle/shims/common_gal_p001.cpp
+      - port/oracle/shims/gal_pure_p001.cpp
       - .gitattributes
       - port/.gitattributes
       - port/cases/common.gal.application.ui.p001.jsonl
