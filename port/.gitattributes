@@ -79,3 +79,6 @@ oracle/fixtures/kiplatform-os-common-ui-p001-controls.jsonl text eol=lf
 # The os/common io golden and its blessing evidence keep the reference bytes.
 goldens/libs.kiplatform.os.common.application.ui.p001.jsonl text eol=lf
 goldens/evidence/libs.kiplatform.os.common.application.ui.p001*.json text eol=lf
+# The include/view view.h and view_controls.h corpus and controls: --check compares exact bytes.
+cases/include.view.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/view-ui-controls.jsonl text eol=lf

@@ -65,6 +65,7 @@ void RegisterColor4D( REGISTRY& aRegistry );
 void RegisterIncludeIoP001( REGISTRY& aRegistry );
 void RegisterViewHeadersP001( REGISTRY& aRegistry );
 void RegisterCommonPureP001( REGISTRY& aRegistry );
+void RegisterViewP001( REGISTRY& aRegistry );
 #ifdef ORACLE_KINNG
 // Built only with the system nng headers (see CMakeLists.txt).
 void RegisterKinngInclude( REGISTRY& aRegistry );
@@ -154,6 +155,7 @@ REGISTRY MakeRegistry()
 #endif
     RegisterShapePolySetHeaders( registry );
     RegisterKiplatformOsCommonUiP001( registry );
+    RegisterViewP001( registry );
     return registry;
 }
 

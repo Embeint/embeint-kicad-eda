@@ -1397,6 +1397,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-view-ui-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-view",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-wx-stl-compat"
 version = "0.1.0"
 dependencies = [

@@ -72,6 +72,9 @@ impl From<ViewError> for Error {
             // The program's bounds keep every tree inside its budgets; any other refusal is
             // reported verbatim so that it can never pass for a reference result.
             ViewError::Rtree(e) => Self::Invalid(format!("view R-tree: {e}")),
+            ViewError::ResourceLimit { .. } => Self::Invalid(format!("{e}")),
+            // No header body this adapter runs reaches an undefined index.
+            ViewError::Undefined { .. } => Self::Invalid(UNDEFINED.into()),
         }
     }
 }
