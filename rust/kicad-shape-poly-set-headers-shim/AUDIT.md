@@ -136,9 +136,29 @@ arithmetic, no libm). The model only classifies: generation never consults it, s
 correction reclassifies programs without rewriting any. The families of the first corpus
 (`6f6a7bb679`) draw from one shared generator and cut three in four of the programs that corpus
 refused before the refused step; `legacy_generation.json` freezes those 2628 decisions and the
-shared state where the `distance-*` family of `99cc353158` began, so every earlier program keeps
-its identifier and exact input. Later families (`sqdist-*`, `cache-*`) draw from generators
-seeded by the program's own name and are never cut. `--check` verifies the committed bytes.
+shared state where the `distance-*` family of `99cc353158` began. Later families (`sqdist-*`,
+`cache-*`) draw from generators seeded by the program's own name and are never cut. `--check`
+verifies the committed bytes.
+
+Identifiers and inputs are preserved separately. `99cc353158` gave 297 of the 300 `forwarders-*`
+identifiers inputs other than `6f6a7bb679`'s (all but `forwarders-0`, `-106` and `-228`). Those
+identifiers hold `6f6a7bb679`'s inputs again, and the 297 `99cc353158` inputs are frozen verbatim
+in `legacy_generation.json` (`forwarders_99cc`) and kept as `forwarders-99cc-<n>`, where
+`forwarders-<n>` was their identifier there; the current model classifies them like every other
+program (264 public, 33 controls; only `forwarders-99cc-233`, a segmentless contour that
+`99cc353158` placed outside the verified domain, changes category). Against the committed files
+of both revisions, public cases and controls together, compared as canonical JSON:
+
+| Baseline | Identifiers | Same input under the same identifier | Input moved | Old input absent | Identifiers added since |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `6f6a7bb679` | 4654 | 4654 (3 controls now public: `forwarders-0`, `-106`, `-228`) | 0 | 0 | 1024 |
+| `99cc353158` | 4917 | 4620 (13 change category: `hand-distance-segmentless-contour`, `hand-distance-coordinate-domain`, 11 `distance-*`) | 297, each to `forwarders-99cc-<n>` | 0 | 761 |
+
+The 1024 identifiers added since `6f6a7bb679` are `distance-*` 240, `sqdist-*` 300, `cache-*`
+150, `forwarders-99cc-*` 297 and 37 `hand-*`; the 761 since `99cc353158` drop the `distance-*`
+family and 23 of those hand programs. 54 of the moved inputs occur only under their
+`forwarders-99cc-*` identifier; the other 243 also equal some other program's input. 441 current
+programs have an input that neither earlier corpus has.
 
 ## Evidence (local, diagnostic; hosted CI is the reference)
 
@@ -148,22 +168,22 @@ poppler-glib development package the shared oracle needs was unpacked into a pri
 
 | Check | Result |
 | --- | --- |
-| difftest `--partial` | 4523 cases, 3326 compared, 1197 deferred, 0 failures, 0 unprocessed |
+| difftest `--partial` | 4787 cases, 3411 compared, 1376 deferred, 0 failures, 0 unprocessed |
 | oracle | a result for every public case: no refusal, no exception, no configuration read |
-| controls | 858 refused as recorded on both programs (154 after a Rust deferral, where Rust's reply is that deferral) |
+| controls | 891 refused as recorded on both programs (170 after a Rust deferral, where Rust's reply is that deferral) |
 | wasm replay | every case and control identical, import-free |
 | generator `--check` | identical on Windows and in WSL |
 | model | every public case's Rust reply is the result or the exact deferral the replay predicts |
-| earlier programs | all 4654 of `6f6a7bb679` and all 4917 of `99cc353158` present under their identifiers; every `6f6a7bb679` input unchanged |
+| earlier programs | every identifier of `6f6a7bb679` (4654) and `99cc353158` (4917) present; every exact input of both present (all 4654 of `6f6a7bb679` under their identifiers; 4620 of `99cc353158` under theirs, 297 as `forwarders-99cc-<n>`); see the generator section |
 
-Deferred cases by owner (the first deferral Rust reaches): `mergeFirstLastPointIfNeeded` 415,
-`SquaredDistance` 231, `SHAPE::Collide( const SHAPE* )` 168, `GetRelativeIndices` 94,
-`cacheTriangulation` 91, `TRI::BBox` 61, `Segment` 38, `Append( const SHAPE_POLY_SET& )` 27,
-`Refine` 15, `SHAPE_LINE_CHAIN_BASE::Collide` 15, `Inflate` 13, `Subset` 9,
+Deferred cases by owner (the first deferral Rust reaches): `mergeFirstLastPointIfNeeded` 438,
+`SquaredDistance` 257, `SHAPE::Collide( const SHAPE* )` 168, `GetRelativeIndices` 122,
+`cacheTriangulation` 113, `TRI::BBox` 90, `Append( const SHAPE_POLY_SET& )` 53, `Segment` 38,
+`Inflate` 26, `Subset` 21, `Refine` 15, `SHAPE_LINE_CHAIN_BASE::Collide` 15,
 `TRIANGULATED_POLYGON::operator=` 8, its copy constructor 6, `AddTriangle` 6. The oracle runs 51
 simplifying `CacheTriangulation` calls on nonempty degenerate sets and records `Segment`'s wxCHECK
-in 133 distance cases. Controls: 677 undefined (69 after a Rust deferral), 151 outside a deferred
-call's verified domain (73 after a Rust deferral), 30 malformed (12 after a Rust deferral: an
+in 134 distance cases. Controls: 696 undefined (77 after a Rust deferral), 157 outside a deferred
+call's verified domain (73 after a Rust deferral), 38 malformed (20 after a Rust deferral: an
 empty iterator slot left by `IterateFromVertexWithHoles`'s exception, or iterators of different
 kinds). Every undefined control on an iterator of a destroyed set (14) refuses a call
 that reads `m_poly` on its path; the destroyed set's `operator bool` before the last polygon is

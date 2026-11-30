@@ -49,8 +49,10 @@ Findings:
 7. No accepted Rust names this unit in a deferral (kicad-view mentions it only in comments), so
    no caller is rewired: 0 before, 0 after.
 
-Confirmation: local diagnostic oracle (GCC 13.3, glibc 2.39 libm): 4523 cases, 3326 compared,
-1197 deferred, 0 failures, a result from the oracle for every case; 858 controls refused as
-recorded by both programs (704 with identical replies on both, 154 after a Rust deferral, where
-Rust's reply is that exact deferral); wasm identical. Every program of the two earlier corpora
-keeps its identifier and input. Hosted CI is the reference.
+Confirmation: local diagnostic oracle (GCC 13.3, glibc 2.39 libm): 4787 cases, 3411 compared,
+1376 deferred, 0 failures, a result from the oracle for every case; 891 controls refused as
+recorded by both programs (721 with identical replies on both, 170 after a Rust deferral, where
+Rust's reply is that exact deferral); wasm identical. Every identifier and every exact input of
+the two earlier corpora is present: `6f6a7bb679`'s inputs under their identifiers, and the 297
+`forwarders-*` inputs `99cc353158` had generated under those identifiers as
+`forwarders-99cc-<n>`. Hosted CI is the reference.
