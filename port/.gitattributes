@@ -68,3 +68,6 @@ cases/libs.kinng.*.jsonl text eol=lf
 goldens/libs.kinng.*.jsonl text eol=lf
 goldens/evidence/libs.kinng.*.json text eol=lf
 oracle/fixtures/kinng-controls.jsonl text eol=lf
+# The include/view view.h and view_controls.h corpus and controls: --check compares exact bytes.
+cases/include.view.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/view-ui-controls.jsonl text eol=lf
