@@ -682,6 +682,43 @@ set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTOR
 # through ORACLE_COLOUR_WRAPS.
 set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
+# The include/ pure header adapter of unit include.application.pure.p005 follows every
+# previously qualified object, the common/gal application ui adapter included, so none of its
+# weak template copies (wxString, std::any, std::unordered_map, VECTOR2, JSON helpers) is
+# selected ahead of an earlier adapter's. Its genuine ORIGIN_TRANSFORMS is
+# common/origin_transforms.cpp of properties-reference, which already compiles it (no second
+# copy). reference/include_pure_p005_probe.cpp compiles notifications_manager.h, paths.h and
+# project_pcb.h with their class names renamed and defines only the renamed classes' recording
+# bodies (common/notifications_manager.cpp, paths.cpp and pcbnew/project_pcb.cpp are not linked),
+# and pcb_display_options.h over the three board_project_settings.h enumerations it uses, which
+# are extracted here byte for byte from the pinned header (the header's other includes, glm and
+# common/io/idf, are outside the reference environment).
+set( INCLUDE_PURE_P005_SHIM "${ORACLE_OVERLAY}/shims/include_pure_p005.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_PURE_P005_SHIM}" )
+set( INCLUDE_PURE_P005_PROBE "${ORACLE_OVERLAY}/reference/include_pure_p005_probe.cpp" )
+file( READ "${KICAD_REFERENCE_SOURCE}/include/project/board_project_settings.h"
+      INCLUDE_PURE_P005_BOARD_SETTINGS )
+set( INCLUDE_PURE_P005_BOARD_ENUMS
+     "// Generated at configure time: three definitions copied from the pinned\n// include/project/board_project_settings.h.\n#pragma once\n" )
+foreach( enum HIGH_CONTRAST_MODE ZONE_DISPLAY_MODE NET_COLOR_MODE )
+    # The definition ends with ';', so count the heads (a list) and take the text separately.
+    string( REGEX MATCHALL "enum class ${enum}[^A-Za-z0-9_]" INCLUDE_PURE_P005_HEADS
+            "${INCLUDE_PURE_P005_BOARD_SETTINGS}" )
+    list( LENGTH INCLUDE_PURE_P005_HEADS INCLUDE_PURE_P005_MATCHES )
+    string( REGEX MATCH "enum class ${enum}[^{;]*{[^}]*};" INCLUDE_PURE_P005_MATCH
+            "${INCLUDE_PURE_P005_BOARD_SETTINGS}" )
+    if( NOT INCLUDE_PURE_P005_MATCHES EQUAL 1 OR NOT INCLUDE_PURE_P005_MATCH )
+        message( FATAL_ERROR "board_project_settings.h must define enum class ${enum} once" )
+    endif()
+    string( APPEND INCLUDE_PURE_P005_BOARD_ENUMS "\n${INCLUDE_PURE_P005_MATCH}\n" )
+endforeach()
+set( INCLUDE_PURE_P005_GENERATED "${CMAKE_BINARY_DIR}/include_pure_p005" )
+file( MAKE_DIRECTORY "${INCLUDE_PURE_P005_GENERATED}" )
+file( WRITE "${INCLUDE_PURE_P005_GENERATED}/board_enums.h.new" "${INCLUDE_PURE_P005_BOARD_ENUMS}" )
+file( COPY_FILE "${INCLUDE_PURE_P005_GENERATED}/board_enums.h.new"
+      "${INCLUDE_PURE_P005_GENERATED}/include_pure_p005_board_enums.h" ONLY_IF_DIFFERENT )
+set_source_files_properties( "${INCLUDE_PURE_P005_PROBE}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${INCLUDE_PURE_P005_GENERATED}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -729,7 +766,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                # After COMMON_GAL_P001_SHIM (the common/gal application ui adapter).
+                "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -824,7 +863,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                # After COMMON_GAL_P001_SHIM (the common/gal application ui adapter).
+                "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
