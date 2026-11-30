@@ -80,6 +80,7 @@ void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
 #endif
 void RegisterLibraryTableP001( REGISTRY& aRegistry );
 void RegisterGalPureP001( REGISTRY& aRegistry );
+void RegisterPreviewItemsP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -169,6 +170,7 @@ REGISTRY MakeRegistry()
 #endif
     RegisterLibraryTableP001( registry );
     RegisterGalPureP001( registry );
+    RegisterPreviewItemsP001( registry );
     return registry;
 }
 
