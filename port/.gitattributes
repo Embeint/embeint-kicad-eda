@@ -68,3 +68,9 @@ cases/libs.kinng.*.jsonl text eol=lf
 goldens/libs.kinng.*.jsonl text eol=lf
 goldens/evidence/libs.kinng.*.json text eol=lf
 oracle/fixtures/kinng-controls.jsonl text eol=lf
+# The wxgtk ui.cpp/touchpad.cpp/webview.cpp corpus, controls and golden: --check and the
+# evidence hashes compare exact bytes on every host.
+cases/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-wxgtk-ui-p001-controls.jsonl text eol=lf
+goldens/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl text eol=lf
+goldens/evidence/libs.kiplatform.port.wxgtk.application.ui.p001*.json text eol=lf
