@@ -47,4 +47,5 @@ SOURCE_PATHS = (
     "libs/kiplatform/port/wxgtk/webview.cpp",
     "common/libraries/library_table.cpp", "common/libraries/library_table_parser.cpp",
     "thirdparty/expected",
+    "common/gal/gal_display_options.cpp",
 )
