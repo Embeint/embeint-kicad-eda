@@ -97,6 +97,18 @@ fn the_vertex_iterator_visits_holes_only_when_asked() {
 }
 
 #[test]
+fn operator_bool_needs_no_set_before_the_last_polygon() {
+    let set = sample();
+    let state = set.iterate(0, 1, false).map(|it| it.detach());
+    // Before the last polygon, operator bool reads only the indices: any set gives true.
+    assert_eq!(state.as_ref().map(|s| s.before_last_polygon()), Ok(true));
+    let empty = ShapePolySet::new();
+    assert_eq!(state.map(|s| s.attach(&empty).to_bool()), Ok(Ok(true)));
+    let at_last = set.iterate(1, 1, false).map(|it| it.detach());
+    assert_eq!(at_last.map(|s| s.before_last_polygon()), Ok(false));
+}
+
+#[test]
 fn segment_iterators_compare_their_set_by_identity() {
     let set = sample();
     let other = sample();

@@ -515,6 +515,10 @@ fn vertex_iter_call(state: &mut State, it: usize, call: &str) -> R<Value> {
             json!(iter.is_last_polygon())
         });
     }
+    if call == "bool" && iter_state.before_last_polygon() {
+        // operator bool returns here without reading m_poly: defined even after the set died.
+        return Ok(json!(true));
+    }
     let set = state.iter_set(slot.set, slot.generation)?;
     let mut iter = iter_state.attach(set);
     let reply = match call {

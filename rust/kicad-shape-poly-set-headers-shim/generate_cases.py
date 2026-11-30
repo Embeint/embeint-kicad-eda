@@ -479,6 +479,9 @@ class Sim:
                 malformed('empty slot')
             if call in ('index', 'is_last_polygon'):
                 return
+            # operator bool's first branch reads only the iterator: defined on a dead set.
+            if call == 'bool' and it['cp'] < it['last']:
+                return
             if self.gen[it['set']] != it['gen']:
                 undefined()
             s = self.sets[it['set']]
@@ -1194,6 +1197,31 @@ def hand_programs(c):
         {'op': 'set_new', 'set': 0},
         {'op': 'iter', 'it': 0, 'call': 'index'},
         {'op': 'iter', 'it': 0, 'call': 'get'}], 'control')
+    for const in (False, True):
+        kind = 'const' if const else 'mutable'
+        two = [{'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [4, 0], [4, 4]]}]},
+               {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[9, 9], [12, 9]]}]}]
+        c.add(f'hand-dangling-bool-before-last-{kind}', two + [
+            {'op': 'iter_make', 'it': 0, 'set': 0, 'const': const, 'factory': 'range', 'first': 0, 'last': 1},
+            {'op': 'set_new', 'set': 0},
+            {'op': 'iter', 'it': 0, 'call': 'bool'},
+            {'op': 'iter', 'it': 0, 'call': 'index'},
+            {'op': 'iter', 'it': 0, 'call': 'is_last_polygon'}], 'case')
+        c.add(f'hand-dangling-bool-after-rebuild-{kind}', two + [
+            {'op': 'iter_make', 'it': 0, 'set': 0, 'const': const, 'factory': 'all'},
+            {'op': 'set_new', 'set': 0},
+            {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[1, 1]]}]},
+            {'op': 'iter', 'it': 0, 'call': 'bool'}], 'case')
+        # At the last polygon operator bool reads m_poly: undefined once the set is gone.
+        c.add(f'hand-dangling-bool-at-last-{kind}', two + [
+            {'op': 'iter_make', 'it': 0, 'set': 0, 'const': const, 'factory': 'range', 'first': 1, 'last': 1},
+            {'op': 'set_new', 'set': 0},
+            {'op': 'iter', 'it': 0, 'call': 'bool'}], 'control')
+        for call in ('is_end_contour', 'advance', 'get'):
+            c.add(f'hand-dangling-{call}-before-last-{kind}', two + [
+                {'op': 'iter_make', 'it': 0, 'set': 0, 'const': const, 'factory': 'range', 'first': 0, 'last': 1},
+                {'op': 'set_new', 'set': 0},
+                {'op': 'iter', 'it': 0, 'call': call}], 'control')
     c.add('hand-empty-set-bool', [
         {'op': 'iter_make', 'it': 0, 'set': 0, 'const': True, 'factory': 'all'},
         {'op': 'iter', 'it': 0, 'call': 'bool'}], 'case')

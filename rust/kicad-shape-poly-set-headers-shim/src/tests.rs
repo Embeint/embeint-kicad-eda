@@ -50,3 +50,30 @@ fn undefined_and_unported_replies() {
     assert_eq!(reply["error"]["kind"], json!("unported"));
     assert_eq!(reply["error"]["upstream"], json!("SHAPE_POLY_SET::Subset"));
 }
+
+#[test]
+fn a_destroyed_sets_iterator_answers_bool_before_its_last_polygon() {
+    for is_const in [false, true] {
+        let two = |tail: Value| {
+            let mut steps = vec![
+                json!({"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [4, 0], [4, 4]]}]}),
+                json!({"op": "add_polygon", "set": 0, "contours": [{"points": [[9, 9], [12, 9]]}]}),
+            ];
+            steps.extend(tail.as_array().cloned().unwrap_or_default());
+            request(Value::Array(steps))
+        };
+        let reply = two(json!([
+            {"op": "iter_make", "it": 0, "set": 0, "const": is_const, "factory": "range", "first": 0, "last": 1},
+            {"op": "set_new", "set": 0},
+            {"op": "iter", "it": 0, "call": "bool"}
+        ]));
+        assert_eq!(reply["result"]["replies"][4], json!(true));
+        // At the last polygon operator bool reads the destroyed set.
+        let reply = two(json!([
+            {"op": "iter_make", "it": 0, "set": 0, "const": is_const, "factory": "range", "first": 1, "last": 1},
+            {"op": "set_new", "set": 0},
+            {"op": "iter", "it": 0, "call": "bool"}
+        ]));
+        assert_eq!(reply["error"]["message"], json!(UNDEFINED));
+    }
+}

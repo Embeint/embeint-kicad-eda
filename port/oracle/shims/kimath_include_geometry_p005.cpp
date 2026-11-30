@@ -1585,6 +1585,11 @@ JSON iterStep( STATE& aState, const std::string& aOp, const JSON& aStep )
             return std::visit( [&]( auto& aIt ) -> JSON
                                { return call == "index" ? indexJson( aIt.GetIndex() ) : JSON( aIt.IsLastPolygon() ); },
                                *slot.it );
+        // operator bool first tests m_currentPolygon < m_lastPolygon and returns true without
+        // reading m_poly: that branch is defined even once the set was destroyed.
+        if( call == "bool"
+            && std::visit( [&]( auto& aIt ) { return aIt.GetIndex().m_polygon < slot.last; }, *slot.it ) )
+            return std::visit( [&]( auto& aIt ) -> JSON { return static_cast<bool>( aIt ); }, *slot.it );
         SHAPE_POLY_SET& set = iterSet( aState, slot.set, slot.generation );
         return std::visit( [&]( auto& aIt ) { return vertexIterCall( set, aIt, slot, call ); }, *slot.it );
     }

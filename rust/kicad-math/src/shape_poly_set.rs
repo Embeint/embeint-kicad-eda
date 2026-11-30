@@ -705,6 +705,13 @@ impl PolyIteratorState {
     pub fn attach(self, poly: &ShapePolySet) -> PolyIterator<'_> {
         PolyIterator { poly, state: self }
     }
+
+    /// The first test of `operator bool`, `m_currentPolygon < m_lastPolygon`: when it holds,
+    /// `operator bool` returns true having read only the iterator's own indices, so the answer
+    /// needs no set (it is defined in C++ even after the set was destroyed).
+    pub fn before_last_polygon(&self) -> bool {
+        self.current_polygon < self.last_polygon
+    }
 }
 
 impl core::ops::Deref for PolyIterator<'_> {
@@ -765,7 +772,7 @@ impl<'a> PolyIterator<'a> {
     /// `operator bool`: before the last polygon, true; past it, false unless the current
     /// polygon is the set's last, where it is true while a contour or vertex remains.
     pub fn to_bool(&self) -> PolySetResult<bool> {
-        if self.current_polygon < self.last_polygon {
+        if self.before_last_polygon() {
             return Ok(true);
         }
 
