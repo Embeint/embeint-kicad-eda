@@ -3,8 +3,8 @@ use super::*;
 
 const CASES: &str = include_str!("../../../port/cases/common.gal.application.ui.p001.jsonl");
 const CONTROLS: &str = include_str!("../../../port/oracle/fixtures/common-gal-p001-controls.jsonl");
-const CASE_COUNT: usize = 6545;
-const CONTROL_COUNT: usize = 168;
+const CASE_COUNT: usize = 6576;
+const CONTROL_COUNT: usize = 212;
 /// The `get_cursor` cases: `GetCursor` defers at `Pgm()` (unit `common.generated.ui.p002`).
 const DEFERRED_COUNT: usize = 12;
 

@@ -21,9 +21,14 @@ FindNearestLegacyColor, and an EDA_COLOR_T outside its 21-bit range. Floating pr
 Python's IEEE binary64 arithmetic (the same on every host); NaNs are recognised from their bits.
 
 For the appended families the controls are an Unsubscribe step before the options have a
-subscription list and an RgbToRgba whose loop would access outside its buffers (with no
-std::length_error or certain std::bad_alloc first), plus malformed requests and the image size
-bound of the fixture.
+subscription list, an RgbToRgba whose loop would access outside its buffers (with no
+std::length_error or certain std::bad_alloc first, and an allocation of at most 1 MiB), and
+wxImage::Scale's int overflows (ResampleBoxPrecalc's accumulator, the hot-spot product), plus
+malformed requests and the harness limits: the image size bound of the fixture, an RgbToRgba
+allocation between 1 MiB and 2^56 bytes (std::bad_alloc or an undefined loop, depending on the
+reference's memory), and a non-uniform alpha resampled bicubically. FitImageToTexture's path is
+computed here as the pinned body and wxWidgets 3.2.4's Scale take it (KiROUND, std::clamp, the
+resampler wxIMAGE_QUALITY_HIGH selects); the cases that scale carry seeded or uniform pixels.
 
 Random values are random.Random(SEED) integer bits (random.Random(REST_SEED) for the appended
 families) (an in-range value is a 53-bit integer over
@@ -31,6 +36,7 @@ families) (an in-range value is a 53-bit integer over
 """
 import argparse
 import json
+import math
 from pathlib import Path
 import random
 import struct
@@ -533,10 +539,16 @@ def controls():
 REST_SEED = 20261202
 OBSERVERS = 8
 MAX_IMAGE_PIXELS = 1 << 22
+FIT_SEED = 20261203
 PTRDIFF_MAX = 2**63 - 1
 ALLOCATION_BOUND = 1 << 56
+RESOURCE_BOUND = 1 << 20
 REMOVE_WITHOUT_LIST = 'OBSERVABLE_BASE::remove_observer without a list'
 RGBA_ACCESS = 'RgbToRgba access outside its buffers'
+RGBA_ALLOCATION = 'harness limit: RgbToRgba allocation'
+BOX_OVERFLOW = 'undefined: wxImage::ResampleBox int overflow'
+HOTSPOT_OVERFLOW = 'undefined: wxImage::Scale hotspot int overflow'
+BICUBIC_ALPHA = 'harness limit: bicubic resampling of a non-uniform alpha'
 NONE_ACTIONS = ['none'] * OBSERVERS
 
 
@@ -560,14 +572,66 @@ def program_defined(program):
     return True
 
 
-def rgba_refused(rgb_len, alpha_len, count):
-    """True when RgbToRgba's evaluation is undefined: no exception is thrown first and the loop
-    would access outside the vector or a buffer."""
+def rgba_refusal(rgb_len, alpha_len, count):
+    """The refusal of an RgbToRgba request, None when it is compared. alpha_len is None for a
+    null alpha pointer (an absent or empty alpha: an empty std::vector's data() is null).
+    std::length_error and the certain std::bad_alloc come first; then a loop that would access
+    outside the vector or a buffer is undefined after an allocation of at most RESOURCE_BOUND
+    bytes, and a harness limit above it (std::bad_alloc or the undefined loop, by memory)."""
+    if alpha_len == 0:
+        alpha_len = None
     size = (count * 4) % 2**64
-    if size > PTRDIFF_MAX or size > ALLOCATION_BOUND:
-        return False
+    if size > PTRDIFF_MAX or size >= ALLOCATION_BOUND:
+        return None
     fits = count * 4 < 2**64 and count * 3 <= rgb_len and (alpha_len is None or count <= alpha_len)
-    return not fits
+    if fits:
+        return None
+    return RGBA_ALLOCATION if size > RESOURCE_BOUND else 'undefined: ' + RGBA_ACCESS
+
+
+def seeded(seed, index):
+    """Byte index of a seeded fill: the top byte of ((index + 1) * 0x9e3779b97f4a7c15) ^ seed."""
+    return (((index + 1) * 0x9e3779b97f4a7c15) % 2**64 ^ seed) >> 56
+
+
+def llround(x):
+    """std::llround: to nearest, halfway cases away from zero (exact: x - trunc(x) is exact)."""
+    t = math.trunc(x)
+    if abs(x - t) >= 0.5:
+        t += 1 if x > 0 else -1
+    return t
+
+
+def fit_path(w, h, m):
+    """FitImageToTexture( w x h, m ): None when it returns the image, else (newWidth,
+    newHeight, resampler), the resampler wxImage::Scale( ..., wxIMAGE_QUALITY_HIGH ) runs."""
+    if m <= 0 or (w <= m and h <= m):
+        return None
+    scale = min(m / w, m / h)
+    nw = min(max(llround(w * scale), 1), m)
+    nh = min(max(llround(h * scale), 1), m)
+    if nw == w and nh == h:
+        return None
+    return nw, nh, 'box' if nw < w and nh < h else 'bicubic'
+
+
+def fit_refusal(w, h, m, pixels=None):
+    """The refusal of a fit_image_to_texture request, None when it is compared."""
+    path = fit_path(w, h, m)
+    if path is None:
+        return None
+    nw, nh, resampler = path
+    if resampler == 'box' and (w * nw > INT_MAX or h * nh > INT_MAX):
+        return BOX_OVERFLOW
+    alpha = (pixels or {}).get('alpha')
+    if resampler == 'bicubic' and alpha is not None and 'seed' in alpha and len(
+            {seeded(alpha['seed'], i) for i in range(w * h)}) > 1:
+        return BICUBIC_ALPHA
+    for k, n in enumerate((nw, nh)):
+        spot = ((pixels or {}).get('hotspot') or [None, None])[k]
+        if spot is not None and not INT_MIN <= spot * n <= INT_MAX:
+            return HOTSPOT_OVERFLOW
+    return None
 
 
 def hexbytes(data):
@@ -655,18 +719,69 @@ def rest_cases():
             (7, 5, 3), (MAX_IMAGE_PIXELS, 1, 16384), (1, MAX_IMAGE_PIXELS, 16384),
             (2048, 2048, 1024), (2049, 2047, 2048), (1023, 4097, 1), (1, 2, 1), (2, 1, 1),
             (65535, 64, 8192), (100, 301, 3), (999, 1000, 333)]
-    for i, (w, h, m) in enumerate(fits):
+    # A case that scales carries pixels from its own stream (FIT_SEED), so REST_SEED's stream
+    # and the cases that return the image are unchanged; one whose Scale is undefined is a
+    # control (fit_controls).
+    fit_rng = random.Random(FIT_SEED)
+
+    def fit(name, w, h, m, pixels=None):
         assert w * h <= MAX_IMAGE_PIXELS
-        add(f'fit-{i}', {'op': 'fit_image_to_texture', 'width': w, 'height': h, 'max': m})
+        inp = {'op': 'fit_image_to_texture', 'width': w, 'height': h, 'max': m}
+        path = fit_path(w, h, m)
+        assert path is not None or pixels is None, name
+        if path is not None and pixels is None:
+            pixels = fit_pixels(fit_rng, w, h, path)
+        if path is not None:
+            inp['pixels'] = pixels
+        refusal = fit_refusal(w, h, m, pixels)
+        if refusal is None:
+            add(name, inp)
+        else:
+            fit_controls.append((name, inp, refusal))
+
+    for i, (w, h, m) in enumerate(fits):
+        fit(f'fit-{i}', w, h, m)
     for i in range(100):
         w = rng.randrange(1, 1 << rng.randrange(1, 22))
         h = rng.randrange(1, max(2, MAX_IMAGE_PIXELS // w + 1))
         m = rng.randrange(-4, max(w, h) + 4)
-        add(f'fit-random-{i}', {'op': 'fit_image_to_texture', 'width': w, 'height': h, 'max': m})
+        fit(f'fit-random-{i}', w, h, m)
+
+    seed = {'seed': 0x0123456789abcdef}
+    plain = {'data': seed, 'alpha': None, 'mask': None, 'hotspot': None}
+    fit('fit-probe', 4, 2, 2, plain)
+    fit('fit-box-alpha-zero', 6, 4, 3, dict(plain, alpha={'value': 0}))
+    fit('fit-box-alpha-seed', 9, 7, 4, dict(plain, alpha={'seed': 77}))
+    fit('fit-box-alpha-opaque', 9, 7, 4, dict(plain, alpha={'value': 255}))
+    fit('fit-bicubic-alpha-zero', 1, 9, 4, dict(plain, alpha={'value': 0}))
+    fit('fit-bicubic-alpha-opaque', 1, 9, 4, dict(plain, alpha={'value': 255}))
+    fit('fit-bicubic-alpha-half', 3, 11, 5, dict(plain, alpha={'value': 128}))
+    fit('fit-bicubic-white', 2, 13, 5, dict(plain, data={'value': 255}))
+    fit('fit-bicubic-black', 13, 2, 5, dict(plain, data={'value': 0}))
+    fit('fit-bicubic-centre', 1, 3, 1, plain)
+    fit('fit-box-one', 2, 3, 1, plain)
+    fit('fit-mask', 8, 8, 3, dict(plain, mask=[1, 2, 3]))
+    fit('fit-mask-alpha', 8, 8, 3, dict(plain, alpha={'seed': 5}, mask=[200, 100, 0]))
+    fit('fit-hotspot', 10, 6, 5, dict(plain, hotspot=[7, 5]))
+    fit('fit-hotspot-x', 10, 6, 5, dict(plain, hotspot=[-7, None]))
+    fit('fit-hotspot-y', 6, 10, 5, dict(plain, hotspot=[None, -9]))
+    fit('fit-hotspot-large', 4, 4, 2, dict(plain, hotspot=[2**30 - 1, -2**30]))
+    fit('fit-box-largest', 2048, 2048, 1023, plain)
+    fit('fit-bicubic-wide', MAX_IMAGE_PIXELS, 1, 4096, plain)
+    # More scaling images (fit-random draws some whose box resampling overflows), smaller ones.
+    extra = 0
+    while extra < 40:
+        w = fit_rng.randrange(1, 1 << fit_rng.randrange(1, 13))
+        h = fit_rng.randrange(1, max(2, (1 << 20) // w + 1))
+        m = fit_rng.randrange(1, max(w, h) + 1)
+        if fit_path(w, h, m) is None or fit_refusal(w, h, m) is not None:
+            continue
+        fit(f'fit-scale-random-{extra}', w, h, m)
+        extra += 1
 
     # RgbToRgba.
     def rgba(name, rgb, alpha, count):
-        assert not rgba_refused(len(rgb), None if alpha is None else len(alpha), count)
+        assert rgba_refusal(len(rgb), None if alpha is None else len(alpha), count) is None
         add(f'rgba-{name}', {'op': 'rgb_to_rgba', 'rgb': hexbytes(rgb),
                              'alpha': None if alpha is None else hexbytes(alpha),
                              'count': count})
@@ -686,6 +801,10 @@ def rest_cases():
     rgba('bad-alloc-bound', [], None, 2**54 + 1)
     rgba('bad-alloc', [], None, 2**60)
     rgba('bad-alloc-largest', [], None, 2**61 - 1)
+    # An empty alpha is a null pointer: the opaque branch.
+    rgba('empty-alpha-null', [1, 2, 3], [], 1)
+    # Exactly 2^56 bytes: std::bad_alloc before any access.
+    rgba('bad-alloc-at-bound', [], None, 2**54)
     for i in range(60):
         count = rng.randrange(0, 1 << rng.randrange(0, 12))
         rgb = [rng.randrange(256) for _ in range(3 * count + rng.randrange(3))]
@@ -737,6 +856,36 @@ def rest_cases():
     return out
 
 
+def fit_pixels(rng, w, h, path):
+    """Pixels for a case that scales: seeded or uniform data and alpha (a seeded alpha only where
+    Scale box-averages), a mask colour and hot spots whose products fit an int."""
+    nw, nh, resampler = path
+    data = {'seed': rng.getrandbits(63)} if rng.randrange(5) else {'value': rng.choice(
+        [0, 128, 255, rng.randrange(256)])}
+    r = rng.randrange(6)
+    if r < 2:
+        alpha = None
+    elif r < 4 and resampler == 'box':
+        alpha = {'seed': rng.getrandbits(63)}
+    else:
+        alpha = {'value': rng.choice([0, 255, rng.randrange(256)])}
+    mask = [rng.randrange(256) for _ in range(3)] if rng.randrange(2) else None
+    hotspot = None
+    if rng.randrange(3) == 0:
+        hotspot = [rng.randrange(-w, w + 1) if rng.randrange(4) else None,
+                   rng.randrange(-h, h + 1) if rng.randrange(4) else None]
+        for k, n in enumerate((nw, nh)):
+            if hotspot[k] is not None and not INT_MIN <= hotspot[k] * n <= INT_MAX:
+                hotspot[k] = rng.randrange(-1000, 1001)
+            if hotspot[k] is not None and not INT_MIN <= hotspot[k] * n <= INT_MAX:
+                hotspot[k] = 0
+    return {'data': data, 'alpha': alpha, 'mask': mask, 'hotspot': hotspot}
+
+
+# Fit requests whose Scale is refused, collected by rest_cases() for rest_controls().
+fit_controls = []
+
+
 def rest_controls():
     out = []
 
@@ -752,18 +901,35 @@ def rest_controls():
         assert not program_defined(program)
         refuse(f'notify-unsubscribe-{name}', notify_request(program),
                'undefined: ' + REMOVE_WITHOUT_LIST)
+    # alpha-short reads past a non-null alpha that holds fewer bytes than pixels.
     for name, rgb, alpha, count in [('short', [1, 2], None, 1), ('short-pixel', [1, 2, 3], None, 2),
                                     ('alpha-short', [1, 2, 3, 4, 5, 6], [1], 2),
-                                    ('alpha-empty', [1, 2, 3], [], 1),
                                     ('wrap-zero', [], None, 2**62),
                                     ('wrap-four', [1, 2, 3], None, 2**62 + 1),
                                     ('wrap-top', [], None, 2**63),
-                                    ('below-bound', [], None, 2**54),
-                                    ('large', [], None, 2**40)]:
-        assert rgba_refused(len(rgb), None if alpha is None else len(alpha), count)
+                                    ('large', [], None, 2**40),
+                                    ('resource-bound', [], None, 2**18),
+                                    ('above-resource-bound', [], None, 2**18 + 1),
+                                    ('below-bound', [], None, 2**54 - 1)]:
+        refusal = rgba_refusal(len(rgb), None if alpha is None else len(alpha), count)
+        assert refusal is not None
         refuse(f'rgba-{name}', {'op': 'rgb_to_rgba', 'rgb': hexbytes(rgb),
                                 'alpha': None if alpha is None else hexbytes(alpha),
-                                'count': count}, 'undefined: ' + RGBA_ACCESS)
+                                'count': count}, refusal)
+    for name, inp, refusal in fit_controls:
+        refuse(name, inp, refusal)
+    seed = {'seed': 1}
+    plain = {'data': seed, 'alpha': None, 'mask': None, 'hotspot': None}
+    for name, (w, h, m), pixels in [
+            ('fit-box-overflow', (1 << 21, 2, 1 << 20), plain),
+            ('fit-box-overflow-height', (2, 1 << 21, 1 << 20), plain),
+            ('fit-hotspot-overflow', (4, 4, 2), dict(plain, hotspot=[INT_MAX, None])),
+            ('fit-hotspot-overflow-y', (4, 4, 2), dict(plain, hotspot=[0, INT_MIN])),
+            ('fit-bicubic-alpha-seed', (1, 9, 4), dict(plain, alpha={'seed': 3}))]:
+        refusal = fit_refusal(w, h, m, pixels)
+        assert refusal is not None
+        refuse(name, {'op': 'fit_image_to_texture', 'width': w, 'height': h, 'max': m,
+                      'pixels': pixels}, refusal)
 
     # Malformed requests and harness limits.
     good = notify_request([{'subscribe': 0}, {'notify': True}])
@@ -790,6 +956,23 @@ def rest_controls():
            'harness limit: image pixels')
     refuse('fit-max', {'op': 'fit_image_to_texture', 'width': 1, 'height': 1, 'max': 2**31},
            'integer out of range: max')
+    good_fit = {'op': 'fit_image_to_texture', 'width': 4, 'height': 2, 'max': 2,
+                'pixels': {'data': {'seed': 1}, 'alpha': None, 'mask': None, 'hotspot': None}}
+    pixels = good_fit['pixels']
+    refuse('fit-pixels-keys', dict(good_fit, pixels={'data': {'seed': 1}}),
+           'unexpected or missing field')
+    refuse('fit-fill', dict(good_fit, pixels=dict(pixels, data={'seed': 1, 'value': 2})),
+           'expected fill: data')
+    refuse('fit-fill-kind', dict(good_fit, pixels=dict(pixels, data={'random': 1})),
+           'expected fill: data')
+    refuse('fit-fill-seed', dict(good_fit, pixels=dict(pixels, data={'seed': -1})),
+           'integer out of range: data')
+    refuse('fit-fill-value', dict(good_fit, pixels=dict(pixels, alpha={'value': 256})),
+           'integer out of range: alpha')
+    refuse('fit-mask', dict(good_fit, pixels=dict(pixels, mask=[1, 2])), 'expected mask')
+    refuse('fit-hotspot', dict(good_fit, pixels=dict(pixels, hotspot=[1])), 'expected hotspot')
+    refuse('fit-hotspot-range', dict(good_fit, pixels=dict(pixels, hotspot=[2**31, None])),
+           'integer out of range: hotspot')
     refuse('rgba-hex', {'op': 'rgb_to_rgba', 'rgb': 'ABCDEF', 'alpha': None, 'count': 0},
            'expected bytes: rgb')
     refuse('rgba-odd', {'op': 'rgb_to_rgba', 'rgb': '0', 'alpha': None, 'count': 0},

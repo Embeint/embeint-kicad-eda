@@ -40,9 +40,11 @@
 #include <wx/image.h>
 #include <wx/log.h>
 #include <wx/string.h>
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
+#include <cstdio>
 #include <iomanip>
 #include <ios>
 #include <locale>
@@ -518,9 +520,19 @@ constexpr size_t  OBSERVER_COUNT = 8;
 constexpr size_t  MAX_STEPS = 64;
 constexpr int64_t MAX_IMAGE_PIXELS = int64_t( 1 ) << 22; // a wxImage the fixture allocates
 constexpr int64_t MAX_DATA_PIXELS = 4096;                // pixels exchanged as bytes
+constexpr size_t  DIGEST_ABOVE = 96;                     // longer byte strings are hashed
+
+// RgbToRgba's std::vector( aPixelCount * 4 ) always fails from ALLOCATION_BOUND bytes (the user
+// address space of x86-64 with 5-level paging, part of which this process maps). Up to
+// RESOURCE_BOUND bytes it is taken to succeed; in between, whether it throws std::bad_alloc or
+// the loop runs depends on the process's memory, so such a request is not attempted.
+constexpr uint64_t ALLOCATION_BOUND = uint64_t( 1 ) << 56;
+constexpr uint64_t RESOURCE_BOUND = uint64_t( 1 ) << 20;
 
 const char* const REMOVE_WITHOUT_LIST = "OBSERVABLE_BASE::remove_observer without a list";
 const char* const RGBA_ACCESS = "RgbToRgba access outside its buffers";
+const char* const BOX_OVERFLOW = "wxImage::ResampleBox int overflow";
+const char* const HOTSPOT_OVERFLOW = "wxImage::Scale hotspot int overflow";
 
 
 JSON DisplayOptionsJSON( const GAL_DISPLAY_OPTIONS& aOptions )
@@ -747,7 +759,7 @@ JSON RunNotifyChanged( const JSON& aInput )
 }
 
 
-// The scripted wxImage::Scale of FitImageToTexture.
+// The recorded wxImage::Scale of FitImageToTexture.
 struct SCALE_SCRIPT
 {
     bool  armed = false;
@@ -755,8 +767,6 @@ struct SCALE_SCRIPT
 };
 
 SCALE_SCRIPT g_scale;
-
-const wxString SCALED_OPTION = wxS( "OracleScaledImage" );
 
 
 class SCALE_SCOPE
@@ -816,8 +826,9 @@ uint64_t ReadU64( const JSON& aValue, const char* aName )
 }
 
 
-/// A genuine image of the request's size (1 <= width * height <= aMaxPixels).
-wxImage ReadImageSize( const JSON& aInput, int64_t aMaxPixels )
+/// A genuine image of the request's size (1 <= width * height <= aMaxPixels), black when
+/// aClear is set.
+wxImage ReadImageSize( const JSON& aInput, int64_t aMaxPixels, bool aClear )
 {
     const int64_t width = ReadInteger( aInput.at( "width" ), 1, INT32_MAX, "width" );
     const int64_t height = ReadInteger( aInput.at( "height" ), 1, INT32_MAX, "height" );
@@ -825,10 +836,165 @@ wxImage ReadImageSize( const JSON& aInput, int64_t aMaxPixels )
     if( width * height > aMaxPixels )
         Fail( "harness limit: image pixels" );
 
-    wxImage image( static_cast<int>( width ), static_cast<int>( height ), false );
+    wxImage image( static_cast<int>( width ), static_cast<int>( height ), aClear );
 
     if( !image.IsOk() )
         throw std::runtime_error( "image allocation failed" );
+
+    return image;
+}
+
+
+/// Byte aIndex of a seeded fill: the top byte of ((aIndex + 1) * 0x9e3779b97f4a7c15) ^ aSeed.
+uint8_t Seeded( uint64_t aSeed, uint64_t aIndex )
+{
+    return static_cast<uint8_t>( ( ( aIndex + 1 ) * 0x9e3779b97f4a7c15ULL ^ aSeed ) >> 56 );
+}
+
+
+/// Fills aCount bytes from a fill ({"seed": n} or {"value": byte}).
+void ReadFill( const JSON& aValue, unsigned char* aOut, size_t aCount, const char* aName )
+{
+    const std::string message = std::string( "expected fill: " ) + aName;
+
+    if( !aValue.is_object() || aValue.size() != 1 )
+        Fail( message );
+
+    if( aValue.contains( "seed" ) )
+    {
+        const JSON& seed = aValue.at( "seed" );
+
+        if( !seed.is_number_unsigned() && !( seed.is_number_integer() && seed.get<int64_t>() >= 0 ) )
+            Fail( std::string( "integer out of range: " ) + aName );
+
+        const uint64_t value = seed.get<uint64_t>();
+
+        for( size_t i = 0; i < aCount; ++i )
+            aOut[i] = Seeded( value, i );
+    }
+    else if( aValue.contains( "value" ) )
+    {
+        const auto value = static_cast<unsigned char>( ReadInteger( aValue.at( "value" ), 0, 255,
+                                                                    aName ) );
+        std::fill( aOut, aOut + aCount, value );
+    }
+    else
+    {
+        Fail( message );
+    }
+}
+
+
+/// Bytes as hex up to DIGEST_ABOVE of them, else "fnv1a64:" and their 64-bit FNV-1a hash.
+std::string Digest( const unsigned char* aBytes, size_t aCount )
+{
+    if( aCount <= DIGEST_ABOVE )
+        return HexBytes( std::string( aBytes, aBytes + aCount ) );
+
+    uint64_t hash = 0xcbf29ce484222325ULL;
+
+    for( size_t i = 0; i < aCount; ++i )
+        hash = ( hash ^ aBytes[i] ) * 0x00000100000001b3ULL;
+
+    char text[17];
+    std::snprintf( text, sizeof( text ), "%016llx", static_cast<unsigned long long>( hash ) );
+    return std::string( "fnv1a64:" ) + text;
+}
+
+
+/// The image FitImageToTexture returned when it is not the input: size, bytes, mask, hot spots.
+JSON ImageJSON( const wxImage& aImage )
+{
+    if( !aImage.IsOk() )
+        return JSON{ { "ok", false } };
+
+    const size_t pixels = static_cast<size_t>( aImage.GetWidth() ) * aImage.GetHeight();
+    JSON         mask = nullptr;
+    JSON         hotspot = JSON::array();
+
+    if( aImage.HasMask() )
+        mask = JSON::array( { aImage.GetMaskRed(), aImage.GetMaskGreen(), aImage.GetMaskBlue() } );
+
+    for( const wxString& name : { wxString( wxIMAGE_OPTION_CUR_HOTSPOT_X ),
+                                  wxString( wxIMAGE_OPTION_CUR_HOTSPOT_Y ) } )
+    {
+        if( aImage.HasOption( name ) )
+            hotspot.push_back( aImage.GetOptionInt( name ) );
+        else
+            hotspot.push_back( nullptr );
+    }
+
+    return JSON{ { "ok", true },
+                 { "width", aImage.GetWidth() },
+                 { "height", aImage.GetHeight() },
+                 { "data", Digest( aImage.GetData(), 3 * pixels ) },
+                 { "alpha", aImage.HasAlpha() ? JSON( Digest( aImage.GetAlpha(), pixels ) )
+                                              : JSON( nullptr ) },
+                 { "mask", std::move( mask ) },
+                 { "hotspot", std::move( hotspot ) } };
+}
+
+
+/// The request's fit_image_to_texture image: black, or with its "pixels".
+wxImage ReadFitImage( const JSON& aInput, int& aMax )
+{
+    const bool withPixels = aInput.contains( "pixels" );
+
+    if( withPixels )
+        Keys( aInput, { "op", "width", "height", "max", "pixels" } );
+    else
+        Keys( aInput, { "op", "width", "height", "max" } );
+
+    wxImage image = ReadImageSize( aInput, MAX_IMAGE_PIXELS, true );
+    aMax = static_cast<int>( ReadInteger( aInput.at( "max" ), INT32_MIN, INT32_MAX, "max" ) );
+
+    if( !withPixels )
+        return image;
+
+    const JSON&  spec = aInput.at( "pixels" );
+    const size_t pixels = static_cast<size_t>( image.GetWidth() ) * image.GetHeight();
+    Keys( spec, { "data", "alpha", "mask", "hotspot" } );
+    ReadFill( spec.at( "data" ), image.GetData(), 3 * pixels, "data" );
+
+    if( !spec.at( "alpha" ).is_null() )
+    {
+        // A temporary buffer first, so that a malformed fill leaves no alpha behind.
+        std::vector<unsigned char> alpha( pixels );
+        ReadFill( spec.at( "alpha" ), alpha.data(), pixels, "alpha" );
+        image.SetAlpha();
+        std::copy( alpha.begin(), alpha.end(), image.GetAlpha() );
+    }
+
+    const JSON& mask = spec.at( "mask" );
+
+    if( !mask.is_null() )
+    {
+        if( !mask.is_array() || mask.size() != 3 )
+            Fail( "expected mask" );
+
+        image.SetMaskColour( static_cast<unsigned char>( ReadInteger( mask.at( 0 ), 0, 255, "mask" ) ),
+                             static_cast<unsigned char>( ReadInteger( mask.at( 1 ), 0, 255, "mask" ) ),
+                             static_cast<unsigned char>( ReadInteger( mask.at( 2 ), 0, 255, "mask" ) ) );
+    }
+
+    const JSON& hotspot = spec.at( "hotspot" );
+
+    if( !hotspot.is_null() )
+    {
+        if( !hotspot.is_array() || hotspot.size() != 2 )
+            Fail( "expected hotspot" );
+
+        const wxString names[] = { wxIMAGE_OPTION_CUR_HOTSPOT_X, wxIMAGE_OPTION_CUR_HOTSPOT_Y };
+
+        for( size_t k = 0; k < 2; ++k )
+        {
+            if( !hotspot.at( k ).is_null() )
+            {
+                image.SetOption( names[k], static_cast<int>( ReadInteger( hotspot.at( k ), INT32_MIN,
+                                                                          INT32_MAX, "hotspot" ) ) );
+            }
+        }
+    }
 
     return image;
 }
@@ -848,10 +1014,8 @@ JSON RunRest( const std::string& op, const JSON& aInput )
     }
     else if( op == "fit_image_to_texture" )
     {
-        Keys( aInput, { "op", "width", "height", "max" } );
-        const wxImage image = ReadImageSize( aInput, MAX_IMAGE_PIXELS );
-        const int     max = static_cast<int>( ReadInteger( aInput.at( "max" ), INT32_MIN, INT32_MAX,
-                                                           "max" ) );
+        int           max = 0;
+        const wxImage image = ReadFitImage( aInput, max );
         JSON          calls = JSON::array();
         wxImage       fitted;
 
@@ -860,10 +1024,12 @@ JSON RunRest( const std::string& op, const JSON& aInput )
             fitted = KIGFX::FitImageToTexture( image, max );
         }
 
-        const char* which = fitted.IsSameAs( image )             ? "input"
-                            : fitted.HasOption( SCALED_OPTION ) ? "scaled"
-                                                                : "other";
-        return JSON{ { "image", which }, { "scale_calls", std::move( calls ) } };
+        if( fitted.IsSameAs( image ) )
+            return JSON{ { "image", "input" }, { "scale_calls", std::move( calls ) } };
+
+        return JSON{ { "image", "scaled" },
+                     { "scale_calls", std::move( calls ) },
+                     { "result", ImageJSON( fitted ) } };
     }
     else if( op == "rgb_to_rgba" )
     {
@@ -876,22 +1042,32 @@ JSON RunRest( const std::string& op, const JSON& aInput )
 
         const uint64_t count = ReadU64( aInput.at( "count" ), "count" );
 
+        // The pointer the body receives: an absent alpha is nullptr, and so is an empty one (an
+        // empty std::vector that never allocated has a null data() in libstdc++). The body
+        // reads only a non-null aAlpha.
+        const uint8_t* alphaData = alpha ? alpha->data() : nullptr;
+
         // std::vector( count * 4 ) throws first when the wrapped size is above max_size() or
-        // cannot be allocated; otherwise every access the loop makes must be in bounds. An
-        // allocation of at most 2^56 bytes is attempted only with buffers that fit.
+        // from ALLOCATION_BOUND bytes; otherwise every access the loop makes must be in bounds.
+        // A loop that would not be is undefined once an allocation of at most RESOURCE_BOUND
+        // bytes succeeds; a larger one is not attempted.
         const uint64_t size = count * 4;
         const bool     throwsFirst = size > static_cast<uint64_t>( PTRDIFF_MAX )
-                                 || size > ( uint64_t( 1 ) << 56 );
+                                 || size >= ALLOCATION_BOUND;
         const bool     fits = count <= UINT64_MAX / 4 && count <= rgb.size() / 3
-                          && ( !alpha || count <= alpha->size() );
+                          && ( !alphaData || count <= alpha->size() );
 
         if( !throwsFirst && !fits )
+        {
+            if( size > RESOURCE_BOUND )
+                Fail( "harness limit: RgbToRgba allocation" );
+
             Undefined( RGBA_ACCESS );
+        }
 
         try
         {
-            const std::vector<uint8_t> rgba =
-                    KIGFX::RgbToRgba( rgb.data(), alpha ? alpha->data() : nullptr, count );
+            const std::vector<uint8_t> rgba = KIGFX::RgbToRgba( rgb.data(), alphaData, count );
             return JSON{ { "rgba", HexOf( rgba ) } };
         }
         catch( const std::length_error& error )
@@ -906,7 +1082,7 @@ JSON RunRest( const std::string& op, const JSON& aInput )
     else if( op == "image_to_rgba" )
     {
         Keys( aInput, { "op", "width", "height", "data", "alpha", "mask" } );
-        wxImage                    image = ReadImageSize( aInput, MAX_DATA_PIXELS );
+        wxImage                    image = ReadImageSize( aInput, MAX_DATA_PIXELS, false );
         const size_t               pixels = static_cast<size_t>( image.GetWidth() ) * image.GetHeight();
         const std::vector<uint8_t> data = ReadBytes( aInput.at( "data" ), 3 * MAX_DATA_PIXELS, "data" );
 
@@ -1375,7 +1551,10 @@ wxImage __real__ZNK7wxImage5ScaleEii20wxImageResizeQuality( const wxImage* aSelf
                                                               wxImageResizeQuality aQuality );
 
 // wxImage::Scale, which FitImageToTexture calls: while a fit_image_to_texture request is armed,
-// the fake records its arguments and returns a new 1x1 image carrying SCALED_OPTION.
+// the recorder records its arguments and forwards to wxWidgets, after refusing what wxWidgets
+// 3.2's Scale would evaluate with undefined behaviour (an int overflow in ResampleBoxPrecalc or
+// in the hot-spot product) or what the harness cannot rule out (a non-uniform alpha channel
+// resampled bicubically, whose sum_r / sum_a may leave unsigned char's range).
 wxImage __wrap__ZNK7wxImage5ScaleEii20wxImageResizeQuality( const wxImage* aSelf, int aWidth,
                                                               int aHeight,
                                                               wxImageResizeQuality aQuality )
@@ -1384,9 +1563,50 @@ wxImage __wrap__ZNK7wxImage5ScaleEii20wxImageResizeQuality( const wxImage* aSelf
         return __real__ZNK7wxImage5ScaleEii20wxImageResizeQuality( aSelf, aWidth, aHeight, aQuality );
 
     g_scale.calls->push_back( JSON::array( { aWidth, aHeight, static_cast<int>( aQuality ) } ) );
-    wxImage scaled( 1, 1, true );
-    scaled.SetOption( SCALED_OPTION, 1 );
-    return scaled;
+
+    const bool    valid = aSelf->IsOk() && aWidth > 0 && aHeight > 0;
+    const int64_t oldWidth = valid ? aSelf->GetWidth() : 0;
+    const int64_t oldHeight = valid ? aSelf->GetHeight() : 0;
+
+    if( valid && ( oldWidth != aWidth || oldHeight != aHeight ) )
+    {
+        if( aQuality != wxIMAGE_QUALITY_HIGH )
+            throw std::runtime_error( "unexpected wxImage::Scale quality" );
+
+        if( aWidth < oldWidth && aHeight < oldHeight )
+        {
+            // ResampleBoxPrecalc's int v reaches oldDim * newDim.
+            if( oldHeight * aHeight > INT32_MAX || oldWidth * aWidth > INT32_MAX )
+                Undefined( BOX_OVERFLOW );
+        }
+        else if( aSelf->HasAlpha() )
+        {
+            const unsigned char* alpha = aSelf->GetAlpha();
+            const size_t         pixels = static_cast<size_t>( oldWidth * oldHeight );
+
+            if( std::any_of( alpha, alpha + pixels,
+                             [&]( unsigned char a ) { return a != alpha[0]; } ) )
+            {
+                Fail( "harness limit: bicubic resampling of a non-uniform alpha" );
+            }
+        }
+
+        const wxString names[] = { wxIMAGE_OPTION_CUR_HOTSPOT_X, wxIMAGE_OPTION_CUR_HOTSPOT_Y };
+        const int64_t  sizes[] = { aWidth, aHeight };
+
+        for( size_t k = 0; k < 2; ++k )
+        {
+            if( aSelf->HasOption( names[k] ) )
+            {
+                const int64_t product = int64_t( aSelf->GetOptionInt( names[k] ) ) * sizes[k];
+
+                if( product > INT32_MAX || product < INT32_MIN )
+                    Undefined( HOTSPOT_OVERFLOW );
+            }
+        }
+    }
+
+    return __real__ZNK7wxImage5ScaleEii20wxImageResizeQuality( aSelf, aWidth, aHeight, aQuality );
 }
 
 void __real__ZN8wxCursorC1ERK7wxImage( wxCursor* aSelf, const wxImage& aImage );

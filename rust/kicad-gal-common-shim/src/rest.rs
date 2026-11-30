@@ -9,8 +9,11 @@
 //!   `KICAD_GAL_DISPLAY_OPTIONS` trace mask allowed or not; the reply lists the trace records,
 //!   each observer call (with whether it received the notifying object and the member it read)
 //!   and each notification's outcome;
-//! - `fit_image_to_texture`: an image of the request's size; `wxImage::Scale` is recorded and
-//!   returns a distinct image, as the oracle's `--wrap` fake does;
+//! - `fit_image_to_texture`: an image of the request's size, black or with the request's pixels
+//!   (seeded or uniform RGB and alpha bytes, a mask colour, cursor hot spots); `wxImage::Scale` is
+//!   recorded and then runs, as the oracle's `--wrap` recorder forwards to wxWidgets: here the
+//!   wxWidgets 3.2.4 model `kicad_gal::wx_image`. The reply names the returned image (`input` or
+//!   `scaled`) and describes a scaled one (size, pixel and alpha bytes, mask, hot spots);
 //! - `rgb_to_rgba` and `image_to_rgba`: byte buffers (lower-case hex) and an image's data,
 //!   alpha and mask colour;
 //! - `get_stock_cursor` and `get_cursor` (with `hidpi` null for the default argument):
@@ -19,8 +22,13 @@
 //!
 //! Inputs whose C++ evaluation is undefined are refused with `undefined: <operation>`: an
 //! `Unsubscribe` before the options have a subscription list (outside a notification, the list
-//! exists from the first subscription to the end of the next notification), and an `RgbToRgba`
-//! whose loop would access outside its buffers.
+//! exists from the first subscription to the end of the next notification), an `RgbToRgba`
+//! whose loop would access outside its buffers (with an allocation of at most 1 MiB first), and
+//! `wxImage::Scale`'s `int` overflows (the box accumulator, the hot-spot product). Harness limits
+//! (`harness limit: <what>`): an `RgbToRgba` whose allocation, above 1 MiB and below 2^56 bytes,
+//! would decide between `std::bad_alloc` and an undefined loop, and a non-uniform alpha channel
+//! where `Scale` resamples bicubically (the oracle cannot rule out an undefined `unsigned char`
+//! conversion there before the call).
 
 use kicad_core::observable::{ArenaId, ObservableArena, ObserverId};
 use kicad_core::observable_template::NotifyError;
@@ -34,6 +42,7 @@ use kicad_gal::cursors_source::{
 };
 use kicad_gal::gal_display_options::{GalDisplayOptions, GalDisplayOptionsMembers};
 use kicad_gal::gal_display_options_source::{NotifyChangedError, NotifyChangedHost};
+use kicad_gal::wx_image::{self, Resampler, Scaled, WxImageData};
 use kicad_gal::{GalError, GalResult, HeaderError, HeaderResult};
 use kicad_math::math_util::KimathLog;
 use serde_json::{json, Value};
@@ -265,66 +274,181 @@ fn notify_error(e: &NotifyError<ObserverFailure>) -> String {
 
 // Images --------------------------------------------------------------------------------------
 
-const INPUT: WxImage = WxImage(1);
-const SCALED: WxImage = WxImage(2);
+/// The harness limit of a non-uniform alpha channel resampled bicubically.
+const BICUBIC_ALPHA: &str = "bicubic resampling of a non-uniform alpha";
 
-/// One host image (the request's) and the images `Scale` returns.
-#[derive(Default)]
+/// Byte strings longer than this are reported as `fnv1a64:` and their hash; shorter ones as hex.
+const DIGEST_ABOVE: usize = 96;
+
+/// The request's image (`WxImage(1)`).
+const INPUT: WxImage = WxImage(1);
+
+/// The images of one request, as the toolkit holds them: the request's image first, then each
+/// new image `Scale` returns.
 struct Images {
-    width: i32,
-    height: i32,
-    data: Vec<u8>,
-    alpha: Option<Vec<u8>>,
-    mask: Option<[u8; 3]>,
+    images: Vec<WxImageData>,
     scale_calls: Vec<Value>,
+}
+
+impl Images {
+    fn with(image: WxImageData) -> Self {
+        Self {
+            images: vec![image],
+            scale_calls: Vec::new(),
+        }
+    }
+
+    fn get(&self, image: WxImage) -> Option<&WxImageData> {
+        usize::try_from(image.0)
+            .ok()
+            .and_then(|i| i.checked_sub(1))
+            .and_then(|i| self.images.get(i))
+    }
+
+    fn mask(&self, image: WxImage) -> [u8; 3] {
+        self.get(image)
+            .and_then(WxImageData::mask)
+            .unwrap_or_default()
+    }
 }
 
 impl WxImageHost for Images {
     fn get_width(&self, image: WxImage) -> i32 {
-        if image == INPUT {
-            self.width
-        } else {
-            1
-        }
+        self.get(image).map_or(0, WxImageData::width)
     }
     fn get_height(&self, image: WxImage) -> i32 {
-        if image == INPUT {
-            self.height
-        } else {
-            1
-        }
+        self.get(image).map_or(0, WxImageData::height)
     }
-    fn get_data(&self, _: WxImage) -> Option<&[u8]> {
-        Some(&self.data)
+    fn get_data(&self, image: WxImage) -> Option<&[u8]> {
+        self.get(image).map(WxImageData::data)
     }
-    fn has_alpha(&self, _: WxImage) -> bool {
-        self.alpha.is_some()
+    fn has_alpha(&self, image: WxImage) -> bool {
+        self.get(image).is_some_and(|i| i.alpha().is_some())
     }
-    fn get_alpha(&self, _: WxImage) -> Option<&[u8]> {
-        self.alpha.as_deref()
+    fn get_alpha(&self, image: WxImage) -> Option<&[u8]> {
+        self.get(image).and_then(WxImageData::alpha)
     }
-    fn has_mask(&self, _: WxImage) -> bool {
-        self.mask.is_some()
+    fn has_mask(&self, image: WxImage) -> bool {
+        self.get(image).is_some_and(|i| i.mask().is_some())
     }
-    fn get_mask_red(&self, _: WxImage) -> u8 {
-        self.mask.map_or(0, |m| m[0])
+    fn get_mask_red(&self, image: WxImage) -> u8 {
+        self.mask(image)[0]
     }
-    fn get_mask_green(&self, _: WxImage) -> u8 {
-        self.mask.map_or(0, |m| m[1])
+    fn get_mask_green(&self, image: WxImage) -> u8 {
+        self.mask(image)[1]
     }
-    fn get_mask_blue(&self, _: WxImage) -> u8 {
-        self.mask.map_or(0, |m| m[2])
+    fn get_mask_blue(&self, image: WxImage) -> u8 {
+        self.mask(image)[2]
     }
+    /// The oracle's recorder: the call, then the harness limit and wxWidgets' `Scale`.
     fn scale(
         &mut self,
-        _: WxImage,
+        image: WxImage,
         width: i32,
         height: i32,
         quality: WxImageResizeQuality,
     ) -> GalResult<WxImage> {
         self.scale_calls.push(json!([width, height, quality.0]));
-        Ok(SCALED)
+        let source = self.get(image).ok_or(GalError::Limit {
+            operation: "unknown image",
+        })?;
+        let bicubic = wx_image::resampler(source.width(), source.height(), width, height, quality)
+            == Some(Resampler::Bicubic);
+        let uniform = source
+            .alpha()
+            .is_none_or(|a| a.first().is_none_or(|first| a.iter().all(|b| b == first)));
+        if bicubic && !uniform {
+            return Err(GalError::Limit {
+                operation: BICUBIC_ALPHA,
+            });
+        }
+        match wx_image::scale(source, width, height, quality)? {
+            Scaled::Same => Ok(image),
+            Scaled::New(scaled) => {
+                self.images.push(scaled);
+                u64::try_from(self.images.len())
+                    .map(WxImage)
+                    .map_err(|_| GalError::Alloc)
+            }
+        }
     }
+}
+
+/// Bytes as hex up to [`DIGEST_ABOVE`] of them, else `fnv1a64:` and their 64-bit FNV-1a hash.
+fn digest(bytes: &[u8]) -> String {
+    if bytes.len() <= DIGEST_ABOVE {
+        return hex_bytes(bytes);
+    }
+    let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    format!("fnv1a64:{hash:016x}")
+}
+
+/// A returned image: its size, pixel and alpha bytes, mask colour and hot spots.
+fn image_json(image: &WxImageData) -> Value {
+    json!({
+        "ok": true,
+        "width": image.width(),
+        "height": image.height(),
+        "data": digest(image.data()),
+        "alpha": image.alpha().map(digest),
+        "mask": image.mask(),
+        "hotspot": [image.hotspot_x(), image.hotspot_y()],
+    })
+}
+
+/// Byte `index` of a seeded fill: the top byte of `((index + 1) * 0x9e3779b97f4a7c15) ^ seed`.
+fn seeded(seed: u64, index: u64) -> u8 {
+    let mixed = index.wrapping_add(1).wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ seed;
+    mixed.to_be_bytes()[0]
+}
+
+/// A fill (`{"seed": n}` or `{"value": byte}`) of `count` bytes.
+fn read_fill(v: &Value, count: usize, name: &str) -> Result<Vec<u8>> {
+    let message = || Error::Invalid(format!("expected fill: {name}"));
+    let o = v.as_object().filter(|o| o.len() == 1).ok_or_else(message)?;
+    let mut out = Vec::new();
+    out.try_reserve_exact(count)
+        .map_err(|_| Error::Invalid("harness: fill".into()))?;
+    if let Some(seed) = o.get("seed") {
+        let seed = seed
+            .as_u64()
+            .ok_or_else(|| Error::Invalid(format!("integer out of range: {name}")))?;
+        let mut index = 0u64;
+        out.extend(
+            core::iter::repeat_with(|| {
+                let byte = seeded(seed, index);
+                index = index.wrapping_add(1);
+                byte
+            })
+            .take(count),
+        );
+    } else if let Some(value) = o.get("value") {
+        let value = u8::try_from(integer(value, 0, 255, name)?)
+            .map_err(|_| format!("integer out of range: {name}"))?;
+        out.resize(count, value);
+    } else {
+        return Err(message());
+    }
+    Ok(out)
+}
+
+/// The request's mask colour: null or three channel values.
+fn read_mask(v: &Value) -> Result<Option<[u8; 3]>> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let list = v
+        .as_array()
+        .filter(|m| m.len() == 3)
+        .ok_or("expected mask")?;
+    let mut mask = [0u8; 3];
+    for (slot, c) in mask.iter_mut().zip(list) {
+        *slot =
+            u8::try_from(integer(c, 0, 255, "mask")?).map_err(|_| "integer out of range: mask")?;
+    }
+    Ok(Some(mask))
 }
 
 fn read_bytes(v: &Value, max: usize, name: &str) -> Result<Vec<u8>> {
@@ -454,7 +578,12 @@ fn cursor(v: &Value) -> Result<KiCursor> {
 }
 
 fn run_fit(v: &Value, log: &dyn KimathLog) -> Result<Value> {
-    keys(v, &["op", "width", "height", "max"])?;
+    let with_pixels = v.get("pixels").is_some();
+    if with_pixels {
+        keys(v, &["op", "width", "height", "max", "pixels"])?;
+    } else {
+        keys(v, &["op", "width", "height", "max"])?;
+    }
     let (width, height) = image_size(v, MAX_IMAGE_PIXELS)?;
     let max = i32::try_from(integer(
         field(v, "max")?,
@@ -463,20 +592,60 @@ fn run_fit(v: &Value, log: &dyn KimathLog) -> Result<Value> {
         "max",
     )?)
     .map_err(|_| "integer out of range: max")?;
-    let mut host = Images {
-        width,
-        height,
-        ..Images::default()
-    };
-    let fitted = fit_image_to_texture(&mut host, INPUT, max, log)?;
-    let which = if fitted == INPUT {
-        "input"
-    } else if fitted == SCALED {
-        "scaled"
+    let pixels = usize::try_from(i64::from(width) * i64::from(height)).map_err(|_| "pixels")?;
+
+    // wxImage( width, height, true ): black, without alpha, mask or options; then the request's
+    // pixels.
+    let image = if with_pixels {
+        let spec = field(v, "pixels")?;
+        keys(spec, &["data", "alpha", "mask", "hotspot"])?;
+        let data = read_fill(field(spec, "data")?, 3 * pixels, "data")?;
+        let alpha_in = field(spec, "alpha")?;
+        let alpha = if alpha_in.is_null() {
+            None
+        } else {
+            Some(read_fill(alpha_in, pixels, "alpha")?)
+        };
+        let mut image = WxImageData::new(width, height, data, alpha).ok_or("harness: image")?;
+        if let Some([red, green, blue]) = read_mask(field(spec, "mask")?)? {
+            image.set_mask_colour(red, green, blue);
+        }
+        let hotspot = field(spec, "hotspot")?;
+        if !hotspot.is_null() {
+            let pair = hotspot
+                .as_array()
+                .filter(|h| h.len() == 2)
+                .ok_or("expected hotspot")?;
+            let read = |value: &Value| -> Result<Option<i32>> {
+                if value.is_null() {
+                    return Ok(None);
+                }
+                let n = integer(value, i64::from(i32::MIN), i64::from(i32::MAX), "hotspot")?;
+                i32::try_from(n)
+                    .map(Some)
+                    .map_err(|_| "integer out of range: hotspot".into())
+            };
+            if let [x, y] = pair.as_slice() {
+                if let Some(x) = read(x)? {
+                    image.set_hotspot_x(x);
+                }
+                if let Some(y) = read(y)? {
+                    image.set_hotspot_y(y);
+                }
+            }
+        }
+        image
     } else {
-        "other"
+        WxImageData::new(width, height, vec![0u8; 3 * pixels], None).ok_or("harness: image")?
     };
-    Ok(json!({"image": which, "scale_calls": host.scale_calls}))
+
+    let mut host = Images::with(image);
+    let fitted = fit_image_to_texture(&mut host, INPUT, max, log)?;
+    if fitted == INPUT {
+        return Ok(json!({"image": "input", "scale_calls": host.scale_calls}));
+    }
+    let result = host.get(fitted).map(image_json).ok_or("harness: image")?;
+    Ok(json!({"image": "scaled", "scale_calls": host.scale_calls, "result": result}))
 }
 
 fn run_rgb_to_rgba(v: &Value) -> Result<Value> {
@@ -491,6 +660,10 @@ fn run_rgb_to_rgba(v: &Value) -> Result<Value> {
     let count = field(v, "count")?
         .as_u64()
         .ok_or("integer out of range: count")?;
+    // The oracle passes alpha->data(): nullptr for an absent alpha, and for an empty one too (an
+    // empty std::vector that never allocated has a null data() in libstdc++), so the pinned body
+    // takes its opaque branch for both.
+    let alpha = alpha.filter(|a| !a.is_empty());
     rgba_result(rgb_to_rgba(&rgb, alpha.as_deref(), count))
 }
 
@@ -528,15 +701,11 @@ fn run_image_to_rgba(v: &Value) -> Result<Value> {
         }
         Some(mask)
     };
-    let host = Images {
-        width,
-        height,
-        data,
-        alpha,
-        mask,
-        scale_calls: Vec::new(),
-    };
-    rgba_result(image_to_rgba(&host, INPUT))
+    let mut image = WxImageData::new(width, height, data, alpha).ok_or("harness: image")?;
+    if let Some([red, green, blue]) = mask {
+        image.set_mask_colour(red, green, blue);
+    }
+    rgba_result(image_to_rgba(&Images::with(image), INPUT))
 }
 
 fn run_get_cursor(v: &Value) -> Result<Value> {
