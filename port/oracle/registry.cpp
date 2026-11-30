@@ -53,6 +53,23 @@ void RegisterGridGeometry( REGISTRY& aRegistry );
 void RegisterHalfLineSource( REGISTRY& aRegistry );
 void RegisterShapeArcSource( REGISTRY& aRegistry );
 void RegisterBezierCurves( REGISTRY& aRegistry );
+void RegisterKiplatformUnixUiP001( REGISTRY& aRegistry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_P001
+// Built only with the system libwayland-client headers (see CMakeLists.txt).
+void RegisterKiplatformWxgtkP001( REGISTRY& aRegistry );
+#endif
+void RegisterSnapHeaders( REGISTRY& aRegistry );
+void RegisterKiplatformPrintingP001( REGISTRY& aRegistry );
+void RegisterKiplatformPolicyHeaderP001( REGISTRY& aRegistry );
+void RegisterColor4D( REGISTRY& aRegistry );
+void RegisterIncludeIoP001( REGISTRY& aRegistry );
+void RegisterViewHeadersP001( REGISTRY& aRegistry );
+void RegisterCommonPureP001( REGISTRY& aRegistry );
+#ifdef ORACLE_KINNG
+// Built only with the system nng headers (see CMakeLists.txt).
+void RegisterKinngInclude( REGISTRY& aRegistry );
+void RegisterKinngSource( REGISTRY& aRegistry );
+#endif
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -118,6 +135,21 @@ REGISTRY MakeRegistry()
     RegisterHalfLineSource( registry );
     RegisterShapeArcSource( registry );
     RegisterBezierCurves( registry );
+    RegisterKiplatformUnixUiP001( registry );
+#ifdef ORACLE_KIPLATFORM_WXGTK_P001
+    RegisterKiplatformWxgtkP001( registry );
+#endif
+    RegisterSnapHeaders( registry );
+    RegisterKiplatformPrintingP001( registry );
+    RegisterKiplatformPolicyHeaderP001( registry );
+    RegisterColor4D( registry );
+    RegisterIncludeIoP001( registry );
+    RegisterViewHeadersP001( registry );
+    RegisterCommonPureP001( registry );
+#ifdef ORACLE_KINNG
+    RegisterKinngInclude( registry );
+    RegisterKinngSource( registry );
+#endif
     return registry;
 }
 

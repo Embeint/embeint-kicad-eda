@@ -28,3 +28,43 @@ oracle/fixtures/geometry-pure-p001-controls.jsonl text eol=lf
 # The bezier_curves.cpp source corpus and controls: --check compares exact bytes on every host.
 cases/libs.kimath.src.bezier_curves.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/bezier-curves-controls.jsonl text eol=lf
+# The wxgtk Wayland pointer-constraints corpus and controls: --check compares exact bytes on every host.
+cases/libs.kiplatform.port.wxgtk.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-wxgtk-p001-controls.jsonl text eol=lf
+# The libs/snap header corpus and controls: --check compares exact bytes on every host.
+cases/libs.snap.include.snap.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/snap-headers-controls.jsonl text eol=lf
+# The libs/snap header golden and its blessing evidence keep the reference bytes.
+goldens/libs.snap.include.snap.application.pure.p001.jsonl text eol=lf
+goldens/evidence/libs.snap.include.snap.application.pure.p001*.json text eol=lf
+# The printing.h header corpus, controls and golden: --check compares exact bytes on every host.
+cases/libs.kiplatform.include.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-printing-p001-controls.jsonl text eol=lf
+goldens/libs.kiplatform.include.application.ui.p001.jsonl text eol=lf
+goldens/evidence/libs.kiplatform.include.application.ui.p001*.json text eol=lf
+# The policy.h header corpus, controls and golden: --check compares exact bytes on every host.
+cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-policy-header-p001-controls.jsonl text eol=lf
+goldens/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl text eol=lf
+goldens/evidence/libs.kiplatform.include.kiplatform.application.thin.replacement.p001*.json text eol=lf
+# The include/gal/color4d.h header corpus and controls: --check compares exact bytes on every host.
+cases/include.gal.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/color4d-controls.jsonl text eol=lf
+# The io_base.h header corpus and controls: --check compares exact bytes on every host.
+cases/include.io.generated.ui.p001.jsonl text eol=lf
+oracle/fixtures/include-io-controls.jsonl text eol=lf
+goldens/include.io.generated.ui.p001.jsonl text eol=lf
+goldens/evidence/include.io.generated.ui.p001*.json text eol=lf
+# The include/view header corpus and controls: --check compares exact bytes on every host.
+cases/include.view.application.thin.replacement.p001.jsonl text eol=lf
+oracle/fixtures/view-headers-controls.jsonl text eol=lf
+# The common.application.pure.p001 corpus, controls and golden: --check and the evidence hashes compare exact bytes.
+cases/common.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/common-p001-controls.jsonl text eol=lf
+goldens/common.application.pure.p001.jsonl text eol=lf
+goldens/evidence/common.application.pure.p001*.json text eol=lf
+# The libs/kinng corpora, goldens and controls: --check compares exact bytes on every host.
+cases/libs.kinng.*.jsonl text eol=lf
+goldens/libs.kinng.*.jsonl text eol=lf
+goldens/evidence/libs.kinng.*.json text eol=lf
+oracle/fixtures/kinng-controls.jsonl text eol=lf

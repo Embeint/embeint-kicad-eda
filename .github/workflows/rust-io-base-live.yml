@@ -1,0 +1,88 @@
+name: Rust io_base.h header live validation
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      - rust/kicad-io/**
+      - rust/kicad-io-shim/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-difftest/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/**
+      - .gitattributes
+      - port/.gitattributes
+      - port/cases/include.io.generated.ui.p001.jsonl
+      - port/goldens/include.io.generated.ui.p001.jsonl
+      - port/goldens/evidence/include.io.generated.ui.p001*.json
+      - port/units/include.io.generated.ui.p001.toml
+      - .github/workflows/rust-io-base-live.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  io-base-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-io -p kicad-io-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-io-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-io-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-io-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-io-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/io-base-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/io-base-stage" "$PWD/port/oracle" "$RUNNER_TEMP/io-base-native"
+      - name: Check every public case against the golden and the refusal controls
+        run: |
+          out="$RUNNER_TEMP/io-base-native"
+          rust/target/debug/kicad-difftest check \
+            --unit include.io.generated.ui.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-io-shim" \
+            --report "$out/check.json"
+          python3 rust/kicad-io-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-io-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/io-base-native"
+          python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
+            port/oracle/fixtures/include-io-controls.jsonl > "$out/controls.jsonl"
+          cat port/cases/include.io.generated.ui.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-io-shim > "$out/rust-native.jsonl"
+          export KICAD_IO_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-io-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-io-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: io-base-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/io-base-native/check.json
+            ${{ runner.temp }}/io-base-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/io-base-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/io-base-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/io-base-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/io-base-stage/source-manifest.json
+          retention-days: 14

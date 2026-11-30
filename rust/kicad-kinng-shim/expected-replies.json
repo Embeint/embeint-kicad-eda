@@ -1,0 +1,13 @@
+{
+  "libs.kinng.include.application.pure.p001": {
+    "cases": 106,
+    "compared": 106,
+    "deferred": 0
+  },
+  "libs.kinng.src.application.ui.p001": {
+    "cases": 353,
+    "compared": 353,
+    "deferred": 0
+  },
+  "controls": 158
+}

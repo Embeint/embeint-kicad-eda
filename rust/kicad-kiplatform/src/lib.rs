@@ -11,11 +11,14 @@
 //! Portable port of KiCad's `libs/kiplatform` platform layer at pin
 //! 4cf939778df04d2b747bb2c4714fc5014a7565c7.
 //!
-//! - [`policy`]: the Unix policy source (`libs/kiplatform/os/unix/policy.cpp`, unit [`UNIT`]).
+//! - [`policy`]: the header `kiplatform/policy.h` (unit [`HEADER_UNIT`]) and its Unix source
+//!   `libs/kiplatform/os/unix/policy.cpp` (unit [`UNIT`]).
 //! - [`app`], [`environment`], [`io`], [`secrets`], [`touchpad`], [`ui`] and [`webview`]: the
 //!   public headers `kiplatform/{app,environment,io,secrets,touchpad,ui,webview}.h` (unit
 //!   [`INCLUDE_UNIT`]). `drivers.h`, `sysinfo.h` and `sysinfo_gtk.h` of the same unit are in
 //!   `kicad_kiplatform_sysinfo`, next to the Unix bodies they declare.
+//! - [`printing`]: the public header `libs/kiplatform/include/printing.h` (unit
+//!   [`PRINTING_UNIT`]).
 //!
 //! The headers define a few data types, constants and inline bodies, which are ported here
 //! exactly. Every other declaration is a platform function whose body lives in an
@@ -23,7 +26,10 @@
 //! OS call, file or process I/O and has no GUI, so each header's declarations are a typed
 //! host boundary: a trait the native host implements, with wx and OS objects as associated
 //! handle types. The header's default arguments are provided trait methods that call the
-//! full form with the default value, as the C++ call site does.
+//! full form with the default value, as the C++ call site does. Each trait has an `Error`
+//! type, so an implementation can report a deferred continuation, a refused allocation or a
+//! host failure instead of returning a guessed value (`kicad_kiplatform_unix` implements the
+//! Linux bodies this way).
 
 extern crate alloc;
 
@@ -31,6 +37,7 @@ pub mod app;
 pub mod environment;
 pub mod io;
 pub mod policy;
+pub mod printing;
 pub mod secrets;
 pub mod touchpad;
 pub mod ui;
@@ -38,12 +45,14 @@ pub mod webview;
 
 /// The unit that owns `libs/kiplatform/os/unix/policy.cpp`.
 pub const UNIT: &str = "libs.kiplatform.os.unix.application.thin.replacement.p001";
-/// The unit that owns `libs/kiplatform/include/kiplatform/policy.h` (`PBOOL`).
+/// The unit that owns `libs/kiplatform/include/kiplatform/policy.h` (`PBOOL`, `GetPolicyEnum<T>`).
 pub const HEADER_UNIT: &str =
     "libs.kiplatform.include.kiplatform.application.thin.replacement.p001";
 /// The unit that owns the public headers
 /// `libs/kiplatform/include/kiplatform/{app,drivers,environment,io,secrets,sysinfo,sysinfo_gtk,touchpad,ui,webview}.h`.
 pub const INCLUDE_UNIT: &str = "libs.kiplatform.include.kiplatform.application.pure.p001";
+/// The unit that owns the public header `libs/kiplatform/include/printing.h`.
+pub const PRINTING_UNIT: &str = "libs.kiplatform.include.application.ui.p001";
 
 /// Units that own the platform bodies behind the header declarations. Each trait method
 /// names the one that implements it for the Linux/GTK reference build.

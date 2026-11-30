@@ -1,0 +1,88 @@
+name: Rust common.application.pure.p001 live validation
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      - rust/kicad-common/**
+      - rust/kicad-common-p001-shim/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-difftest/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/**
+      - port/.gitattributes
+      - .gitattributes
+      - port/cases/common.application.pure.p001.jsonl
+      - port/goldens/common.application.pure.p001.jsonl
+      - port/goldens/evidence/common.application.pure.p001*.json
+      - port/units/common.application.pure.p001.toml
+      - .github/workflows/rust-common-p001-live.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  common-p001-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-common -p kicad-common-p001-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-common -p kicad-common-p001-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-common -p kicad-common-p001-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-common --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-common-p001-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-common-p001-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/common-p001-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/common-p001-stage" "$PWD/port/oracle" "$RUNNER_TEMP/common-p001-native"
+      - name: Check every public case against the oracle and the golden, and the refusal controls
+        run: |
+          out="$RUNNER_TEMP/common-p001-native"
+          rust/target/debug/kicad-difftest check \
+            --unit common.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-p001-shim" \
+            --report "$out/check.json"
+          python3 rust/kicad-common-p001-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-p001-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/common-p001-native"
+          sed -e 's/^{"request": //' -e 's/, "error": .*$//' \
+            port/oracle/fixtures/common-p001-controls.jsonl > "$out/controls.jsonl"
+          cat port/cases/common.application.pure.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-common-p001-shim > "$out/rust-native.jsonl"
+          export KICAD_COMMON_P001_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-common-p001-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-common-p001-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: common-p001-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/common-p001-native/check.json
+            ${{ runner.temp }}/common-p001-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/common-p001-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/common-p001-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/common-p001-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/common-p001-stage/source-manifest.json
+          retention-days: 14

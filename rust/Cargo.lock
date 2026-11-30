@@ -755,6 +755,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-common"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-common-p001-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-core"
 version = "0.1.0"
 dependencies = [
@@ -849,6 +866,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-gal"
+version = "0.1.0"
+dependencies = [
+ "kicad-hash",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-gal-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-hash",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-geometry-pure-shim"
 version = "0.1.0"
 dependencies = [
@@ -917,6 +953,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-io"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-io-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-io",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kinng"
+version = "0.1.0"
+
+[[package]]
+name = "kicad-kinng-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kinng",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-kiplatform"
 version = "0.1.0"
 dependencies = [
@@ -933,6 +999,26 @@ dependencies = [
  "kicad-kiplatform-sysinfo",
  "kicad-map-helpers",
  "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kiplatform-policy-header-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kiplatform-printing-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
  "serde_json",
 ]
 
@@ -956,6 +1042,38 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-kiplatform-sysinfo",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kiplatform-unix"
+version = "0.1.0"
+dependencies = [
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-kiplatform-unix-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-kiplatform-unix",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kiplatform-wxgtk"
+version = "0.1.0"
+
+[[package]]
+name = "kicad-kiplatform-wxgtk-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform-wxgtk",
  "serde_json",
 ]
 
@@ -1155,6 +1273,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-snap"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-snap-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-snap",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-transform-shim"
 version = "0.1.0"
 dependencies = [
@@ -1215,6 +1352,26 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-view"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-rtree",
+]
+
+[[package]]
+name = "kicad-view-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-rtree",
+ "kicad-view",
  "serde_json",
 ]
 

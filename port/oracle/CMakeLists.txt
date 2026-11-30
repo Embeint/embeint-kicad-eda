@@ -127,6 +127,82 @@ target_compile_options( font-reference PRIVATE -ffunction-sections -fdata-sectio
 target_link_libraries( font-reference PUBLIC kimath fmt::fmt nlohmann_json Freetype::Freetype
                        PkgConfig::ORACLE_HARFBUZZ PkgConfig::ORACLE_FONTCONFIG )
 
+# The genuine pinned Linux kiplatform bodies of unit libs.kiplatform.os.unix.application.ui.p001,
+# unchanged: app.cpp, environment.cpp, io.cpp, printing.cpp and secrets.cpp, with os/common/io.cpp
+# for MAPPED_FILE::readIntoBuffer (its other bodies are unused and dropped by the final link).
+# Every call they make into GLib/GIO, GTK printing, libsecret, poppler and cairo is a --wrap fake
+# in shims/kiplatform_unix_ui_p001.cpp. The libraries are linked for the real functions a fake
+# forwards to outside a case, so another adapter that calls one is unaffected.
+pkg_check_modules( ORACLE_UNIX_UI_LINKED REQUIRED IMPORTED_TARGET glib-2.0 gobject-2.0 gio-2.0
+                   gtk+-3.0 libsecret-1 poppler-glib cairo )
+add_library( kiplatform-unix-ui-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/app.cpp"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/environment.cpp"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/io.cpp"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/printing.cpp"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/unix/secrets.cpp"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/os/common/io.cpp" )
+target_include_directories( kiplatform-unix-ui-reference PUBLIC
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
+target_compile_options( kiplatform-unix-ui-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( kiplatform-unix-ui-reference PUBLIC PkgConfig::ORACLE_UNIX_UI_LINKED )
+# The calls the unix application ui adapter fakes: C functions by name, wxWidgets functions by
+# their mangled names. Every fake forwards to the real function when no case is armed.
+set( KIPLATFORM_UNIX_UI_WRAPPED
+     _Z8wxGetEnvRK8wxStringPS_ _Z8wxSetEnvRK8wxStringS1_ _Z17wxGetActiveWindowv
+     _Z19wxGetTopLevelParentP12wxWindowBase
+     g_log_set_writer_func g_error_free g_clear_error g_object_unref g_free g_strfreev
+     g_list_free_full g_hash_table_unref g_type_check_instance_cast g_get_user_data_dir
+     g_get_user_config_dir g_get_user_cache_dir g_get_home_dir g_filename_to_uri
+     g_signal_connect_data g_file_new_for_path g_file_new_for_uri g_file_trash
+     g_file_find_enclosing_mount g_mount_get_drive g_drive_is_removable g_file_get_parent
+     g_file_get_basename g_file_get_path g_proxy_resolver_get_default g_proxy_resolver_lookup
+     syscall setpriority realpath free fopen fopen64 fileno posix_fadvise posix_fadvise64 fclose
+     fflush fsync stat stat64 lstat lstat64 fstat fstat64 chmod opendir readdir readdir64 closedir
+     readlink fnmatch open open64 close mmap mmap64 madvise munmap access fseek ftell fread
+     secret_password_store_sync secret_password_store secret_password_store_finish
+     secret_password_lookup_sync secret_password_lookup secret_password_lookup_finish
+     secret_attributes_build secret_service_search_sync secret_item_get_locked
+     secret_item_get_secret secret_value_get_text secret_value_unref secret_password_clear_sync
+     poppler_document_new_from_file poppler_document_get_n_pages poppler_document_get_page
+     poppler_page_get_size poppler_page_render
+     gtk_print_operation_new gtk_print_operation_set_use_full_page gtk_print_operation_set_unit
+     gtk_print_operation_set_print_settings gtk_print_operation_set_job_name
+     gtk_print_operation_set_current_page gtk_print_operation_set_n_pages
+     gtk_print_operation_cancel gtk_print_operation_run gtk_print_operation_get_print_settings
+     gtk_print_settings_new gtk_print_settings_copy gtk_print_settings_get gtk_print_settings_set
+     gtk_print_settings_unset gtk_print_settings_set_print_pages
+     gtk_print_context_get_cairo_context gtk_print_context_get_width gtk_print_context_get_height
+     gtk_page_setup_set_orientation gtk_widget_get_toplevel gtk_widget_is_toplevel
+     cairo_save cairo_restore cairo_translate cairo_scale cairo_set_source_rgb cairo_paint )
+set( KIPLATFORM_UNIX_UI_WRAPS )
+foreach( symbol ${KIPLATFORM_UNIX_UI_WRAPPED} )
+    list( APPEND KIPLATFORM_UNIX_UI_WRAPS "-Wl,--wrap=${symbol}" )
+endforeach()
+
+# The genuine pinned common/io/io_base.cpp, unchanged, for the include/io header adapter: it
+# holds IO_BASE's key function (CanReadLibrary), so it emits the vtable and typeinfo the inline
+# IO_BASE constructor installs, with the out-of-line virtual bodies the vtable names. Each
+# function is its own section, so the final link keeps only what the adapter reaches
+# (FileFilter, and with it AddFileExtListToFilter, is never reached). THROW_IO_ERROR and
+# THROW_IO_CANCELLED resolve to the pinned exceptions.cpp of calculator-reader-reference.
+add_library( io-base-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/io/io_base.cpp" )
+target_include_directories( io-base-reference PUBLIC "${CMAKE_BINARY_DIR}" )
+target_compile_options( io-base-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( io-base-reference PUBLIC kimath calculator-reader-reference )
+
+# The genuine VIEW_ITEM, VIEW_GROUP and VIEW_OVERLAY classes; the five VIEW members they refer
+# to (the unported VIEW) fail closed.
+add_library( view-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_item.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_group.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/view/view_overlay.cpp"
+    "${ORACLE_OVERLAY}/reference/view_unreachable.cpp" )
+target_include_directories( view-reference PUBLIC
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" "${CMAKE_BINARY_DIR}" )
+target_compile_options( view-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -318,6 +394,118 @@ list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_ARC_SOURCE_P001_SHIM}" )
 # BEZIER, JSON and wxString helpers) is selected ahead of an earlier adapter's.
 set( BEZIER_CURVES_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_bezier_curves.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${BEZIER_CURVES_P001_SHIM}" )
+# The unix application ui adapter follows every previously qualified object, the
+# bezier_curves.cpp adapter included, so none of its weak template copies (wxString,
+# std::function, JSON helpers) is selected ahead of an earlier adapter's; its
+# kiplatform-unix-ui-reference archive is linked after every earlier archive.
+set( KIPLATFORM_UNIX_UI_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_unix_ui_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_UNIX_UI_P001_SHIM}" )
+# The wxgtk Wayland pointer-constraints adapter follows every previously qualified object, the
+# unix application ui adapter included, so none of its weak template copies (JSON helpers)
+# is selected ahead of an earlier adapter's. It compiles the pinned wayland-scanner header, and
+# the executable compiles the pinned, unchanged .c, against the system libwayland-client headers
+# (libwayland-dev, locked in the reference environment since candidate-3 as a GTK 3 dependency).
+# Both are built only when pkg-config finds wayland-client; without it the oracle omits this one
+# unit, every other adapter is unchanged, and the unit's own live workflow (which installs
+# libwayland-dev) and the rust-port gate compare it.
+set( KIPLATFORM_WXGTK_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_wxgtk_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_WXGTK_P001_SHIM}" )
+pkg_check_modules( ORACLE_WAYLAND_CLIENT QUIET IMPORTED_TARGET wayland-client )
+set( KIPLATFORM_WXGTK_P001_SOURCES )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    set( KIPLATFORM_WXGTK_P001_SOURCE
+         "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.c" )
+    set( KIPLATFORM_WXGTK_P001_SOURCES "${KIPLATFORM_WXGTK_P001_SHIM}" "${KIPLATFORM_WXGTK_P001_SOURCE}" )
+    set_source_files_properties( "${KIPLATFORM_WXGTK_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                                 "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/port/wxgtk" )
+    set_source_files_properties( registry.cpp PROPERTIES COMPILE_DEFINITIONS
+                                 ORACLE_KIPLATFORM_WXGTK_P001 )
+    message( STATUS "wxgtk Wayland pointer-constraints adapter: wayland-client ${ORACLE_WAYLAND_CLIENT_VERSION}" )
+else()
+    message( STATUS "wxgtk Wayland pointer-constraints adapter omitted: wayland-client not found" )
+endif()
+# The libs/snap header adapter follows every previously qualified object, the wxgtk Wayland
+# pointer-constraints adapter included, so none of its weak template copies (VECTOR2, BOX2, SEG,
+# LINE, HALF_LINE, std::function, JSON helpers) is selected ahead of an earlier adapter's. Only
+# this adapter reads the pinned libs/snap headers.
+set( SNAP_HEADERS_P001_SHIM "${ORACLE_OVERLAY}/shims/snap_headers_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SNAP_HEADERS_P001_SHIM}" )
+set_source_files_properties( "${SNAP_HEADERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${KICAD_REFERENCE_SOURCE}/libs/snap/include" )
+# The printing.h header adapter and its probe follow every previously qualified object, the
+# libs/snap header adapter included, so none of their weak template copies (wxString,
+# JSON helpers) is selected ahead of an earlier adapter's. The probe compiles the pinned
+# printing.h with namespace KIPLATFORM renamed and defines only symbols in that renamed
+# namespace, never a genuine KIPLATFORM function.
+set( KIPLATFORM_PRINTING_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_printing_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_PRINTING_P001_SHIM}" )
+set( KIPLATFORM_PRINTING_P001_PROBE "${ORACLE_OVERLAY}/reference/kiplatform_printing_probe.cpp" )
+# The policy.h header adapter and its probe follow every previously qualified object, the
+# printing.h header adapter included, so none of their weak template copies (wxString,
+# std::optional, JSON helpers) is selected ahead of an earlier adapter's. The adapter
+# instantiates the genuine GetPolicyEnum<T> over the linked Unix policy.cpp; the probe compiles
+# the pinned policy.h with namespace KIPLATFORM renamed and defines only symbols in that renamed
+# namespace, never a genuine KIPLATFORM function.
+set( KIPLATFORM_POLICY_HEADER_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_policy_header_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_POLICY_HEADER_P001_SHIM}" )
+set( KIPLATFORM_POLICY_HEADER_P001_PROBE
+     "${ORACLE_OVERLAY}/reference/kiplatform_policy_header_probe.cpp" )
+# The include/gal/color4d.h header adapter follows every previously qualified object, the
+# policy.h header adapter and its probe included, so none of its weak template copies (wxString,
+# the shared_ptr control blocks, JSON helpers) is selected ahead of an earlier adapter's.
+set( COLOR4D_P001_SHIM "${ORACLE_OVERLAY}/shims/color4d_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${COLOR4D_P001_SHIM}" )
+# The include/io header adapter follows every previously qualified object, the
+# include/gal/color4d.h header adapter included, so none of its weak template copies (wxString,
+# std::vector, std::string, JSON helpers) is selected ahead of an earlier adapter's; its
+# io-base-reference archive is linked after every earlier archive.
+set( IO_P001_SHIM "${ORACLE_OVERLAY}/shims/include_io_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${IO_P001_SHIM}" )
+set( VIEW_HEADERS_P001_SHIM "${ORACLE_OVERLAY}/shims/view_headers_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${VIEW_HEADERS_P001_SHIM}" )
+# The common.application.pure.p001 adapter follows every previously qualified object, the
+# include/view header adapter included, so none of its weak template copies (wxString, JSON
+# helpers) is selected ahead of an earlier adapter's. It brings the genuine pinned
+# common/dpi_scaling.cpp, executable_names.cpp and lseq.cpp, and two overlay translation units
+# that include the unchanged locale_io.cpp (Linux configuration) and the Windows configurations
+# of executable_names.cpp and locale_io.cpp (reference/common_p001_access.h).
+set( COMMON_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/common_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_PURE_P001_SHIM}" )
+set( COMMON_PURE_P001_REFERENCE
+    "${KICAD_REFERENCE_SOURCE}/common/dpi_scaling.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/executable_names.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/lseq.cpp"
+    "${ORACLE_OVERLAY}/reference/common_p001_locale_io.cpp"
+    "${ORACLE_OVERLAY}/reference/common_p001_windows.cpp" )
+set_source_files_properties( "${ORACLE_OVERLAY}/reference/common_p001_locale_io.cpp"
+    "${ORACLE_OVERLAY}/reference/common_p001_windows.cpp" PROPERTIES INCLUDE_DIRECTORIES
+    "${KICAD_REFERENCE_SOURCE}" )
+# The libs/kinng adapter follows every previously qualified object, the
+# common.application.pure.p001 adapter included, so none of its weak template copies (JSON helpers)
+# is selected ahead of an earlier adapter's. reference/kinng_recorded.cpp compiles the pinned,
+# unchanged libs/kinng/src/kinng.cpp against the system nng headers (libnng-dev) with its nng calls
+# and wxLogTrace renamed to recorders; nothing of libnng is linked. That package is locked in the
+# reference environment since candidate-4. Both are built only when its headers are found; without
+# them the oracle omits the kinng units, every other adapter is unchanged, and the units' own live
+# workflow (which installs libnng-dev and requires the adapter) and the rust-port gate compare
+# them.
+set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
+set( KINNG_SRC_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_src_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_SRC_P001_SHIM}" )
+find_path( ORACLE_NNG_INCLUDE_DIR nng/nng.h )
+set( KINNG_SOURCES )
+if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/reqrep0/rep.h" )
+    set( KINNG_RECORDED "${ORACLE_OVERLAY}/reference/kinng_recorded.cpp" )
+    set( KINNG_SOURCES "${KINNG_INCLUDE_P001_SHIM}" "${KINNG_SRC_P001_SHIM}" "${KINNG_RECORDED}" )
+    set_property( SOURCE ${KINNG_SOURCES} APPEND PROPERTY INCLUDE_DIRECTORIES
+                  "${ORACLE_OVERLAY}/reference" "${KICAD_REFERENCE_SOURCE}/libs/kinng/include"
+                  "${KICAD_REFERENCE_SOURCE}/libs/kinng/src" )
+    set_property( SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS ORACLE_KINNG )
+    message( STATUS "kinng adapter: nng headers in ${ORACLE_NNG_INCLUDE_DIR}" )
+else()
+    message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
+endif()
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -342,13 +530,29 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_ARC_SOURCE_P001_SHIM}"
-                "${BEZIER_CURVES_P001_SHIM}" )
+                "${BEZIER_CURVES_P001_SHIM}"
+                "${KIPLATFORM_UNIX_UI_P001_SHIM}"
+                ${KIPLATFORM_WXGTK_P001_SOURCES}
+                "${SNAP_HEADERS_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_PROBE}"
+                "${KIPLATFORM_POLICY_HEADER_P001_SHIM}"
+                "${KIPLATFORM_POLICY_HEADER_P001_PROBE}"
+                "${COLOR4D_P001_SHIM}"
+                "${IO_P001_SHIM}"
+                "${VIEW_HEADERS_P001_SHIM}"
+                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
+                ${KINNG_SOURCES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
-                       font-reference )
+                       font-reference kiplatform-unix-ui-reference io-base-reference
+                       view-reference )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
+endif()
 # shims/core_p001.cpp scripts the clock that the reference GetRunningMicroSecs reads,
 # and shims/core_include_p001.cpp the std::chrono::system_clock::now() that the
 # profile.h timers read (libstdc++'s high_resolution_clock), and
@@ -359,7 +563,11 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
 set( ORACLE_CLOCK_WRAPS -Wl,--wrap=clock_gettime
      -Wl,--wrap=_ZNSt6chrono3_V212system_clock3nowEv
      -Wl,--wrap=_ZNSt6chrono3_V212steady_clock3nowEv )
-target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS} )
+# shims/common_pure_p001.cpp scripts the setlocale replies the pinned locale_io.cpp reads;
+# only static objects' references are redirected, and unarmed calls reach the C library.
+set( ORACLE_LOCALE_WRAPS -Wl,--wrap=setlocale )
+target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
+                     ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS} )
 
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
@@ -372,7 +580,7 @@ add_custom_target( oracle-audit
 foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          calculator-reader-reference clipper2-rectclip-replay
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
-         kicad-oracle )
+         kiplatform-unix-ui-reference io-base-reference view-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -398,14 +606,31 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${GRID_GEOMETRY_P001_SHIM}"
                 "${HALF_LINE_SOURCE_P001_SHIM}"
                 "${SHAPE_ARC_SOURCE_P001_SHIM}"
-                "${BEZIER_CURVES_P001_SHIM}" )
+                "${BEZIER_CURVES_P001_SHIM}"
+                "${KIPLATFORM_UNIX_UI_P001_SHIM}"
+                ${KIPLATFORM_WXGTK_P001_SOURCES}
+                "${SNAP_HEADERS_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_SHIM}"
+                "${KIPLATFORM_PRINTING_P001_PROBE}"
+                "${KIPLATFORM_POLICY_HEADER_P001_SHIM}"
+                "${KIPLATFORM_POLICY_HEADER_P001_PROBE}"
+                "${COLOR4D_P001_SHIM}"
+                "${IO_P001_SHIM}"
+                "${VIEW_HEADERS_P001_SHIM}"
+                "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
+                ${KINNG_SOURCES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
-                       font-reference )
-target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS} )
+                       font-reference kiplatform-unix-ui-reference io-base-reference
+                       view-reference )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
+endif()
+target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
+                     ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS} )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
 add_test( NAME oracle-md5-inputs
@@ -463,7 +688,70 @@ add_test( NAME oracle-kiplatform-include-p001-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_include_p001_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-kiplatform-include-p001-inputs PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-kiplatform-unix-ui-p001-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_unix_ui_p001_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-kiplatform-unix-ui-p001-inputs PROPERTIES TIMEOUT 120 )
+# The unix application ui adapter linked with the oracle's wraps, every wrapped function called
+# outside a case: each must reach the real function. The static check requires that test, and
+# an unarmed forward in the adapter, for every wrapped symbol.
+add_executable( oracle-kiplatform-unix-ui-p001-unarmed EXCLUDE_FROM_ALL
+                test_kiplatform_unix_ui_p001_unarmed.cpp "${KIPLATFORM_UNIX_UI_P001_SHIM}" )
+target_include_directories( oracle-kiplatform-unix-ui-p001-unarmed PRIVATE "${ORACLE_OVERLAY}"
+                            "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
+target_link_libraries( oracle-kiplatform-unix-ui-p001-unarmed PRIVATE kimath nlohmann_json
+                       kiplatform-unix-ui-reference )
+target_link_options( oracle-kiplatform-unix-ui-p001-unarmed PRIVATE -Wl,--gc-sections
+                     ${KIPLATFORM_UNIX_UI_WRAPS} )
+add_test( NAME oracle-kiplatform-unix-ui-p001-unarmed
+          COMMAND oracle-kiplatform-unix-ui-p001-unarmed )
+set_tests_properties( oracle-kiplatform-unix-ui-p001-unarmed PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-kiplatform-unix-ui-p001-forwarding
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_unix_ui_p001_forwarding.py" )
+add_test( NAME oracle-kiplatform-printing-p001-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_printing_p001_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-kiplatform-printing-p001-inputs PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-kiplatform-policy-header-p001-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_policy_header_p001_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-kiplatform-policy-header-p001-inputs PROPERTIES TIMEOUT 60 )
 add_test( NAME oracle-wx-stl-compat-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_wx_stl_compat_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-wx-stl-compat-inputs PROPERTIES TIMEOUT 60 )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    add_test( NAME oracle-kiplatform-wxgtk-p001-inputs
+        COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kiplatform_wxgtk_p001_inputs.py"
+                "$<TARGET_FILE:kicad-oracle>" )
+    set_tests_properties( oracle-kiplatform-wxgtk-p001-inputs PROPERTIES TIMEOUT 60 )
+endif()
+if( KINNG_SOURCES )
+    add_test( NAME oracle-kinng-inputs
+        COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_kinng_inputs.py"
+                "$<TARGET_FILE:kicad-oracle>" )
+    set_tests_properties( oracle-kinng-inputs PROPERTIES TIMEOUT 120 )
+    # The C++ side of a recorded coverage gap of libs.kinng.include.application.pure.p001:
+    # SetCallback takes its std::function by value, so a copy of a target whose destructor
+    # replies is destroyed at the call boundary and its reply overwrites the one before it
+    # (test_kinng_setcallback_copy.cpp). Built with kicad-oracle so ctest always runs it; it is
+    # no corpus case and has no golden.
+    add_executable( oracle-kinng-setcallback-copy test_kinng_setcallback_copy.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-setcallback-copy PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-setcallback-copy PRIVATE nlohmann_json ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-setcallback-copy )
+    add_test( NAME oracle-kinng-setcallback-copy COMMAND oracle-kinng-setcallback-copy )
+    set_tests_properties( oracle-kinng-setcallback-copy PROPERTIES TIMEOUT 60 )
+    # The C++ side of a recorded coverage gap of libs.kinng.src.application.ui.p001: a target
+    # whose destructor replies, clearing itself, is destroyed inside SetCallback, so the listener
+    # sends the reply written after it (test_kinng_destructor_order.cpp). Built with kicad-oracle
+    # so ctest always runs it; it is no corpus case and has no golden.
+    add_executable( oracle-kinng-destructor-order test_kinng_destructor_order.cpp "${KINNG_RECORDED}" )
+    target_include_directories( oracle-kinng-destructor-order PRIVATE "${ORACLE_OVERLAY}/reference"
+                                "${KICAD_REFERENCE_SOURCE}/libs/kinng/include" )
+    target_link_libraries( oracle-kinng-destructor-order PRIVATE nlohmann_json ${wxWidgets_LIBRARIES} )
+    add_dependencies( kicad-oracle oracle-kinng-destructor-order )
+    add_test( NAME oracle-kinng-destructor-order COMMAND oracle-kinng-destructor-order )
+    set_tests_properties( oracle-kinng-destructor-order PROPERTIES TIMEOUT 60 )
+endif()

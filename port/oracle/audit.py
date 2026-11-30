@@ -156,6 +156,94 @@ def check_font_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual font-reference archive")
 
 
+KIPLATFORM_UNIX_UI_SOURCES = (
+    "libs/kiplatform/os/unix/app.cpp", "libs/kiplatform/os/unix/environment.cpp",
+    "libs/kiplatform/os/unix/io.cpp", "libs/kiplatform/os/unix/printing.cpp",
+    "libs/kiplatform/os/unix/secrets.cpp", "libs/kiplatform/os/common/io.cpp")
+
+
+def check_kiplatform_unix_ui_reference(commands, link_commands, source):
+    """Require the unchanged pinned Linux kiplatform bodies of the unix ui adapter, compiled and
+    linked with their external calls wrapped."""
+    required = {source / path for path in KIPLATFORM_UNIX_UI_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/kiplatform-unix-ui-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual kiplatform-unix-ui-reference compilation: "
+                         + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libkiplatform-unix-ui-reference.a" in command
+               and "--wrap=g_file_trash" in command for command in link_commands):
+        raise ValueError("Oracle does not link the wrapped kiplatform-unix-ui-reference archive")
+
+
+WXGTK_P001_SOURCE = "libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.c"
+WXGTK_P001_SHIM = "shims/kiplatform_wxgtk_p001.cpp"
+
+
+def check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay):
+    """The optional wxgtk Wayland adapter: present only with the unchanged pinned .c and libwayland-client.
+
+    The adapter is built only where the system libwayland-client headers exist. When it is,
+    the oracle must also compile the pinned wayland-pointer-constraints-unstable-v1.c and link
+    the system libwayland-client; neither may appear without the adapter.
+    """
+    def compiled(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    shim, table = compiled(overlay / WXGTK_P001_SHIM), compiled(source / WXGTK_P001_SOURCE)
+    if shim != table:
+        raise ValueError("wxgtk Wayland adapter and its pinned interface tables must be compiled together")
+    linked = any("-o kicad-oracle" in command and "wayland-client" in command
+                 for command in link_commands)
+    if shim != linked:
+        raise ValueError("wxgtk Wayland adapter requires, and alone requires, the libwayland-client link")
+
+
+IO_BASE_REFERENCE_SOURCES = ("common/io/io_base.cpp",)
+
+
+def check_io_base_reference(commands, link_commands, source):
+    """Require the unchanged pinned io_base.cpp of the include/io adapter, compiled and linked."""
+    required = {source / path for path in IO_BASE_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/io-base-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual io-base-reference compilation: " + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libio-base-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual io-base-reference archive")
+
+
+KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
+KINNG_RECORDED = "reference/kinng_recorded.cpp"
+
+
+def check_kinng_reference(commands, link_commands, overlay):
+    """The optional kinng adapter: present only with the unchanged pinned kinng.cpp, never libnng.
+
+    The adapter is built only where the system nng headers exist. When it is, the recording TU
+    must compile the pinned kinng.cpp by inclusion (no overlay replacement), and the oracle must
+    not link libnng: every nng call KiCad makes goes to a recorder.
+    """
+    def compiled(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    recorded = compiled(overlay / KINNG_RECORDED)
+    if any(compiled(overlay / shim) != recorded for shim in KINNG_SHIMS):
+        raise ValueError("kinng adapters and their recording translation unit must be compiled together")
+    if recorded and "#include <kinng.cpp>" not in (overlay / KINNG_RECORDED).read_text(encoding="utf-8"):
+        raise ValueError("kinng recording unit does not compile the actual pinned kinng.cpp")
+    if any(Path(entry["file"]).name == "kinng.cpp" for entry in commands):
+        raise ValueError("kinng.cpp is compiled only through the recording unit")
+    if any("-o kicad-oracle" in command and ("-lnng" in command or "libnng" in command)
+           for command in link_commands):
+        raise ValueError("The oracle must not link libnng; kinng's nng calls are recorded")
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -181,7 +269,8 @@ def audit(build, source, overlay):
             generated = verify_reader_generated(build, source)
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
-                       "font-reference", "kicad-oracle"):
+                       "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
+                       "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -191,7 +280,8 @@ def audit(build, source, overlay):
         commands.append({"file": str(path), "arguments": tokens})
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
-                   "font-reference", "kicad-oracle"}:
+                   "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
+                   "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -208,6 +298,10 @@ def audit(build, source, overlay):
     check_kiplatform_unix_reference(commands, link_commands, source)
     check_sexpr_reference(commands, link_commands, source)
     check_font_reference(commands, link_commands, source)
+    check_kiplatform_unix_ui_reference(commands, link_commands, source)
+    check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
+    check_io_base_reference(commands, link_commands, source)
+    check_kinng_reference(commands, link_commands, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

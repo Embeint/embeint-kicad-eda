@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-kiplatform-wxgtk"
+description = "Portable port of KiCad's libs/kiplatform/port/wxgtk Wayland pointer-constraints protocol code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
