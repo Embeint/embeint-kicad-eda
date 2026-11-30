@@ -4,9 +4,9 @@
 use alloc::vec::Vec;
 
 use kicad_kiplatform::io::{MappedData, MappedFile, RuntimeError, TargetAttrs};
-use kicad_kiplatform::owners::OS_COMMON_UI;
 use kicad_map_helpers::WxString;
 
+use crate::common_io::read_into_buffer;
 use crate::host::{Conv, UnixHost};
 use crate::stdhash::string_hash;
 use crate::wx::{as_char_buf, lit, starts_with, FileName};
@@ -204,7 +204,7 @@ pub fn flush_to_disk<H: UnixHost + ?Sized>(host: &mut H, fp: Option<Ptr>) -> Res
 /// `std::runtime_error( std::string( prefix ) + aFileName.ToStdString() )`: `ToStdString()`
 /// converts with `wxConvLibc`; `what()` returns the message as a C string, so a reader sees it
 /// up to its first NUL.
-fn runtime_error<H: UnixHost + ?Sized>(
+pub(crate) fn runtime_error<H: UnixHost + ?Sized>(
     host: &mut H,
     prefix: &[u8],
     file_name: &WxString,
@@ -220,8 +220,8 @@ fn runtime_error<H: UnixHost + ?Sized>(
 /// `explicit MAPPED_FILE( const wxString& aFileName )`: map the file read-only, or leave it
 /// empty for a zero-length file. A thrown `std::runtime_error` is the inner `Err`.
 ///
-/// When `mmap` fails the constructor calls `readIntoBuffer` (`os/common/io.cpp`), which is
-/// deferred to its owner.
+/// When `mmap` fails the constructor calls `readIntoBuffer` (`os/common/io.cpp`,
+/// [`crate::common_io::read_into_buffer`]).
 pub fn mapped_file_open<H: UnixHost + ?Sized>(
     host: &mut H,
     file_name: &WxString,
@@ -251,11 +251,19 @@ pub fn mapped_file_open<H: UnixHost + ?Sized>(
     let mapping = host.mmap(size, PROT_READ, MAP_PRIVATE, fd, 0)?;
     host.close(fd)?;
     let Some(mapping) = mapping else {
-        // UNPORTED(libs.kiplatform.os.common.application.ui.p001):
-        // KIPLATFORM::IO::MAPPED_FILE::readIntoBuffer
-        return Err(UnixError::Unported {
-            upstream: "KIPLATFORM::IO::MAPPED_FILE::readIntoBuffer",
-            unit: OS_COMMON_UI,
+        // readIntoBuffer( aFileName ) (os/common/io.cpp): m_data and m_size then describe the
+        // fallback buffer; a throw leaves the object unconstructed.
+        return Ok(match read_into_buffer(host, file_name)? {
+            Ok(buffer) => {
+                let size = buffer.len() as u64;
+                Ok(MappedFile::from_members(
+                    MappedData::FallbackBuffer,
+                    size,
+                    false,
+                    buffer,
+                ))
+            }
+            Err(error) => Err(error),
         });
     };
     host.madvise(mapping.ptr, size, MADV_SEQUENTIAL)?;

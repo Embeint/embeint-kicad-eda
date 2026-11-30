@@ -71,6 +71,7 @@ void RegisterKinngInclude( REGISTRY& aRegistry );
 void RegisterKinngSource( REGISTRY& aRegistry );
 #endif
 void RegisterShapePolySetHeaders( REGISTRY& aRegistry );
+void RegisterKiplatformOsCommonUiP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -152,6 +153,7 @@ REGISTRY MakeRegistry()
     RegisterKinngSource( registry );
 #endif
     RegisterShapePolySetHeaders( registry );
+    RegisterKiplatformOsCommonUiP001( registry );
     return registry;
 }
 

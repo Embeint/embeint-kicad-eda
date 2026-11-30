@@ -28,12 +28,15 @@
 //!
 //! [`platform::UnixPlatform`] implements the accepted header traits of `kicad_kiplatform`
 //! (`AppPlatform`, `EnvPlatform`, `IoPlatform`, `SecretsPlatform`, `PrintingPlatform`) with
-//! these bodies. The out-of-line `os/common/io.cpp` members of `IoPlatform` belong to
-//! [`kicad_kiplatform::owners::OS_COMMON_UI`] and are deferred.
+//! these bodies. The out-of-line `os/common/io.cpp` members of `IoPlatform` and
+//! `MAPPED_FILE::readIntoBuffer` are [`common_io`], unit
+//! [`kicad_kiplatform::owners::OS_COMMON_UI`], which the reference compiles into the same
+//! Linux build and which calls these `os/unix/io.cpp` bodies.
 
 extern crate alloc;
 
 pub mod app;
+pub mod common_io;
 pub mod environment;
 pub mod host;
 pub mod io;

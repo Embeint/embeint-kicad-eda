@@ -1,0 +1,145 @@
+name: Rust kiplatform os/common io live validation
+
+# Scoped live evidence for libs.kiplatform.os.common.application.ui.p001 (the Linux bodies of
+# libs/kiplatform/os/common/io.cpp): the pinned source compiled into the oracle's
+# kiplatform-unix-ui-reference archive with the os/unix bodies it calls, its C library and wx
+# file calls wrapped by the unix application ui adapter's scripted fakes, compared against the
+# Rust shim's scripted host and the golden; the refusal controls on both; a check that every
+# library call the reference archive makes is wrapped; the oracle's ctest suite (which calls
+# every wrapped function outside a case and requires the real result); every other unit's
+# corpus (the requests the base revision has) replayed through this oracle and the base
+# revision's, which must reply byte for byte the same; and the whole corpus replayed in
+# import-free wasm32 against this run's native C++ replies. The rust-port job remains the gate.
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
+      - rust/kicad-kiplatform-common-shim/**
+      - rust/kicad-kiplatform-unix-shim/**
+      - rust/kicad-kiplatform-unix/**
+      - rust/kicad-kiplatform/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/cases/**
+      - port/oracle/**
+      - .gitattributes
+      - port/.gitattributes
+      - port/goldens/libs.kiplatform.os.common.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.os.common.application.ui.p001*
+      - port/units/libs.kiplatform.os.common.application.ui.p001.toml
+      - .github/workflows/rust-kiplatform-os-common-ui-live.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kiplatform-os-common-ui-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+      UNIT: libs.kiplatform.os.common.application.ui.p001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # The oracle exports the pinned upstream commit, not HEAD.
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libwayland-dev libnng-dev
+      - name: Check the portable implementation and deterministic corpus
+        run: |
+          crates="-p kicad-kiplatform -p kicad-kiplatform-unix -p kicad-kiplatform-unix-shim -p kicad-kiplatform-common-shim"
+          cargo fmt --manifest-path rust/Cargo.toml $crates --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml $crates --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml $crates -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform -p kicad-kiplatform-unix --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-kiplatform-common-shim/generate_cases.py --check
+          python3 rust/kicad-kiplatform-unix-shim/generate_cases.py --check
+          python3 port/oracle/test_kiplatform_unix_ui_p001_forwarding.py
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-difftest -p kicad-kiplatform-common-shim -j2
+      - name: Build the genuine pinned own-library oracle
+        run: |
+          export PATH="/usr/bin:/bin:$PATH"
+          /usr/bin/python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/os-common-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/os-common-stage" "$PWD/port/oracle" "$RUNNER_TEMP/os-common-native"
+      - name: Build the base revision's oracle, without this unit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/rust' }}
+        run: |
+          export PATH="/usr/bin:/bin:$PATH"
+          git worktree add --detach "$RUNNER_TEMP/base-src" "$BASE"
+          git -C "$RUNNER_TEMP/base-src" rev-parse HEAD
+          /usr/bin/python3 "$RUNNER_TEMP/base-src/port/oracle/prepare.py" --output-dir "$RUNNER_TEMP/base-stage"
+          bash "$RUNNER_TEMP/base-src/port/oracle/build.sh" "$RUNNER_TEMP/base-stage" "$RUNNER_TEMP/base-src/port/oracle" "$RUNNER_TEMP/base-native"
+      - name: Replay every other unit's corpus through both oracles
+        run: |
+          # GitHub's bash runs with pipefail, so a difference fails the step through tee.
+          python3 port/oracle/test_kiplatform_os_common_ui_p001_isolation.py \
+            "$RUNNER_TEMP/base-native/oracle-build/kicad-oracle" \
+            "$RUNNER_TEMP/os-common-native/oracle-build/kicad-oracle" \
+            "$RUNNER_TEMP/base-src" \
+            | tee "$RUNNER_TEMP/os-common-native/isolation.txt"
+      - name: Check that every library call of the reference archive is wrapped
+        run: |
+          out="$RUNNER_TEMP/os-common-native"
+          archive=$(find "$out/oracle-build" -name 'libkiplatform-unix-ui-reference.a')
+          nm -u "$archive" | awk '{print $2}' | sort -u > "$out/reference-undefined.txt"
+          sed -n '/^set( KIPLATFORM_UNIX_UI_WRAPPED/,/)$/p' port/oracle/CMakeLists.txt \
+            | tr -s ' ()' '\n' | grep -v -e '^set$' -e '^KIPLATFORM_UNIX_UI_WRAPPED$' -e '^$' | sort -u > "$out/wrapped.txt"
+          # The C library calls of os/common/io.cpp (and os/unix/io.cpp), its wx file calls and the
+          # fortified realpath. Each must be wrapped.
+          grep -E '^(stat|lstat|fstat|open|close|fopen|fclose|fflush|fileno|fsync|fseek|ftell|fread|fwrite|fdopen|unlink|rename|getpid|strerror|flock|lseek|read|write|ftruncate|realpath|__realpath_chk|__read_chk|chmod|free|_ZN10wxFileName10FileExists|_Z12wxRemoveFile)' \
+            "$out/reference-undefined.txt" > "$out/library-calls.txt" || true
+          missing=$(comm -23 "$out/library-calls.txt" "$out/wrapped.txt")
+          if [ -n "$missing" ]; then echo "unwrapped library calls:"; echo "$missing"; exit 1; fi
+          echo "$(wc -l < "$out/library-calls.txt") library calls, all wrapped"
+      - name: Check every public case against the oracle and the golden, and the controls on both sides
+        run: |
+          out="$RUNNER_TEMP/os-common-native"
+          oracle="$out/oracle-build/kicad-oracle"
+          rust/target/debug/kicad-difftest check --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$PWD/rust/target/debug/kicad-kiplatform-common-shim" \
+            --report "$out/compare.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ("status","cases","compared","deferred","failures","unprocessed")})' "$out/compare.json"
+          python3 port/oracle/test_kiplatform_os_common_ui_p001_inputs.py "$oracle" "$PWD/rust/target/debug/kicad-kiplatform-common-shim"
+          "$oracle" < "port/cases/$UNIT.jsonl" > "$out/native.jsonl"
+      - name: Replay the complete corpus in import-free WebAssembly against the C++ replies
+        run: |
+          export KICAD_KIPLATFORM_OS_COMMON_UI_WASM_REFERENCE="$RUNNER_TEMP/os-common-native/native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-kiplatform-common-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-kiplatform-common-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: kiplatform-os-common-ui-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/os-common-native/compare.json
+            ${{ runner.temp }}/os-common-native/isolation.txt
+            ${{ runner.temp }}/os-common-native/native.jsonl
+            ${{ runner.temp }}/os-common-native/reference-undefined.txt
+            ${{ runner.temp }}/os-common-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/os-common-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/os-common-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/os-common-stage/source-manifest.json
+          retention-days: 14

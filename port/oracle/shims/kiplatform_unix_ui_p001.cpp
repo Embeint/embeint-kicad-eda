@@ -15,6 +15,7 @@
 // stateful printing bodies (s_lastSettings) and TerminateWithCode run in a forked child.
 // Request bounds and messages are identical in the Rust shim (rust/kicad-kiplatform-unix-shim).
 #include "registry.h"
+#include "kiplatform_unix_ui_p001_fakes.h"
 
 #include <kiplatform/app.h>
 #include <kiplatform/environment.h>
@@ -46,6 +47,7 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <climits>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -604,6 +606,10 @@ struct STATE
     std::vector<std::unique_ptr<ITEM>>         itemStore;
     bool                                       currentFit = true;
     bool                                       inDrawPage = false;
+    // Per recorded function, the errno values its calls set in order (host key "errno").
+    std::map<std::string, std::deque<int>>     errnoQueues;
+    // Whether the KICAD_ATOMIC_SAVE trace mask is enabled (host key "atomic_save_trace").
+    bool                                       atomicSaveTrace = false;
     // The first refusal raised inside a C library fake. glibc declares many of those
     // functions noexcept (__THROW), so their fakes never throw: they keep the refusal, return a
     // failure, and the operation raises it when the call returns.
@@ -641,9 +647,18 @@ T guarded( T aFallback, F&& aBody )
 alignas( 16 ) unsigned char g_arena[( MAX_HANDLES + 1 ) * 16];
 
 
+// Record a call, then set errno from the function's queue while it has a value left.
 void record( JSON aCall )
 {
+    const std::string function = aCall.value( "fn", std::string() );
     g.calls.push_back( std::move( aCall ) );
+    auto it = g.errnoQueues.find( function );
+
+    if( it != g.errnoQueues.end() && !it->second.empty() )
+    {
+        errno = it->second.front();
+        it->second.pop_front();
+    }
 }
 
 
@@ -1369,25 +1384,42 @@ int __wrap_setpriority( int aWhich, id_t aWho, int aPrio )
     } );
 }
 
+// realpath( path, resolved ): a null buffer gets a new allocation (freed with free); a
+// caller's buffer of aResolvedLen bytes gets the path and its NUL, which must fit.
+static char* fakeRealpath( const char* aPath, char* aResolved, size_t aResolvedLen )
+{
+    record( { { "fn", "realpath" },
+              { "path", hexOf( aPath, std::strlen( aPath ) ) },
+              { "resolved_null", aResolved == nullptr } } );
+    std::string bytes;
+
+    if( !replyCText( "realpath", bytes ) )
+        return nullptr;
+
+    if( aResolved )
+    {
+        if( bytes.size() >= aResolvedLen )
+            refuse( "bad reply realpath" );
+
+        std::memcpy( aResolved, bytes.data(), bytes.size() );
+        aResolved[bytes.size()] = '\0';
+        return aResolved;
+    }
+
+    char* out = static_cast<char*>( std::malloc( bytes.size() + 1 ) );
+    std::memcpy( out, bytes.data(), bytes.size() );
+    out[bytes.size()] = '\0';
+    label( out, "cstr" );
+    return out;
+}
+
 char* __wrap_realpath( const char* aPath, char* aResolved )
 {
     if( !g.armed )
         return __real_realpath( aPath, aResolved );
 
     return guarded( static_cast<char*>( nullptr ), [&]() -> decltype( static_cast<char*>( nullptr ) ) {
-        record( { { "fn", "realpath" },
-                  { "path", hexOf( aPath, std::strlen( aPath ) ) },
-                  { "resolved_null", aResolved == nullptr } } );
-        std::string bytes;
-
-        if( !replyCText( "realpath", bytes ) )
-            return nullptr;
-
-        char* out = static_cast<char*>( std::malloc( bytes.size() + 1 ) );
-        std::memcpy( out, bytes.data(), bytes.size() );
-        out[bytes.size()] = '\0';
-        label( out, "cstr" );
-        return out;
+        return fakeRealpath( aPath, aResolved, PATH_MAX );
     } );
 }
 
@@ -1653,12 +1685,18 @@ int __wrap_fnmatch( const char* aPattern, const char* aString, int aFlags )
     } );
 }
 
-static int fakeOpen( const char* aPath, int aFlags )
+// aMode is the mode argument when the flags carry one (see openNeedsMode), else null.
+static int fakeOpen( const char* aPath, int aFlags, const int* aMode )
 {
     return guarded( -1, [&]() -> decltype( -1 ) {
-        record( { { "fn", "open" },
-                  { "path", hexOf( aPath, std::strlen( aPath ) ) },
-                  { "flags", aFlags } } );
+        JSON call = { { "fn", "open" },
+                      { "path", hexOf( aPath, std::strlen( aPath ) ) },
+                      { "flags", aFlags } };
+
+        if( aMode )
+            call["mode"] = static_cast<uint32_t>( *aMode );
+
+        record( std::move( call ) );
         return static_cast<int>( replyInteger( "open", INT32_MIN, INT32_MAX ) );
     } );
 }
@@ -1675,32 +1713,26 @@ static bool openNeedsMode( int aFlags )
 
 int __wrap_open( const char* aPath, int aFlags, ... )
 {
-    if( g.armed )
-        return fakeOpen( aPath, aFlags );
-
     if( !openNeedsMode( aFlags ) )
-        return __real_open( aPath, aFlags );
+        return g.armed ? fakeOpen( aPath, aFlags, nullptr ) : __real_open( aPath, aFlags );
 
     va_list args;
     va_start( args, aFlags );
     const int mode = va_arg( args, int );
     va_end( args );
-    return __real_open( aPath, aFlags, mode );
+    return g.armed ? fakeOpen( aPath, aFlags, &mode ) : __real_open( aPath, aFlags, mode );
 }
 
 int __wrap_open64( const char* aPath, int aFlags, ... )
 {
-    if( g.armed )
-        return fakeOpen( aPath, aFlags );
-
     if( !openNeedsMode( aFlags ) )
-        return __real_open64( aPath, aFlags );
+        return g.armed ? fakeOpen( aPath, aFlags, nullptr ) : __real_open64( aPath, aFlags );
 
     va_list args;
     va_start( args, aFlags );
     const int mode = va_arg( args, int );
     va_end( args );
-    return __real_open64( aPath, aFlags, mode );
+    return g.armed ? fakeOpen( aPath, aFlags, &mode ) : __real_open64( aPath, aFlags, mode );
 }
 
 int __wrap_close( int aFd )
@@ -2794,6 +2826,216 @@ void __wrap_cairo_paint( cairo_t* aCr )
 
     record( { { "fn", "cairo_paint" }, { "cr", nameOf( aCr ) } } );
 }
+
+// ---- os/common/io.cpp (libs.kiplatform.os.common.application.ui.p001) ----------------------
+// The calls the pinned os/common/io.cpp makes beyond the ones above, for that unit's adapter
+// (shims/kiplatform_os_common_ui_p001.cpp), which arms these same fakes through
+// oracle::kiplatform_unix_ui::RunArmed.
+
+char* __real___realpath_chk( const char* aPath, char* aResolved, size_t aResolvedLen );
+FILE* __real_fdopen( int aFd, const char* aMode );
+int   __real_unlink( const char* aPath );
+int   __real_rename( const char* aOld, const char* aNew );
+pid_t __real_getpid();
+char* __real_strerror( int aErrnum );
+size_t __real_fwrite( const void* aPtr, size_t aSize, size_t aCount, FILE* aStream );
+int   __real_flock( int aFd, int aOperation );
+off_t __real_lseek( int aFd, off_t aOffset, int aWhence );
+off_t __real_lseek64( int aFd, off_t aOffset, int aWhence );
+ssize_t __real_read( int aFd, void* aBuf, size_t aCount );
+ssize_t __real_write( int aFd, const void* aBuf, size_t aCount );
+int   __real_ftruncate( int aFd, off_t aLength );
+int   __real_ftruncate64( int aFd, off_t aLength );
+bool  __real__ZN10wxFileName10FileExistsERK8wxString( const wxString& aPath );
+bool  __real__Z12wxRemoveFileRK8wxString( const wxString& aFile );
+
+// realpath( path, resolved ) with a caller's buffer of known size, as _FORTIFY_SOURCE compiles
+// it: the resolved path is copied into the buffer, which must hold it and its NUL.
+char* __wrap___realpath_chk( const char* aPath, char* aResolved, size_t aResolvedLen )
+{
+    if( !g.armed )
+        return __real___realpath_chk( aPath, aResolved, aResolvedLen );
+
+    return guarded( static_cast<char*>( nullptr ), [&]() -> decltype( static_cast<char*>( nullptr ) ) {
+        return fakeRealpath( aPath, aResolved, aResolvedLen );
+    } );
+}
+
+FILE* __wrap_fdopen( int aFd, const char* aMode )
+{
+    if( !g.armed )
+        return __real_fdopen( aFd, aMode );
+
+    return guarded( static_cast<FILE*>( nullptr ), [&]() -> decltype( static_cast<FILE*>( nullptr ) ) {
+        record( { { "fn", "fdopen" }, { "fd", aFd }, { "mode", hexOf( aMode, std::strlen( aMode ) ) } } );
+        return static_cast<FILE*>( optionalHandle( "fdopen", "FILE" ) );
+    } );
+}
+
+int __wrap_unlink( const char* aPath )
+{
+    if( !g.armed )
+        return __real_unlink( aPath );
+
+    return guarded( -1, [&]() -> decltype( -1 ) {
+        record( { { "fn", "unlink" }, { "path", hexOf( aPath, std::strlen( aPath ) ) } } );
+        return static_cast<int>( replyInteger( "unlink", INT32_MIN, INT32_MAX ) );
+    } );
+}
+
+int __wrap_rename( const char* aOld, const char* aNew )
+{
+    if( !g.armed )
+        return __real_rename( aOld, aNew );
+
+    return guarded( -1, [&]() -> decltype( -1 ) {
+        record( { { "fn", "rename" },
+                  { "old", hexOf( aOld, std::strlen( aOld ) ) },
+                  { "new", hexOf( aNew, std::strlen( aNew ) ) } } );
+        return static_cast<int>( replyInteger( "rename", INT32_MIN, INT32_MAX ) );
+    } );
+}
+
+pid_t __wrap_getpid()
+{
+    if( !g.armed )
+        return __real_getpid();
+
+    return guarded( static_cast<pid_t>( -1 ), [&]() -> decltype( static_cast<pid_t>( -1 ) ) {
+        record( { { "fn", "getpid" } } );
+        return static_cast<pid_t>( replyInteger( "getpid", INT32_MIN, INT32_MAX ) );
+    } );
+}
+
+char* __wrap_strerror( int aErrnum )
+{
+    if( !g.armed )
+        return __real_strerror( aErrnum );
+
+    // strerror never returns null: a refused reply leaves an empty message.
+    static char empty[1] = { '\0' };
+
+    return guarded( empty, [&]() -> char* {
+        record( { { "fn", "strerror" }, { "errnum", aErrnum } } );
+        const std::string text = readCText( reply( "strerror" ), "reply strerror" );
+        g.buffers.push_back( std::make_unique<std::string>( text ) );
+        return g.buffers.back()->data();
+    } );
+}
+
+size_t __wrap_fwrite( const void* aPtr, size_t aSize, size_t aCount, FILE* aStream )
+{
+    if( !g.armed || !known( aStream ) )
+        return __real_fwrite( aPtr, aSize, aCount, aStream );
+
+    return guarded( static_cast<size_t>( 0 ), [&]() -> decltype( static_cast<size_t>( 0 ) ) {
+        record( { { "fn", "fwrite" },
+                  { "stream", nameOf( aStream ) },
+                  { "size", aSize },
+                  { "count", aCount },
+                  { "data", hexOf( aPtr, aSize * aCount ) } } );
+        return static_cast<size_t>( replyInteger( "fwrite", 0, static_cast<int64_t>( aCount ) ) );
+    } );
+}
+
+int __wrap_flock( int aFd, int aOperation )
+{
+    if( !g.armed )
+        return __real_flock( aFd, aOperation );
+
+    return guarded( -1, [&]() -> decltype( -1 ) {
+        record( { { "fn", "flock" }, { "fd", aFd }, { "operation", aOperation } } );
+        return static_cast<int>( replyInteger( "flock", INT32_MIN, INT32_MAX ) );
+    } );
+}
+
+static off_t fakeLseek( int aFd, off_t aOffset, int aWhence )
+{
+    return guarded( static_cast<off_t>( -1 ), [&]() -> decltype( static_cast<off_t>( -1 ) ) {
+        record( { { "fn", "lseek" }, { "fd", aFd }, { "offset", aOffset }, { "whence", aWhence } } );
+        return static_cast<off_t>( replyInteger( "lseek", INT64_MIN, INT64_MAX ) );
+    } );
+}
+
+off_t __wrap_lseek( int aFd, off_t aOffset, int aWhence )
+{
+    return g.armed ? fakeLseek( aFd, aOffset, aWhence ) : __real_lseek( aFd, aOffset, aWhence );
+}
+
+off_t __wrap_lseek64( int aFd, off_t aOffset, int aWhence )
+{
+    return g.armed ? fakeLseek( aFd, aOffset, aWhence ) : __real_lseek64( aFd, aOffset, aWhence );
+}
+
+ssize_t __wrap_read( int aFd, void* aBuf, size_t aCount )
+{
+    if( !g.armed )
+        return __real_read( aFd, aBuf, aCount );
+
+    return guarded( static_cast<ssize_t>( -1 ), [&]() -> decltype( static_cast<ssize_t>( -1 ) ) {
+        record( { { "fn", "read" }, { "fd", aFd }, { "count", aCount } } );
+        const JSON value = reply( "read" );
+        checkKeys( value, { "result", "bytes" }, "reply read" );
+        const int64_t     result = readInteger( value.at( "result" ), "reply read", -1,
+                                                static_cast<int64_t>( aCount ) );
+        const std::string bytes = readHex( value.at( "bytes" ), "reply read" );
+
+        if( bytes.size() > aCount || ( result > 0 && bytes.size() != static_cast<size_t>( result ) ) )
+            refuse( "bad reply read" );
+
+        std::memcpy( aBuf, bytes.data(), bytes.size() );
+        return static_cast<ssize_t>( result );
+    } );
+}
+
+ssize_t __wrap_write( int aFd, const void* aBuf, size_t aCount )
+{
+    if( !g.armed )
+        return __real_write( aFd, aBuf, aCount );
+
+    return guarded( static_cast<ssize_t>( -1 ), [&]() -> decltype( static_cast<ssize_t>( -1 ) ) {
+        record( { { "fn", "write" }, { "fd", aFd }, { "data", hexOf( aBuf, aCount ) } } );
+        return static_cast<ssize_t>( replyInteger( "write", -1, static_cast<int64_t>( aCount ) ) );
+    } );
+}
+
+static int fakeFtruncate( int aFd, off_t aLength )
+{
+    return guarded( -1, [&]() -> decltype( -1 ) {
+        record( { { "fn", "ftruncate" }, { "fd", aFd }, { "length", aLength } } );
+        return static_cast<int>( replyInteger( "ftruncate", INT32_MIN, INT32_MAX ) );
+    } );
+}
+
+int __wrap_ftruncate( int aFd, off_t aLength )
+{
+    return g.armed ? fakeFtruncate( aFd, aLength ) : __real_ftruncate( aFd, aLength );
+}
+
+int __wrap_ftruncate64( int aFd, off_t aLength )
+{
+    return g.armed ? fakeFtruncate( aFd, aLength ) : __real_ftruncate64( aFd, aLength );
+}
+
+bool __wrap__ZN10wxFileName10FileExistsERK8wxString( const wxString& aPath )
+{
+    if( !g.armed )
+        return __real__ZN10wxFileName10FileExistsERK8wxString( aPath );
+
+    record( { { "fn", "wxFileName::FileExists" }, { "path", unitsOf( aPath ) } } );
+    return replyBool( "wxFileName::FileExists" );
+}
+
+// The real wxRemoveFile unlinks the file and logs a system error when that fails; the fake is
+// the whole call. Whether wx logging is enabled (wxLogNull clears it) is part of the record.
+bool __wrap__Z12wxRemoveFileRK8wxString( const wxString& aFile )
+{
+    if( !g.armed )
+        return __real__Z12wxRemoveFileRK8wxString( aFile );
+
+    record( { { "fn", "wxRemoveFile" }, { "file", unitsOf( aFile ) }, { "logging", wxLog::IsEnabled() } } );
+    return replyBool( "wxRemoveFile" );
+}
 } // extern "C"
 
 
@@ -2815,8 +3057,16 @@ const char* const REPLY_FUNCTIONS[] = {
     "readlink", "realpath", "secret_password_clear_sync", "secret_password_lookup_finish",
     "secret_password_lookup_sync", "secret_password_store_finish", "secret_password_store_sync",
     "secret_service_search_sync", "setpriority", "stat", "syscall", "wxGetActiveWindow",
-    "wxGetTopLevelParent"
+    "wxGetTopLevelParent",
+    // os/common/io.cpp
+    "fdopen", "flock", "ftruncate", "fwrite", "getpid", "lseek", "read", "rename", "strerror",
+    "unlink", "write", "wxFileName::FileExists", "wxRemoveFile"
 };
+
+
+// The recorded functions a host script may give errno values (host key "errno"): the calls
+// os/common/io.cpp reads errno after.
+const char* const ERRNO_FUNCTIONS[] = { "fclose", "fdopen", "flock", "fsync", "open", "rename" };
 
 
 // The recording wx log target: the messages wxLogError and wxLogTrace deliver.
@@ -2829,8 +3079,10 @@ protected:
         if( !g.armed )
             return;
 
-        record( { { "fn", aLevel == wxLOG_Trace ? "wxLogTrace" : "wxLogError" },
-                  { "message", unitsOf( aMessage ) } } );
+        const char* function = aLevel == wxLOG_Trace     ? "wxLogTrace"
+                               : aLevel == wxLOG_Warning ? "wxLogWarning"
+                                                         : "wxLogError";
+        record( { { "fn", function }, { "message", unitsOf( aMessage ) } } );
     }
 };
 
@@ -2873,6 +3125,8 @@ void resetState()
     g.dirents.clear();
     g.buffers.clear();
     g.refusal.clear();
+    g.errnoQueues.clear();
+    g.atomicSaveTrace = false;
     // Windows and items are kept alive: a reference may still point at one.
 }
 
@@ -2884,7 +3138,38 @@ void readHost( const JSON& aHost )
 
     for( const auto& [key, value] : aHost.items() )
     {
-        if( key == "libc" )
+        if( key == "atomic_save_trace" )
+        {
+            g.atomicSaveTrace = readBool( value, "atomic_save_trace" );
+        }
+        else if( key == "errno" )
+        {
+            if( !value.is_object() )
+                refuse( "expected errno object" );
+
+            for( const auto& [function, queue] : value.items() )
+            {
+                bool found = false;
+
+                for( const char* name : ERRNO_FUNCTIONS )
+                    found = found || function == name;
+
+                if( !found )
+                    refuse( "unknown errno function: " + function );
+
+                if( !queue.is_array() || queue.size() > MAX_REPLIES )
+                    refuse( "expected errno array: " + function );
+
+                std::deque<int> values;
+
+                for( const JSON& entry : queue )
+                    values.push_back( static_cast<int>( readInteger( entry, "errno", INT32_MIN,
+                                                                     INT32_MAX ) ) );
+
+                g.errnoQueues[function] = std::move( values );
+            }
+        }
+        else if( key == "libc" )
         {
             g.libc = readMode( value, "libc" );
         }
@@ -2958,12 +3243,16 @@ public:
         if( g.trace )
             wxLog::AddTraceMask( wxS( "KICAD_PRINT" ) );
 
+        if( g.atomicSaveTrace )
+            wxLog::AddTraceMask( wxS( "KICAD_ATOMIC_SAVE" ) );
+
         g.armed = true;
     }
 
     ~ARMED()
     {
         g.armed = false;
+        wxLog::RemoveTraceMask( wxS( "KICAD_ATOMIC_SAVE" ) );
         wxLog::RemoveTraceMask( wxS( "KICAD_PRINT" ) );
         wxSetAssertHandler( m_oldAssert );
         wxLog::SetActiveTarget( m_oldLog );
@@ -3875,6 +4164,99 @@ JSON run( const JSON& aInput )
 
 
 } // namespace
+
+// The fake layer for unit libs.kiplatform.os.common.application.ui.p001, whose pinned
+// os/common/io.cpp is compiled into the same kiplatform-unix-ui-reference archive and makes its
+// calls through these same wrapped functions (kiplatform_unix_ui_p001_fakes.h).
+namespace oracle
+{
+namespace kiplatform_unix_ui
+{
+JSON RunArmed( const JSON& aHost, const std::function<JSON()>& aBody )
+{
+    resetState();
+    readHost( aHost );
+    return inChild(
+            [&]() -> std::string
+            {
+                ARMED armed;
+                // A case starts with errno zero; only scripted calls change it after that.
+                errno = 0;
+                JSON out = aBody();
+                return result( std::move( out ) ).dump();
+            },
+            nullptr );
+}
+
+
+JSON HandleName( const void* aPointer )
+{
+    return nameOf( aPointer );
+}
+
+
+// The request decoding of this adapter, with its refusals and messages.
+void CheckKeys( const JSON& aInput, std::initializer_list<const char*> aFields, const char* aWhere )
+{
+    checkKeys( aInput, aFields, aWhere );
+}
+
+
+const JSON& Member( const JSON& aInput, const char* aName )
+{
+    return member( aInput, aName );
+}
+
+
+bool ReadBool( const JSON& aValue, const std::string& aName )
+{
+    return readBool( aValue, aName );
+}
+
+
+int64_t ReadInteger( const JSON& aValue, const std::string& aName, int64_t aMin, int64_t aMax )
+{
+    return readInteger( aValue, aName, aMin, aMax );
+}
+
+
+std::string ReadText( const JSON& aValue, const std::string& aName )
+{
+    return readText( aValue, aName );
+}
+
+
+std::string ReadHex( const JSON& aValue, const std::string& aName )
+{
+    return readHex( aValue, aName );
+}
+
+
+wxString ReadUnits( const JSON& aValue, const std::string& aName )
+{
+    return readUnits( aValue, aName );
+}
+
+
+void Refuse( const std::string& aMessage )
+{
+    refuse( aMessage );
+}
+
+
+JSON UnitsOf( const wxString& aText )
+{
+    return unitsOf( aText );
+}
+
+
+std::string HexOf( const void* aData, size_t aSize )
+{
+    return hexOf( aData, aSize );
+}
+} // namespace kiplatform_unix_ui
+} // namespace oracle
+
 
 namespace oracle
 {
