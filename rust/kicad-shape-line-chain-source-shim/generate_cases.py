@@ -25,8 +25,8 @@ Hand programs ("edge-*", "limit-*") probe int and int64_t limits; each carries i
 classification, which both programs must reproduce (compare_controls.py and kicad-difftest).
 Malformed requests ("malformed-*") are controls with the decoder's message.
 
---check verifies the committed files equal the generator output. It compares lines, so a checkout
-that converted the committed LF files to CRLF (core.autocrlf) still compares their content.
+--check verifies the committed files equal the generator output byte for byte. Git keeps both
+files LF on every host (port/.gitattributes, text eol=lf), so a CRLF copy is stale.
 """
 import argparse
 import json
@@ -958,9 +958,9 @@ def main():
     c = generate()
     outputs = {CASES: lines_text(c.cases), CONTROLS: lines_text(c.controls)}
     if args.check:
-        # Compare lines: Git may check the LF blobs out with CRLF endings (core.autocrlf).
+        # Compare exact bytes: the files are LF on every host (port/.gitattributes).
         def current(p):
-            return p.read_bytes().replace(b'\r\n', b'\n') if p.exists() else None
+            return p.read_bytes() if p.exists() else None
         stale = [str(p.relative_to(ROOT)) for p, text in outputs.items() if current(p) != text.encode()]
         if stale:
             raise SystemExit(f'stale generated files: {stale}')
