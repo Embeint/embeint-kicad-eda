@@ -7,7 +7,7 @@ name: Rust kiplatform unix application ui live validation
 # controls on both; a check that every library call the reference archive makes is wrapped;
 # the oracle's ctest suite, which calls every wrapped function outside a case and requires the
 # real result; every other unit's corpus replayed through this oracle and the base revision's
-# (built without this unit), which must reply byte for byte the same; and the whole corpus
+# (the requests the base has), which must reply byte for byte the same; and the whole corpus
 # replayed in import-free wasm32 against this run's native C++ replies.
 # The rust-port job remains the gate.
 on:
@@ -123,6 +123,7 @@ jobs:
           python3 port/oracle/test_kiplatform_unix_ui_p001_isolation.py \
             "$RUNNER_TEMP/base-native/oracle-build/kicad-oracle" \
             "$RUNNER_TEMP/unix-ui-native/oracle-build/kicad-oracle" \
+            "$RUNNER_TEMP/base-src" \
             | tee "$RUNNER_TEMP/unix-ui-native/isolation.txt"
       - name: Check that every library call of the reference archive is wrapped
         run: |

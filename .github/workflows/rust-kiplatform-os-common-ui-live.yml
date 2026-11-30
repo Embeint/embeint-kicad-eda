@@ -7,9 +7,9 @@ name: Rust kiplatform os/common io live validation
 # Rust shim's scripted host and the golden; the refusal controls on both; a check that every
 # library call the reference archive makes is wrapped; the oracle's ctest suite (which calls
 # every wrapped function outside a case and requires the real result); every other unit's
-# corpus replayed through this oracle and the base revision's, which must reply byte for byte
-# the same; and the whole corpus replayed in import-free wasm32 against this run's native C++
-# replies. The rust-port job remains the gate.
+# corpus (the requests the base revision has) replayed through this oracle and the base
+# revision's, which must reply byte for byte the same; and the whole corpus replayed in
+# import-free wasm32 against this run's native C++ replies. The rust-port job remains the gate.
 on:
   pull_request:
     branches: [rust]
@@ -112,6 +112,7 @@ jobs:
           python3 port/oracle/test_kiplatform_os_common_ui_p001_isolation.py \
             "$RUNNER_TEMP/base-native/oracle-build/kicad-oracle" \
             "$RUNNER_TEMP/os-common-native/oracle-build/kicad-oracle" \
+            "$RUNNER_TEMP/base-src" \
             | tee "$RUNNER_TEMP/os-common-native/isolation.txt"
       - name: Check that every library call of the reference archive is wrapped
         run: |
