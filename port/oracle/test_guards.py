@@ -17,6 +17,7 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
                    check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
                    check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
+                   check_serializable_reference, SERIALIZABLE_REFERENCE_SOURCES,
                    INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
 from pin import KICAD_PIN, SOURCE_PATHS
 
@@ -143,6 +144,22 @@ class Guards(unittest.TestCase):
             unreachable.write_text("return;\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "fail closed"):
                 check_page_info_reference(commands, link, source, overlay)
+
+    def test_serializable_requires_the_pinned_source_and_archive(self):
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/serializable-reference.dir/object.o"]}
+            for path in SERIALIZABLE_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle libserializable-reference.a"]
+        check_serializable_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_serializable_reference([], link, source)
+        substitute = commands + [{"file": "/overlay/serializable.cpp", "arguments": [
+            "g++", "-o", "CMakeFiles/serializable-reference.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_serializable_reference(substitute, link, source)
+        with self.assertRaisesRegex(ValueError, "archive"):
+            check_serializable_reference(commands, ["g++ -o kicad-oracle"], source)
 
     @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
     def test_generated_reader_source_is_regenerated_and_byte_checked(self):

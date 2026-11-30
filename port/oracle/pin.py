@@ -49,4 +49,5 @@ SOURCE_PATHS = (
     "thirdparty/expected",
     "common/gal/gal_display_options.cpp",
     "common/page_info.cpp", "thirdparty/magic_enum",
+    "common/api/serializable.cpp",
 )
