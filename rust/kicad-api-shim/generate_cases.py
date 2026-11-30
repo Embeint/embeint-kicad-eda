@@ -8,7 +8,8 @@ refusal: a call through an empty slot, or a malformed input). No result is writt
 
 What the pinned headers define and the requests reach: PLUGIN_ACTION_SCOPE's enumerators and
 every int cast through the enumeration (an enum class with the implicit int underlying type
-holds every int), API_TASK_SCHEDULER::MAX_FINISHED_TASKS, and the defaulted virtual destructors
+holds every int), the built-in comparisons of two such values and the std::sort / std::set order
+of a list of them (they compare the underlying ints), API_TASK_SCHEDULER::MAX_FINISHED_TASKS, and the defaulted virtual destructors
 of API_TASK and SERIALIZABLE through std::shared_ptr and raw base-pointer owners, with
 API_TASK::Run dispatched through the base. The only undefined operation is a call through an
 empty slot (a null API_TASK*). The fork-only API_OPERATION_LOG is absent from the pinned oracle
@@ -27,7 +28,13 @@ CASES = ROOT / 'port/cases' / f'{UNIT}.jsonl'
 CONTROLS = ROOT / 'port/oracle/fixtures/include-api-controls.jsonl'
 INT_MIN, INT_MAX = -2**31, 2**31 - 1
 MAX_STEPS, MAX_SLOTS, MAX_TAG = 64, 64, 999
+MAX_VALUES = 64
 SEED = 20261201
+# The comparison cases came after the first corpus; their own seed keeps the earlier cases'
+# random draws, and so every earlier line, unchanged.
+ORDER_SEED = 20261202
+# Both ends of int, the values either side of zero, each enumerator (0 to 6) and its neighbours.
+ORDER_VALUES = [INT_MIN, INT_MIN + 1, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, INT_MAX - 1, INT_MAX]
 UNDEFINED = {'kind': 'invalid_input', 'message': 'undefined task operation'}
 
 
@@ -127,6 +134,39 @@ def cases():
             length = MAX_STEPS if index % 16 == 0 else rng.randint(1, MAX_STEPS)
             out.append(request(f'{base.lower()}-random-{index}',
                                lifetime(base, random_script(rng, base, length))))
+    out += order_cases()
+    return out
+
+
+def compare(left, right):
+    return {'op': 'plugin_action_scope_compare', 'left': left, 'right': right}
+
+
+def sort(values):
+    return {'op': 'plugin_action_scope_sort', 'values': values}
+
+
+def order_cases():
+    """Every ordered pair of ORDER_VALUES, random pairs, and sorted lists."""
+    rng = random.Random(ORDER_SEED)
+    pairs = [(left, right) for left in ORDER_VALUES for right in ORDER_VALUES]
+    pairs += [(rng.randint(INT_MIN, INT_MAX), rng.randint(INT_MIN, INT_MAX)) for _ in range(16)]
+    pairs += [(rng.randint(-8, 8), rng.randint(-8, 8)) for _ in range(16)]
+    out = [request(f'scope-compare-{index}', compare(left, right))
+           for index, (left, right) in enumerate(pairs)]
+    lists = {
+        'empty': [],
+        'one': [-1],
+        'boundaries-reversed': ORDER_VALUES[::-1],
+        'boundaries-shuffled': rng.sample(ORDER_VALUES, len(ORDER_VALUES)),
+        'duplicates': [0, -1, 0, 6, -1, 7, 6, INT_MIN, INT_MAX, INT_MIN],
+        'max-values': [rng.choice(ORDER_VALUES) for _ in range(MAX_VALUES)],
+    }
+    for index in range(8):
+        length = rng.randint(1, MAX_VALUES)
+        lists[f'random-{index}'] = [rng.choice(ORDER_VALUES) if rng.random() < 0.5
+                                    else rng.randint(INT_MIN, INT_MAX) for _ in range(length)]
+    out += [request(f'scope-sort-{name}', sort(values)) for name, values in lists.items()]
     return out
 
 
@@ -222,6 +262,33 @@ def controls():
         lifetime('API_TASK', [make(1, 'raw'), step('release', 0), step('run', 0),
                               {'step': 'run'}]),
         invalid('unexpected or missing field'))
+    out += order_controls()
+    return out
+
+
+def order_controls():
+    out = []
+
+    def add(name, value, error):
+        out.append({'request': request(f'control-{name}', value), 'error': error})
+
+    add('compare-missing-right', {'op': 'plugin_action_scope_compare', 'left': 0},
+        invalid('unexpected or missing field'))
+    add('compare-extra', {'op': 'plugin_action_scope_compare', 'left': 0, 'right': 0, 'x': 0},
+        invalid('unexpected or missing field'))
+    for index, value in enumerate([INT_MAX + 1, INT_MIN - 1, 2**63, 1.5, 0.0, '0', None, True]):
+        add(f'compare-left-{index}', compare(value, 0), invalid('integer out of range: left'))
+        add(f'compare-right-{index}', compare(0, value), invalid('integer out of range: right'))
+    # The left operand is decoded first.
+    add('compare-both-bad', compare(1.5, INT_MAX + 1), invalid('integer out of range: left'))
+    add('sort-missing-values', {'op': 'plugin_action_scope_sort'},
+        invalid('unexpected or missing field'))
+    add('sort-extra', {'op': 'plugin_action_scope_sort', 'values': [], 'x': 0},
+        invalid('unexpected or missing field'))
+    for index, values in enumerate([{}, 0, '[]', None, [0] * (MAX_VALUES + 1)]):
+        add(f'sort-values-{index}', sort(values), invalid('expected values'))
+    for index, value in enumerate([INT_MAX + 1, INT_MIN - 1, 1.5, '0', None, [0], {}]):
+        add(f'sort-element-{index}', sort([0, -1, value]), invalid('integer out of range: values'))
     return out
 
 
