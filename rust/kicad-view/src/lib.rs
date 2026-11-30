@@ -41,17 +41,25 @@
 //! friend-only writer. The pinned `VIEW` separates record identity, record lifetime and current
 //! view membership: `VIEW::Add` reuses an existing record, `unlinkItem` clears its `m_view` but
 //! keeps `m_viewPrivData`, re-registration changes the back-pointer and keeps the record, and
-//! `OnDestroy` deletes it through the item. The `VIEW` and destructor units must define an
-//! owner-aware resolution, the detached record's lifetime and transfer between views before
-//! consuming it; no compared body depends on it today (every case has null private data).
+//! `OnDestroy` deletes it through the item. The contract the `VIEW` unit
+//! (`include.view.application.ui.p001`, [`view`]) defines for the `common/view/view.cpp` units
+//! that create and consume the record is recorded in `port/findings/view-ui-port.md`: the record
+//! is owned by the item (only `OnDestroy`, from `~VIEW_ITEM`, deletes it; neither `~VIEW` nor
+//! `unlinkItem` does), so it moves from the creating view into the item; its `m_view` is an
+//! owner-aware [`view::ViewId`] compared against [`view::View::this`]; `unlinkItem` keeps the
+//! record with `m_view` null; and `Add` on another view first unlinks the item from the view
+//! its record names, then re-points the same record. No header body of either unit creates,
+//! resolves or transfers a record, so the key type changes with the unit that ports `Add`.
 //!
-//! `KIGFX::VIEW` itself (`include/view/view.h`, unit `include.view.application.ui.p001`) is not
-//! yet ported: [`View`] is an uninhabited placeholder, so `const VIEW*` parameters are
-//! `Option<&View>` and can only be null until that unit gives `View` its fields.
+//! `KIGFX::VIEW` (`include/view/view.h`) is [`view::View`], with its header bodies; `const
+//! VIEW*` parameters are `Option<&View>`. `KIGFX::VIEW_CONTROLS` and `VC_SETTINGS`
+//! (`include/view/view_controls.h`) are in [`view_controls`].
 //!
 //! Bodies that live in `common/view/view_item.cpp`, `view_group.cpp` and `view_overlay.cpp`
 //! (unit `common.view.application.ui.p002`) return [`ViewError::Unported`].
 
+pub mod view;
+pub mod view_controls;
 pub mod view_group;
 pub mod view_item;
 pub mod view_overlay;
@@ -67,10 +75,70 @@ pub const UNIT: &str = "include.view.application.thin.replacement.p001";
 /// `common/view/view.cpp`, `view_group.cpp`, `view_item.cpp` and `view_overlay.cpp`.
 pub const VIEW_SOURCES_UNIT: &str = "common.view.application.ui.p002";
 
-/// `KIGFX::VIEW`, awaiting unit `include.view.application.ui.p001`. Uninhabited: no view can
-/// exist yet, so every `VIEW*` argument the port accepts is `None`.
-#[derive(Debug)]
-pub enum View {}
+/// The unit porting `include/view/view.h` and `include/view/view_controls.h`.
+pub const VIEW_HEADER_UNIT: &str = "include.view.application.ui.p001";
+
+/// `KIGFX::VIEW` ([`view::View`]).
+pub use view::View;
+
+/// The upstream symbol of the host assertion effect of `wxCHECK` and `wxASSERT_MSG`.
+pub const WX_ON_ASSERT: &str = "wxOnAssert";
+
+/// The arguments of one `wxOnAssert( __FILE__, __LINE__, __WXFUNCTION__, cond, msg )` call a
+/// failed `wxCHECK` or `wxASSERT_MSG` in `include/view/view.h` makes. `__FILE__` is the
+/// compiler's spelling of the header path and is left to the host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WxAssert {
+    /// `__LINE__` in the pinned header.
+    pub line: u32,
+    /// `__WXFUNCTION__` (GCC's `__FUNCTION__`: the unqualified member name).
+    pub function: &'static str,
+    /// The condition text the macro passes.
+    pub condition: &'static str,
+    /// The message (`wxCHECK`'s `(const char*) NULL` arrives as an empty `wxString`).
+    pub message: &'static str,
+}
+
+impl WxAssert {
+    /// A `wxCHECK( cond, rv )` site: `wxFAIL_COND_MSG( #cond, (const char*) NULL )`.
+    pub const fn check(line: u32, function: &'static str, condition: &'static str) -> Self {
+        Self {
+            line,
+            function,
+            condition,
+            message: "",
+        }
+    }
+
+    /// A `wxASSERT_MSG( cond, msg )` site.
+    pub const fn assert_msg(
+        line: u32,
+        function: &'static str,
+        condition: &'static str,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            line,
+            function,
+            condition,
+            message,
+        }
+    }
+}
+
+/// The host's `wxOnAssert`: `Ok` when it returns (and did not request `wxTrap()`), an error to
+/// stop the body there.
+pub type OnAssert<'a> = dyn FnMut(&WxAssert) -> Result<(), ViewError> + 'a;
+
+/// The production `wxOnAssert`: deferred. No unit ports the wx assertion handler; the call is
+/// reached from the view header's own bodies, so the deferral names that unit.
+pub fn deferred_assert(_assert: &WxAssert) -> Result<(), ViewError> {
+    // UNPORTED(include.view.application.ui.p001): wxOnAssert
+    Err(ViewError::Unported {
+        upstream: WX_ON_ASSERT,
+        unit: VIEW_HEADER_UNIT,
+    })
+}
 
 /// The identity of a `VIEW_ITEM` (the value of a non-null `VIEW_ITEM*`), allocated by the
 /// host that owns the item. Two equal identities denote the same item.
@@ -98,6 +166,12 @@ pub enum ViewError {
     Box(VectorDomainError),
     /// The R-tree refused the operation (undefined arithmetic or a host budget).
     Rtree(kicad_rtree::Error),
+    /// The reference's evaluation is undefined (an index outside an array, an enumeration
+    /// value it cannot hold).
+    Undefined {
+        /// What would be evaluated.
+        operation: &'static str,
+    },
     /// The body lives in a unit that is not ported yet.
     Unported {
         upstream: &'static str,
@@ -128,6 +202,7 @@ impl fmt::Display for ViewError {
         match self {
             Self::Box(e) => write!(f, "box arithmetic: {e}"),
             Self::Rtree(e) => write!(f, "view R-tree: {e}"),
+            Self::Undefined { operation } => write!(f, "undefined {operation}"),
             Self::Unported { upstream, unit } => write!(f, "unported {upstream} ({unit})"),
         }
     }
