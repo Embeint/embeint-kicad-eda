@@ -46,6 +46,8 @@ on:
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/include-pure-p003-controls.jsonl
+      - port/oracle/reference/include_pure_p003_any_module.cpp
+      - port/oracle/reference/include_pure_p003_any_module.h
       - port/oracle/reference/include_pure_p003_char_traits.cpp
       - port/oracle/reference/include_pure_p003_defaults.cpp
       - port/oracle/reference/include_pure_p003_input.h
