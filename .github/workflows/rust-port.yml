@@ -62,6 +62,12 @@ jobs:
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
           rustup default "$RUST_TOOLCHAIN"
+      # Each unit's live workflow runs only on its own inputs (port/AGENTS.md, "Live
+      # workflow triggers"); this job is the cross-unit check, so it keeps them derived.
+      - name: Check the live workflow triggers
+        run: |
+          python -m unittest discover -s port/tools -p test_check_live_triggers.py -v
+          python port/tools/check_live_triggers.py
       # Deliberately no compiled oracle/Rust cache. The small own-library oracle
       # is rebuilt and audited, so a stale source/flag cache cannot certify it.
       - name: Format, lint and test the Rust workspace
@@ -121,12 +127,12 @@ jobs:
         run: |
           # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
           for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
-          sudo apt-get update
+          sudo apt-get -o Acquire::Retries=5 update
           # libwayland-dev: the oracle builds the wxgtk Wayland pointer-constraints adapter only with
           # the libwayland-client headers, and this job compares every unit's corpus.
           # libnng-dev: the oracle builds the libs/kinng adapter only with the nng headers (nothing
           # of libnng is linked), and this job compares every unit's corpus.
-          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libwayland-dev libnng-dev
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libwayland-dev libnng-dev
       - name: Build and audit KiCad own-library oracle
         if: steps.oracle.outputs.available == 'true'
         env:
