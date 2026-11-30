@@ -20,24 +20,41 @@
 //! [`library_table::LibraryTable`] (`LIBRARY_TABLE`). See the [`library_table`] module for the
 //! shape later library-table units build on.
 //!
-//! Out-of-line bodies (`common/libraries/library_table.cpp`) belong to the unit named in
-//! [`LIBRARY_TABLE_CPP_UNIT`]; their methods return [`LibraryTableError::Unported`] naming it.
-//! The crate does no I/O: file names, output formatters and projects are host objects.
+//! Unit `include.libraries.application.ui.p001` ([`LIBRARY_MANAGER_UNIT`]) adds the inline
+//! bodies and class layouts of `include/libraries/library_manager.h` in the [`library_manager`]
+//! module: the load status types, the library cache entry `LIB_DATA`, the adapter interface
+//! `LIBRARY_MANAGER_ADAPTER` and `LIBRARY_MANAGER`.
+//!
+//! Out-of-line bodies belong to the units named in [`LIBRARY_TABLE_CPP_UNIT`]
+//! (`library_table.cpp`, and `library_manager.cpp` from line 2041) and
+//! [`LIBRARY_MANAGER_CPP_UNIT`] (`library_manager.cpp` up to line 2040); their methods return
+//! [`LibraryTableError::Unported`] naming the owner. The crate does no I/O and runs no threads:
+//! file names, output formatters, projects, windows and load tasks are host objects.
 
 extern crate alloc;
 
+pub mod library_manager;
 pub mod library_table;
 
-/// The unit this crate ports so far.
+/// The `library_table.h` unit ([`library_table`]).
 pub const UNIT: &str = "include.libraries.application.thin.replacement.p001";
+
+/// The `library_manager.h` unit ([`library_manager`]).
+pub const LIBRARY_MANAGER_UNIT: &str = "include.libraries.application.ui.p001";
 
 /// The unit owning `common/libraries/library_table.cpp` (with `library_table_parser.cpp` and
 /// part of `library_manager.cpp`): `LIBRARY_TABLE_ROW::TABLE_TYPE_NAME`, `operator==` and
 /// `GetOptionsMap`, and every `LIBRARY_TABLE` member that is not inline in the header.
 pub const LIBRARY_TABLE_CPP_UNIT: &str = "common.libraries.application.ui.p003";
 
-/// The unit record's `rust_module`.
+/// The unit owning `common/libraries/library_manager.cpp` lines 1-2040: the `LIBRARY_MANAGER`
+/// members and the `LIBRARY_MANAGER_ADAPTER` constructor, destructor and members up to
+/// `RunPreload`.
+pub const LIBRARY_MANAGER_CPP_UNIT: &str = "common.libraries.application.ui.p002";
+
+/// The unit records' `rust_module`s.
 pub mod include_libraries {
+    pub use crate::library_manager;
     pub use crate::library_table;
 }
 
