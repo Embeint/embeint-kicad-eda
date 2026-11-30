@@ -63,8 +63,14 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
         }
         assert_eq!(reply["error"]["kind"], "unported", "{reply}");
         let key = (
-            reply["error"]["unit"].as_str().unwrap_or_default().to_string(),
-            reply["error"]["upstream"].as_str().unwrap_or_default().to_string(),
+            reply["error"]["unit"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+            reply["error"]["upstream"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
         );
         *deferred.entry(key).or_default() += 1;
     }
