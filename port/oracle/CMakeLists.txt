@@ -203,6 +203,19 @@ target_include_directories( view-reference PUBLIC
 target_compile_options( view-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 
+# The genuine pinned common/page_info.cpp and common/eda_units.cpp, unchanged, for the
+# include/plotters header adapter: the PAGE_INFO constructors (the protected one builds the
+# request's pages; the default one constructs PLOTTER::m_pageInfo) and EDA_UNIT_UTILS::Mm2mils,
+# which the standard page table's static initialiser calls. Each function is its own section, so
+# the final link keeps only what the adapter and that initialiser reach (Format, with richio, is
+# never reached).
+add_library( page-info-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/page_info.cpp"
+             "${KICAD_REFERENCE_SOURCE}/common/eda_units.cpp" )
+target_include_directories( page-info-reference PUBLIC "${CMAKE_BINARY_DIR}"
+                            "${KICAD_REFERENCE_SOURCE}/thirdparty/magic_enum/include/magic_enum" )
+target_compile_options( page-info-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( page-info-reference PUBLIC kimath fmt::fmt nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -506,6 +519,21 @@ if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/re
 else()
     message( STATUS "kinng adapter omitted: nng headers (libnng-dev) not found" )
 endif()
+# The include/plotters header adapter follows every previously qualified object, the libs/kinng
+# adapters included, so none of its weak template copies (wxString, VECTOR2, BOX2, EDA_ANGLE,
+# COLOR4D, std::vector, JSON helpers) is selected ahead of an earlier adapter's; its
+# page-info-reference archive is linked after every earlier archive. It compiles the pinned
+# plotter headers with the plotter class names renamed (see the adapter), and plotter_png.h needs
+# the Cairo headers, already required by the kiplatform Unix ui reference.
+set( PLOTTERS_P001_SHIM "${ORACLE_OVERLAY}/shims/include_plotters_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${PLOTTERS_P001_SHIM}" )
+pkg_check_modules( ORACLE_CAIRO REQUIRED cairo )
+# The system include directory stays implicit: naming it with -I would hide libstdc++'s
+# #include_next targets.
+set( PLOTTERS_P001_CAIRO_INCLUDE_DIRS ${ORACLE_CAIRO_INCLUDE_DIRS} )
+list( FILTER PLOTTERS_P001_CAIRO_INCLUDE_DIRS EXCLUDE REGEX "^/usr(/local)?/include/?$" )
+set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${PLOTTERS_P001_CAIRO_INCLUDE_DIRS}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -542,14 +570,15 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${PLOTTERS_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference )
+                       view-reference page-info-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -580,7 +609,8 @@ add_custom_target( oracle-audit
 foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          calculator-reader-reference clipper2-rectclip-replay
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
-         kiplatform-unix-ui-reference io-base-reference view-reference kicad-oracle )
+         kiplatform-unix-ui-reference io-base-reference view-reference page-info-reference
+         kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -618,14 +648,15 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${PLOTTERS_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference )
+                       view-reference page-info-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
