@@ -14,14 +14,25 @@
 //! - [`pointer_constraints`]: the wayland-scanner output
 //!   `wayland-pointer-constraints-unstable-v1.c` and `.h` (unit [`UNIT`]): the protocol's
 //!   interface tables and the client-side request and listener wrappers over libwayland-client.
-//!
-//! `touchpad.cpp`, `ui.cpp` and `webview.cpp` of the same directory are unit
-//! [`owners::PORT_WXGTK_UI`] and are not ported here.
+//! - [`ui`], [`touchpad`] and [`webview`]: `ui.cpp`, `touchpad.cpp` and `webview.cpp` (unit
+//!   [`UI_UNIT`]), the Linux/GTK bodies of `KIPLATFORM::UI` and `KIPLATFORM::WEBVIEW`. Every
+//!   GTK/GDK/GLib/X11/Wayland/WebKitGTK/wxWidgets call they make is a method of the typed host
+//!   boundary [`host::WxgtkHost`]; the Wayland requests go through the accepted wrappers of
+//!   [`pointer_constraints`].
 
+extern crate alloc;
+
+pub mod host;
 pub mod pointer_constraints;
+pub mod touchpad;
+pub mod ui;
+pub mod webview;
 
 /// The unit that owns `libs/kiplatform/port/wxgtk/wayland-pointer-constraints-unstable-v1.{c,h}`.
 pub const UNIT: &str = "libs.kiplatform.port.wxgtk.application.pure.p001";
+
+/// The unit that owns `libs/kiplatform/port/wxgtk/{touchpad,ui,webview}.cpp`.
+pub const UI_UNIT: &str = owners::PORT_WXGTK_UI;
 
 /// Units related to this crate's sources.
 pub mod owners {

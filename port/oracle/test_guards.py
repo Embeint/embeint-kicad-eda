@@ -15,7 +15,9 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_reader_reference, check_kiplatform_unix_reference,
                    check_sexpr_reference, check_font_reference, FONT_REFERENCE_SOURCES,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
-                   check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES, verify_reader_generated)
+                   check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
+                   check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
+                   verify_reader_generated)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -100,6 +102,22 @@ class Guards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "archive"):
             check_io_base_reference(commands, ["g++ -o kicad-oracle"], source)
 
+    def test_properties_requires_the_pinned_sources_and_archive(self):
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/properties-reference.dir/object.o"]}
+            for path in PROPERTIES_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle libproperties-reference.a"]
+        check_properties_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_reference(commands[1:], link, source)
+        substitute = commands + [{"file": "/overlay/property_mgr.cpp", "arguments": [
+            "g++", "-o", "CMakeFiles/properties-reference.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_reference(substitute, link, source)
+        with self.assertRaisesRegex(ValueError, "archive"):
+            check_properties_reference(commands, ["g++ -o kicad-oracle"], source)
+
     def test_page_info_requires_the_pinned_sources_and_archive(self):
         source = Path("/reference")
         commands = [{"file": str(source / path), "arguments": [
@@ -108,7 +126,7 @@ class Guards(unittest.TestCase):
         link = ["g++ -o kicad-oracle libpage-info-reference.a"]
         check_page_info_reference(commands, link, source)
         with self.assertRaisesRegex(ValueError, "compilation"):
-            check_page_info_reference(commands[:1], link, source)
+            check_page_info_reference([], link, source)
         substitute = commands + [{"file": "/overlay/page_info.cpp", "arguments": [
             "g++", "-o", "CMakeFiles/page-info-reference.dir/extra.o"]}]
         with self.assertRaisesRegex(ValueError, "compilation"):

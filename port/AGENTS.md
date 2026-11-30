@@ -162,6 +162,15 @@ when the request changes one of the inputs the job builds, runs or reads.
   and `reference/` sources that include one of those headers. The shared harness
   scripts are not followed (they read every adapter): another unit's adapter is
   that unit's input, and the gate builds and compares every unit's corpus;
+- for a job that runs a script replaying every unit's corpus (a Python script
+  that names the case directory and globs `*.jsonl`, such as a cross-unit
+  isolation replay through the base and new oracles), every case file,
+  `port/cases/**`, and when the job builds the shared oracle, every adapter
+  compiled into it, `port/oracle/**`. These globs are derived, not extras, and
+  replace the case and overlay entries they cover. Such a replay compares only
+  the requests the base checkout's corpus has, and skips a unit the base
+  revision lacks: the base oracle has no adapter code for them, and the gate and
+  that unit's own job compare them;
 - both `.gitattributes` files, each unit's case, golden, golden evidence and
   unit record, and the workflow itself.
 

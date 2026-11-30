@@ -31,6 +31,7 @@ on:
       - port/oracle/registry.h
       - port/oracle/test_dispatch.cpp
       - port/oracle/test_guards.py
+      - port/oracle/test_iec60664_guards.py
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/clipper2-engine-p001-controls.jsonl

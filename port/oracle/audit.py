@@ -216,12 +216,29 @@ def check_io_base_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual io-base-reference archive")
 
 
-PAGE_INFO_REFERENCE_SOURCES = ("common/page_info.cpp", "common/eda_units.cpp")
+PROPERTIES_REFERENCE_SOURCES = (
+    "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
+    "common/eda_units.cpp", "common/origin_transforms.cpp")
+
+
+def check_properties_reference(commands, link_commands, source):
+    """Require the unchanged pinned property system of the include/properties adapter."""
+    required = {source / path for path in PROPERTIES_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/properties-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual properties-reference compilation: " + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libproperties-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual properties-reference archive")
+
+
+PAGE_INFO_REFERENCE_SOURCES = ("common/page_info.cpp",)
 
 
 def check_page_info_reference(commands, link_commands, source):
-    """Require the unchanged pinned page_info.cpp and eda_units.cpp of the include/plotters
-    adapter (the genuine PAGE_INFO constructors and EDA_UNIT_UTILS::Mm2mils), compiled and linked."""
+    """Require the unchanged pinned page_info.cpp of the include/plotters adapter (the genuine
+    PAGE_INFO constructors), compiled and linked; its Mm2mils is properties-reference's."""
     required = {source / path for path in PAGE_INFO_REFERENCE_SOURCES}
     compiled = {Path(entry["file"]) for entry in commands if any(
         "CMakeFiles/page-info-reference.dir/" in token for token in entry["arguments"])}
@@ -258,6 +275,35 @@ def check_kinng_reference(commands, link_commands, overlay):
     if any("-o kicad-oracle" in command and ("-lnng" in command or "libnng" in command)
            for command in link_commands):
         raise ValueError("The oracle must not link libnng; kinng's nng calls are recorded")
+
+
+WXGTK_UI_SHIM = "shims/kiplatform_wxgtk_ui_p001.cpp"
+WXGTK_UI_SOURCES = ("ui.cpp", "touchpad.cpp", "webview.cpp")
+
+
+def check_kiplatform_wxgtk_ui_reference(commands, overlay, source):
+    """The optional wxgtk application ui adapter: built with the wxgtk Wayland adapter, compiling
+    the unchanged pinned ui.cpp, touchpad.cpp and webview.cpp by inclusion only.
+
+    Its recording translation unit includes the three sources after renaming the toolkit calls
+    they make; none of them may be compiled on its own, and the adapter needs the interface tables
+    the Wayland adapter's pinned .c defines.
+    """
+    def compiled(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    recorded = compiled(overlay / WXGTK_UI_SHIM)
+    if recorded != compiled(source / WXGTK_P001_SOURCE):
+        raise ValueError("wxgtk ui adapter must be compiled exactly with the wxgtk Wayland adapter")
+    if recorded:
+        text = (overlay / WXGTK_UI_SHIM).read_text(encoding="utf-8")
+        if any(f"#include <{name}>" not in text for name in WXGTK_UI_SOURCES):
+            raise ValueError("wxgtk ui adapter does not compile the actual pinned sources")
+    if any(Path(entry["file"]).name in WXGTK_UI_SOURCES
+           and Path(entry["file"]).parent.name == "wxgtk" for entry in commands):
+        raise ValueError("wxgtk ui sources are compiled only through the recording unit")
 
 
 def audit(build, source, overlay):
@@ -319,6 +365,8 @@ def audit(build, source, overlay):
     check_io_base_reference(commands, link_commands, source)
     check_page_info_reference(commands, link_commands, source)
     check_kinng_reference(commands, link_commands, overlay)
+    check_properties_reference(commands, link_commands, source)
+    check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

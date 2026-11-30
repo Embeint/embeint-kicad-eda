@@ -68,6 +68,29 @@ cases/libs.kinng.*.jsonl text eol=lf
 goldens/libs.kinng.*.jsonl text eol=lf
 goldens/evidence/libs.kinng.*.json text eol=lf
 oracle/fixtures/kinng-controls.jsonl text eol=lf
+# The shape_poly_set.h / shape_poly_tri_index.h corpus and controls: --check compares exact bytes on every host.
+cases/libs.kimath.include.geometry.application.ui.p005.jsonl text eol=lf
+oracle/fixtures/shape-poly-set-headers-controls.jsonl text eol=lf
+# The kiplatform os/unix and os/common corpora and controls: --check compares exact bytes on every host.
+cases/libs.kiplatform.os.unix.application.ui.p001.jsonl text eol=lf
+cases/libs.kiplatform.os.common.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-unix-ui-p001-controls.jsonl text eol=lf
+oracle/fixtures/kiplatform-os-common-ui-p001-controls.jsonl text eol=lf
+# The os/common io golden and its blessing evidence keep the reference bytes.
+goldens/libs.kiplatform.os.common.application.ui.p001.jsonl text eol=lf
+goldens/evidence/libs.kiplatform.os.common.application.ui.p001*.json text eol=lf
+# The include/view view.h and view_controls.h corpus and controls: --check compares exact bytes.
+cases/include.view.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/view-ui-controls.jsonl text eol=lf
+# The include/properties header corpus and controls: --check compares exact bytes on every host.
+cases/include.properties.application.ui.p002.jsonl text eol=lf
+oracle/fixtures/properties-p002-controls.jsonl text eol=lf
+# The wxgtk ui.cpp/touchpad.cpp/webview.cpp corpus, controls and golden: --check and the
+# evidence hashes compare exact bytes on every host.
+cases/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/kiplatform-wxgtk-ui-p001-controls.jsonl text eol=lf
+goldens/libs.kiplatform.port.wxgtk.application.ui.p001.jsonl text eol=lf
+goldens/evidence/libs.kiplatform.port.wxgtk.application.ui.p001*.json text eol=lf
 # The include/plotters header corpus and controls: --check compares exact bytes on every host.
 cases/include.plotters.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/include-plotters-controls.jsonl text eol=lf

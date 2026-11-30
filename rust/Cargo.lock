@@ -991,6 +991,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-kiplatform-common-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-kiplatform-unix",
+ "kicad-kiplatform-unix-shim",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-kiplatform-include-shim"
 version = "0.1.0"
 dependencies = [
@@ -1067,6 +1079,10 @@ dependencies = [
 [[package]]
 name = "kicad-kiplatform-wxgtk"
 version = "0.1.0"
+dependencies = [
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+]
 
 [[package]]
 name = "kicad-kiplatform-wxgtk-shim"
@@ -1074,6 +1090,17 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-kiplatform-wxgtk",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-kiplatform-wxgtk-ui-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-kiplatform",
+ "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
  "serde_json",
 ]
 
@@ -1173,6 +1200,22 @@ dependencies = [
  "kicad-boost-random",
  "kicad-difftest",
  "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-properties"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-properties-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-properties",
  "serde_json",
 ]
 
@@ -1297,6 +1340,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-shape-poly-set-headers-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-snap"
 version = "0.1.0"
 dependencies = [
@@ -1395,6 +1447,16 @@ dependencies = [
  "kicad-difftest",
  "kicad-math",
  "kicad-rtree",
+ "kicad-view",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-view-ui-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
  "kicad-view",
  "serde_json",
 ]

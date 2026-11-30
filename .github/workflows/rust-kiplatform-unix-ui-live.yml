@@ -7,7 +7,7 @@ name: Rust kiplatform unix application ui live validation
 # controls on both; a check that every library call the reference archive makes is wrapped;
 # the oracle's ctest suite, which calls every wrapped function outside a case and requires the
 # real result; every other unit's corpus replayed through this oracle and the base revision's
-# (built without this unit), which must reply byte for byte the same; and the whole corpus
+# (the requests the base has), which must reply byte for byte the same; and the whole corpus
 # replayed in import-free wasm32 against this run's native C++ replies.
 # The rust-port job remains the gate.
 on:
@@ -32,36 +32,10 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - port/cases/libs.kiplatform.include.kiplatform.application.pure.p001.jsonl
-      - port/oracle/.gitattributes
-      - port/oracle/CMakeLists.txt
-      - port/oracle/audit.py
-      - port/oracle/build.sh
-      - port/oracle/main.cpp
-      - port/oracle/pin.py
-      - port/oracle/prepare.py
-      - port/oracle/protocol.cpp
-      - port/oracle/protocol.h
-      - port/oracle/registry.cpp
-      - port/oracle/registry.h
-      - port/oracle/test_dispatch.cpp
-      - port/oracle/test_guards.py
-      - port/oracle/test_protocol.py
-      - port/oracle/verify_archive.py
-      - port/oracle/fixtures/kiplatform-include-p001-controls.jsonl
-      - port/oracle/fixtures/kiplatform-unix-ui-p001-controls.jsonl
-      - port/oracle/reference/kiplatform_include_probe.cpp
-      - port/oracle/reference/kiplatform_include_probe.h
-      - port/oracle/shims/kiplatform_include_p001.cpp
-      - port/oracle/shims/kiplatform_unix_ui_p001.cpp
-      - port/oracle/test_kiplatform_include_p001_inputs.py
-      - port/oracle/test_kiplatform_unix_ui_p001_forwarding.py
-      - port/oracle/test_kiplatform_unix_ui_p001_inputs.py
-      - port/oracle/test_kiplatform_unix_ui_p001_isolation.py
-      - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - port/cases/**
+      - port/oracle/**
       - .gitattributes
       - port/.gitattributes
-      - port/cases/libs.kiplatform.os.unix.application.ui.p001.jsonl
       - port/goldens/libs.kiplatform.os.unix.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kiplatform.os.unix.application.ui.p001*
       - port/units/libs.kiplatform.os.unix.application.ui.p001.toml
@@ -123,6 +97,7 @@ jobs:
           python3 port/oracle/test_kiplatform_unix_ui_p001_isolation.py \
             "$RUNNER_TEMP/base-native/oracle-build/kicad-oracle" \
             "$RUNNER_TEMP/unix-ui-native/oracle-build/kicad-oracle" \
+            "$RUNNER_TEMP/base-src" \
             | tee "$RUNNER_TEMP/unix-ui-native/isolation.txt"
       - name: Check that every library call of the reference archive is wrapped
         run: |
@@ -132,9 +107,9 @@ jobs:
           sed -n '/^set( KIPLATFORM_UNIX_UI_WRAPPED/,/)$/p' port/oracle/CMakeLists.txt \
             | tr -s ' ()' '\n' | grep -v -e '^set$' -e '^KIPLATFORM_UNIX_UI_WRAPPED$' -e '^$' | sort -u > "$out/wrapped.txt"
           # GLib/GIO, GTK, libsecret, poppler and cairo calls, the wx process services and the C
-          # library calls the bodies make. Each must be wrapped; _exit is not, it is observed
+          # library calls the bodies make (os/common/io.cpp's included). Each must be wrapped; _exit is not, it is observed
           # through the forked child's exit status.
-          grep -E '^(g_|gtk_|secret_|poppler_|cairo_|_Z8wxGetEnv|_Z8wxSetEnv|_Z17wxGetActiveWindow|_Z19wxGetTopLevelParent|stat|lstat|fstat|open|close|mmap|madvise|munmap|readlink|readdir|opendir|closedir|fnmatch|fopen|fclose|fflush|fileno|fsync|posix_fadvise|access|chmod|realpath|setpriority|syscall|fseek|ftell|fread|free)' \
+          grep -E '^(g_|gtk_|secret_|poppler_|cairo_|_Z8wxGetEnv|_Z8wxSetEnv|_Z17wxGetActiveWindow|_Z19wxGetTopLevelParent|stat|lstat|fstat|open|close|mmap|madvise|munmap|readlink|readdir|opendir|closedir|fnmatch|fopen|fclose|fflush|fileno|fsync|posix_fadvise|access|chmod|realpath|setpriority|syscall|fseek|ftell|fread|free|fwrite|fdopen|unlink|rename|getpid|strerror|flock|lseek|read|write|ftruncate|__realpath_chk|__read_chk|_ZN10wxFileName10FileExists|_Z12wxRemoveFile)' \
             "$out/reference-undefined.txt" > "$out/library-calls.txt" || true
           missing=$(comm -23 "$out/library-calls.txt" "$out/wrapped.txt")
           if [ -n "$missing" ]; then echo "unwrapped library calls:"; echo "$missing"; exit 1; fi

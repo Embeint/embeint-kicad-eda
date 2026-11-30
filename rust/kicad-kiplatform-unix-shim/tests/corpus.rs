@@ -55,11 +55,7 @@ fn every_case_succeeds_or_defers_as_expected() {
         if reply["error"]["kind"] == "unported" {
             deferred += 1;
             let upstream = reply["error"]["upstream"].as_str().unwrap_or_default();
-            assert!(
-                upstream == "KIPLATFORM::IO::MAPPED_FILE::readIntoBuffer"
-                    || upstream == "wxFileName::MakeAbsolute",
-                "{reply}"
-            );
+            assert_eq!(upstream, "wxFileName::MakeAbsolute", "{reply}");
             continue;
         }
         assert!(reply.get("result").is_some(), "{reply}");
@@ -125,6 +121,21 @@ fn decoded_values_follow_the_pinned_bodies() {
         proxy_list(i).as_deref() == Some("http://[2001:db8::1]:443")
     });
     assert_eq!(real_v6.map(|r| &r["host"]), Some(&units("http://%5b2001:")));
+    // MAPPED_FILE's readIntoBuffer fallback: the whole file in m_fallbackBuffer, which m_data
+    // points at; an empty file leaves the never-allocated buffer's null data.
+    let fallback = find(&all, "io_mapped_file", |i| {
+        i["host"]["replies"]["fread"] == serde_json::json!(["6869"])
+    });
+    assert_eq!(
+        fallback.map(|r| &r["points_to"]),
+        Some(&Value::from("fallback_buffer"))
+    );
+    assert_eq!(fallback.map(|r| &r["data"]), Some(&Value::from("6869")));
+    let empty = find(&all, "io_mapped_file", |i| {
+        i["host"]["replies"]["ftell"] == serde_json::json!([0])
+    });
+    assert_eq!(empty.map(|r| &r["data"]), Some(&Value::Null));
+    assert_eq!(empty.map(|r| &r["size"]), Some(&Value::from(0)));
     // IsFileHidden: the name part, not the path, starts with a dot.
     for (path, hidden) in [(".x", true), ("a/.x", true), ("x", false), (".a/b", false)] {
         let result = find(&all, "io_is_file_hidden", |i| {
