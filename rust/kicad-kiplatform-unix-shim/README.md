@@ -46,9 +46,17 @@ value and its observable outputs (out-parameters, the print settings left, the m
 members). A thrown `std::runtime_error` is `exception` (its `what()` bytes), an empty
 `std::function` invoked by `lookupFinished` is `"exception": "bad_function_call"`.
 `app_terminate_with_code` runs the body in a child process (the oracle forks) and reports its
-`exit_status`. A call into another unit's code is an `unported` reply:
-`MAPPED_FILE::readIntoBuffer` (owned by `libs.kiplatform.os.common.application.ui.p001`) and the
-documents-path fallback's `wxFileName::MakeAbsolute`.
+`exit_status`. A call into another unit's code is an `unported` reply: the documents-path fallback's
+`wxFileName::MakeAbsolute`. `MAPPED_FILE::readIntoBuffer` is the accepted port of
+`libs.kiplatform.os.common.application.ui.p001` (`kicad_kiplatform_unix::common_io`), whose
+calls (`fopen`, `fseek`, `ftell`, `fread`, `fclose`) the host script answers like the others.
+
+The same scripted host answers that unit's shim (`kicad-kiplatform-common-shim`), with the
+further reply functions `fdopen`, `flock`, `ftruncate`, `fwrite`, `getpid`, `lseek`, `read`,
+`rename`, `strerror`, `unlink`, `write`, `wxFileName::FileExists` and `wxRemoveFile`, the host
+key `errno` (per function, the `errno` values its calls set in order: `fclose`, `fdopen`,
+`flock`, `fsync`, `open`, `rename`) and `atomic_save_trace` (the `KICAD_ATOMIC_SAVE` trace
+mask). A case's `errno` starts at zero.
 
 ## Refusals
 
