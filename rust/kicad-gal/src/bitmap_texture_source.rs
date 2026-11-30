@@ -9,8 +9,9 @@
 //! `wxObjectRefData` a copy shares), so `return aImage;` returns the same identity. The
 //! accessors these bodies read (`GetWidth`, `GetHeight`, `GetData`, `HasAlpha`, `GetAlpha`,
 //! `HasMask`, `GetMask*`) and `wxImage::Scale` are [`WxImageHost`] calls; what the toolkit does
-//! for an invalid image (its own assertions and fallback values) is the host's. `KiROUND`'s
-//! overflow report goes to the accepted `KimathLog` host.
+//! for an invalid image (its own assertions and fallback values) is the host's. A host serves
+//! `Scale` with [`crate::wx_image`], the wxWidgets 3.2.4 code it runs. `KiROUND`'s overflow report
+//! goes to the accepted `KimathLog` host.
 //!
 //! # Arithmetic and undefined inputs
 //!
@@ -18,14 +19,22 @@
 //! `aPixelCount * 4` wraps as it does there. `std::vector`'s size constructor throws
 //! `std::length_error` above `max_size()` (`PTRDIFF_MAX` bytes), reported as
 //! [`GalError::Length`], and `std::bad_alloc` when the allocation fails ([`GalError::Alloc`]);
-//! both happen before the loop reads anything. An allocation above [`ALLOCATION_BOUND`] bytes
-//! fails in every reference process (no x86-64 address space, even with 5-level paging, holds
-//! it), so it is `Alloc` on every target. Otherwise a loop access outside the vector or the
-//! caller's buffers (a wrapped size, a buffer shorter than the pixel count, or a null
-//! `GetData()` with pixels) makes the evaluation undefined, whether or not the reference's
-//! allocation of a smaller size would succeed, and is refused as [`GalError::Undefined`] before
-//! anything is allocated. A defined call allocates at most four bytes per pixel the caller's
-//! buffer holds.
+//! both happen before the loop reads anything. An allocation of [`ALLOCATION_BOUND`] bytes or
+//! more fails in every reference process (it is at least the whole user address space of x86-64
+//! with 5-level paging, part of which the process already maps), so it is `Alloc` on every
+//! target.
+//!
+//! Below that bound the vector is allocated before any access, so a request whose loop would
+//! access outside the vector or the caller's buffers (a wrapped size, a buffer shorter than the
+//! pixel count, or a null `GetData()` with pixels) is undefined only when the allocation
+//! succeeds; when it fails, the reference throws `std::bad_alloc` first. Up to
+//! [`RESOURCE_BOUND`] bytes the allocation is taken to succeed (the reference processes have far
+//! more free memory), and the request is refused as [`GalError::Undefined`]. Between the two
+//! bounds the outcome depends on the reference's address space and memory, so the request is
+//! refused as [`GalError::Limit`] ([`RGB_TO_RGBA_ALLOCATION`]), and nothing is allocated. A
+//! `nullptr` `aAlpha` (`None`) is never read; a non-null one (`Some`, even empty) must hold a
+//! byte per pixel. A defined call allocates at most four bytes per pixel the caller's buffer
+//! holds.
 //!
 //! `FitImageToTexture`'s `double` operations cannot produce a NaN (the guard leaves a positive
 //! limit and a dimension above it, so a quotient by zero is the other operand of `std::min`),
@@ -48,9 +57,17 @@ pub const WX_IMAGE_ALPHA_TRANSPARENT: u8 = 0;
 /// `PTRDIFF_MAX`, libstdc++'s `std::vector<uint8_t>::max_size()` on the reference.
 pub const VECTOR_MAX_SIZE: u64 = i64::MAX as u64;
 
-/// The size above which the reference's allocation always fails: 2^56 bytes, the user address
-/// space of x86-64 with 5-level paging.
+/// The size from which the reference's allocation always fails: 2^56 bytes, the user address
+/// space of x86-64 with 5-level paging (which the process's own mappings already use part of).
 pub const ALLOCATION_BOUND: u64 = 1 << 56;
+
+/// The largest allocation taken to succeed in the reference process (1 MiB): an undefined loop
+/// is refused as undefined up to this size, and as [`RGB_TO_RGBA_ALLOCATION`] above it.
+pub const RESOURCE_BOUND: u64 = 1 << 20;
+
+/// The refused resource-dependent allocation of `RgbToRgba` (`std::bad_alloc` or an undefined
+/// loop, depending on the reference's memory).
+pub const RGB_TO_RGBA_ALLOCATION: &str = "RgbToRgba allocation";
 
 /// `what()` of the `std::length_error` libstdc++ 13 throws from the size constructor.
 pub const VECTOR_LENGTH_WHAT: &str = "cannot create std::vector larger than max_size()";
@@ -161,8 +178,9 @@ fn std_clamp(v: i32, lo: i32, hi: i32) -> i32 {
 ///
 /// # Errors
 /// [`GalError::Length`] and [`GalError::Alloc`] for the vector the reference allocates first;
-/// [`GalError::Undefined`] when the loop would access outside the vector, `rgb` or `alpha`
-/// (see the module documentation for the order).
+/// [`GalError::Undefined`] when the loop would access outside the vector, `rgb` or `alpha`, and
+/// [`GalError::Limit`] when that depends on whether the reference's allocation succeeds (see the
+/// module documentation for the order).
 pub fn rgb_to_rgba(rgb: &[u8], alpha: Option<&[u8]>, pixel_count: u64) -> GalResult<Vec<u8>> {
     // std::vector<uint8_t> rgba( aPixelCount * 4 ): the size_t product wraps.
     let size = pixel_count.wrapping_mul(4);
@@ -173,7 +191,7 @@ pub fn rgb_to_rgba(rgb: &[u8], alpha: Option<&[u8]>, pixel_count: u64) -> GalRes
         });
     }
 
-    if size > ALLOCATION_BOUND {
+    if size >= ALLOCATION_BOUND {
         return Err(GalError::Alloc);
     }
 
@@ -187,8 +205,14 @@ pub fn rgb_to_rgba(rgb: &[u8], alpha: Option<&[u8]>, pixel_count: u64) -> GalRes
         && alpha.is_none_or(|alpha| in_bounds(Some(pixel_count), alpha.len()));
 
     if !fits {
-        return Err(GalError::Undefined {
-            operation: RGB_TO_RGBA_ACCESS,
+        return Err(if size > RESOURCE_BOUND {
+            GalError::Limit {
+                operation: RGB_TO_RGBA_ALLOCATION,
+            }
+        } else {
+            GalError::Undefined {
+                operation: RGB_TO_RGBA_ACCESS,
+            }
         });
     }
 

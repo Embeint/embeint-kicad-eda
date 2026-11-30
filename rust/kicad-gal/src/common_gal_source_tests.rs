@@ -13,7 +13,7 @@ use kicad_math::math_util::RecordingLog;
 use crate::bitmap_texture::WxImage;
 use crate::bitmap_texture_source::{
     fit_image_to_texture, image_to_rgba, rgb_to_rgba, WxImageHost, WxImageResizeQuality,
-    RGB_TO_RGBA_ACCESS, VECTOR_LENGTH_WHAT,
+    RGB_TO_RGBA_ACCESS, RGB_TO_RGBA_ALLOCATION, VECTOR_LENGTH_WHAT,
 };
 use crate::color4d::{GalError, GalResult};
 use crate::cursors::{CursorDef, CursorStoreApi, KiCursor, WxCursor, WxStockCursor, XpmId};
@@ -28,6 +28,7 @@ use crate::gal_display_options_source::{
     NotifyChangedError, NotifyChangedHost, CHANGE_NOTIFICATION, TRACE_GAL_DISP_OPTS,
 };
 use crate::headers::{HeaderError, HeaderResult};
+use crate::wx_image::{self, Scaled, WxImageData, BOX_OVERFLOW, HOTSPOT_OVERFLOW};
 
 // gal_display_options.cpp ----------------------------------------------------------------------
 
@@ -297,9 +298,38 @@ fn rgb_to_rgba_reports_the_vector_failures_before_reading() {
     // 2^60 * 4 = 2^62 bytes cannot be allocated: std::bad_alloc, before any access.
     assert_eq!(rgb_to_rgba(&[], None, 1 << 60), Err(GalError::Alloc));
     assert_eq!(rgb_to_rgba(&[], None, (1 << 54) + 1), Err(GalError::Alloc));
-    // At most 2^56 bytes with short buffers: undefined whatever the allocation does.
+    // Exactly 2^56 bytes is the whole 5-level address space: std::bad_alloc too.
+    assert_eq!(rgb_to_rgba(&[], None, 1 << 54), Err(GalError::Alloc));
+    // Below 2^56 with short buffers and above 1 MiB: std::bad_alloc or an undefined loop,
+    // depending on the reference's memory.
+    assert_eq!(
+        rgb_to_rgba(&[], None, (1 << 54) - 1),
+        Err(GalError::Limit {
+            operation: RGB_TO_RGBA_ALLOCATION
+        })
+    );
+    assert_eq!(
+        rgb_to_rgba(&[], None, 1 << 40),
+        Err(GalError::Limit {
+            operation: RGB_TO_RGBA_ALLOCATION
+        })
+    );
+    assert_eq!(
+        rgb_to_rgba(&[], None, (1 << 18) + 1),
+        Err(GalError::Limit {
+            operation: RGB_TO_RGBA_ALLOCATION
+        })
+    );
+    assert_eq!(
+        rgb_to_rgba(&[], None, 1 << 18),
+        Err(GalError::Undefined {
+            operation: RGB_TO_RGBA_ACCESS
+        })
+    );
+    // A null alpha is never read; an empty non-null one is too short.
+    assert_eq!(rgb_to_rgba(&[1, 2, 3], None, 1), Ok(vec![1, 2, 3, 255]));
     assert!(matches!(
-        rgb_to_rgba(&[], None, 1 << 54),
+        rgb_to_rgba(&[1, 2, 3], Some(&[]), 1),
         Err(GalError::Undefined { .. })
     ));
     // Short buffers.
@@ -334,6 +364,100 @@ fn image_to_rgba_applies_alpha_or_mask() {
         image_to_rgba(&host, WxImage(1)),
         Err(GalError::Undefined { .. })
     ));
+}
+
+// wxImage::Scale (wxWidgets 3.2.4) -------------------------------------------------------------
+
+fn image(width: i32, height: i32, rgb: [u8; 3]) -> WxImageData {
+    let pixels = usize::try_from(width * height).unwrap_or(0);
+    let data = rgb.iter().copied().cycle().take(3 * pixels).collect();
+    WxImageData::new(width, height, data, None).unwrap_or_else(|| image(1, 1, rgb))
+}
+
+fn scaled(result: GalResult<Scaled>) -> WxImageData {
+    assert!(matches!(result, Ok(Scaled::New(_))), "{result:?}");
+    match result {
+        Ok(Scaled::New(out)) => out,
+        _ => image(1, 1, [0; 3]),
+    }
+}
+
+#[test]
+fn scale_matches_the_reviewed_reference_probe() {
+    // A uniform 4x2 image fitted to 2 is box-averaged to 2x1 with the same colour.
+    let out = scaled(wx_image::scale(
+        &image(4, 2, [10, 20, 30]),
+        2,
+        1,
+        WxImageResizeQuality::HIGH,
+    ));
+    assert_eq!((out.width(), out.height()), (2, 1));
+    assert_eq!(out.data(), [10, 20, 30, 10, 20, 30]);
+    assert_eq!(out.alpha(), None);
+}
+
+#[test]
+fn scale_same_size_returns_the_image_and_high_selects_the_resampler() {
+    assert_eq!(
+        wx_image::scale(&image(3, 3, [1, 2, 3]), 3, 3, WxImageResizeQuality::HIGH),
+        Ok(Scaled::Same)
+    );
+    assert_eq!(
+        wx_image::resampler(4, 4, 2, 2, WxImageResizeQuality::HIGH),
+        Some(wx_image::Resampler::Box)
+    );
+    assert_eq!(
+        wx_image::resampler(1, 4, 1, 2, WxImageResizeQuality::HIGH),
+        Some(wx_image::Resampler::Bicubic)
+    );
+}
+
+#[test]
+fn box_averages_with_alpha_and_truncates() {
+    // Two pixels into one: (0 * 0 + 255 * 255) / 255 = 255 for red; alpha (0 + 255) / 2 = 127.
+    let mut input = image(2, 2, [0; 3]);
+    let data = vec![0, 0, 0, 255, 255, 255, 0, 0, 0, 255, 255, 255];
+    let alpha = vec![0, 255, 0, 255];
+    input = WxImageData::new(2, 2, data, Some(alpha)).unwrap_or(input);
+    input.set_mask_colour(1, 2, 3);
+    input.set_hotspot_x(-3);
+    let out = scaled(wx_image::scale(&input, 1, 1, WxImageResizeQuality::HIGH));
+    assert_eq!(out.data(), [255, 255, 255]);
+    assert_eq!(out.alpha(), Some(&[127u8][..]));
+    assert_eq!(out.mask(), Some([1, 2, 3]));
+    // -3 * 1 / 2 truncates towards zero.
+    assert_eq!((out.hotspot_x(), out.hotspot_y()), (Some(-1), None));
+}
+
+#[test]
+fn bicubic_keeps_a_uniform_colour() {
+    let out = scaled(wx_image::scale(
+        &image(1, 7, [200, 100, 50]),
+        1,
+        3,
+        WxImageResizeQuality::HIGH,
+    ));
+    assert_eq!(out.data(), [200, 100, 50, 200, 100, 50, 200, 100, 50]);
+}
+
+#[test]
+fn scale_refuses_its_undefined_int_overflows() {
+    // ResampleBoxPrecalc: 2^21 * (2^20) overflows int.
+    let wide = image(1 << 21, 2, [0; 3]);
+    assert_eq!(
+        wx_image::scale(&wide, 1 << 20, 1, WxImageResizeQuality::HIGH),
+        Err(GalError::Undefined {
+            operation: BOX_OVERFLOW
+        })
+    );
+    let mut spot = image(4, 4, [0; 3]);
+    spot.set_hotspot_y(i32::MAX);
+    assert_eq!(
+        wx_image::scale(&spot, 2, 2, WxImageResizeQuality::HIGH),
+        Err(GalError::Undefined {
+            operation: HOTSPOT_OVERFLOW
+        })
+    );
 }
 
 // cursors.cpp ----------------------------------------------------------------------------------

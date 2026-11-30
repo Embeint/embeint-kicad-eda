@@ -29,7 +29,8 @@
 //! comparisons, the static colours and `colorRefs()`). Its toolkit service (`wxColour`'s string
 //! parser) is a typed host callee; `KiROUND`'s overflow report uses the accepted math host and
 //! `std::pow` the accepted glibc port. The same unit owns [`bitmap_texture_source`]
-//! (`common/gal/bitmap_texture.cpp`, over a `wxImage` host), [`cursors_source`]
+//! (`common/gal/bitmap_texture.cpp`, over a `wxImage` host, with the wxWidgets 3.2.4
+//! `wxImage::Scale` it reaches in [`wx_image`]), [`cursors_source`]
 //! (`common/gal/cursors.cpp`: the cursor table and `CURSOR_STORE`, over a toolkit host, deferring
 //! at `Pgm()`) and [`gal_display_options_source`] (`common/gal/gal_display_options.cpp`).
 //!
@@ -51,6 +52,7 @@ pub mod gal_display_options_source;
 pub mod gal_print;
 pub mod headers;
 mod sse2;
+pub mod wx_image;
 
 pub use color4d::{
     deferred_assert, Color4D, EdaColor, GalError, GalResult, OnAssert, StructColors, WxAssert, UNIT,
