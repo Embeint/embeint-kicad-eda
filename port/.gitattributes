@@ -111,3 +111,6 @@ oracle/fixtures/include-plotters-controls.jsonl text eol=lf
 # The common/gal/color4d.cpp corpus and controls: --check compares exact bytes on every host.
 cases/common.gal.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/common-gal-p001-controls.jsonl text eol=lf
+# The library_manager.h header corpus and controls: --check compares exact bytes on every host.
+cases/include.libraries.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/library-manager-controls.jsonl text eol=lf
