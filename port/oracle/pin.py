@@ -40,4 +40,5 @@ SOURCE_PATHS = (
     "common/dpi_scaling.cpp", "common/executable_names.cpp", "common/locale_io.cpp",
     "common/lseq.cpp",
     "libs/kinng/include/kinng.h", "libs/kinng/src/kinng.cpp",
+    "common/gal/gal_display_options.cpp",
 )
