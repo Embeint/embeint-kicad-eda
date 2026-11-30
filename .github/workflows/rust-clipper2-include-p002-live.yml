@@ -3,20 +3,71 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-clipper2/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-clipper2-engine-shim/**
       - rust/kicad-clipper2-include-p002-shim/**
       - rust/kicad-clipper2-p002-shim/**
-      - rust/kicad-clipper2-shim/**
-      - rust/kicad-clipper2-engine-shim/**
       - rust/kicad-clipper2-rectclip-shim/**
-      - rust/kicad-math/**
+      - rust/kicad-clipper2-shim/**
+      - rust/kicad-clipper2/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/clipper2-core-engine-controls.jsonl
+      - port/oracle/fixtures/clipper2-engine-p001-controls.jsonl
+      - port/oracle/fixtures/clipper2-engine-p002-controls.jsonl
+      - port/oracle/fixtures/clipper2-include-p002-controls.jsonl
+      - port/oracle/fixtures/clipper2-rectclip-controls.jsonl
+      - port/oracle/reference/clipper2_include_p002_guard.cpp
+      - port/oracle/reference/clipper2_include_p002_ops.inc
+      - port/oracle/reference/clipper2_rectclip_copy.cpp
+      - port/oracle/reference/clipper2_rectclip_guard.cpp
+      - port/oracle/reference/clipper2_rectclip_replay.h
+      - port/oracle/reference/clipper2_rectclip_replay.inc
+      - port/oracle/shims/clipper2_core_engine.cpp
+      - port/oracle/shims/clipper2_engine_p001.cpp
+      - port/oracle/shims/clipper2_engine_p002.cpp
+      - port/oracle/shims/clipper2_include_p002.cpp
+      - port/oracle/shims/clipper2_rectclip.cpp
+      - .gitattributes
+      - port/.gitattributes
+      - port/cases/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p001.jsonl
+      - port/goldens/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p001.jsonl
+      - port/goldens/evidence/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p001*
+      - port/units/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p001.toml
       - port/cases/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p002.jsonl
+      - port/goldens/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p002.jsonl
+      - port/goldens/evidence/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p002*
       - port/units/thirdparty.clipper2.clipper2lib.include.clipper2.thirdparty.pure.p002.toml
+      - port/cases/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p001.jsonl
+      - port/goldens/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p001.jsonl
+      - port/goldens/evidence/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p001*
+      - port/units/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p001.toml
+      - port/cases/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p002.jsonl
+      - port/goldens/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p002.jsonl
+      - port/goldens/evidence/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p002*
+      - port/units/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p002.toml
+      - port/cases/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p003.jsonl
+      - port/goldens/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p003.jsonl
+      - port/goldens/evidence/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p003*
+      - port/units/thirdparty.clipper2.clipper2lib.src.thirdparty.pure.p003.toml
       - .github/workflows/rust-clipper2-include-p002-live.yml
   workflow_dispatch:
 permissions:

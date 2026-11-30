@@ -3,26 +3,39 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-kiplatform-printing-shim/**
       - rust/kicad-kiplatform/**
-      # The rest of the shim's workspace dependency closure (cargo tree), kicad-difftest's
-      # request decoding, the manifest, lock file and vendored crates.
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
-      - rust/kicad-boost-random/**
-      - rust/kicad-rtree/**
-      - rust/kicad-rtree-node/**
       - rust/kicad-rtree-cow-packed/**
-      - rust/kicad-difftest/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kiplatform-printing-p001-controls.jsonl
+      - port/oracle/reference/kiplatform_printing_probe.cpp
+      - port/oracle/reference/kiplatform_printing_probe.h
+      - port/oracle/shims/kiplatform_printing_p001.cpp
+      - port/oracle/test_kiplatform_printing_p001_inputs.py
       - .gitattributes
       - port/.gitattributes
-      - port/oracle/**
-      - port/goldens/evidence/libs.kiplatform.include.application.ui.p001*.json
       - port/cases/libs.kiplatform.include.application.ui.p001.jsonl
       - port/goldens/libs.kiplatform.include.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.include.application.ui.p001*
       - port/units/libs.kiplatform.include.application.ui.p001.toml
       - .github/workflows/rust-kiplatform-printing-live.yml
   workflow_dispatch:

@@ -3,14 +3,40 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-shape-arc-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-math/**
-      # The case generator reuses the geometry pure p001 generator's exact arc constructor replay.
-      - rust/kicad-geometry-pure-shim/generate_cases.py
-      - port/oracle/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-shape-arc-shim/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/shape-arc-controls.jsonl
+      - port/oracle/shims/kimath_src_shape_arc.cpp
+      - port/oracle/shims/shape_arc_guard.h
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.src.geometry.shape_arc.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.shape_arc.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.shape_arc.application.ui.p001*
       - port/units/libs.kimath.src.geometry.shape_arc.application.ui.p001.toml
       - .github/workflows/rust-shape-arc-live.yml
+      # Further inputs of this job the derivation cannot see.
+      # The case generator reuses the geometry pure p001 generator's exact arc constructor replay.
+      - rust/kicad-geometry-pure-shim/generate_cases.py
   workflow_dispatch:
 permissions:
   contents: read

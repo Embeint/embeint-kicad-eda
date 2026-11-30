@@ -10,14 +10,37 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-math/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-map-helpers/**
-      - rust/kicad-wx-stl-compat/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/kicad-wx-stl-compat-shim/**
+      - rust/kicad-wx-stl-compat/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/wx-stl-compat-controls.jsonl
+      - port/oracle/shims/core_wx_stl_compat.cpp
+      - port/oracle/test_wx_stl_compat_inputs.py
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.core.application.thin.replacement.p001.jsonl
+      - port/goldens/libs.core.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/libs.core.application.thin.replacement.p001*
       - port/units/libs.core.application.thin.replacement.p001.toml
       - .github/workflows/rust-wx-stl-compat-live.yml
   workflow_dispatch:

@@ -3,26 +3,39 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      # The shim's workspace dependency closure (cargo tree), kicad-difftest's request decoding,
-      # the manifest, lock file and vendored crates.
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-kiplatform-policy-header-shim/**
       - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
-      - rust/kicad-boost-random/**
-      - rust/kicad-rtree/**
-      - rust/kicad-rtree-node/**
       - rust/kicad-rtree-cow-packed/**
-      - rust/kicad-difftest/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - port/oracle/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kiplatform-policy-header-p001-controls.jsonl
+      - port/oracle/reference/kiplatform_policy_header_probe.cpp
+      - port/oracle/reference/kiplatform_policy_header_probe.h
+      - port/oracle/shims/kiplatform_policy_header_p001.cpp
+      - port/oracle/test_kiplatform_policy_header_p001_inputs.py
       - .gitattributes
       - port/.gitattributes
-      - port/goldens/evidence/libs.kiplatform.include.kiplatform.application.thin.replacement.p001*.json
       - port/cases/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
       - port/goldens/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.include.kiplatform.application.thin.replacement.p001*
       - port/units/libs.kiplatform.include.kiplatform.application.thin.replacement.p001.toml
       - .github/workflows/rust-kiplatform-policy-header-live.yml
   workflow_dispatch:

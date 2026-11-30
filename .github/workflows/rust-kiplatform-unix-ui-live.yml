@@ -14,15 +14,48 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kiplatform/**
-      - rust/kicad-kiplatform-unix/**
-      - rust/kicad-kiplatform-unix-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-kiplatform-include-shim/**
+      - rust/kicad-kiplatform-sysinfo/**
+      - rust/kicad-kiplatform-unix-shim/**
+      - rust/kicad-kiplatform-unix/**
+      - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kiplatform-include-p001-controls.jsonl
+      - port/oracle/fixtures/kiplatform-unix-ui-p001-controls.jsonl
+      - port/oracle/reference/kiplatform_include_probe.cpp
+      - port/oracle/reference/kiplatform_include_probe.h
+      - port/oracle/shims/kiplatform_include_p001.cpp
+      - port/oracle/shims/kiplatform_unix_ui_p001.cpp
+      - port/oracle/test_kiplatform_include_p001_inputs.py
+      - port/oracle/test_kiplatform_unix_ui_p001_forwarding.py
+      - port/oracle/test_kiplatform_unix_ui_p001_inputs.py
+      - port/oracle/test_kiplatform_unix_ui_p001_isolation.py
+      - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kiplatform.os.unix.application.ui.p001.jsonl
+      - port/goldens/libs.kiplatform.os.unix.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.os.unix.application.ui.p001*
       - port/units/libs.kiplatform.os.unix.application.ui.p001.toml
       - .github/workflows/rust-kiplatform-unix-ui-live.yml
   workflow_dispatch:

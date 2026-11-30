@@ -3,19 +3,34 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-common/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
       - rust/kicad-common-p001-shim/**
-      - rust/kicad-map-helpers/**
+      - rust/kicad-common/**
       - rust/kicad-difftest/**
+      - rust/kicad-map-helpers/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - port/oracle/**
-      - port/.gitattributes
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/common-p001-controls.jsonl
+      - port/oracle/reference/common_p001_access.h
+      - port/oracle/reference/common_p001_locale_io.cpp
+      - port/oracle/reference/common_p001_windows.cpp
+      - port/oracle/shims/common_pure_p001.cpp
       - .gitattributes
+      - port/.gitattributes
       - port/cases/common.application.pure.p001.jsonl
       - port/goldens/common.application.pure.p001.jsonl
-      - port/goldens/evidence/common.application.pure.p001*.json
+      - port/goldens/evidence/common.application.pure.p001*
       - port/units/common.application.pure.p001.toml
       - .github/workflows/rust-common-p001-live.yml
   workflow_dispatch:

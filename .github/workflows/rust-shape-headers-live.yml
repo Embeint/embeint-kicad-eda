@@ -3,18 +3,44 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-shape-headers-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-shape-headers-shim/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/shape-headers-controls.jsonl
+      - port/oracle/shims/kimath_include_geometry_p003.cpp
+      - port/oracle/shims/shape_arc_guard.h
+      - .gitattributes
+      - port/.gitattributes
+      - port/cases/libs.kimath.include.geometry.application.ui.p003.jsonl
+      - port/goldens/libs.kimath.include.geometry.application.ui.p003.jsonl
+      - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p003*
+      - port/units/libs.kimath.include.geometry.application.ui.p003.toml
+      - .github/workflows/rust-shape-headers-live.yml
+      # Further inputs of this job the derivation cannot see.
       # The case generator reuses the seg, circle and shape_arc generators' exact mirrors (the
       # last loads the geometry pure p001 generator's arc constructor replay).
       - rust/kicad-seg-shim/generate_cases.py
       - rust/kicad-circle-shim/generate_cases.py
       - rust/kicad-shape-arc-shim/generate_cases.py
       - rust/kicad-geometry-pure-shim/generate_cases.py
-      - port/oracle/**
-      - port/cases/libs.kimath.include.geometry.application.ui.p003.jsonl
-      - port/units/libs.kimath.include.geometry.application.ui.p003.toml
-      - .github/workflows/rust-shape-headers-live.yml
   workflow_dispatch:
 permissions:
   contents: read

@@ -9,12 +9,31 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-map-helpers/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-difftest/**
       - rust/kicad-map-helpers-shim/**
+      - rust/kicad-map-helpers/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/core-map-helpers-controls.jsonl
+      - port/oracle/shims/core_map_helpers.cpp
+      - port/oracle/test_core_map_helpers_inputs.py
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.core.include.core.application.thin.replacement.p001.jsonl
+      - port/goldens/libs.core.include.core.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/libs.core.include.core.application.thin.replacement.p001*
       - port/units/libs.core.include.core.application.thin.replacement.p001.toml
       - .github/workflows/rust-map-helpers-live.yml
   workflow_dispatch:

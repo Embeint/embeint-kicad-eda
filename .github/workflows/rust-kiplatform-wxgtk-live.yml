@@ -13,15 +13,31 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kiplatform-wxgtk/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-difftest/**
       - rust/kicad-kiplatform-wxgtk-shim/**
+      - rust/kicad-kiplatform-wxgtk/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - rust/kicad-difftest/**
       - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kiplatform-wxgtk-p001-controls.jsonl
+      - port/oracle/shims/kiplatform_wxgtk_p001.cpp
+      - port/oracle/test_kiplatform_wxgtk_p001_inputs.py
+      - .gitattributes
       - port/.gitattributes
-      - port/oracle/**
       - port/cases/libs.kiplatform.port.wxgtk.application.pure.p001.jsonl
+      - port/goldens/libs.kiplatform.port.wxgtk.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.port.wxgtk.application.pure.p001*
       - port/units/libs.kiplatform.port.wxgtk.application.pure.p001.toml
       - .github/workflows/rust-kiplatform-wxgtk-live.yml
   workflow_dispatch:

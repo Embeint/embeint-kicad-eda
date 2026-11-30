@@ -3,14 +3,39 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
       - rust/kicad-core-app-include-shim/**
       - rust/kicad-core/**
+      - rust/kicad-difftest/**
+      - rust/kicad-ellipse-shim/**
       - rust/kicad-math/**
-      - rust/vendor/stack_dst/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/core-app-include-p001-controls.jsonl
+      - port/oracle/fixtures/ellipse-controls.jsonl
+      - port/oracle/kimath_log.h
+      - port/oracle/shims/core_app_include_p001.cpp
+      - port/oracle/shims/kimath_src_ellipse.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/include.core.application.pure.p001.jsonl
+      - port/goldens/include.core.application.pure.p001.jsonl
+      - port/goldens/evidence/include.core.application.pure.p001*
       - port/units/include.core.application.pure.p001.toml
       - .github/workflows/rust-core-app-include-live.yml
   workflow_dispatch:

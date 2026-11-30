@@ -8,12 +8,34 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-distribute-shim/**
       - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/distribute-controls.jsonl
+      - port/oracle/shims/kimath_src_distribute.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.src.geometry.distribute.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.distribute.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.distribute.application.ui.p001*
       - port/units/libs.kimath.src.geometry.distribute.application.ui.p001.toml
       - .github/workflows/rust-distribute-live.yml
   workflow_dispatch:

@@ -8,12 +8,31 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kiplatform-sysinfo/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-difftest/**
       - rust/kicad-kiplatform-sysinfo-shim/**
+      - rust/kicad-kiplatform-sysinfo/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kiplatform-unix-p001-controls.jsonl
+      - port/oracle/shims/kiplatform_unix_p001.cpp
+      - port/oracle/test_kiplatform_unix_p001_inputs.py
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kiplatform.os.unix.application.pure.p001.jsonl
+      - port/goldens/libs.kiplatform.os.unix.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kiplatform.os.unix.application.pure.p001*
       - port/units/libs.kiplatform.os.unix.application.pure.p001.toml
       - .github/workflows/rust-kiplatform-sysinfo-live.yml
   workflow_dispatch:

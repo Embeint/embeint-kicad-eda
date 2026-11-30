@@ -3,19 +3,41 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-kinng/**
-      - rust/kicad-kinng-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
       - rust/kicad-difftest/**
+      - rust/kicad-kinng-shim/**
+      - rust/kicad-kinng/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/kinng-controls.jsonl
+      - port/oracle/reference/kinng_recorded.cpp
+      - port/oracle/reference/kinng_recorded.h
+      - port/oracle/shims/kinng_include_p001.cpp
+      - port/oracle/shims/kinng_src_p001.cpp
+      - port/oracle/test_kinng_destructor_order.cpp
+      - port/oracle/test_kinng_inputs.py
+      - port/oracle/test_kinng_setcallback_copy.cpp
       - .gitattributes
       - port/.gitattributes
-      - port/oracle/**
-      - port/cases/libs.kinng.*.jsonl
-      - port/goldens/libs.kinng.*.jsonl
-      - port/goldens/evidence/libs.kinng.*
-      - port/units/libs.kinng.*.toml
+      - port/cases/libs.kinng.include.application.pure.p001.jsonl
+      - port/goldens/libs.kinng.include.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kinng.include.application.pure.p001*
+      - port/units/libs.kinng.include.application.pure.p001.toml
+      - port/cases/libs.kinng.src.application.ui.p001.jsonl
+      - port/goldens/libs.kinng.src.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kinng.src.application.ui.p001*
+      - port/units/libs.kinng.src.application.ui.p001.toml
       - .github/workflows/rust-kinng-live.yml
   workflow_dispatch:
 permissions:

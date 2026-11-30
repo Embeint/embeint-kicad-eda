@@ -3,27 +3,42 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-gal/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-gal-shim/**
+      - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
-      - rust/kicad-map-helpers/**
-      - rust/kicad-boost-random/**
-      - rust/kicad-rtree/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
-      - rust/kicad-difftest/**
+      - rust/kicad-rtree/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - port/oracle/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/color4d-controls.jsonl
+      - port/oracle/shims/color4d_p001.cpp
       - .gitattributes
       - port/.gitattributes
       - port/cases/include.gal.application.ui.p001.jsonl
+      - port/goldens/include.gal.application.ui.p001.jsonl
+      - port/goldens/evidence/include.gal.application.ui.p001*
       - port/units/include.gal.application.ui.p001.toml
-      - port/units/common.gal.application.ui.p001.toml
       - .github/workflows/rust-gal-color4d-live.yml
+      # Further inputs of this job the derivation cannot see.
+      - port/units/common.gal.application.ui.p001.toml
   workflow_dispatch:
 permissions:
   contents: read

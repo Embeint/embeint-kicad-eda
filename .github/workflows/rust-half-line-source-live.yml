@@ -3,10 +3,34 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-half-line-source-shim/**
       - rust/kicad-math/**
-      - port/oracle/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/half-line-source-controls.jsonl
+      - port/oracle/shims/half_line_source_p001.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.src.geometry.half_line.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.half_line.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.half_line.application.ui.p001*
       - port/units/libs.kimath.src.geometry.half_line.application.ui.p001.toml
       - .github/workflows/rust-half-line-source-live.yml
   workflow_dispatch:

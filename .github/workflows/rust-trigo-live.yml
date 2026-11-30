@@ -3,13 +3,39 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-trigo-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-math/**
-      - rust/kicad-math-util-shim/src/kimath_log.rs
-      - port/oracle/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-trigo-shim/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/trigo-controls.jsonl
+      - port/oracle/kimath_log.h
+      - port/oracle/shims/trigo_source_p001.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.src.trigo.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.trigo.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.trigo.application.ui.p001*
       - port/units/libs.kimath.src.trigo.application.ui.p001.toml
       - .github/workflows/rust-trigo-live.yml
+      # Further inputs of this job the derivation cannot see.
+      - rust/kicad-math-util-shim/src/kimath_log.rs
   workflow_dispatch:
 permissions:
   contents: read

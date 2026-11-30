@@ -8,11 +8,37 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-hash/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-hash-shim/**
+      - rust/kicad-hash/**
       - rust/kicad-math/**
-      - port/oracle/**
+      - rust/kicad-md5/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/check_resistor_reference.py
+      - port/oracle/shims/kimath_header_hash.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
+      - port/goldens/libs.kimath.include.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kimath.include.application.pure.p001*
+      - port/units/libs.kimath.include.application.pure.p001.toml
       - .github/workflows/rust-header-hash-live.yml
   workflow_dispatch:
     inputs:

@@ -3,14 +3,37 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-font/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-font-shim/**
-      # The stream operator runs on the accepted ostream model and wxString port.
-      - rust/kicad-wx-stl-compat/src/**
-      - rust/kicad-map-helpers/src/**
+      - rust/kicad-font/**
+      - rust/kicad-map-helpers/**
       - rust/kicad-math/**
-      - port/oracle/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-wx-stl-compat/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/font-controls.jsonl
+      - port/oracle/shims/include_font_p001.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/include.font.application.ui.p001.jsonl
+      - port/goldens/include.font.application.ui.p001.jsonl
+      - port/goldens/evidence/include.font.application.ui.p001*
       - port/units/include.font.application.ui.p001.toml
       - .github/workflows/rust-font-live.yml
   workflow_dispatch:

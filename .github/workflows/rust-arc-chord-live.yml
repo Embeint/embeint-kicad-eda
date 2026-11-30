@@ -3,10 +3,34 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
       - rust/kicad-arc-chord-shim/**
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-math/**
-      - port/oracle/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/arc-chord-controls.jsonl
+      - port/oracle/shims/kimath_src_arc_chord_params.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.src.geometry.arc_chord_params.application.pure.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.arc_chord_params.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.arc_chord_params.application.pure.p001*
       - port/units/libs.kimath.src.geometry.arc_chord_params.application.pure.p001.toml
       - .github/workflows/rust-arc-chord-live.yml
   workflow_dispatch:

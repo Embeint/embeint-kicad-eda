@@ -9,12 +9,35 @@ on:
   pull_request:
     branches: [rust]
     paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-difftest/**
       - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
       - rust/kicad-vector2wx-shim/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/vector2wx-controls.jsonl
+      - port/oracle/shims/vector2wx.cpp
+      - port/oracle/test_vector2wx_inputs.py
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.include.math.application.thin.replacement.p001.jsonl
+      - port/goldens/libs.kimath.include.math.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/libs.kimath.include.math.application.thin.replacement.p001*
       - port/units/libs.kimath.include.math.application.thin.replacement.p001.toml
       - .github/workflows/rust-vector2wx-live.yml
   workflow_dispatch:

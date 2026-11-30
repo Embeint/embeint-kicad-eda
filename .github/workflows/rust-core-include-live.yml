@@ -8,13 +8,32 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      - rust/kicad-core/**
-      - rust/kicad-core-shim/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure, oracle adapter, harness and records.
       - rust/kicad-core-include-shim/**
+      - rust/kicad-core-shim/**
+      - rust/kicad-core/**
+      - rust/kicad-difftest/**
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - port/oracle/**
+      - rust/vendor/**
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.h
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/core-include-p001-controls.jsonl
+      - port/oracle/shims/core_include_p001.cpp
+      - port/oracle/test_core_include_p001_inputs.py
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.core.include.core.application.pure.p001.jsonl
+      - port/goldens/libs.core.include.core.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.core.include.core.application.pure.p001*
       - port/units/libs.core.include.core.application.pure.p001.toml
       - .github/workflows/rust-core-include-live.yml
   workflow_dispatch:
