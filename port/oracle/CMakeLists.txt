@@ -203,6 +203,23 @@ target_include_directories( view-reference PUBLIC
 target_compile_options( view-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 
+# The genuine LIBRARY_TABLE buffer constructor for the include/libraries header adapter: the
+# pinned common/libraries/library_table.cpp and the library_table_parser.cpp it calls, unchanged,
+# with common/trace_helpers.cpp for traceLibraries. LIBRARY_TABLE has no inline constructor, so
+# the adapter builds every table through this one. Each function is its own section, so the final
+# link keeps only the buffer constructor, initFromIR, addRowFromIR, the parser's ParseBuffer and
+# the TABLE_TYPE_NAME initializer; the file constructor, Format, Save and the other out-of-line
+# members (and with them XNODE, the formatters, LIBRARY_MANAGER and KIPLATFORM::IO) are dropped.
+add_library( library-table-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/libraries/library_table.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/libraries/library_table_parser.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/trace_helpers.cpp" )
+target_include_directories( library-table-reference PRIVATE
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" "${KICAD_REFERENCE_SOURCE}/thirdparty/pegtl"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" "${CMAKE_BINARY_DIR}" )
+target_compile_options( library-table-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( library-table-reference PUBLIC core kimath fmt::fmt )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -493,6 +510,14 @@ set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
 set( KINNG_SRC_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_src_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_SRC_P001_SHIM}" )
+# The include/libraries header adapter follows every previously qualified object, the libs/kinng
+# adapters included, so none of its weak template copies (wxString, std::deque, JSON helpers) is
+# selected ahead of an earlier adapter's; its library-table-reference archive is linked after
+# every earlier archive.
+set( LIBRARY_TABLE_P001_SHIM "${ORACLE_OVERLAY}/shims/library_table_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${LIBRARY_TABLE_P001_SHIM}" )
+set_source_files_properties( "${LIBRARY_TABLE_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" )
 find_path( ORACLE_NNG_INCLUDE_DIR nng/nng.h )
 set( KINNG_SOURCES )
 if( ORACLE_NNG_INCLUDE_DIR AND EXISTS "${ORACLE_NNG_INCLUDE_DIR}/nng/protocol/reqrep0/rep.h" )
@@ -542,14 +567,15 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${LIBRARY_TABLE_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference )
+                       view-reference library-table-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -580,7 +606,8 @@ add_custom_target( oracle-audit
 foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          calculator-reader-reference clipper2-rectclip-replay
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
-         kiplatform-unix-ui-reference io-base-reference view-reference kicad-oracle )
+         kiplatform-unix-ui-reference io-base-reference view-reference library-table-reference
+         kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -618,14 +645,15 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_P001_SHIM}"
                 "${VIEW_HEADERS_P001_SHIM}"
                 "${COMMON_PURE_P001_SHIM}" ${COMMON_PURE_P001_REFERENCE}
-                ${KINNG_SOURCES} )
+                ${KINNG_SOURCES}
+                "${LIBRARY_TABLE_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference )
+                       view-reference library-table-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
