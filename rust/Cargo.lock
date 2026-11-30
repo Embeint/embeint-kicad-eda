@@ -775,6 +775,7 @@ dependencies = [
 name = "kicad-core"
 version = "0.1.0"
 dependencies = [
+ "kicad-map-helpers",
  "stack_dst",
 ]
 
