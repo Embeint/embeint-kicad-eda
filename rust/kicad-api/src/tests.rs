@@ -41,6 +41,31 @@ fn plugin_action_scope_values_follow_the_declaration() {
 }
 
 #[test]
+fn plugin_action_scope_orders_by_the_underlying_int() {
+    let values = [i32::MIN, -7, -1, 0, 1, 3, 6, 7, 1000, i32::MAX];
+    for left in values {
+        for right in values {
+            let (a, b) = (
+                PluginActionScope::from_int(left),
+                PluginActionScope::from_int(right),
+            );
+            assert_eq!(a.cmp(&b), left.cmp(&right));
+            assert_eq!(a.partial_cmp(&b), Some(left.cmp(&right)));
+            assert_eq!(a == b, left == right);
+        }
+    }
+    assert!(PluginActionScope::from_int(-1) < PluginActionScope::Invalid);
+    assert!(PluginActionScope::FootprintWizard < PluginActionScope::from_int(7));
+    let mut scopes: Vec<PluginActionScope> = [7, 0, -1, 6, i32::MIN, 3]
+        .into_iter()
+        .map(PluginActionScope::from_int)
+        .collect();
+    scopes.sort();
+    let sorted: Vec<i32> = scopes.into_iter().map(PluginActionScope::to_int).collect();
+    assert_eq!(sorted, vec![i32::MIN, -1, 0, 3, 6, 7]);
+}
+
+#[test]
 fn operation_log_starts_empty_and_contains_compares_bytes() {
     let mut log: ApiOperationLog<u32> = ApiOperationLog::new();
     assert!(log.entries.is_empty() && log.order.is_empty());

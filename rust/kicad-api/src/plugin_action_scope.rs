@@ -4,8 +4,11 @@
 
 /// `enum class PLUGIN_ACTION_SCOPE`. Its underlying type is the implicit `int`, so every `int`
 /// is a value of the type; a value that is no enumerator is [`PluginActionScope::Other`], built
-/// only by [`PluginActionScope::from_int`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// only by [`PluginActionScope::from_int`], so each `int` has exactly one representation and the
+/// derived `PartialEq`, `Eq` and `Hash` agree with the underlying value. The built-in relational
+/// operators of a scoped enumeration compare the underlying values, so `PartialOrd` and `Ord`
+/// order by [`PluginActionScope::to_int`]: `from_int(-1) < Invalid`, as in C++.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PluginActionScope {
     /// `INVALID` (0).
     Invalid,
@@ -25,7 +28,7 @@ pub enum PluginActionScope {
     Other(NonEnumerator),
 }
 
-/// A `PLUGIN_ACTION_SCOPE` value that is no enumerator.
+/// A `PLUGIN_ACTION_SCOPE` value that is no enumerator (never 0 to 6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NonEnumerator(i32);
 
@@ -33,6 +36,19 @@ impl NonEnumerator {
     /// The underlying `int`.
     pub const fn value(self) -> i32 {
         self.0
+    }
+}
+
+impl PartialOrd for PluginActionScope {
+    fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for PluginActionScope {
+    /// `aLeft <=> aRight`: the underlying `int` values compared.
+    fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+        self.to_int().cmp(&other.to_int())
     }
 }
 
