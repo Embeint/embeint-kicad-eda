@@ -892,9 +892,26 @@ name = "kicad-gal"
 version = "0.1.0"
 dependencies = [
  "kicad-core",
+ "kicad-font",
  "kicad-hash",
+ "kicad-kiplatform-wxgtk",
  "kicad-map-helpers",
  "kicad-math",
+ "kicad-wx-stl-compat",
+]
+
+[[package]]
+name = "kicad-gal-common-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-font",
+ "kicad-gal",
+ "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-wx-stl-compat",
+ "serde_json",
 ]
 
 [[package]]

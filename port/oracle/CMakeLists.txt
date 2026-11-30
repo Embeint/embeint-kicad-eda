@@ -674,6 +674,14 @@ set( PLOTTERS_P001_CAIRO_INCLUDE_DIRS ${ORACLE_CAIRO_INCLUDE_DIRS} )
 list( FILTER PLOTTERS_P001_CAIRO_INCLUDE_DIRS EXCLUDE REGEX "^/usr(/local)?/include/?$" )
 set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
                              "${PLOTTERS_P001_CAIRO_INCLUDE_DIRS}" )
+# The common/gal application ui adapter follows every previously qualified object, the
+# include/plotters header adapter included, so none of its weak template copies (wxString, the
+# shared_ptr control blocks, JSON helpers) is selected ahead of an earlier adapter's. It calls
+# the genuine pinned common/gal/color4d.cpp of the font-reference archive, which already
+# compiles it (no second copy), and scripts the wxColour::FromString that SetFromWxString calls
+# through ORACLE_COLOUR_WRAPS.
+set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -720,7 +728,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
-                "${PLOTTERS_P001_SHIM}" )
+                "${PLOTTERS_P001_SHIM}"
+                "${COMMON_GAL_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -745,9 +754,13 @@ set( ORACLE_CLOCK_WRAPS -Wl,--wrap=clock_gettime
 # shims/common_pure_p001.cpp scripts the setlocale replies the pinned locale_io.cpp reads;
 # only static objects' references are redirected, and unarmed calls reach the C library.
 set( ORACLE_LOCALE_WRAPS -Wl,--wrap=setlocale )
+# shims/common_gal_p001.cpp scripts the wxColour::FromString that the pinned color4d.cpp's
+# SetFromWxString calls directly; only static objects' references are redirected, and unarmed
+# calls reach wxWidgets.
+set( ORACLE_COLOUR_WRAPS -Wl,--wrap=_ZN8wxColour10FromStringERK8wxString )
 target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
-                     ${INCLUDE_UI_P010_WRAPS} )
+                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} )
 
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
@@ -810,7 +823,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
-                "${PLOTTERS_P001_SHIM}" )
+                "${PLOTTERS_P001_SHIM}"
+                "${COMMON_GAL_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -824,7 +838,7 @@ if( ORACLE_WAYLAND_CLIENT_FOUND )
 endif()
 target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
-                     ${INCLUDE_UI_P010_WRAPS} )
+                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
 add_test( NAME oracle-md5-inputs

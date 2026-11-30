@@ -12,8 +12,8 @@
 //! # Deferrals
 //!
 //! The constructor first constructs the `PLOTTER` base ([`PlotterState::new`], unit
-//! [`crate::PLOTTER_CPP_UNIT`]), then reads `COLOR4D::BLACK` (out-of-line in `color4d.cpp`, unit
-//! `common.gal.application.ui.p001`) and calls `SetUnits`. Everything defined in
+//! [`crate::PLOTTER_CPP_UNIT`]), then reads `COLOR4D::BLACK` (out-of-line in `color4d.cpp`, the
+//! accepted [`Color4D::black`] of unit `common.gal.application.ui.p001`) and calls `SetUnits`. Everything defined in
 //! `common/plotters/DXF_plotter.cpp` returns [`PlotError::Unported`] naming
 //! [`crate::DXF_PLOTTER_CPP_UNIT`] (`PlotText` and `plotOneLineOfText`:
 //! [`crate::DXF_PLOTTER_TEXT_UNIT`]).
@@ -367,8 +367,8 @@ impl DxfPlotter {
 
     /// The rest of `DXF_PLOTTER()` once the base is constructed: `m_textAsLines( false )` and the
     /// in-class defaults, then the body `m_textAsLines = true; m_currentColor = COLOR4D::BLACK;
-    /// m_currentLineType = LINE_STYLE::SOLID; SetUnits( DXF_UNITS::INCH );`. `COLOR4D::BLACK`
-    /// and `SetUnits` are deferred, so this defers at the colour.
+    /// m_currentLineType = LINE_STYLE::SOLID; SetUnits( DXF_UNITS::INCH );`. `SetUnits` is
+    /// deferred, so this defers there.
     pub fn construct(base: PlotterState) -> PlotResult<Self> {
         let mut plotter = Self {
             base,
@@ -390,7 +390,7 @@ impl DxfPlotter {
             plot_style_normal_handle: Vec::new(),
         };
         plotter.text_as_lines = true;
-        plotter.current_color = Color4D::black()?;
+        plotter.current_color = Color4D::black();
         plotter.current_line_type = LineStyle::SOLID;
         plotter.set_units(DxfUnits::INCH)?;
         Ok(plotter)

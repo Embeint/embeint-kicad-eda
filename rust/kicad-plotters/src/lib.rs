@@ -135,14 +135,6 @@ impl core::fmt::Display for PlotError {
 /// The result of a plotter body.
 pub type PlotResult<T> = Result<T, PlotError>;
 
-impl From<kicad_gal::GalError> for PlotError {
-    fn from(error: kicad_gal::GalError) -> Self {
-        match error {
-            kicad_gal::GalError::Unported { upstream, unit } => Self::Unported { upstream, unit },
-        }
-    }
-}
-
 /// A typed deferral of `upstream`, out-of-line in `unit`.
 pub(crate) const fn unported<T>(upstream: &'static str, unit: &'static str) -> PlotResult<T> {
     Err(PlotError::Unported { upstream, unit })

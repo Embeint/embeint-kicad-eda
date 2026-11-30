@@ -38,7 +38,7 @@ body cannot complete (it constructs the `PLOTTER` base out-of-line first) and `G
 | `MoveTo`, `LineTo`, `FinishTo`, `PenFinish` | yes | `base-pen-*` and programs: the `PenTo` calls the base fixture records, in order | on format plotters `PenTo` is out-of-line: deferred cases (`control-unavailable-dxf-move_to`, `-dxf-pen_finish`, `-png-line_to`), the oracle recording the `PenTo` arguments at the boundary |
 | `HyperlinkBox`, `HyperlinkMenu`, `Bookmark` (both arities), `SetLayerPolarity`, `SetTextMode`, `SetGerberCoordinatesFormat` (both arities), `SetSvgCoordinatesFormat`, `SetPlotBBox`, `StartBlock`, `EndBlock` (base no-ops) | yes | state unchanged, through `PLOTTER&` | Gerber overrides of polarity, coordinate format and blocks are out-of-line: deferred cases (`control-unavailable-gerber-start_block`, `-set_layer_polarity`, `control-late-unavailable`) |
 | `DXF_PLOTTER::GetPlotterType`, `SetTextMode`, `SetCurrentLineWidth` (both arities), `GetUnits`, `GetUnitScaling`, `GetMeasurementDirective`, `GetInsUnits` | yes | `dxf-*`, `dxf-text-mode-*` (every named and some unnamed modes from both initial states) | none |
-| `DXF_PLOTTER()` body | yes (continuation after the base) | no | deferred at `PLOTTER::PLOTTER` (p008); then `COLOR4D::BLACK` (common.gal p001) and `SetUnits` (p001) |
+| `DXF_PLOTTER()` body | yes (continuation after the base) | no | deferred at `PLOTTER::PLOTTER` (p008); then `COLOR4D::BLACK` (accepted common.gal p001) and the deferred `SetUnits` (p001) |
 | `GERBER_PLOTTER::GetPlotterType`, `SetDash`, `SetColor`, `UseX2format`, `UseX2NetAttributes`, `DisableApertMacros` | yes | `gerber-*` | none |
 | `PNG_PLOTTER::GetPlotterType`, `SetResolution`, `GetResolution`, `SetPixelSize`, `GetPixelWidth`, `GetPixelHeight`, `SetBackgroundColor`, `GetBackgroundColor`, `SetAntialias`, `GetAntialias`, `SetYAxisReversed`, `GetYAxisReversed` | yes | `png-*`: every private member, through the accessors and (current colour, Cairo handle identities) through addresses the oracle's stand-in constructor records | PNG `SetDash`, `SetColor`, `SetCurrentLineWidth` are out-of-line: deferred cases |
 | co-ported `PAGE_INFO` protected constructor and `updatePortrait`, getters | yes | every page built from raw members (NaN, infinite, signed-zero, equal sizes) against the genuine pinned `page_info.cpp` | the rest of `PAGE_INFO` stays with p010/p029 |
@@ -61,7 +61,6 @@ body cannot complete (it constructs the `PLOTTER` base out-of-line first) and `G
   and member defined there.
 - `common.plotters.application.ui.p007` (`common_plot_functions.cpp`): `PlotDrawingSheet`,
   `GetDefaultPlotExtension`.
-- `common.gal.application.ui.p001`: `COLOR4D::BLACK`, through the accepted `kicad_gal` deferral.
 - this unit: `wxOnAssert` (production assertion host).
 
 ## Oracle
