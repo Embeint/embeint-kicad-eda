@@ -157,11 +157,16 @@ pub struct BaseSet {
 }
 
 impl BaseSet {
-    /// `BASE_SET( size_t size )`: `size` cleared bits.
-    pub fn new(size: usize) -> Self {
-        Self {
-            bits: vec![false; size],
-        }
+    /// `BASE_SET( size_t size )`: `size` cleared bits. The allocation is fallible, so a size
+    /// the host cannot hold is refused instead of aborting.
+    pub fn new(size: usize) -> Result<Self, ViewError> {
+        let mut bits = Vec::new();
+        bits.try_reserve_exact(size)
+            .map_err(|_| ViewError::ResourceLimit {
+                operation: "BASE_SET( size_t size )",
+            })?;
+        bits.resize(size, false);
+        Ok(Self { bits })
     }
 
     /// `size()`.

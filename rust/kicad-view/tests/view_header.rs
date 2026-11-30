@@ -20,7 +20,9 @@ fn render_target_values_are_those_of_the_enumeration() {
 
 #[test]
 fn base_set_reads_outside_the_set_are_refused() {
-    let mut set = BaseSet::new(3);
+    let Ok(mut set) = BaseSet::new(3) else {
+        panic!("a three-bit set fits");
+    };
     assert_eq!(set.set(2, true), Ok(()));
     assert_eq!(set.get(2), Ok(true));
     assert_eq!(set.get(0), Ok(false));
@@ -43,4 +45,14 @@ fn constructors_defer_to_the_common_view_sources() {
     });
     assert_eq!(VcSettings::new().err(), reset);
     assert_eq!(ViewControlsBase::new(None).err(), reset);
+}
+
+/// A caller-controlled size the host cannot allocate is a typed refusal, never a panic.
+#[test]
+fn base_set_of_an_unallocatable_size_is_a_resource_refusal() {
+    let result = std::panic::catch_unwind(|| BaseSet::new(usize::MAX));
+    assert!(matches!(
+        result,
+        Ok(Err(kicad_view::ViewError::ResourceLimit { .. }))
+    ));
 }

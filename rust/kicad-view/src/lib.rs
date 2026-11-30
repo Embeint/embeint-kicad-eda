@@ -172,6 +172,12 @@ pub enum ViewError {
         /// What would be evaluated.
         operation: &'static str,
     },
+    /// A host resource budget (an allocation the caller sized) was exceeded; not a reference
+    /// result.
+    ResourceLimit {
+        /// What could not be allocated.
+        operation: &'static str,
+    },
     /// The body lives in a unit that is not ported yet.
     Unported {
         upstream: &'static str,
@@ -203,6 +209,7 @@ impl fmt::Display for ViewError {
             Self::Box(e) => write!(f, "box arithmetic: {e}"),
             Self::Rtree(e) => write!(f, "view R-tree: {e}"),
             Self::Undefined { operation } => write!(f, "undefined {operation}"),
+            Self::ResourceLimit { operation } => write!(f, "resource limit: {operation}"),
             Self::Unported { upstream, unit } => write!(f, "unported {upstream} ({unit})"),
         }
     }

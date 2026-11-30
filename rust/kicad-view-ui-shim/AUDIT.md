@@ -53,9 +53,17 @@ with no stub; the five fail-closed VIEW members #126 defined are genuine now. Th
 a genuine `VIEW()` (a `PROBE_VIEW` subclass), applies the request's protected-member
 assignments, runs the steps through the subclass (virtual members through `VIEW*`) and reports
 a snapshot of every scalar member, the requested layers and the visibility cache. `VIEW()`
-itself is deferred in Rust, so the Rust adapter rebuilds its state (`view_fixture`): the
-snapshot of every case, including the untouched-state baseline `view-baseline-00000`, compares
-that reconstruction field by field with the genuine view. The stand-in GAL/PAINTER pointers
+itself is deferred in Rust, so the Rust adapter rebuilds the header-observable part of its state
+(`view_fixture`), and the snapshot of every case, including the untouched-state baseline
+`view-baseline-00000`, compares that projection with the genuine view: the scalar members, the
+requested layers and the visibility cache. It is not a constructor comparison and not a full
+member-by-member equality: the fixture has no preview group (`preview: None`, where `VIEW()`
+creates one), every layer R-tree is empty (the genuine preview layer's tree is occupied), and the
+snapshot does not serialise the item and pending lists, the cached-flag cache, `scale_use`,
+`kept_scale_use`, `defer_retained_placement`, `pending_list_incomplete` or the LOD-read state. No
+compared inline body reads that omitted state; the out-of-line bodies that would are deferred, and
+the `construct` case itself stays deferred. The cases are header-method comparisons on an
+explicit fixture. The stand-in GAL/PAINTER pointers
 point into a char array and are never dereferenced; `m_gal` is reset before `~VIEW` (which
 reaches `markSceneEdited`). Controls run on a `VIEW_CONTROLS` subclass implementing only the
 pure virtuals (`GetCursorPosition( bool )` returns `+1`/`-1` in x for the flag it receives).

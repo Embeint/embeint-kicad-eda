@@ -77,6 +77,7 @@ impl From<ViewError> for Error {
             // No header body here touches an R-tree; reported verbatim so that it can never
             // pass for a reference result.
             ViewError::Rtree(e) => Self::Invalid(format!("view R-tree: {e}")),
+            ViewError::ResourceLimit { .. } => Self::Invalid(format!("{e}")),
         }
     }
 }
@@ -210,7 +211,8 @@ fn read_target(v: &Value) -> Result<RenderTarget, String> {
     RenderTarget::new(int(v)?).map_err(|_| UNDEFINED.into())
 }
 
-/// The state a genuine `VIEW()` (common/view/view.cpp) leaves, rebuilt field by field because
+/// The state a genuine `VIEW()` (common/view/view.cpp) leaves, as far as the header bodies read
+/// it, rebuilt because
 /// the port's `View::new` defers: 2048 layers with ids and rendering orders `0..2048`, visible,
 /// cached and empty-flagged, ordered by descending rendering order; `MarkDirty()`; and the
 /// preview group added on its layer (`m_nextDrawPriority` 1, one pending update). Every `view`
@@ -261,8 +263,8 @@ pub fn view_fixture() -> Result<View, ViewError> {
         max_scale: 50000.0,
         mirror_x: false,
         mirror_y: false,
-        layer_visibility_cache: BaseSet::new(2048),
-        layer_cached_flag_cache: BaseSet::new(2048),
+        layer_visibility_cache: BaseSet::new(2048)?,
+        layer_cached_flag_cache: BaseSet::new(2048)?,
         layer_caches_stale: true,
         painter: None,
         gal: None,
@@ -394,7 +396,7 @@ fn apply_state(view: &mut View, state: &Value) -> Result<(), String> {
         if set.len() > 2048 {
             return Err("too many layers".into());
         }
-        view.layer_visibility_cache = BaseSet::new(2048);
+        view.layer_visibility_cache = BaseSet::new(2048).map_err(|e| e.to_string())?;
         for raw in set {
             let pos = int(raw)?;
             let pos = usize::try_from(pos)
