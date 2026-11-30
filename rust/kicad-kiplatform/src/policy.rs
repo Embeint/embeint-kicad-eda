@@ -121,29 +121,16 @@ impl FromPolicyUInt for bool {
 /// type KiCad instantiates `GetPolicyEnum<T>` with (`common/kicad_curl/kicad_curl_easy.cpp`,
 /// Windows only).
 ///
-/// Minimum co-port: the type is owned by `include.application.pure.p005` (recorded in its
-/// notes). Its underlying type is `std::uint32_t`, so every `std::uint32_t` is a value; the
-/// value is kept as that integer with the three enumerators as constants.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct PolicyCurlSslRevoke(u32);
-
-impl PolicyCurlSslRevoke {
-    /// `POLICY_CURL_SSL_REVOKE::DEFAULT = 0`.
-    pub const DEFAULT: Self = Self(0);
-    /// `POLICY_CURL_SSL_REVOKE::BEST_EFFORT = 1`.
-    pub const BEST_EFFORT: Self = Self(1);
-    /// `POLICY_CURL_SSL_REVOKE::NONE = 2`.
-    pub const NONE: Self = Self(2);
-
-    /// `static_cast<std::uint32_t>( aValue )`.
-    pub const fn value(self) -> u32 {
-        self.0
-    }
-}
+/// Owned and ported by `include.application.pure.p005`
+/// ([`kicad_include_pure_p005::policy_keys::PolicyCurlSslRevoke`]); this crate first held it
+/// as a minimum co-port and now re-exports the owner's type. Its underlying type is
+/// `std::uint32_t`, so every `std::uint32_t` is a value.
+pub use kicad_include_pure_p005::policy_keys::PolicyCurlSslRevoke;
 
 impl FromPolicyUInt for PolicyCurlSslRevoke {
     fn from_policy_uint(value: u32) -> Self {
-        Self(value)
+        // static_cast<POLICY_CURL_SSL_REVOKE>( value ): every uint32_t is a value.
+        Self::from_value(value)
     }
 }
 
