@@ -60,8 +60,13 @@ is left to the unit that ports `GetAllClasses` and `Rebuild`.
 move assignment and `reset` (31 cases), both `TypeCast`s (30), the variant constructors (34).
 `include.application.ui.p013`: `UNITS_PROVIDER`'s constructor (786). The oracle runs the genuine
 pinned definitions for all of them (`properties-reference`), so each deferral is recorded
-against a real reference result. The subscription destructor is never part of a program: the
-Rust value models a subscription the reference never destroys.
+against a real reference result. The current corpus does not observe the subscription destructor:
+the oracle's `RunSubscription` keeps the subscriptions in an automatic `std::deque`, so their genuine
+destructors do run on return (`port/oracle/shims/properties_p002.cpp`), but only after the snapshot
+is taken, and no program registers a listener, so `UnregisterListener` finds nothing. Rust drops its
+vector with no `Drop`/unregistration effect. The destructor (in property_mgr.cpp,
+`common.properties.application.ui.p002`) and its unregistration effect remain a lifecycle gap for
+that unit, which must test a successful unregistration.
 
 ## Undefined inputs (controls)
 

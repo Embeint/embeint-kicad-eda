@@ -514,7 +514,9 @@ fn subscription(v: &Map<String, Value>) -> Result<Value, Error> {
         .iter()
         .map(|s| json!({"type": hex16(s.type_id()), "handle": hex16(s.handle())}))
         .collect();
-    // Destruction is not part of the program: the subscriptions are never destroyed here.
+    // The snapshot precedes destruction. The oracle's subscriptions are destroyed on return, but
+    // no program registers a listener, so their destructors' unregistration has no effect to
+    // compare; Rust's drop has none (see AUDIT.md).
     Ok(json!({ "subscriptions": out }))
 }
 
