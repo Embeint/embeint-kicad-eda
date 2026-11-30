@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright The KiCad Developers, see AUTHORS.txt for contributors.
+//! `include/board_design_settings_defaults.h`: the default board design settings. Each macro
+//! is a constant of the type its literal has (`double` unless written as an integer); lengths
+//! are millimetres unless stated.
+
+use crate::base_units::PCB_IU_SCALE;
+
+pub const DEFAULT_SILK_LINE_WIDTH: f64 = 0.1;
+pub const DEFAULT_COPPER_LINE_WIDTH: f64 = 0.2;
+pub const DEFAULT_EDGE_WIDTH: f64 = 0.05;
+pub const DEFAULT_COURTYARD_WIDTH: f64 = 0.05;
+pub const DEFAULT_LINE_WIDTH: f64 = 0.10;
+
+pub const DEFAULT_SILK_TEXT_SIZE: f64 = 1.0;
+pub const DEFAULT_COPPER_TEXT_SIZE: f64 = 1.5;
+pub const DEFAULT_TEXT_SIZE: f64 = 1.0;
+
+pub const DEFAULT_SILK_TEXT_WIDTH: f64 = 0.1;
+pub const DEFAULT_COPPER_TEXT_WIDTH: f64 = 0.30;
+pub const DEFAULT_TEXT_WIDTH: f64 = 0.15;
+
+/// Mils, for legacy purposes (`int`).
+pub const DEFAULT_DIMENSION_ARROW_LENGTH: i32 = 50;
+pub const DEFAULT_DIMENSION_EXTENSION_OFFSET: f64 = 0.5;
+
+/// Largest microvia stack pitch, in mm. Bounds the hop position arithmetic.
+pub const MAX_MICROVIA_STACK_PITCH_MM: f64 = 25.0;
+
+/// Board thickness, mainly for 3D view.
+pub const DEFAULT_BOARD_THICKNESS_MM: f64 = 1.6;
+
+pub const DEFAULT_PCB_EDGE_THICKNESS: f64 = 0.15;
+
+/// Soldermask to pad clearance. The default is 0 because usually board houses create a
+/// clearance depending on their fab process.
+pub const DEFAULT_SOLDERMASK_EXPANSION: f64 = 0.0;
+
+pub const DEFAULT_SOLDERMASK_TO_COPPER_CLEARANCE: f64 = 0.0;
+
+pub const DEFAULT_SOLDERMASK_MIN_WIDTH: f64 = 0.0;
+
+pub const DEFAULT_SOLDERPASTE_CLEARANCE: f64 = 0.0;
+pub const DEFAULT_SOLDERPASTE_RATIO: f64 = 0.0;
+
+pub const DEFAULT_CUSTOMTRACKWIDTH: f64 = 0.2;
+pub const DEFAULT_CUSTOMDPAIRWIDTH: f64 = 0.125;
+pub const DEFAULT_CUSTOMDPAIRGAP: f64 = 0.18;
+pub const DEFAULT_CUSTOMDPAIRVIAGAP: f64 = 0.18;
+
+pub const DEFAULT_MEANDER_SPACING: f64 = 0.6;
+pub const DEFAULT_DP_MEANDER_SPACING: f64 = 1.0;
+
+/// Overall min clearance.
+pub const DEFAULT_MINCLEARANCE: f64 = 0.0;
+/// Overall min connection width.
+pub const DEFAULT_MINCONNECTION: f64 = 0.0;
+/// Track width min value (mm).
+pub const DEFAULT_TRACKMINWIDTH: f64 = 0.2;
+/// Vias (not micro vias) min diameter.
+pub const DEFAULT_VIASMINSIZE: f64 = 0.5;
+/// Through holes (not micro vias) min drill diameter.
+pub const DEFAULT_MINTHROUGHDRILL: f64 = 0.3;
+/// Micro vias (not vias) min diameter.
+pub const DEFAULT_MICROVIASMINSIZE: f64 = 0.2;
+/// Micro vias (not vias) min drill diameter.
+pub const DEFAULT_MICROVIASMINDRILL: f64 = 0.1;
+/// Minimum web thickness between two drilled holes.
+pub const DEFAULT_HOLETOHOLEMIN: f64 = 0.25;
+/// Copper-to-hole clearance (from IPC level A).
+pub const DEFAULT_HOLECLEARANCE: f64 = 0.25;
+
+/// Clearance between copper items and edge cuts.
+pub const DEFAULT_COPPEREDGECLEARANCE: f64 = 0.5;
+/// A flag to indicate the legacy method (based on edge cut line thicknesses) should be used.
+pub const LEGACY_COPPEREDGECLEARANCE: f64 = -0.01;
+pub const DEFAULT_SILKCLEARANCE: f64 = 0.0;
+pub const DEFAULT_MINGROOVEWIDTH: f64 = 0.0;
+
+/// Fewer resolved spokes indicates a starved thermal (`int`).
+pub const DEFAULT_MINRESOLVEDSPOKES: i32 = 2;
+
+/// For arc approximation.
+pub const MINIMUM_ERROR_SIZE_MM: f64 = 0.001;
+/// For arc approximation.
+pub const MAXIMUM_ERROR_SIZE_MM: f64 = 0.1;
+
+/// `MAXIMUM_CLEARANCE`: `pcbIUScale.mmToIU( 500 )`, to prevent int-overflows (500000000).
+pub const MAXIMUM_CLEARANCE: i32 = match PCB_IU_SCALE.mm_to_iu(500.0) {
+    Ok(iu) => iu,
+    Err(_) => i32::MIN,
+};
+const _: () = assert!(MAXIMUM_CLEARANCE == 500_000_000);
+
+/// Minimal line width entered in a dialog.
+pub const MINIMUM_LINE_WIDTH_MM: f64 = 0.005;
+/// Max line width entered in a dialog.
+pub const MAXIMUM_LINE_WIDTH_MM: f64 = 100.0;
+
+pub const DEFAULT_PAD_THT_WIDTH_MM: f64 = 2.54;
+pub const DEFAULT_PAD_THT_HEIGHT_MM: f64 = 1.27;
+pub const DEFAULT_PAD_DRILL_DIAMETER_MM: f64 = 0.8;
+pub const DEFAULT_PAD_SMD_WIDTH_MM: f64 = 2.0;
+pub const DEFAULT_PAD_SMD_HEIGHT_MM: f64 = 1.0;
+pub const DEFAULT_PAD_APERTURE_HEIGHT_MM: f64 = 1.0;
+pub const DEFAULT_PAD_APERTURE_WIDTH_MM: f64 = 1.0;
+pub const DEFAULT_PAD_NPTH_DIAMETER_MM: f64 = 1.0;
+
+/// Every `double` macro with its name, in header order (for the constants comparison).
+pub const DOUBLES: &[(&str, f64)] = &[
+    ("DEFAULT_SILK_LINE_WIDTH", DEFAULT_SILK_LINE_WIDTH),
+    ("DEFAULT_COPPER_LINE_WIDTH", DEFAULT_COPPER_LINE_WIDTH),
+    ("DEFAULT_EDGE_WIDTH", DEFAULT_EDGE_WIDTH),
+    ("DEFAULT_COURTYARD_WIDTH", DEFAULT_COURTYARD_WIDTH),
+    ("DEFAULT_LINE_WIDTH", DEFAULT_LINE_WIDTH),
+    ("DEFAULT_SILK_TEXT_SIZE", DEFAULT_SILK_TEXT_SIZE),
+    ("DEFAULT_COPPER_TEXT_SIZE", DEFAULT_COPPER_TEXT_SIZE),
+    ("DEFAULT_TEXT_SIZE", DEFAULT_TEXT_SIZE),
+    ("DEFAULT_SILK_TEXT_WIDTH", DEFAULT_SILK_TEXT_WIDTH),
+    ("DEFAULT_COPPER_TEXT_WIDTH", DEFAULT_COPPER_TEXT_WIDTH),
+    ("DEFAULT_TEXT_WIDTH", DEFAULT_TEXT_WIDTH),
+    (
+        "DEFAULT_DIMENSION_EXTENSION_OFFSET",
+        DEFAULT_DIMENSION_EXTENSION_OFFSET,
+    ),
+    ("MAX_MICROVIA_STACK_PITCH_MM", MAX_MICROVIA_STACK_PITCH_MM),
+    ("DEFAULT_BOARD_THICKNESS_MM", DEFAULT_BOARD_THICKNESS_MM),
+    ("DEFAULT_PCB_EDGE_THICKNESS", DEFAULT_PCB_EDGE_THICKNESS),
+    ("DEFAULT_SOLDERMASK_EXPANSION", DEFAULT_SOLDERMASK_EXPANSION),
+    (
+        "DEFAULT_SOLDERMASK_TO_COPPER_CLEARANCE",
+        DEFAULT_SOLDERMASK_TO_COPPER_CLEARANCE,
+    ),
+    ("DEFAULT_SOLDERMASK_MIN_WIDTH", DEFAULT_SOLDERMASK_MIN_WIDTH),
+    (
+        "DEFAULT_SOLDERPASTE_CLEARANCE",
+        DEFAULT_SOLDERPASTE_CLEARANCE,
+    ),
+    ("DEFAULT_SOLDERPASTE_RATIO", DEFAULT_SOLDERPASTE_RATIO),
+    ("DEFAULT_CUSTOMTRACKWIDTH", DEFAULT_CUSTOMTRACKWIDTH),
+    ("DEFAULT_CUSTOMDPAIRWIDTH", DEFAULT_CUSTOMDPAIRWIDTH),
+    ("DEFAULT_CUSTOMDPAIRGAP", DEFAULT_CUSTOMDPAIRGAP),
+    ("DEFAULT_CUSTOMDPAIRVIAGAP", DEFAULT_CUSTOMDPAIRVIAGAP),
+    ("DEFAULT_MEANDER_SPACING", DEFAULT_MEANDER_SPACING),
+    ("DEFAULT_DP_MEANDER_SPACING", DEFAULT_DP_MEANDER_SPACING),
+    ("DEFAULT_MINCLEARANCE", DEFAULT_MINCLEARANCE),
+    ("DEFAULT_MINCONNECTION", DEFAULT_MINCONNECTION),
+    ("DEFAULT_TRACKMINWIDTH", DEFAULT_TRACKMINWIDTH),
+    ("DEFAULT_VIASMINSIZE", DEFAULT_VIASMINSIZE),
+    ("DEFAULT_MINTHROUGHDRILL", DEFAULT_MINTHROUGHDRILL),
+    ("DEFAULT_MICROVIASMINSIZE", DEFAULT_MICROVIASMINSIZE),
+    ("DEFAULT_MICROVIASMINDRILL", DEFAULT_MICROVIASMINDRILL),
+    ("DEFAULT_HOLETOHOLEMIN", DEFAULT_HOLETOHOLEMIN),
+    ("DEFAULT_HOLECLEARANCE", DEFAULT_HOLECLEARANCE),
+    ("DEFAULT_COPPEREDGECLEARANCE", DEFAULT_COPPEREDGECLEARANCE),
+    ("LEGACY_COPPEREDGECLEARANCE", LEGACY_COPPEREDGECLEARANCE),
+    ("DEFAULT_SILKCLEARANCE", DEFAULT_SILKCLEARANCE),
+    ("DEFAULT_MINGROOVEWIDTH", DEFAULT_MINGROOVEWIDTH),
+    ("MINIMUM_ERROR_SIZE_MM", MINIMUM_ERROR_SIZE_MM),
+    ("MAXIMUM_ERROR_SIZE_MM", MAXIMUM_ERROR_SIZE_MM),
+    ("MINIMUM_LINE_WIDTH_MM", MINIMUM_LINE_WIDTH_MM),
+    ("MAXIMUM_LINE_WIDTH_MM", MAXIMUM_LINE_WIDTH_MM),
+    ("DEFAULT_PAD_THT_WIDTH_MM", DEFAULT_PAD_THT_WIDTH_MM),
+    ("DEFAULT_PAD_THT_HEIGHT_MM", DEFAULT_PAD_THT_HEIGHT_MM),
+    (
+        "DEFAULT_PAD_DRILL_DIAMETER_MM",
+        DEFAULT_PAD_DRILL_DIAMETER_MM,
+    ),
+    ("DEFAULT_PAD_SMD_WIDTH_MM", DEFAULT_PAD_SMD_WIDTH_MM),
+    ("DEFAULT_PAD_SMD_HEIGHT_MM", DEFAULT_PAD_SMD_HEIGHT_MM),
+    (
+        "DEFAULT_PAD_APERTURE_HEIGHT_MM",
+        DEFAULT_PAD_APERTURE_HEIGHT_MM,
+    ),
+    (
+        "DEFAULT_PAD_APERTURE_WIDTH_MM",
+        DEFAULT_PAD_APERTURE_WIDTH_MM,
+    ),
+    ("DEFAULT_PAD_NPTH_DIAMETER_MM", DEFAULT_PAD_NPTH_DIAMETER_MM),
+];
+
+/// Every `int` macro with its name, in header order.
+pub const INTS: &[(&str, i32)] = &[
+    (
+        "DEFAULT_DIMENSION_ARROW_LENGTH",
+        DEFAULT_DIMENSION_ARROW_LENGTH,
+    ),
+    ("DEFAULT_MINRESOLVEDSPOKES", DEFAULT_MINRESOLVEDSPOKES),
+    ("MAXIMUM_CLEARANCE", MAXIMUM_CLEARANCE),
+];
