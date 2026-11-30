@@ -33,7 +33,11 @@
 //   Manager<T>::m_manage_fn instantiations are distinct from this file's (a harness construct
 //   standing for a shared library), so any_cast<T> here accepts it only by its type's
 //   hash_code; "same_manager" compares two slots' private m_manager (read from the object
-//   representation, as ki::any has no accessor).
+//   representation, as ki::any has no accessor). The module's "probe" object is its own
+//   anonymous-namespace Probe, a distinct type with the same mangled name (so the same
+//   hash_code) as this file's Probe; the "probe" pointer cast reports only whether
+//   any_cast<Probe> returns nullptr, never reading through the pointer (which would read the
+//   module's object through another type: undefined).
 // - "schema_validator": the genuine pinned JSON_SCHEMA_VALIDATOR( const nlohmann::json& ) and
 //   Validate (common/json_schema_validator.cpp, json-schema-validator-reference) with the
 //   header's default aInitialUri and a recording error handler, then the defaulted destructor.
@@ -286,6 +290,14 @@ using include_pure_p003::SMALL;
 using include_pure_p003::THROWING_MOVE;
 
 constexpr const char* INCLUDE_PURE_UNIT = "include.application.pure.p003";
+
+/// This translation unit's Probe: a distinct type from the second module's own
+/// anonymous-namespace Probe, with the same mangled name and so the same hash_code. Only ever a
+/// pointer any_cast target.
+struct Probe
+{
+    int value;
+};
 
 /// The type a std::in_place_type_t tag names.
 template <typename>
@@ -1157,6 +1169,14 @@ JSON castPtr( const std::string& aTarget, ki::any* aAny, bool aConst )
         return null ? JSON() : JSON( "non-null" );
     }
 
+    if( aTarget == "probe" )
+    {
+        // Accepted by the hash for the module's Probe; only the pointer is observed.
+        const bool null = aConst ? ki::any_cast<Probe>( constAny ) == nullptr
+                                 : ki::any_cast<Probe>( aAny ) == nullptr;
+        return null ? JSON() : JSON( "non-null" );
+    }
+
     if( aTarget == "unique_ptr" )
     {
         const bool null = aConst ? ki::any_cast<std::unique_ptr<int>>( constAny ) == nullptr
@@ -1188,14 +1208,14 @@ std::string readType( const JSON& aValue )
 }
 
 
-/// A pointer any_cast target: a value type, const int, const SMALL, int[2], function or
-/// unique_ptr.
+/// A pointer any_cast target: a value type, const int, const SMALL, int[2], function,
+/// unique_ptr or probe.
 std::string readTarget( const JSON& aValue )
 {
     const std::string target = readString( aValue );
 
     if( target == "const int" || target == "const SMALL" || target == "int[2]"
-        || target == "function" || target == "unique_ptr" )
+        || target == "function" || target == "unique_ptr" || target == "probe" )
     {
         return target;
     }
@@ -1350,7 +1370,9 @@ JSON runAny( const JSON& aInput )
             // The any is made by the second module, then moved into the slot.
             checkKeys( step, { "op", "slot", "type", "args" } );
             const int         s = readSlot( step.at( "slot" ), nslots );
-            const std::string type = readType( step.at( "type" ) );
+            const std::string type = readString( step.at( "type" ) ) == "probe"
+                                             ? std::string( "probe" )
+                                             : readType( step.at( "type" ) );
 
             if( recordType( type ) )
                 refuse( "type has no module constructor" );
@@ -1358,7 +1380,12 @@ JSON runAny( const JSON& aInput )
             const JSON& args = object( step.at( "args" ) );
             ki::any     tmp;
 
-            if( type == "int" )
+            if( type == "probe" )
+            {
+                checkKeys( args, { "value" } );
+                IncludePureP003ModuleProbe( &tmp, readInt( args.at( "value" ) ) );
+            }
+            else if( type == "int" )
             {
                 checkKeys( args, { "value" } );
                 IncludePureP003ModuleInt( &tmp, readInt( args.at( "value" ) ) );

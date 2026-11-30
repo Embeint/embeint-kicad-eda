@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::*;
 
-const CASES: usize = 816;
+const CASES: usize = 817;
 const DEFERRED: usize = 13;
-const CONTROLS: usize = 104;
+const CONTROLS: usize = 108;
 
 fn request(input: Value) -> String {
     json!({"unit": UNIT, "case": "t", "input": input}).to_string()

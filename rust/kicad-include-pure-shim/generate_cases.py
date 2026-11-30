@@ -757,6 +757,54 @@ def build():
         {'op': 'same_manager', 'a': 0}]}, 'unexpected or missing field')
     malformed('any-same-manager-range', {'op': 'any', 'slots': 2, 'steps': [
         {'op': 'same_manager', 'a': 0, 'b': 2}]}, 'integer out of range')
+
+    # -----------------------------------------------------------------------------------------
+    # An equal hash_code of distinct types (appended after every earlier case and control). The
+    # second module's "probe" object is its own anonymous-namespace Probe, and the adapter has
+    # another: two types with the same mangled name N12_GLOBAL__N_15ProbeE, so the same
+    # hash_code, and distinct managers. any_cast<Probe> accepts the module's object by the hash
+    # and returns a non-null pointer, which is defined; the "probe" target observes only that
+    # pointer (reading through it would be undefined, and no request reads a Probe).
+    def probe_ptr(s, c=True):
+        return {'op': 'cast_ptr', 'slot': s, 'target': 'probe', 'const': c}
+
+    small = {'value': 3, 'poison': False}
+    any_case('any-module-probe', 4, [
+        {'op': 'module', 'slot': 0, 'type': 'probe', 'args': {'value': 42}},
+        {'op': 'type', 'slot': 0}, {'op': 'has_value', 'slot': 0},
+        probe_ptr(0, True), probe_ptr(0, False)]
+        + [{'op': 'cast_ptr', 'slot': 0, 'target': tg, 'const': c} for tg in TARGETS
+           for c in (True, False)]
+        + [{'op': op, 'slot': 0, 'type': ty, 'const': c} for op in ('cast_ref', 'cast_copy')
+           for ty in TYPES for c in (True, False)]
+        + [{'op': op, 'slot': 0, 'type': ty} for op in ('cast_rref', 'cast_move') for ty in TYPES]
+        + [{'op': 'module', 'slot': 1, 'type': 'int', 'args': {'value': 42}},
+           {'op': 'in_place', 'slot': 2, 'type': 'SMALL', 'args': small},
+           probe_ptr(1, True), probe_ptr(1, False), probe_ptr(2, True), probe_ptr(None, True),
+           probe_ptr(None, False),
+           {'op': 'same_manager', 'a': 0, 'b': 1}, {'op': 'same_manager', 'a': 0, 'b': 0},
+           {'op': 'copy_construct', 'slot': 3, 'from': 0}, {'op': 'same_manager', 'a': 3, 'b': 0},
+           probe_ptr(3, False),
+           {'op': 'swap', 'a': 0, 'b': 2}, probe_ptr(0), probe_ptr(2, False),
+           {'op': 'same_manager', 'a': 2, 'b': 3}, {'op': 'type', 'slot': 0},
+           {'op': 'move_assign', 'a': 1, 'b': 2}, {'op': 'type', 'slot': 1},
+           probe_ptr(1, False), {'op': 'has_value', 'slot': 2}, probe_ptr(2),
+           {'op': 'copy_assign', 'a': 2, 'b': 3}, {'op': 'same_manager', 'a': 2, 'b': 1},
+           probe_ptr(2),
+           {'op': 'module', 'slot': 0, 'type': 'probe', 'args': {'value': -7}},
+           {'op': 'same_manager', 'a': 0, 'b': 3}, probe_ptr(0, False),
+           {'op': 'emplace', 'slot': 3, 'type': 'int', 'args': {'value': 1}}, probe_ptr(3),
+           {'op': 'reset', 'slot': 1}, probe_ptr(1), {'op': 'type', 'slot': 1},
+           {'op': 'destroy', 'slot': 0}, probe_ptr(0)])
+    malformed('any-module-probe-args', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 0, 'type': 'probe', 'args': {'value': 1, 'poison': False}}]},
+              'unexpected or missing field')
+    malformed('any-probe-in-place', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'in_place', 'slot': 0, 'type': 'probe', 'args': {'value': 1}}]}, 'unknown type')
+    malformed('any-probe-cast-ref', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'cast_ref', 'slot': 0, 'type': 'probe', 'const': True}]}, 'unknown type')
+    malformed('any-probe-cast-copy', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'cast_copy', 'slot': 0, 'type': 'probe', 'const': False}]}, 'unknown type')
     return cases, controls
 
 
