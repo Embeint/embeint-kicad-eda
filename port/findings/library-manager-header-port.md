@@ -33,6 +33,11 @@ parallel type.
 4. `~LIBRARY_MANAGER` (p002) destroys the adapters before the tables and row cache. A destructor
    cannot be deferred, so `Drop for LibraryManager` carries that order; recorded as a co-port in
    the p002 record.
+4a. `~LIBRARY_MANAGER_ADAPTER` (p002) has an empty body, after which C++ destroys the members in
+   reverse declaration order: the futures, `m_loading`, `m_heldGlobalLibs`, then `m_libraries`. Rust
+   would drop its fields the other way round, so `Drop for LibraryManagerAdapterState` co-ports that
+   order (a held global plugin goes before the project cache's), unit-tested; no corpus case observes
+   it.
 5. Moves of `LIB_DATA` are observable through plugin destruction and moved-from members. The port
    models libstdc++ 13 (the oracle's library): moved-from `wxString`s (`std::wstring` move, which
    wxWidgets 3.2 forwards) and vectors are empty, an engaged `std::optional<LIBRARY_ERROR>` stays

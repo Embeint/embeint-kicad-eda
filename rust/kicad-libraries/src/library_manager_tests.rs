@@ -257,3 +257,23 @@ mod fixture {
         Ok(())
     }
 }
+
+/// `~LIBRARY_MANAGER_ADAPTER()` destroys its members in reverse declaration order, so a plugin
+/// held for a global table goes before the project cache's.
+#[cfg(feature = "fixture")]
+#[test]
+fn adapter_state_destroys_held_globals_before_libraries() {
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut state = LibraryManagerAdapterState::fixture(LibraryManagerHandle(1));
+    let mut project = LibData::new();
+    project.plugin = Plugin::boxed("project", &log);
+    state.libraries.insert(text(&[0x70]), project);
+    let mut held = LibData::new();
+    held.plugin = Plugin::boxed("held-global", &log);
+    state.held_global_libs.push((text(&[0x67]), held));
+    drop(state);
+    assert_eq!(
+        log.borrow().as_slice(),
+        &[String::from("held-global"), String::from("project")]
+    );
+}

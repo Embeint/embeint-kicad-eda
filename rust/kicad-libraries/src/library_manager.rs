@@ -445,6 +445,22 @@ pub struct LibraryManagerAdapterState {
     pub load_total: u64,
 }
 
+/// `~LIBRARY_MANAGER_ADAPTER()`: its body (`library_manager.cpp`, unit
+/// [`LIBRARY_MANAGER_CPP_UNIT`]) is empty, after which C++ destroys the members in reverse
+/// declaration order. A Rust destructor cannot be deferred, so this co-ports that order: the
+/// futures, then `m_loading`, then `m_heldGlobalLibs` and only then `m_libraries`, so a plugin
+/// held for a global table is destroyed before the project cache's plugins (Rust's own field
+/// order would destroy them the other way round). The remaining members have no observable
+/// destruction.
+impl Drop for LibraryManagerAdapterState {
+    fn drop(&mut self) {
+        drop(core::mem::take(&mut self.futures));
+        drop(core::mem::take(&mut self.loading));
+        drop(core::mem::take(&mut self.held_global_libs));
+        drop(core::mem::take(&mut self.libraries));
+    }
+}
+
 impl LibraryManagerAdapterState {
     /// `LIBRARY_MANAGER_ADAPTER( LIBRARY_MANAGER& aManager )`: out-of-line in
     /// `library_manager.cpp` (unit [`LIBRARY_MANAGER_CPP_UNIT`]).
