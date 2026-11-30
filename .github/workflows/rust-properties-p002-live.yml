@@ -3,17 +3,16 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      # The unit's Rust closure and source includes, the scripts the job runs and what they
-      # read, the shared oracle harness, this adapter and its reference, and the records.
-      - rust/kicad-properties/**
-      - rust/kicad-properties-shim/**
-      - rust/kicad-map-helpers/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-difftest/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-properties-shim/**
+      - rust/kicad-properties/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - .gitattributes
-      - port/.gitattributes
       - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
       - port/oracle/audit.py
@@ -25,19 +24,22 @@ on:
       - port/oracle/protocol.h
       - port/oracle/registry.cpp
       - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
-      # What the build's ctest step runs and reads.
-      - port/oracle/test_*
-      - port/oracle/*.json
-      - port/oracle/*.jsonl
-      - port/oracle/check_resistor_reference.py
-      - port/oracle/generate_resistor_escaped_keys.py
-      - port/oracle/fixtures/resistor-private-keys*
-      - port/oracle/shims/properties_p002.cpp
       - port/oracle/fixtures/properties-p002-controls.jsonl
+      - port/oracle/shims/properties_p002.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/include.properties.application.ui.p002.jsonl
+      - port/goldens/include.properties.application.ui.p002.jsonl
+      - port/goldens/evidence/include.properties.application.ui.p002*
       - port/units/include.properties.application.ui.p002.toml
       - .github/workflows/rust-properties-p002-live.yml
+      # Further inputs of this job the derivation cannot see.
+      - port/oracle/check_resistor_reference.py
+      - port/oracle/generate_resistor_escaped_keys.py
   workflow_dispatch:
 permissions:
   contents: read
