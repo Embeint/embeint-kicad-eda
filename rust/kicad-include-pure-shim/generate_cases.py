@@ -666,6 +666,97 @@ def build():
         {'op': 'emplace', 'slot': 0, 'type': 'int', 'args': 1}]}, 'expected object')
     malformed('schema-type', {'op': 'schema_validator', 'schema': [], 'instance': 1},
               'expected object')
+
+    # -----------------------------------------------------------------------------------------
+    # ki_any.h with a second module's managers (appended after every earlier case and control,
+    # so those stay a byte-identical prefix). "module" objects are made by the adapter's
+    # second ki::any module, whose Manager<T>::m_manage_fn are not the adapter's: any_cast
+    # accepts them only through the equal type hash_code.
+    MODULE_TYPES = ['int', 'double', 'vector']
+
+    def module_step(nslots):
+        s = rng.randrange(nslots)
+        other = rng.randrange(nslots)
+        kind = rng.choice(['module', 'module', 'module', 'same_manager', 'same_manager'])
+        if kind == 'same_manager':
+            return {'op': kind, 'a': s, 'b': other}
+        t = rng.choice(MODULE_TYPES)
+        return {'op': kind, 'slot': s, 'type': t, 'args': place_args(t)}
+
+    for t in MODULE_TYPES:
+        a = place_args(t)
+        others = [o for o in TYPES if o != t]
+        any_case(f'any-module-scenario-{t}', 4, [
+            {'op': 'module', 'slot': 0, 'type': t, 'args': a},
+            {'op': 'in_place', 'slot': 1, 'type': t, 'args': place_args(t)},
+            {'op': 'same_manager', 'a': 0, 'b': 1}, {'op': 'same_manager', 'a': 0, 'b': 0},
+            {'op': 'type', 'slot': 0}, {'op': 'type', 'slot': 1}, {'op': 'has_value', 'slot': 0},
+            {'op': 'cast_ptr', 'slot': 0, 'target': t, 'const': True},
+            {'op': 'cast_ptr', 'slot': 0, 'target': t, 'const': False},
+            {'op': 'cast_ref', 'slot': 0, 'type': t, 'const': True},
+            {'op': 'cast_ref', 'slot': 0, 'type': t, 'const': False},
+            {'op': 'cast_copy', 'slot': 0, 'type': t, 'const': True},
+            {'op': 'cast_copy', 'slot': 0, 'type': t, 'const': False},
+            {'op': 'cast_rref', 'slot': 0, 'type': t}]
+            + [{'op': 'cast_ptr', 'slot': 0, 'target': o, 'const': True} for o in others]
+            + [{'op': 'cast_ref', 'slot': 0, 'type': o, 'const': False} for o in others]
+            + [{'op': 'copy_construct', 'slot': 2, 'from': 0},
+               {'op': 'same_manager', 'a': 2, 'b': 0}, {'op': 'same_manager', 'a': 2, 'b': 1},
+               {'op': 'cast_copy', 'slot': 2, 'type': t, 'const': True},
+               {'op': 'move_construct', 'slot': 3, 'from': 2},
+               {'op': 'same_manager', 'a': 3, 'b': 0}, {'op': 'has_value', 'slot': 2},
+               {'op': 'same_manager', 'a': 2, 'b': 2},
+               {'op': 'cast_move', 'slot': 0, 'type': t},
+               {'op': 'cast_ptr', 'slot': 0, 'target': t, 'const': True},
+               {'op': 'swap', 'a': 1, 'b': 3}, {'op': 'same_manager', 'a': 1, 'b': 0},
+               {'op': 'cast_ref', 'slot': 1, 'type': t, 'const': True},
+               {'op': 'copy_assign', 'a': 3, 'b': 0}, {'op': 'same_manager', 'a': 3, 'b': 0},
+               {'op': 'emplace', 'slot': 0, 'type': t, 'args': place_args(t)},
+               {'op': 'same_manager', 'a': 0, 'b': 3}, {'op': 'same_manager', 'a': 0, 'b': 2},
+               {'op': 'reset', 'slot': 3}, {'op': 'reset', 'slot': 2},
+               {'op': 'same_manager', 'a': 3, 'b': 2},
+               {'op': 'module', 'slot': 2, 'type': t, 'args': a},
+               {'op': 'assign_value', 'slot': 2, 'type': t, 'args': value_args(t), 'rvalue': True},
+               {'op': 'same_manager', 'a': 2, 'b': 0},
+               {'op': 'module', 'slot': 1, 'type': t, 'args': a},
+               {'op': 'move_assign', 'a': 3, 'b': 1}, {'op': 'same_manager', 'a': 3, 'b': 0},
+               {'op': 'cast_ptr', 'slot': 3, 'target': t, 'const': False},
+               {'op': 'destroy', 'slot': 3}, {'op': 'same_manager', 'a': 3, 'b': 0}])
+    any_case('any-module-casts', 3, [
+        {'op': 'module', 'slot': 0, 'type': 'int', 'args': {'value': 42}},
+        {'op': 'module', 'slot': 1, 'type': 'double', 'args': {'bits': hex64(0x4045000000000000)}},
+        {'op': 'module', 'slot': 2, 'type': 'vector', 'args': {'count': 3, 'value': -7}}]
+        + [{'op': 'cast_ptr', 'slot': s, 'target': tg, 'const': c} for s in (0, 1, 2)
+           for tg in TARGETS for c in (True, False)]
+        + [{'op': op, 'slot': s, 'type': ty, 'const': c} for op in ('cast_ref', 'cast_copy')
+           for s in (0, 1, 2) for ty in TYPES for c in (True, False)]
+        + [{'op': op, 'slot': s, 'type': ty} for op in ('cast_rref', 'cast_move')
+           for s in (0, 1, 2) for ty in TYPES])
+    for c in range(20):
+        nslots = rng.randrange(1, 9)
+        steps = [module_step(nslots) if rng.randrange(3) == 0 else any_step(nslots)
+                 for _ in range(rng.randrange(1, 60))]
+        any_case(f'any-module-random-{c:02d}', nslots, steps)
+    malformed('any-module-record', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 0, 'type': 'SMALL', 'args': {'value': 1, 'poison': False}}]},
+              'type has no module constructor')
+    malformed('any-module-type', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 0, 'type': 'long', 'args': {'value': 1}}]}, 'unknown type')
+    malformed('any-module-args-keys', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 0, 'type': 'vector', 'args': {'list': [1]}}]},
+              'unexpected or missing field')
+    malformed('any-module-vector-count', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 0, 'type': 'vector', 'args': {'count': 65, 'value': 0}}]},
+              'integer out of range')
+    malformed('any-module-args-type', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 0, 'type': 'int', 'args': 1}]}, 'expected object')
+    malformed('any-module-slot-range', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'module', 'slot': 1, 'type': 'int', 'args': {'value': 1}}]},
+              'integer out of range')
+    malformed('any-same-manager-keys', {'op': 'any', 'slots': 1, 'steps': [
+        {'op': 'same_manager', 'a': 0}]}, 'unexpected or missing field')
+    malformed('any-same-manager-range', {'op': 'any', 'slots': 2, 'steps': [
+        {'op': 'same_manager', 'a': 0, 'b': 2}]}, 'integer out of range')
     return cases, controls
 
 
