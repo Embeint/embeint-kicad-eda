@@ -404,10 +404,10 @@ list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_UNIX_UI_P001_SHIM}" )
 # unix application ui adapter included, so none of its weak template copies (JSON helpers)
 # is selected ahead of an earlier adapter's. It compiles the pinned wayland-scanner header, and
 # the executable compiles the pinned, unchanged .c, against the system libwayland-client headers
-# (libwayland-dev). That package is not in the locked reference environment, so both are built
-# only when pkg-config finds wayland-client; without it the oracle omits this one unit, every
-# other adapter is unchanged, and the unit's own live workflow (which installs libwayland-dev)
-# and the rust-port gate compare it.
+# (libwayland-dev, locked in the reference environment since candidate-3 as a GTK 3 dependency).
+# Both are built only when pkg-config finds wayland-client; without it the oracle omits this one
+# unit, every other adapter is unchanged, and the unit's own live workflow (which installs
+# libwayland-dev) and the rust-port gate compare it.
 set( KIPLATFORM_WXGTK_P001_SHIM "${ORACLE_OVERLAY}/shims/kiplatform_wxgtk_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${KIPLATFORM_WXGTK_P001_SHIM}" )
 pkg_check_modules( ORACLE_WAYLAND_CLIENT QUIET IMPORTED_TARGET wayland-client )
@@ -484,10 +484,11 @@ set_source_files_properties( "${ORACLE_OVERLAY}/reference/common_p001_locale_io.
 # common.application.pure.p001 adapter included, so none of its weak template copies (JSON helpers)
 # is selected ahead of an earlier adapter's. reference/kinng_recorded.cpp compiles the pinned,
 # unchanged libs/kinng/src/kinng.cpp against the system nng headers (libnng-dev) with its nng calls
-# and wxLogTrace renamed to recorders; nothing of libnng is linked. That package is not in the
-# locked reference environment, so both are built only when its headers are found; without them the
-# oracle omits the kinng units, every other adapter is unchanged, and the units' own live workflow
-# (which installs libnng-dev and requires the adapter) and the rust-port gate compare them.
+# and wxLogTrace renamed to recorders; nothing of libnng is linked. That package is locked in the
+# reference environment since candidate-4. Both are built only when its headers are found; without
+# them the oracle omits the kinng units, every other adapter is unchanged, and the units' own live
+# workflow (which installs libnng-dev and requires the adapter) and the rust-port gate compare
+# them.
 set( KINNG_INCLUDE_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_include_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${KINNG_INCLUDE_P001_SHIM}" )
 set( KINNG_SRC_P001_SHIM "${ORACLE_OVERLAY}/shims/kinng_src_p001.cpp" )

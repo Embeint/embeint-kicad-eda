@@ -50,10 +50,12 @@ unchanged and links the system libwayland-client, whose `wl_pointer_interface`,
 files; `audit.py` requires the adapter, the `.c` compilation and the libwayland-client link
 together or none of them.
 
-The headers, `wayland-client.pc` and the link library come from `libwayland-dev`. The locked
-reference environment (candidate-2) has only `libwayland-client0`, and the shared apt list does
-not install the dev package (on the hosted runner it arrives only with `libgtk-3-dev`). Adding it
-to the image lock is a shared policy change, so it is not done here. Instead:
+The headers, `wayland-client.pc` and the link library come from `libwayland-dev`. When this unit
+was ported the locked reference environment (candidate-2) had only `libwayland-client0`, and the
+shared apt list does not install the dev package (on the hosted runner it arrives only with
+`libgtk-3-dev`). Adding it to the image lock is a shared policy change, so it was not done here.
+candidate-3 then requested `libgtk-3-dev` for another unit, and its closure locks
+`libwayland-dev` `1.22.0-2.1build1` (see `port/reference-env/README.md`). Instead:
 
 - CMake builds this adapter only when pkg-config finds `wayland-client`; otherwise the oracle omits
   this unit and every other adapter and build is unchanged.
@@ -62,10 +64,13 @@ to the image lock is a shared policy change, so it is not done here. Instead:
   present and no real `wl_proxy_*` function is referenced.
 - `.github/workflows/rust-port.yml` installs `libwayland-dev` in its oracle step, because that
   gate compares every unit's corpus against one oracle.
-- A reference-image difftest (`rust-port-reference-env` with `with_difftest`) builds the oracle
-  without this adapter, so its all-corpus goldens policy check fails on this unit (every request
-  is an oracle error); it does not pass by leaving the unit out. That run stays red for this unit
-  until `libwayland-dev` joins a future lock.
+- A reference-image difftest (`rust-port-reference-env` with `with_difftest`) of candidate-2
+  built the oracle without this adapter, so its all-corpus goldens policy check failed on this
+  unit (every request is an oracle error); it does not pass by leaving the unit out. The
+  candidate-3 and candidate-4 images include `libwayland-dev`, and the candidate-3 oracle
+  configured this adapter (wayland-client 1.22.0) in
+  [run 46324151602](https://github.com/Embeint/embeint-kicad-eda/actions/runs/46324151602); that
+  run stopped at the kinng header unit before reaching this one.
 
 ## Local results
 

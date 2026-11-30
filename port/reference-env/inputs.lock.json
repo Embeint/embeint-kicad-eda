@@ -34,8 +34,8 @@
     "source_revision": "3160ed726dafb8da2af14f4a2b3420c9e9886fb6",
     "tag": "noble-20261110.1"
   },
-  "candidate": "candidate-3",
-  "candidate_sha256": "4edaf6e1713911f81a757d9cec316167d0101909cd07c571c5d2869a6df886a1",
+  "candidate": "candidate-4",
+  "candidate_sha256": "773a42d201ef2d98297609e0ac528a348eca89b511ada8570258483bb9cb23b7",
   "generated_by": "port/reference-env/tools/lock_inputs.py",
   "libm": {
     "build_id": "f772fc0c42a75e38f138f8b66f1ebc8aad060525",
@@ -2619,6 +2619,34 @@
       },
       {
         "architecture": "amd64",
+        "name": "libmbedcrypto7t64",
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
+        "name": "libmbedtls-dev",
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
+        "name": "libmbedtls14t64",
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
+        "name": "libmbedx509-1t64",
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
         "name": "libmd0",
         "source": "libmd",
         "source_version": "1.1.0-2build1.1",
@@ -2672,6 +2700,20 @@
         "source": "nghttp2",
         "source_version": "1.59.0-1ubuntu0.4",
         "version": "1.59.0-1ubuntu0.4"
+      },
+      {
+        "architecture": "amd64",
+        "name": "libnng-dev",
+        "source": "nng",
+        "source_version": "1.7.2-1build2",
+        "version": "1.7.2-1build2"
+      },
+      {
+        "architecture": "amd64",
+        "name": "libnng1",
+        "source": "nng",
+        "source_version": "1.7.2-1build2",
+        "version": "1.7.2-1build2"
       },
       {
         "architecture": "amd64",
@@ -6912,6 +6954,62 @@
       },
       {
         "architecture": "amd64",
+        "filename": "pool/universe/m/mbedtls/libmbedcrypto7t64_2.28.8-1_amd64.deb",
+        "name": "libmbedcrypto7t64",
+        "replaces_base_version": null,
+        "requested": false,
+        "sha256": "1f0b795a2274f68edddaf2567d738fcee43383c2c4ba802d54ba3b710bbb3228",
+        "size": 209262,
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/universe/m/mbedtls/libmbedcrypto7t64_2.28.8-1_amd64.deb",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
+        "filename": "pool/universe/m/mbedtls/libmbedtls-dev_2.28.8-1_amd64.deb",
+        "name": "libmbedtls-dev",
+        "replaces_base_version": null,
+        "requested": false,
+        "sha256": "9b73a681ed56f8572fcc951325bc1e9107c1fe7f3ee224f44270b9191af16e52",
+        "size": 650932,
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/universe/m/mbedtls/libmbedtls-dev_2.28.8-1_amd64.deb",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
+        "filename": "pool/universe/m/mbedtls/libmbedtls14t64_2.28.8-1_amd64.deb",
+        "name": "libmbedtls14t64",
+        "replaces_base_version": null,
+        "requested": false,
+        "sha256": "64a732580a3b58ddc574a819505cf0e2de150da3d2fbf37b7e60e305de7b50bd",
+        "size": 82224,
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/universe/m/mbedtls/libmbedtls14t64_2.28.8-1_amd64.deb",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
+        "filename": "pool/universe/m/mbedtls/libmbedx509-1t64_2.28.8-1_amd64.deb",
+        "name": "libmbedx509-1t64",
+        "replaces_base_version": null,
+        "requested": false,
+        "sha256": "12362c7ac8693dadbb9e0aa1e0a5a5eaba1d5d47034c1624725e82c2a486813e",
+        "size": 46564,
+        "source": "mbedtls",
+        "source_version": "2.28.8-1",
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/universe/m/mbedtls/libmbedx509-1t64_2.28.8-1_amd64.deb",
+        "version": "2.28.8-1"
+      },
+      {
+        "architecture": "amd64",
         "filename": "pool/main/u/util-linux/libmount-dev_2.39.3-9ubuntu6.6_amd64.deb",
         "name": "libmount-dev",
         "replaces_base_version": null,
@@ -6965,6 +7063,34 @@
         "suite": "noble-updates",
         "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/main/n/nghttp2/libnghttp2-14_1.59.0-1ubuntu0.4_amd64.deb",
         "version": "1.59.0-1ubuntu0.4"
+      },
+      {
+        "architecture": "amd64",
+        "filename": "pool/universe/n/nng/libnng-dev_1.7.2-1build2_amd64.deb",
+        "name": "libnng-dev",
+        "replaces_base_version": null,
+        "requested": true,
+        "sha256": "3f289502c2181231fedf6417b3bfc1e6d3ab84ea3d739c0bef1faeb76d4d5b2f",
+        "size": 236172,
+        "source": "nng",
+        "source_version": "1.7.2-1build2",
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/universe/n/nng/libnng-dev_1.7.2-1build2_amd64.deb",
+        "version": "1.7.2-1build2"
+      },
+      {
+        "architecture": "amd64",
+        "filename": "pool/universe/n/nng/libnng1_1.7.2-1build2_amd64.deb",
+        "name": "libnng1",
+        "replaces_base_version": null,
+        "requested": false,
+        "sha256": "92b7f377f7874bec3b9c8eae9be1ae37baa5616a58438462cb18b7af3a9baee6",
+        "size": 163404,
+        "source": "nng",
+        "source_version": "1.7.2-1build2",
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z/pool/universe/n/nng/libnng1_1.7.2-1build2_amd64.deb",
+        "version": "1.7.2-1build2"
       },
       {
         "architecture": "amd64",
@@ -9577,5 +9703,5 @@
       "size": 336056
     }
   ],
-  "verification_plan_sha256": "948be5f3b3125972dedf4d00003269502ef5467adbe076974236282694be7c6d"
+  "verification_plan_sha256": "1b98274fb8131f96b4bd83b3c3c2552af2be9b924311bd388ed37aa16500e900"
 }

@@ -61,12 +61,16 @@ read through explicit-instantiation member access, as `resistors_access.cpp` doe
 `shims/kinng_include_p001.cpp` constructs servers with the genuine constructor and observes
 `SetCallback` by calling the stored `m_callback` directly.
 
-libnng-dev is not in the locked reference image. CMake builds the adapter only when the nng
-headers are found; without them the oracle omits the kinng units and nothing else changes. The
-unit's live workflow installs libnng-dev and fails unless the adapter, the pinned `kinng.cpp`
-and no nng symbol are present. The rust-port gate compares every unit's corpus, so its oracle
-apt line gains libnng-dev. Known gap: a reference-image difftest (`rust-port-reference-env`
-with `with_difftest`) lacks the kinng units until libnng-dev joins a future lock.
+CMake builds the adapter only when the nng headers are found; without them the oracle omits
+the kinng units and nothing else changes. The unit's live workflow installs libnng-dev and fails
+unless the adapter, the pinned `kinng.cpp` and no nng symbol are present. The rust-port gate
+compares every unit's corpus, so its oracle apt line gains libnng-dev. The reference
+environment's candidate-3 image had no nng headers, so its all-corpus difftest
+([run 46324151602](https://github.com/Embeint/embeint-kicad-eda/actions/runs/46324151602),
+`candidate-probe`) built the oracle without the adapter (`kinng adapter omitted`) and failed this
+unit with oracle errors (`unit has no registered shim`), which ended the run before later units. candidate-4 (`port/reference-env/README.md`) adds libnng-dev `1.7.2-1build2` to the
+lock, so the reference-image difftest builds the adapter and compares both kinng units; a
+candidate-4 run is pending, and the candidate remains unqualified.
 
 ## Evidence (local; the hosted live run is pending)
 
