@@ -12,7 +12,9 @@ use kicad_map_helpers::wx_string::WxString;
 use kicad_math::eda_angle::EdaAngle;
 use kicad_math::vector::{Vector2D, Vector2I};
 
-use crate::deferred::{AperMacroFreepolyList, ShapePolySet};
+use kicad_math::shape_poly_set::ShapePolySet;
+
+use crate::deferred::AperMacroFreepolyList;
 use crate::dxf::{DxfPlotter, DXF_COLOR_NAMES};
 use crate::gerber::GerberPlotter;
 use crate::page_info::{PageInfo, PageSizeType, WxPaperSize};

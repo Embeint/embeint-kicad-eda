@@ -25,9 +25,10 @@ base constructor is out-of-line); the oracle's retained reply records the member
 and the callees it reaches, in order.
 
 `PAGE_INFO` values are genuine: the protected constructor and `updatePortrait` (and the default
-constructor of `PLOTTER::m_pageInfo`) come from the unchanged pinned `common/page_info.cpp`, with
-`common/eda_units.cpp` for `EDA_UNIT_UTILS::Mm2mils`, which the standard page table's static
-initialiser calls (new `page-info-reference` archive).
+constructor of `PLOTTER::m_pageInfo`) come from the unchanged pinned `common/page_info.cpp` (new
+`page-info-reference` archive). `EDA_UNIT_UTILS::Mm2mils`, which the standard page table's static
+initialiser calls, is the pinned `common/eda_units.cpp` that the accepted `properties-reference`
+archive already compiles; `page-info-reference` links it rather than compiling a second copy.
 
 ## Undefined evaluations
 

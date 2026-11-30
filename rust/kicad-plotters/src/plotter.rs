@@ -43,7 +43,9 @@ use kicad_math::eda_angle::EdaAngle;
 use kicad_math::shape_line_chain::ShapeLineChain;
 use kicad_math::vector::{Vector2D, Vector2I};
 
-use crate::deferred::{EdaShape, Metrics, ShapePolySet, TextAttributes, TitleBlock, WxImage};
+use kicad_math::shape_poly_set::ShapePolySet;
+
+use crate::deferred::{EdaShape, Metrics, TextAttributes, TitleBlock, WxImage};
 use crate::page_info::PageInfo;
 use crate::{
     clone_text, unported, PlotError, PlotResult, COMMON_PLOT_FUNCTIONS_UNIT, PLOTTER_CPP_UNIT,

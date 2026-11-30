@@ -21,7 +21,9 @@ use kicad_map_helpers::wx_string::WxString;
 use kicad_math::eda_angle::EdaAngle;
 use kicad_math::vector::{Vector2D, Vector2I};
 
-use crate::deferred::{ShapePolySet, WxImage};
+use kicad_math::shape_poly_set::ShapePolySet;
+
+use crate::deferred::WxImage;
 use crate::plotter::{FillT, LineStyle, PlotData, PlotFormat, Plotter, PlotterState};
 use crate::{ascii_text, PlotError, PlotResult, PNG_PLOTTER_CPP_UNIT};
 

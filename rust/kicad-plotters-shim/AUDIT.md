@@ -22,7 +22,8 @@ body cannot complete (it constructs the `PLOTTER` base out-of-line first) and `G
 | `DXF_OUTLINE_MODE` (unscoped, values 0 and 1) | Rust `enum` |
 | `wxFAIL` | `OnAssert` callee; production `deferred_assert` (this unit) |
 | `PAGE_INFO` | minimum co-port `page_info::PageInfo` (members, protected constructor, inline getters) |
-| types only in deferred signatures (`SHAPE_POLY_SET`, `EDA_SHAPE`, `wxImage`, `TEXT_ATTRIBUTES`, `METRICS`, `TITLE_BLOCK`, `GBR_*`, `APERTURE`) | uninhabitable placeholders in `deferred` |
+| `SHAPE_POLY_SET` | the accepted `kicad_math::shape_poly_set::ShapePolySet` |
+| types only in deferred signatures (`EDA_SHAPE`, `wxImage`, `TEXT_ATTRIBUTES`, `METRICS`, `TITLE_BLOCK`, `GBR_*`, `APERTURE`) | uninhabitable placeholders in `deferred` |
 
 ## Evidence
 
@@ -72,9 +73,10 @@ is a genuine plotter symbol, and defines their out-of-line members as stand-ins:
 ("unreachable"), and the adapter refuses every call that would reach one ("call not available").
 The fixtures therefore stand in for the deferred constructors: cases compare the header bodies on
 the fixture and the fixture's full state, never a constructor. `PAGE_INFO` is genuine (new
-`page-info-reference` archive: unchanged pinned `common/page_info.cpp` and `common/eda_units.cpp`,
-`--gc-sections`). `dxf_construct` runs the header constructor over the stand-ins and reports the
-members its body sets and the callees it reaches; Rust defers it.
+`page-info-reference` archive: the unchanged pinned `common/page_info.cpp`, `--gc-sections`; its
+`Mm2mils` is the pinned `common/eda_units.cpp` of the accepted `properties-reference`).
+`dxf_construct` runs the header constructor over the stand-ins and reports the members its body
+sets and the callees it reaches; Rust defers it.
 
 Undefined evaluations refused by both programs: a member call through a null `PLOTTER*`, and
 `GetPlotterArcLowDef`/`HighDef` when `m_IUsPerDecimil * 8` (or `* 2`) truncated is no `int`.

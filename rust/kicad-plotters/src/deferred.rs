@@ -25,10 +25,6 @@ placeholder!(
     EdaShape
 );
 placeholder!(
-    /// `SHAPE_POLY_SET` (`libs/kimath/include/geometry/shape_poly_set.h`).
-    ShapePolySet
-);
-placeholder!(
     /// `wxImage`, taken by `PLOTTER::PlotImage`.
     WxImage
 );

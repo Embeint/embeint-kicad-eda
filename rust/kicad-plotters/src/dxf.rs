@@ -28,7 +28,9 @@ use kicad_math::eda_angle::EdaAngle;
 use kicad_math::shape_line_chain::ShapeLineChain;
 use kicad_math::vector::{Vector2D, Vector2I};
 
-use crate::deferred::{Metrics, ShapePolySet, TextAttributes};
+use kicad_math::shape_poly_set::ShapePolySet;
+
+use crate::deferred::{Metrics, TextAttributes};
 use crate::plotter::{
     DxfLayerOutputMode, DxfUnits, FillT, GrTextHAlign, GrTextVAlign, LineStyle, PlotData,
     PlotFormat, PlotTextMode, Plotter, PlotterState,

@@ -23,9 +23,11 @@ use kicad_math::shape_arc::ShapeArc;
 use kicad_math::shape_line_chain::ShapeLineChain;
 use kicad_math::vector::{Vector2D, Vector2I};
 
+use kicad_math::shape_poly_set::ShapePolySet;
+
 use crate::deferred::{
     AperMacroFreepolyList, Aperture, ApertureType, GbrMetadata, GbrNetlistMetadata, Metrics,
-    ShapePolySet, TextAttributes,
+    TextAttributes,
 };
 use crate::plotter::{
     FillT, GrTextHAlign, GrTextVAlign, LineStyle, OutputFileHandle, PlotData, PlotFormat, Plotter,
