@@ -869,8 +869,12 @@ dependencies = [
 name = "kicad-gal"
 version = "0.1.0"
 dependencies = [
+ "kicad-font",
  "kicad-hash",
+ "kicad-kiplatform-wxgtk",
  "kicad-map-helpers",
+ "kicad-math",
+ "kicad-wx-stl-compat",
 ]
 
 [[package]]
