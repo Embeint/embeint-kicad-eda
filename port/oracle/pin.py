@@ -45,4 +45,5 @@ SOURCE_PATHS = (
     "common/eda_units.cpp", "common/origin_transforms.cpp",
     "libs/kiplatform/port/wxgtk/touchpad.cpp", "libs/kiplatform/port/wxgtk/ui.cpp",
     "libs/kiplatform/port/wxgtk/webview.cpp",
+    "common/page_info.cpp", "thirdparty/magic_enum",
 )
