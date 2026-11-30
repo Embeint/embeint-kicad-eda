@@ -38,7 +38,10 @@ SOURCE_LEVEL_INPUTS = {
 # Shared oracle build and harness inputs of every job that runs build.sh.
 SHARED_ORACLE = ["port/oracle/CMakeLists.txt", "port/oracle/registry.cpp", "port/oracle/pin.py",
                  "port/oracle/audit.py", "port/oracle/build.sh", "port/oracle/main.cpp",
-                 "port/oracle/protocol.cpp", "port/oracle/protocol.h", "port/oracle/registry.h"]
+                 "port/oracle/protocol.cpp", "port/oracle/protocol.h", "port/oracle/registry.h",
+                 # Unconditional ctest harness self-tests build.sh runs (review of PR #132).
+                 "port/oracle/test_guards.py", "port/oracle/test_iec60664_guards.py",
+                 "port/oracle/test_protocol.py"]
 SHARED_RUST = ["rust/Cargo.toml", "rust/Cargo.lock", ".gitattributes", "port/.gitattributes"]
 
 
@@ -152,6 +155,32 @@ class DriftTest(unittest.TestCase):
         directory = self.packages["kicad-ellipse-shim"][0]
         _, errors = triggers.rust_source_inputs(ROOT, files, {directory}, {directory})
         self.assertTrue(any("kimath_log.rs" in error and "#[path]" in error for error in errors), errors)
+
+class HarnessTest(unittest.TestCase):
+    def test_every_unconditional_shared_ctest_script_is_harness(self):
+        # A python ctest registered at the top level of the oracle CMakeLists (not inside an
+        # optional-dependency branch) runs in every job that runs build.sh. Unless some unit
+        # owns it (it is among that unit's derived inputs, or it is a unit's *_inputs.py
+        # request check), it is a shared harness self-test
+        # and must be in HARNESS, so that every oracle job triggers on it (review of PR #132:
+        # test_iec60664_guards.py was missing).
+        import re
+        cmake = (ROOT / "port/oracle/CMakeLists.txt").read_text(encoding="utf-8")
+        scripts = re.findall(r'^add_test\( NAME \S+\s+COMMAND "\$\{Python3_EXECUTABLE\}" '
+                             r'"\$\{ORACLE_OVERLAY\}/(test_[a-z0-9_]+\.py)"', cmake, re.M)
+        files, packages, units = triggers.context(ROOT)
+        owned = set()
+        for workflow in triggers.live_workflows(ROOT):
+            text = workflow.read_text(encoding="utf-8")
+            derived = triggers.analyse(ROOT, workflow, files, packages, units, text)[1]
+            owned |= set(derived) - set(triggers.HARNESS)
+        # A unit's own request checks are named *_inputs.py (some units have no live job).
+        shared = [s for s in scripts
+                  if triggers.ORACLE + s not in owned and not s.endswith("_inputs.py")]
+        self.assertIn("test_iec60664_guards.py", shared)
+        for script in shared:
+            with self.subTest(script=script):
+                self.assertIn(triggers.ORACLE + script, triggers.HARNESS)
 
 
 if __name__ == "__main__":

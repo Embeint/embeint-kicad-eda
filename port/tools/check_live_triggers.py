@@ -64,7 +64,8 @@ ORACLE = "port/oracle/"
 HARNESS = tuple(ORACLE + name for name in (
     ".gitattributes", "CMakeLists.txt", "audit.py", "build.sh", "main.cpp", "pin.py",
     "prepare.py", "protocol.cpp", "protocol.h", "registry.cpp", "registry.h",
-    "test_dispatch.cpp", "test_guards.py", "test_protocol.py", "verify_archive.py"))
+    "test_dispatch.cpp", "test_guards.py", "test_iec60664_guards.py", "test_protocol.py",
+    "verify_archive.py"))
 # Descriptions of every unit, neither built nor run: not a unit's input.
 NOT_UNIT_INPUTS = tuple(ORACLE + name for name in ("README.md", "validation.md", ".gitignore"))
 RECORDS = (".gitattributes", "port/.gitattributes")
