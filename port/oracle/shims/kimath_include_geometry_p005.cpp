@@ -18,19 +18,21 @@
 //
 // Calls into out-of-line bodies the Rust port defers are accepted only inside a verified domain,
 // and anything else is refused as "outside the verified domain" before the call: every
-// coordinate, amount, clearance and radius within 2^20, a max error in [1, 2^20], every chain
-// arc-free (all chains here are), SetClosed only on chains whose first and last points differ
-// (mergeFirstLastPointIfNeeded then leaves them unchanged), Segment with an index its wxCHECK
-// accepts, Refine on at most one triangle (which returns at once), the triangulation's indices
-// valid wherever a callee dereferences them, SquaredDistance only on contours with at least one
-// segment (SHAPE_LINE_CHAIN::Segment's wxCHECK accepts every segment it visits), and
-// CacheTriangulation only on an empty set: on any polygon it constructs a POLYGON_TRIANGULATION,
-// which reads ADVANCED_CFG, and the shared oracle does not provide it. Subset's own undefined
-// domain (an index outside the set) and SquaredDistance's (a polygon without contours) are
+// coordinate, amount, clearance and radius within 2^20 (SquaredDistance: every point and the
+// query within 2^30 - 1), a max error in [1, 2^20], every chain arc-free (all chains here are),
+// SetClosed only on chains whose first and last points differ (mergeFirstLastPointIfNeeded then
+// leaves them unchanged), the segment iterator's Get with an index Segment's wxCHECK accepts,
+// Refine on at most one triangle (which returns at once), the triangulation's indices valid
+// wherever a callee dereferences them, and CacheTriangulation only where no outline is left to
+// triangulate (an empty set, or a simplified set whose contours have at most two points): an
+// outline it triangulates constructs a POLYGON_TRIANGULATION, which reads ADVANCED_CFG, and the
+// shared oracle does not provide it. Subset's own undefined domain (an index outside the set),
+// SquaredDistance's and the simplifying CacheTriangulation's (a polygon without contours) are
 // replayed exactly.
 //
-// A failed wxCHECK in TRI::GetPoint or TRI::GetSegment, and the wxASSERT_MSG of SquaredDistance
-// with aOutlineOnly (a deferred callee), call wxOnAssert; the calls are recorded around the
+// A failed wxCHECK in TRI::GetPoint or TRI::GetSegment, the wxASSERT_MSG of SquaredDistance with
+// aOutlineOnly and the wxCHECK of SHAPE_LINE_CHAIN::Segment that SquaredDistance reaches on a
+// contour without segments (deferred callees) call wxOnAssert; the calls are recorded around the
 // process's assertion handler and returned with the reply.
 #include "registry.h"
 #include <geometry/corner_strategy.h>
@@ -49,6 +51,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <deque>
 #include <iomanip>
 #include <limits>
@@ -71,6 +74,7 @@ using TPOLYS = std::vector<std::unique_ptr<TPOLY>>;
 
 constexpr const char* P005_UNIT = "libs.kimath.include.geometry.application.ui.p005";
 constexpr int64_t     DOMAIN = int64_t( 1 ) << 20;
+constexpr int64_t     DIST_BOUND = ( int64_t( 1 ) << 30 ) - 1;
 constexpr int         SETS = 3;
 constexpr int         TPS = 3;
 constexpr int         ITERS = 4;
@@ -343,26 +347,69 @@ void polysDomain( const std::vector<SHAPE_POLY_SET::POLYGON>& aPolys )
 }
 
 
-// SquaredDistance( aPoint ) visits the polygons in order. Each reads its outline
-// (m_polys[i][0], undefined on a polygon without contours), tests the point against the outline
-// and holes (SHAPE_LINE_CHAIN::PointInside with accuracy 1: no configuration, no bounding-box
-// cache) and otherwise measures SEG::SquaredDistance to every segment, with holes, from
-// SHAPE_LINE_CHAIN::Segment. Every coordinate within the domain keeps that arithmetic in range; a
-// contour without segments would reach Segment's wxCHECK fallback, outside the verified domain
-// (the whole set is checked, so a contour the loop would not reach is refused as well).
-void distanceDomain( const std::vector<SHAPE_POLY_SET::POLYGON>& aPolys )
+// SquaredDistance( aPoint ) visits every polygon in order; without polygons it reads nothing.
+// Each reads its outline (m_polys[i][0], undefined on a polygon without contours), tests the
+// point against the outline and holes (SHAPE_LINE_CHAIN::PointInside with accuracy 1: no
+// configuration, no bounding-box cache) and otherwise measures SEG::SquaredDistance to the
+// segments, with holes, from SHAPE_LINE_CHAIN::Segment until one is at distance 0. A contour
+// without segments reaches Segment's defined wxCHECK fallback (the last point as a degenerate
+// segment, or the origin), which the recorder reports. Every coordinate of the set and the query
+// within 2^30 - 1 is sufficient for that arithmetic: every int difference fits, PointInside's int
+// rescale numerator and rounding term fit int64 (its quotient narrows to int, defined in C++20),
+// and SEG's dot products and squared norms stay below 8 * B^2 < 2^63.
+void distanceDomain( const std::vector<SHAPE_POLY_SET::POLYGON>& aPolys, const VECTOR2I& aPoint )
 {
+    if( aPolys.empty() )
+        return;
+
+    for( const SHAPE_POLY_SET::POLYGON& poly : aPolys )
+        if( poly.empty() )
+            undefined();
+
+    auto bounded = []( const VECTOR2I& aP )
+    {
+        return std::abs( int64_t( aP.x ) ) <= DIST_BOUND && std::abs( int64_t( aP.y ) ) <= DIST_BOUND;
+    };
+
+    if( !bounded( aPoint ) )
+        outside();
+
+    for( const SHAPE_POLY_SET::POLYGON& poly : aPolys )
+        for( const SHAPE_LINE_CHAIN& chain : poly )
+            for( const VECTOR2I& p : chain.CPoints() )
+                if( !bounded( p ) )
+                    outside();
+}
+
+
+// CacheTriangulation( aSimplify ) on a nonempty set. Without simplification its loop triangulates
+// every outline through a POLYGON_TRIANGULATION, whose constructor reads ADVANCED_CFG. With it,
+// the method copies the set and simplifies the copy: splitCollinearOutlines reads each polygon's
+// outline (m_polys[i][0], undefined on a polygon without contours) and has nothing to split in an
+// outline of at most two points, and the Clipper2 union of contours of at most two points (within
+// the domain) encloses no area, so no outline is left, the loop never runs and no configuration
+// is read. Polygons are checked in that order; anything else is outside the verified domain.
+void cacheDomain( const std::vector<SHAPE_POLY_SET::POLYGON>& aPolys, bool aSimplify )
+{
+    if( aPolys.empty() )
+        return;
+
+    if( !aSimplify )
+        outside();
+
     for( const SHAPE_POLY_SET::POLYGON& poly : aPolys )
     {
         if( poly.empty() )
             undefined();
+
         for( const SHAPE_LINE_CHAIN& chain : poly )
         {
+            if( chain.PointCount() > 2 )
+                outside();
+
             for( const VECTOR2I& p : chain.CPoints() )
                 if( !within( p ) )
                     outside();
-            if( chain.SegmentCount() < 1 )
-                outside();
         }
     }
 }
@@ -427,10 +474,13 @@ void RecordAssertion( const wxString& aFile, int aLine, const wxString& aFunc, c
 {
     if( g_assertions )
     {
-        // TRI's wxCHECKs, and the wxASSERT_MSG of a shape_poly_set.cpp callee (SquaredDistance
-        // with aOutlineOnly), which only cases the Rust port defers reach.
+        // TRI's wxCHECKs, the wxASSERT_MSG of a shape_poly_set.cpp callee (SquaredDistance with
+        // aOutlineOnly) and the wxCHECK of SHAPE_LINE_CHAIN::Segment, which SquaredDistance
+        // reaches on a contour without segments: only cases the Rust port defers reach the
+        // latter two.
         if( !aFile.EndsWith( wxS( "geometry/shape_poly_set.h" ) )
-            && !aFile.EndsWith( wxS( "geometry/shape_poly_set.cpp" ) ) )
+            && !aFile.EndsWith( wxS( "geometry/shape_poly_set.cpp" ) )
+            && !aFile.EndsWith( wxS( "geometry/shape_line_chain.cpp" ) ) )
             throw std::logic_error( "unexpected wx assertion site" );
 
         g_assertions->push_back( JSON{ { "line", aLine },
@@ -1281,9 +1331,7 @@ JSON setStep( STATE& aState, const std::string& aOp, const JSON& aStep )
         checkKeys( aStep, { "op", "set", "point" }, { "outline_only" } );
         const VECTOR2I p = readPoint( aStep, "point" );
         const bool     only = aStep.contains( "outline_only" ) ? readBool( aStep, "outline_only" ) : false;
-        if( !within( p ) )
-            outside();
-        distanceDomain( set.CPolygons() );
+        distanceDomain( set.CPolygons(), p );
         return aStep.contains( "outline_only" ) ? set.SquaredDistance( p, only ) : set.SquaredDistance( p );
     }
     if( aOp == "transform_to_polygon" )
@@ -1304,11 +1352,9 @@ JSON setStep( STATE& aState, const std::string& aOp, const JSON& aStep )
         checkKeys( aStep, { "op", "set" }, { "simplify", "build_indexes" } );
         const bool simplify = aStep.contains( "simplify" ) ? readBool( aStep, "simplify" ) : false;
         const bool build = aStep.contains( "build_indexes" ) ? readBool( aStep, "build_indexes" ) : false;
-        // Every outline is triangulated through a POLYGON_TRIANGULATION, whose constructor reads
-        // ADVANCED_CFG, which the oracle does not provide (it fails closed): only the empty set is
-        // replayed. Simplifying an empty set (an empty Clipper2 union) reads no configuration.
-        if( !set.IsEmpty() )
-            outside();
+        // Only where no outline reaches a POLYGON_TRIANGULATION, whose constructor reads
+        // ADVANCED_CFG, which the oracle does not provide (it fails closed).
+        cacheDomain( set.CPolygons(), simplify );
         if( aStep.contains( "build_indexes" ) )
             set.CacheTriangulation( simplify, {}, build );
         else if( aStep.contains( "simplify" ) )

@@ -95,12 +95,73 @@ fn squared_distance_defers_on_its_domain_and_refuses_outside_it() {
         {"op": "squared_distance", "set": 0, "point": [5, 3]}
     ]));
     assert_eq!(reply["error"]["message"], json!(UNDEFINED));
+    // A segmentless contour reaches Segment's defined wxCHECK fallback: the call defers.
+    for (contours, query) in [
+        (
+            json!([{"points": [[0, 0], [10, 0]]}, {"points": [[1, 1]]}]),
+            json!([5, 0]),
+        ),
+        (json!([{"points": [[7, 11]]}]), json!([5, 3])),
+        (
+            json!([{"points": [[0, 0], [1073741823, 0]]}]),
+            json!([-1073741823, 3]),
+        ),
+    ] {
+        let reply = request(json!([
+            {"op": "add_polygon", "set": 0, "contours": contours},
+            {"op": "squared_distance", "set": 0, "point": query}
+        ]));
+        assert_eq!(reply["error"]["kind"], json!("unported"));
+    }
+    for (contours, query) in [
+        (
+            json!([{"points": [[0, 0], [1073741824, 0]]}]),
+            json!([5, 3]),
+        ),
+        (
+            json!([{"points": [[0, 0], [10, 0]]}]),
+            json!([5, -1073741824]),
+        ),
+    ] {
+        let reply = request(json!([
+            {"op": "add_polygon", "set": 0, "contours": contours},
+            {"op": "squared_distance", "set": 0, "point": query}
+        ]));
+        assert_eq!(reply["error"]["message"], json!(OUTSIDE));
+    }
+    // Without polygons the query is never read.
     let reply = request(json!([
-        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0]]}, {"points": [[1, 1]]}]},
-        {"op": "squared_distance", "set": 0, "point": [5, 3]}
+        {"op": "squared_distance", "set": 0, "point": [-2147483648, 2147483647]}
+    ]));
+    assert_eq!(reply["error"]["kind"], json!("unported"));
+}
+
+#[test]
+fn cache_triangulation_defers_where_no_outline_is_triangulated() {
+    let segment =
+        json!({"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0]]}]});
+    let reply = request(json!([
+        segment,
+        {"op": "cache_triangulation", "set": 0, "simplify": true}
     ]));
     assert_eq!(
-        reply["error"]["message"],
-        json!("outside the verified domain")
+        reply["error"]["upstream"],
+        json!("SHAPE_POLY_SET::cacheTriangulation")
     );
+    let reply = request(json!([
+        segment,
+        {"op": "cache_triangulation", "set": 0, "simplify": false}
+    ]));
+    assert_eq!(reply["error"]["message"], json!(OUTSIDE));
+    let reply = request(json!([
+        {"op": "add_polygon", "set": 0, "contours": [{"points": [[0, 0], [10, 0], [0, 10]]}]},
+        {"op": "cache_triangulation", "set": 0, "simplify": true}
+    ]));
+    assert_eq!(reply["error"]["message"], json!(OUTSIDE));
+    let reply = request(json!([
+        segment,
+        {"op": "add_polygon", "set": 0, "contours": []},
+        {"op": "cache_triangulation", "set": 0, "simplify": true}
+    ]));
+    assert_eq!(reply["error"]["message"], json!(UNDEFINED));
 }

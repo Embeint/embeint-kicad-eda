@@ -38,6 +38,8 @@ use serde_json::{json, Map, Value};
 const UNDEFINED: &str = "undefined p005 operation";
 const OUTSIDE: &str = "outside the verified domain";
 const DOMAIN: i64 = 1 << 20;
+/// `SquaredDistance( aPoint )`'s sufficient coordinate bound on arc-free chains.
+const DIST_BOUND: i64 = (1 << 30) - 1;
 const SETS: i64 = 3;
 const TPS: i64 = 3;
 const ITERS: i64 = 4;
@@ -716,17 +718,50 @@ fn polys_domain(set: &ShapePolySet) -> R<()> {
     Ok(())
 }
 
-/// The domain of `SquaredDistance( aPoint )`, polygon by polygon in its order: the outline
-/// `m_polys[i][0]` (undefined without contours), then the point tests and segment distances, in
-/// range for coordinates within the domain, over contours that each have a segment (a contour
-/// without one reaches `Segment`'s wxCHECK fallback, outside the verified domain).
-fn distance_domain(set: &ShapePolySet) -> R<()> {
-    for poly in set.cpolygons() {
+/// The domain of `SquaredDistance( aPoint )`. Without polygons nothing is read. Every polygon
+/// is visited and reads its outline `m_polys[i][0]` (undefined without contours); a contour
+/// without segments reaches `Segment`'s defined wxCHECK fallback. Every coordinate of the set
+/// and the query within 2^30 - 1 keeps the int differences, `rescale`'s int64 numerator and the
+/// SEG dot products and squared norms (below 8 * B^2 < 2^63) in range.
+fn distance_domain(set: &ShapePolySet, query: Vector2I) -> R<()> {
+    let polys = set.cpolygons();
+    if polys.is_empty() {
+        return Ok(());
+    }
+    if polys.iter().any(|poly| poly.is_empty()) {
+        return undefined();
+    }
+    let bounded =
+        |p: &Vector2I| i64::from(p.x).abs() <= DIST_BOUND && i64::from(p.y).abs() <= DIST_BOUND;
+    let mut points = polys
+        .iter()
+        .flatten()
+        .flat_map(|chain| chain.cpoints().iter());
+    if !bounded(&query) || points.any(|p| !bounded(p)) {
+        return outside();
+    }
+    Ok(())
+}
+
+/// The domain of `CacheTriangulation( aSimplify )` on a nonempty set: an outline it triangulates
+/// constructs a `POLYGON_TRIANGULATION`, which reads `ADVANCED_CFG` (absent from the oracle).
+/// Only simplification can leave no outline: `splitCollinearOutlines` reads each polygon's
+/// outline (undefined without contours) and splits nothing of at most two points, and the
+/// Clipper2 union of contours of at most two points encloses nothing. Polygons in that order.
+fn cache_domain(set: &ShapePolySet, simplify: bool) -> R<()> {
+    let polys = set.cpolygons();
+    if polys.is_empty() {
+        return Ok(());
+    }
+    if !simplify {
+        return outside();
+    }
+    for poly in polys {
         if poly.is_empty() {
             return undefined();
         }
         for chain in poly {
-            if chain.cpoints().iter().any(|p| !within_point(*p)) || chain.segment_count() < 1 {
+            if chain.point_count() > 2 || chain.cpoints().iter().any(|p| !within_point(*p)) {
                 return outside();
             }
         }
@@ -944,10 +979,7 @@ fn set_step(state: &mut State, op: &str, step: &Value) -> R<Value> {
             } else {
                 false
             };
-            if !within_point(p) {
-                return outside();
-            }
-            distance_domain(set)?;
+            distance_domain(set, p)?;
             Ok(json!(set.squared_distance(p, only)?))
         }
         "cache_triangulation" => {
@@ -962,11 +994,7 @@ fn set_step(state: &mut State, op: &str, step: &Value) -> R<Value> {
             } else {
                 false
             };
-            // Triangulating any outline constructs a POLYGON_TRIANGULATION, which reads
-            // ADVANCED_CFG (absent from the oracle); simplifying an empty set reads none.
-            if !set.is_empty() {
-                return outside();
-            }
+            cache_domain(set, simplify)?;
             set.cache_triangulation(simplify, None, build)?;
             Ok(Value::Null)
         }
