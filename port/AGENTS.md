@@ -130,6 +130,36 @@ Never bless a mismatch to make CI green. A justified golden change lists case ID
 old and new values, the reference evidence and reason, with before/after pictures
 where the result is visual. Never relax comparison or hide a broken case.
 
+## Live workflow triggers
+
+A unit's live workflow (`.github/workflows/rust-*-live.yml`) runs on a pull request
+only when the request changes that unit's own inputs; the `rust-port` gate runs on
+every PR, builds the same shared oracle and compares every unit's corpus, so it is
+the cross-unit check. `port/tools/check_live_triggers.py` derives each filter from
+the job and the gate fails on drift. The inputs are:
+
+- the workspace closure (`cargo metadata`) of every package the job names with
+  `-p` or runs from `rust/target`, `kicad-difftest` included, plus
+  `rust/Cargo.toml`, `rust/Cargo.lock`, `rust/vendor/**` and any other `rust/`
+  file the job names;
+- for a job that runs `port/oracle/build.sh`, the shared harness every adapter is
+  built and driven through (`audit.py`, `build.sh`, `main.cpp`, `pin.py`,
+  `prepare.py`, `protocol.*`, `registry.h`, `verify_archive.py`);
+- the unit's own oracle files: overlay files that name one of the job's units,
+  files the job or its crates name by path, their local includes, and
+  `reference/` sources that include one of those headers;
+- both `.gitattributes` files, each unit's case, golden, golden evidence and
+  unit record, and the workflow itself.
+
+Never add `port/oracle/**`, `CMakeLists.txt` or `registry.cpp`: every new adapter
+appends to them, and the gate covers them. Write a new unit's workflow with a
+`pull_request` `paths:` list naming at least the workflow itself, then run
+`python port/tools/check_live_triggers.py --write` to generate its filter; keep an
+input the derivation cannot see (another unit's case generator, say) as an extra
+entry below the generated list, with a comment. `--triggered <base>` lists the live
+jobs a branch runs. Every `apt-get update` and `install` uses
+`-o Acquire::Retries=5`.
+
 ## Portable code and architecture
 
 Portable crates build for `wasm32-unknown-unknown`: no filesystem, sockets,
