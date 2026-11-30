@@ -35,6 +35,24 @@ fn deferrals_and_their_domains() {
 }
 
 #[test]
+fn transform_to_polygon_goes_through_the_base_and_defers() {
+    // The adapter calls TransformToPolygon through SHAPE_LINE_CHAIN_BASE; the chain's override
+    // runs (not the base's empty body) and defers at AddOutline, for an empty chain too.
+    for points in [json!([]), json!([[0, 0], [10, 0], [10, 10]])] {
+        let reply = dispatch(&request(json!({
+            "chains": [{"points": points, "closed": true}],
+            "calls": [{"call": "transform_to_polygon", "a": 0, "error": 1, "error_loc": "outside"}]
+        })));
+        assert_eq!(reply["error"]["kind"], json!("unported"));
+        assert_eq!(reply["error"]["upstream"], json!("SHAPE_POLY_SET::AddOutline"));
+        assert_eq!(
+            reply["error"]["unit"],
+            json!("libs.kimath.src.geometry.shape_poly_set.application.ui.p001")
+        );
+    }
+}
+
+#[test]
 fn undefined_evaluations_are_refused() {
     let reply = dispatch(&request(json!({
         "chains": [{"points": []}],

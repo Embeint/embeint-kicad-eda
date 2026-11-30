@@ -377,8 +377,13 @@ fn shape_base_defaults() -> ShapeResult<()> {
     b.get_indexable_subshapes(&mut out);
     assert_eq!(out.len(), 1);
     assert!(b.get_cached_bbox().is_none());
-    let mut buffer = ();
-    b.transform_to_polygon(&mut buffer, 5, crate::approximation::ErrorLoc::ErrorInside);
+    // SHAPE_LINE_CHAIN_BASE::TransformToPolygon is an empty body: it succeeds and leaves the
+    // buffer untouched, through the type and through the trait object alike.
+    let mut buffer = crate::shape_poly_set::ShapePolySet::new();
+    b.transform_to_polygon(&mut buffer, 5, crate::approximation::ErrorLoc::ErrorInside)?;
+    let base: &dyn ShapeLineChainBase = &b;
+    base.transform_to_polygon(&mut buffer, 5, crate::approximation::ErrorLoc::ErrorOutside)?;
+    assert_eq!(buffer.outline_count(), 0);
     Ok(())
 }
 

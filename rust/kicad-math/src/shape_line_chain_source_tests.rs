@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! In-crate checks of [`crate::shape_line_chain_source`]; the exact comparison with the pinned
 //! C++ is the shim's corpus.
+use crate::approximation::ErrorLoc;
 use crate::box2::Box2I;
 use crate::shape::{Shape, ShapeError, ShapeLineChainBase, ShapeResult};
 use crate::shape_arc::ShapeArc;
@@ -8,6 +9,7 @@ use crate::shape_line_chain::{ShapeLineChain, SHAPES_ARE_PT, SHAPE_LINE_CHAIN_P0
 use crate::shape_line_chain_source::{
     edge_containing_point_base, point_inside_base, stl_sort, PointInsideTracker, UNIT,
 };
+use crate::shape_poly_set::{ShapePolySet, Tri, TriShape, SHAPE_POLY_SET_P001_UNIT};
 use crate::vector::{Vector2, Vector2I};
 
 fn v(x: i32, y: i32) -> Vector2I {
@@ -117,6 +119,57 @@ fn deferrals_name_their_owners() {
         chain(&[(3, 4)], false).check_clearance(v(0, 0), 5),
         Ok(true)
     );
+}
+
+/// `TransformToPolygon` through a `SHAPE_LINE_CHAIN_BASE`, as C++ virtual dispatch calls it.
+fn transform_generic<S: ShapeLineChainBase + ?Sized>(
+    shape: &S,
+    buffer: &mut ShapePolySet,
+) -> ShapeResult<()> {
+    shape.transform_to_polygon(buffer, 1, ErrorLoc::ErrorOutside)
+}
+
+#[test]
+fn transform_to_polygon_dispatches_to_the_chain_override() {
+    let square = chain(&[(0, 0), (10, 0), (10, 10), (0, 10)], true);
+    for c in [ShapeLineChain::new(), square] {
+        let mut buffer = ShapePolySet::new();
+        // The concrete body, the trait method, a generic caller and a trait object all reach
+        // SHAPE_LINE_CHAIN::TransformToPolygon, which defers at AddOutline without a mutation.
+        assert!(deferred_to(
+            c.transform_to_polygon_impl(&mut buffer, 1, ErrorLoc::ErrorOutside),
+            SHAPE_POLY_SET_P001_UNIT
+        ));
+        assert!(deferred_to(
+            ShapeLineChainBase::transform_to_polygon(&c, &mut buffer, 5, ErrorLoc::ErrorInside),
+            SHAPE_POLY_SET_P001_UNIT
+        ));
+        assert!(deferred_to(
+            transform_generic(&c, &mut buffer),
+            SHAPE_POLY_SET_P001_UNIT
+        ));
+        let base: &dyn ShapeLineChainBase = &c;
+        assert_eq!(
+            transform_generic(base, &mut buffer),
+            c.transform_to_polygon_impl(&mut buffer, 1, ErrorLoc::ErrorOutside)
+        );
+        assert_eq!(buffer.outline_count(), 0);
+    }
+}
+
+#[test]
+fn transform_to_polygon_of_a_tri_is_the_empty_base_body() -> ShapeResult<()> {
+    // TRI does not override TransformToPolygon: the base's empty body runs.
+    let tri = TriShape {
+        tri: Tri { a: 0, b: 1, c: 2 },
+        points: [Some(v(0, 0)), Some(v(1, 0)), Some(v(0, 1))],
+    };
+    let mut buffer = ShapePolySet::new();
+    transform_generic(&tri, &mut buffer)?;
+    let base: &dyn ShapeLineChainBase = &tri;
+    transform_generic(base, &mut buffer)?;
+    assert_eq!(buffer.outline_count(), 0);
+    Ok(())
 }
 
 #[test]

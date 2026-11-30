@@ -766,4 +766,15 @@ impl ShapeLineChainBase for ShapeLineChain {
     fn get_cached_bbox(&self) -> Option<&Box2I> {
         Some(&self.bbox)
     }
+
+    /// `TransformToPolygon`: the `SHAPE_LINE_CHAIN` override (shape_line_chain.cpp,
+    /// [`ShapeLineChain::transform_to_polygon_impl`]), not the base's empty body.
+    fn transform_to_polygon(
+        &self,
+        buffer: &mut crate::shape_poly_set::ShapePolySet,
+        error: i32,
+        error_loc: crate::approximation::ErrorLoc,
+    ) -> ShapeResult<()> {
+        self.transform_to_polygon_impl(buffer, error, error_loc)
+    }
 }

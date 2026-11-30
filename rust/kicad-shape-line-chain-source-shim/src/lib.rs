@@ -569,7 +569,10 @@ fn chain_call(
                 _ => return Err("unknown error location".into()),
             };
             let mut buffer = ShapePolySet::new();
-            chains[a].transform_to_polygon_impl(&mut buffer, error, loc)?;
+            // Through SHAPE_LINE_CHAIN_BASE, as a virtual call: the trait dispatches to the
+            // chain's override (its body is transform_to_polygon_impl).
+            let base: &dyn ShapeLineChainBase = &chains[a];
+            base.transform_to_polygon(&mut buffer, error, loc)?;
             Ok(json!({"outline_count": buffer.outline_count()}))
         }
         "base_point_inside" => {
