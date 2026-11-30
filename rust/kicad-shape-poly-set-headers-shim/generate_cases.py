@@ -24,7 +24,9 @@ shared generator and cut three in four of the programs that corpus refused befor
 step; legacy_generation.json freezes those decisions ("cuts": the step each such program was
 refused at then) and the shared generator's state where the second corpus (99cc353158) began its
 distance family ("distance_state"). Later families draw from a generator seeded by the program's
-own name and are never cut.
+own name and are never cut. The second corpus also gave 297 forwarders identifiers inputs other
+than the first corpus's; those identifiers keep the first corpus's inputs, and the second corpus's
+inputs are kept verbatim in legacy_generation.json ("forwarders_99cc") as forwarders-99cc-<n>.
 
 Families: accessors and mutators of the polygon list, vertex iterators, segment iterators,
 TRIANGULATED_POLYGON, TRI, the triangulation index with VisitTriangleCandidates and
@@ -1323,6 +1325,14 @@ def cache_programs(c):
         c.add(name, steps)
 
 
+def displaced_forwarder_programs(c):
+    """The forwarders programs of the second corpus (99cc353158) whose identifier now holds the
+    first corpus's input again: each keeps its exact input as forwarders-99cc-<n>, where
+    forwarders-<n> was its identifier there, and is classified by the current model."""
+    for n, steps in LEGACY['forwarders_99cc'].items():
+        c.add(f'forwarders-99cc-{n}', steps)
+
+
 def hand_programs(c):
     big = [[INT_MAX, INT_MAX], [INT_MIN, INT_MIN], [0, INT_MAX]]
     c.add('hand-empty-program', [], 'case')
@@ -1551,6 +1561,7 @@ def generate():
     distance_programs(c)
     bound_distance_programs(c)
     cache_programs(c)
+    displaced_forwarder_programs(c)
     return c
 
 
