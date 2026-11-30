@@ -114,22 +114,9 @@ impl DxfLayerOutputMode {
     pub const CURRENT_LAYER_COLOR_NAME: Self = Self(3);
 }
 
-/// Minimum co-port of `enum class LINE_STYLE` (`include/stroke_params.h`, unit
-/// `include.application.thin.replacement.p004`): fixed underlying type `int`, so every `int` is a
-/// value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LineStyle(pub i32);
-
-impl LineStyle {
-    pub const DEFAULT: Self = Self(-1);
-    pub const SOLID: Self = Self(0);
-    pub const FIRST_TYPE: Self = Self(0);
-    pub const DASH: Self = Self(1);
-    pub const DOT: Self = Self(2);
-    pub const DASHDOT: Self = Self(3);
-    pub const DASHDOTDOT: Self = Self(4);
-    pub const LAST_TYPE: Self = Self(4);
-}
+/// `enum class LINE_STYLE` (`include/stroke_params.h`), owned by unit
+/// `include.application.thin.replacement.p004` and re-exported from its port.
+pub use kicad_include_thin::stroke_params::LineStyle;
 
 /// Minimum co-port of `enum class FILL_T : int` (`include/eda_fill.h`, unit
 /// `include.application.pure.p002`).
