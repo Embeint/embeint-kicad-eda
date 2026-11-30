@@ -658,6 +658,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-api"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
 name = "kicad-arc-chord-shim"
 version = "0.1.0"
 dependencies = [
