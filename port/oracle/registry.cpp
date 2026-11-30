@@ -70,6 +70,10 @@ void RegisterCommonPureP001( REGISTRY& aRegistry );
 void RegisterKinngInclude( REGISTRY& aRegistry );
 void RegisterKinngSource( REGISTRY& aRegistry );
 #endif
+#ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
+// Built only with the system libwayland-client headers, with the wxgtk Wayland adapter.
+void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
+#endif
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -149,6 +153,9 @@ REGISTRY MakeRegistry()
 #ifdef ORACLE_KINNG
     RegisterKinngInclude( registry );
     RegisterKinngSource( registry );
+#endif
+#ifdef ORACLE_KIPLATFORM_WXGTK_UI_P001
+    RegisterKiplatformWxgtkUiP001( registry );
 #endif
     return registry;
 }
