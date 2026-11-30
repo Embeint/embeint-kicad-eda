@@ -43,7 +43,9 @@ members' access pattern).
   unchanged against libstdc++. GCC 13.3 accepts the specialisation's `constexpr` members (each has
   an argument, `n == 0`, for which it is a constant expression). libstdc++'s generic template
   would place the members in `__gnu_cxx::char_traits`, so the specialisation's symbols cannot
-  collide with another translation unit's.
+  collide with another translation unit's. This is a harness limit: an isolated GCC 13.3 /
+  libstdc++ observation of the branch's member bodies, not a libc++ 19 build, so its typedefs,
+  its integration with the rest of libc++ and libc++-side compiler acceptance are not qualified.
 - `import_export.h`'s Windows and non-GCC branches (and the `#pragma message` of the latter) are
   ported as token text but not compared: the oracle is GCC on Linux.
 
@@ -61,9 +63,33 @@ its move constructor), which exercises the strong guarantees of the copy assignm
 `type()` and the `hash_code` path of `any_caster` read libstdc++'s `type_info`: on Linux GCC 13
 does not merge type names, so `hash_code()` is `_Hash_bytes( name(), strlen( name() ), 0xc70f6907 )`.
 The port carries the mangled names of the contained types and ports `_Hash_bytes`; the names and
-hashes are compared (`typeid( void )` included). In one binary the manager comparison already
-decides every cast; a cross-library match through equal hashes of distinct managers cannot be
-constructed in the oracle.
+hashes are compared (`typeid( void )` included).
+
+The `hash_code` comparison is what lets a cast succeed on an object whose manager is another
+module's instantiation of `Manager<T>` for the same type (a shared library built with hidden
+visibility and `-Bsymbolic` has its own `m_manage_fn`, while `typeid( T ).hash_code()` is equal).
+The Rust model keeps the two identities apart: `m_manager` is a `ManagerId`, the contained Rust
+type together with the `Module` whose instantiation made the object (copies and transfers keep it;
+`emplace` and `operator=( T&& )` install the caller's), while the access after `any_caster`
+accepts is keyed on the Rust value type alone, so an object another module made for the same type
+is returned with its value. An acceptance of an object of another Rust type (distinct C++ types
+with equal hashes, such as two internal-linkage types whose `name()` drops the leading `*`) reads
+the object through the wrong type in C++, which is undefined; Rust refuses it as
+`UndefinedAccess` rather than reinterpreting anything.
+
+The oracle builds such a second module as a harness construct:
+`reference/include_pure_p003_any_module.cpp` includes the unchanged `ki_any.h` and is compiled
+once with `-fvisibility=hidden -fvisibility-inlines-hidden`; CMake partially links its object with
+`ld -r --force-group-allocation` (dissolving its COMDAT groups) and makes every hidden symbol local
+with `objcopy --localize-hidden`, then archives it after every earlier archive in both
+executables. Its manager functions (and its other template copies) are thus local to it and never
+merged with the adapter's, the static equivalent of the reviewer's shared-library recipe, without
+making the oracle binary depend on a library beside it. Only its three `extern "C"` entry points
+(make an `int`, `double` or `std::vector<int>` any) stay global. The adapter's `module` step moves
+such an object into a slot, and `same_manager` compares two slots' private `m_manager` through the
+object representation (its first member; `ki::any` has no accessor). The 24 `any-module-*` cases
+cover every cast form against those objects (accepted by hash with the value, or null /
+`bad_any_cast` for a different hash), the manager distinctness and its propagation.
 
 ## JSON_SCHEMA_VALIDATOR is deferred
 
