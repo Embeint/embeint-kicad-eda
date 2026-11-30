@@ -225,6 +225,34 @@ target_include_directories( properties-reference PUBLIC "${CMAKE_BINARY_DIR}" )
 target_compile_options( properties-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( properties-reference PUBLIC kimath fmt::fmt nlohmann_json )
 
+# The genuine LIBRARY_TABLE buffer constructor for the include/libraries header adapter: the
+# pinned common/libraries/library_table.cpp and the library_table_parser.cpp it calls, unchanged,
+# with common/trace_helpers.cpp for traceLibraries. LIBRARY_TABLE has no inline constructor, so
+# the adapter builds every table through this one. Each function is its own section, so the final
+# link keeps only the buffer constructor, initFromIR, addRowFromIR, the parser's ParseBuffer and
+# the TABLE_TYPE_NAME initializer; the file constructor, Format, Save and the other out-of-line
+# members (and with them XNODE, the formatters, LIBRARY_MANAGER and KIPLATFORM::IO) are dropped.
+add_library( library-table-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/libraries/library_table.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/libraries/library_table_parser.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/trace_helpers.cpp" )
+target_include_directories( library-table-reference PRIVATE
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" "${KICAD_REFERENCE_SOURCE}/thirdparty/pegtl"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" "${CMAKE_BINARY_DIR}" )
+target_compile_options( library-table-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( library-table-reference PUBLIC core kimath fmt::fmt )
+
+# The genuine pinned common/gal/gal_display_options.cpp, unchanged, for the include/gal pure
+# header adapter: GAL_DISPLAY_OPTIONS's constructor (whose DPI_SCALING::GetDefaultScaleFactor is
+# the pinned common/dpi_scaling.cpp of the common.application.pure.p001 adapter) and
+# NotifyChanged, which no case reaches. It includes the settings headers, which include
+# nlohmann, so it links the vendored nlohmann_json target; OBSERVABLE_BASE comes from core.
+add_library( gal-display-options-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/gal/gal_display_options.cpp" )
+target_include_directories( gal-display-options-reference PUBLIC "${CMAKE_BINARY_DIR}" )
+target_compile_options( gal-display-options-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( gal-display-options-reference PUBLIC kimath core nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -575,8 +603,26 @@ if( ORACLE_WAYLAND_CLIENT_FOUND )
 else()
     message( STATUS "wxgtk application ui adapter omitted: wayland-client not found" )
 endif()
+# The include/libraries header adapter follows every previously qualified object, the wxgtk
+# application ui adapter included, so none of its weak template copies (wxString, std::deque,
+# JSON helpers) is selected ahead of an earlier adapter's; its library-table-reference archive is
+# linked after every earlier archive.
+set( LIBRARY_TABLE_P001_SHIM "${ORACLE_OVERLAY}/shims/library_table_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${LIBRARY_TABLE_P001_SHIM}" )
+set_source_files_properties( "${LIBRARY_TABLE_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" )
+# The include/gal pure header adapter follows every previously qualified object, the
+# include/libraries header adapter included, so none of its weak template copies (wxString,
+# std::unique_ptr, JSON helpers) is selected ahead of an earlier adapter's.
+# reference/gal_pure_cursor_probe.cpp compiles the pinned cursors.h with CURSOR_STORE renamed and
+# defines only the renamed class's recording GetCursor, never a genuine CURSOR_STORE symbol
+# (cursors.cpp is not linked); the gal-display-options-reference archive is linked after every
+# earlier archive.
+set( GAL_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/gal_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${GAL_PURE_P001_SHIM}" )
+set( GAL_PURE_P001_PROBE "${ORACLE_OVERLAY}/reference/gal_pure_cursor_probe.cpp" )
 # The shape_line_chain.cpp p002 source adapter follows every previously qualified object, the
-# wxgtk application ui adapter included, so none of its weak template copies (VECTOR2, SEG, BOX2,
+# include/gal pure header adapter included, so none of its weak template copies (VECTOR2, SEG, BOX2,
 # SHAPE_ARC, SHAPE_LINE_CHAIN, SHAPE_POLY_SET, std::sort, JSON helpers) is selected ahead of an
 # earlier adapter's. It compiles no reference source: shape_line_chain.cpp is in the kimath archive.
 set( SHAPE_LINE_CHAIN_P002_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p002.cpp" )
@@ -623,6 +669,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${VIEW_P001_SHIM}"
                 "${PROPERTIES_P002_SHIM}"
                 ${KIPLATFORM_WXGTK_UI_P001_SOURCES}
+                "${LIBRARY_TABLE_P001_SHIM}"
+                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
                 "${SHAPE_LINE_CHAIN_P002_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -630,7 +678,8 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference properties-reference )
+                       view-reference properties-reference library-table-reference
+                       gal-display-options-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -662,7 +711,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          calculator-reader-reference clipper2-rectclip-replay
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
-         kicad-oracle )
+         library-table-reference gal-display-options-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -706,6 +755,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${VIEW_P001_SHIM}"
                 "${PROPERTIES_P002_SHIM}"
                 ${KIPLATFORM_WXGTK_UI_P001_SOURCES}
+                "${LIBRARY_TABLE_P001_SHIM}"
+                "${GAL_PURE_P001_SHIM}" "${GAL_PURE_P001_PROBE}"
                 "${SHAPE_LINE_CHAIN_P002_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -713,7 +764,8 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
-                       view-reference properties-reference )
+                       view-reference properties-reference library-table-reference
+                       gal-display-options-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()

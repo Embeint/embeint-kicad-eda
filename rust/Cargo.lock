@@ -869,8 +869,21 @@ dependencies = [
 name = "kicad-gal"
 version = "0.1.0"
 dependencies = [
+ "kicad-core",
  "kicad-hash",
  "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-gal-pure-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-math",
+ "serde_json",
 ]
 
 [[package]]
@@ -1100,6 +1113,24 @@ dependencies = [
  "kicad-difftest",
  "kicad-kiplatform",
  "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-libraries"
+version = "0.1.0"
+dependencies = [
+ "kicad-io",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-libraries-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-libraries",
  "kicad-map-helpers",
  "serde_json",
 ]
