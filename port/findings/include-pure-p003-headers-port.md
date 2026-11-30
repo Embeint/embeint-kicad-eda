@@ -72,10 +72,31 @@ The Rust model keeps the two identities apart: `m_manager` is a `ManagerId`, the
 type together with the `Module` whose instantiation made the object (copies and transfers keep it;
 `emplace` and `operator=( T&& )` install the caller's), while the access after `any_caster`
 accepts is keyed on the Rust value type alone, so an object another module made for the same type
-is returned with its value. An acceptance of an object of another Rust type (distinct C++ types
-with equal hashes, such as two internal-linkage types whose `name()` drops the leading `*`) reads
-the object through the wrong type in C++, which is undefined; Rust refuses it as
-`UndefinedAccess` rather than reinterpreting anything.
+is returned with its value.
+
+`any_caster` returns `Manager<U>::do_access( m_storage )`, a pointer; the pointer `any_cast` forms
+returns it, and the reference and value forms then bind `*p` and, for the value forms, copy or
+move from it. Forming and null-checking the pointer reads no object, so it is defined even when the
+hash accepts an object of another type: distinct C++ types with equal hashes, such as two
+translation units' anonymous-namespace `struct Probe { int value; }` (distinct types, the same
+mangled name `N12_GLOBAL__N_15ProbeE`, since `name()` drops the leading `*`), where
+`any_cast<Probe>( &produced ) != nullptr` is defined and true. The Rust model therefore separates
+the cast from the access. A pointer or reference cast yields an opaque `AnyPtr`/`AnyPtrMut`: it
+reports the accepted (non-null) pointer and an `Address` for identity comparisons
+(`Manager_Internal<U>` gives the buffer's address, `Manager_External<U>` the stored heap pointer)
+without manufacturing a Rust reference. `AnyPtr::get`/`AnyPtrMut::get_mut` are the typed access
+and return `UndefinedAccess` when the object is of another type, as do the value casts, whose
+`static_cast<U>( *p )` copies or moves through the pointer; nothing is reinterpreted. The one cast
+that is undefined by itself is `Manager_External<U>::do_access` on an object that lives in the
+buffer (an internal-storage type accepted for an external-storage `U`): it reads
+`m_storage.m_ptr`, whose storage the object reused, so the pointer cast is refused there.
+The oracle compares the defined part: the second module also makes an any of its own
+anonymous-namespace `Probe`, the adapter has another, and its `probe` pointer cast reports only
+whether `any_cast<Probe>` returns `nullptr` (`any-module-probe`: non-null by the hash, through
+`const any*` and `any*`, for copies too, and null once the slot holds another type or nothing).
+No request reads a `Probe` (the `any-probe-*` controls are malformed requests), so the
+undefined accesses are not reached and are covered, with the storage-mode combinations and the
+addresses, by Rust unit tests only; the oracle does not compare pointer addresses.
 
 The oracle builds such a second module as a harness construct:
 `reference/include_pure_p003_any_module.cpp` includes the unchanged `ki_any.h` and is compiled
@@ -84,12 +105,19 @@ once with `-fvisibility=hidden -fvisibility-inlines-hidden`; CMake partially lin
 with `objcopy --localize-hidden`, then archives it after every earlier archive in both
 executables. Its manager functions (and its other template copies) are thus local to it and never
 merged with the adapter's, the static equivalent of the reviewer's shared-library recipe, without
-making the oracle binary depend on a library beside it. Only its three `extern "C"` entry points
-(make an `int`, `double` or `std::vector<int>` any) stay global. The adapter's `module` step moves
+making the oracle binary depend on a library beside it. Its `Probe` has internal linkage, so its
+RTTI and managers are local without the recipe. What stays global: its four `extern "C"` entry
+points (make an `int`, `double`, `std::vector<int>` or `Probe` any), and libstdc++'s default-visibility weak RTTI for `std::vector<int>` and its base `std::_Vector_base<int>` (`typeinfo` and `typeinfo name`).
+`--localize-hidden` localises only hidden symbols, and libstdc++ declares namespace `std` with
+default visibility. Those are identical standard-library definitions which earlier objects of both
+executables also make (the adapter's own `std::vector<int>` any among them); linked after them,
+the module's weak copies select nothing, and `type_info` comparison, `name()` and `hash_code()`
+read the same mangled name whichever copy is used. The adapter's `module` step moves
 such an object into a slot, and `same_manager` compares two slots' private `m_manager` through the
 object representation (its first member; `ki::any` has no accessor). The 24 `any-module-*` cases
 cover every cast form against those objects (accepted by hash with the value, or null /
-`bad_any_cast` for a different hash), the manager distinctness and its propagation.
+`bad_any_cast` for a different hash), the manager distinctness and its propagation; the appended
+`any-module-probe` case covers the distinct-type acceptance described above.
 
 ## JSON_SCHEMA_VALIDATOR is deferred
 

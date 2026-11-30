@@ -294,13 +294,21 @@ target_link_libraries( json-schema-validator-reference PUBLIC kimath core nlohma
 # ki_any.h and is compiled once, with hidden visibility; its object is then partially linked
 # with its COMDAT groups dissolved (ld -r --force-group-allocation) and every hidden symbol made
 # local (objcopy --localize-hidden). Its any::Manager_Internal<T> / Manager_External<T>
-# m_manage_fn, and its other template copies, are therefore instantiations of its own that the
-# final link never merges with the adapter's: the static equivalent of a shared library built
-# with -fvisibility=hidden and linked -Wl,-Bsymbolic, where two managers of one type differ
-# while the type's hash_code is equal, without making the oracle depend on a library beside
-# it. Only its three extern "C" entry points stay global and nothing in it is weak, so
-# its place in the link selects no other definition; it needs no nlohmann_json. The archive is
-# linked after every earlier archive (json-schema-validator-reference) in both executables.
+# m_manage_fn, and its other hidden template copies, are therefore instantiations of its own
+# that the final link never merges with the adapter's: the static equivalent of a shared library
+# built with -fvisibility=hidden and linked -Wl,-Bsymbolic, where two managers of one type
+# differ while the type's hash_code is equal, without making the oracle depend on a library
+# beside it. Its anonymous-namespace Probe has internal linkage, so its RTTI and managers are
+# local anyway. What stays global: its four extern "C" entry points, and the default-visibility
+# weak definitions of libstdc++'s RTTI for std::vector<int> and its base std::_Vector_base<int>
+# (typeinfo and typeinfo name: libstdc++ gives namespace std default visibility, and
+# --localize-hidden localises only hidden symbols). Those are the identical standard-library
+# definitions that earlier objects of both executables also make (the adapter's own
+# std::vector<int> any among them), so the linker keeps the earlier definition and the module's
+# weak copies select nothing; type_info comparison, name() and hash_code() read the same mangled
+# name whichever copy is used. It defines no other global symbol, contributes no _Hash_bytes or
+# global manager, and needs no nlohmann_json. The archive is linked after every earlier archive
+# (json-schema-validator-reference) in both executables.
 add_library( include-pure-p003-any-module OBJECT
     "${ORACLE_OVERLAY}/reference/include_pure_p003_any_module.cpp" )
 target_compile_options( include-pure-p003-any-module PRIVATE -fvisibility=hidden
