@@ -272,6 +272,28 @@ target_compile_options( page-info-reference PRIVATE -ffunction-sections -fdata-s
 target_link_libraries( page-info-reference PUBLIC properties-reference kimath fmt::fmt
                        nlohmann_json )
 
+# The genuine LIBRARY_MANAGER and LIBRARY_MANAGER_ADAPTER constructors and destructors for the
+# include/libraries library_manager.h adapter: the pinned common/libraries/library_manager.cpp,
+# unchanged. It holds LIBRARY_MANAGER_ADAPTER's key function (the destructor), so it emits the
+# vtable and typeinfo the adapter's subclass installs, with the out-of-line virtual members the
+# vtable names. Each function is its own section, so the final link keeps only those and what they
+# reach; LIBRARY_TABLE_ROW::TABLE_TYPE_NAME and traceLibraries are library-table-reference's.
+# reference/library_manager_unreachable.cpp defines Pgm(), SETTINGS_MANAGER::Prj() and
+# ExpandEnvVarSubstitutions (pgm_base.cpp, settings_manager.cpp and common.cpp, not compiled) as
+# fail-closed aborts: only LIBRARY_MANAGER::Project() and URI expansion reach them, and no request
+# calls a member that reaches either.
+add_library( library-manager-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/libraries/library_manager.cpp"
+    "${ORACLE_OVERLAY}/reference/library_manager_unreachable.cpp" )
+target_include_directories( library-manager-reference PRIVATE
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include"
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/thread-pool"
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/magic_enum/include/magic_enum"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" "${CMAKE_BINARY_DIR}" )
+target_compile_options( library-manager-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( library-manager-reference PUBLIC library-table-reference core kimath
+                       fmt::fmt nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -682,6 +704,14 @@ set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTOR
 # through ORACLE_COLOUR_WRAPS.
 set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
+# The include/libraries library_manager.h adapter follows every previously qualified object, the
+# common/gal application ui adapter included, so none of its weak template copies (wxString,
+# std::optional, std::map, JSON helpers) is selected ahead of an earlier adapter's; its
+# library-manager-reference archive is linked after every earlier archive.
+set( LIBRARY_MANAGER_P001_SHIM "${ORACLE_OVERLAY}/shims/library_manager_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${LIBRARY_MANAGER_P001_SHIM}" )
+set_source_files_properties( "${LIBRARY_MANAGER_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -729,7 +759,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                "${LIBRARY_MANAGER_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -737,7 +768,8 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       library-manager-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -775,7 +807,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
          library-table-reference gal-display-options-reference page-info-reference
-         kicad-oracle )
+         library-manager-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -824,7 +856,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                "${LIBRARY_MANAGER_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -832,7 +865,8 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       library-manager-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
