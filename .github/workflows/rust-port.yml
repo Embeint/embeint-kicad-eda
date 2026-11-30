@@ -62,6 +62,12 @@ jobs:
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
           rustup default "$RUST_TOOLCHAIN"
+      # Each unit's live workflow runs only on its own inputs (port/AGENTS.md, "Live
+      # workflow triggers"); this job is the cross-unit check, so it keeps them derived.
+      - name: Check the live workflow triggers
+        run: |
+          python -m unittest discover -s port/tools -p test_check_live_triggers.py -v
+          python port/tools/check_live_triggers.py
       # Deliberately no compiled oracle/Rust cache. The small own-library oracle
       # is rebuilt and audited, so a stale source/flag cache cannot certify it.
       - name: Format, lint and test the Rust workspace
