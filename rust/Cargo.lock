@@ -1005,6 +1005,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-thin"
+version = "0.1.0"
+dependencies = [
+ "kicad-gal",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-thin-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-include-thin",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-include-ui"
 version = "0.1.0"
 dependencies = [
@@ -1266,6 +1288,7 @@ dependencies = [
  "kicad-common",
  "kicad-font",
  "kicad-gal",
+ "kicad-include-thin",
  "kicad-map-helpers",
  "kicad-math",
 ]
