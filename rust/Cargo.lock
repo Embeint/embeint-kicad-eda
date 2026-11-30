@@ -1317,7 +1317,20 @@ dependencies = [
 name = "kicad-properties"
 version = "0.1.0"
 dependencies = [
+ "kicad-gal",
  "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-properties-p001-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-math",
+ "kicad-properties",
+ "serde_json",
 ]
 
 [[package]]
