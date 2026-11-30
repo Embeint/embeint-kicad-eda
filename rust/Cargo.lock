@@ -1078,6 +1078,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-libraries"
+version = "0.1.0"
+dependencies = [
+ "kicad-io",
+ "kicad-map-helpers",
+]
+
+[[package]]
 name = "kicad-line-source-shim"
 version = "0.1.0"
 dependencies = [
