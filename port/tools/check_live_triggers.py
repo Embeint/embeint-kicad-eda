@@ -35,6 +35,7 @@ downloads (Acquire::Retries).
                                           triggers (with the filters at REV)
 """
 import argparse
+import functools
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -67,6 +68,7 @@ ORACLE_FILE = re.compile(r"\bport/oracle/[\w./-]*[\w]")
 TEXT_SUFFIXES = {".py", ".rs", ".mjs", ".js", ".toml", ".md", ".sh", ".json", ".jsonl", ".txt"}
 
 
+@functools.lru_cache(maxsize=None)
 def glob_regex(pattern):
     """GitHub Actions path filter semantics: * stays within a directory, ** crosses them."""
     out, i = [], 0
@@ -98,9 +100,12 @@ def git(root, *args):
 
 
 def tracked_files(root):
-    return set(git(root, "ls-files", "-z").split("\0")) - {""}
+    # Filters only name port, Rust, workflow and attribute files; skip the KiCad tree itself.
+    return set(git(root, "ls-files", "-z", "--", "port", "rust", ".github",
+                   ".gitattributes").split("\0")) - {""}
 
 
+@functools.lru_cache(maxsize=None)
 def read_text(root, rel):
     try:
         return (root / rel).read_text(encoding="utf-8")
@@ -156,12 +161,14 @@ def rust_closure(root, packages, roots):
     return directories, errors
 
 
+@functools.lru_cache(maxsize=None)
 def unit_pattern(unit):
     return re.compile(r"(?<![\w.-])" + re.escape(unit) + r"(?![\w-])")
 
 
 def mentions_unit(text, units):
-    return any(unit_pattern(unit).search(text) for unit in units)
+    # The substring test rules out almost every file before the slower bounded search.
+    return any(unit in text and unit_pattern(unit).search(text) for unit in units)
 
 
 def oracle_inputs(root, files, units, references):
@@ -170,7 +177,9 @@ def oracle_inputs(root, files, units, references):
     excluded = set(HARNESS) | set(NOT_UNIT_INPUTS)
     texts = {path: read_text(root, path) for path in overlay if path not in excluded}
     chosen = {path for path, text in texts.items() if mentions_unit(text, units)}
-    chosen |= {path for path in references if path in texts}
+    # A file the job or its crates name is an input even when shared (a native harness
+    # that copies protocol.cpp), except the registration files the gate covers.
+    chosen |= {path for path in references if path in files and path not in SHARED_REGISTRATION}
     changed = True
     while changed:
         changed = False
@@ -204,7 +213,7 @@ def derive(root, workflow_rel, text, files, packages, all_units):
     """The derived filter for one workflow: ordered paths and problems found."""
     job = job_text(text)
     errors = []
-    units = sorted(unit for unit in all_units if unit_pattern(unit).search(job))
+    units = sorted(unit for unit in all_units if mentions_unit(job, (unit,)))
     if not units:
         errors.append("names no unit (port/units/<id>.toml) in its job")
     roots = {"kicad-difftest"}
@@ -228,8 +237,10 @@ def derive(root, workflow_rel, text, files, packages, all_units):
         for path in sorted(files):
             if path.startswith(directory + "/") and PurePosixPath(path).suffix in TEXT_SUFFIXES:
                 references |= set(ORACLE_FILE.findall(read_text(root, path)))
-    own = oracle_inputs(root, files, units, references)
-    paths = crate_patterns + list(CARGO) + other_rust + list(HARNESS) + sorted(own) + list(RECORDS)
+    # Only a job that builds the shared oracle depends on its whole harness.
+    harness = list(HARNESS) if ORACLE + "build.sh" in job else []
+    own = oracle_inputs(root, files, units, references) - set(harness)
+    paths = crate_patterns + list(CARGO) + other_rust + harness + sorted(own) + list(RECORDS)
     for unit in units:
         paths += [f"port/cases/{unit}.jsonl", f"port/goldens/{unit}.jsonl",
                   f"port/goldens/evidence/{unit}*", f"port/units/{unit}.toml"]
