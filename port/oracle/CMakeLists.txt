@@ -682,6 +682,13 @@ set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTOR
 # through ORACLE_COLOUR_WRAPS.
 set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
+# The shape_line_chain.cpp p002 source adapter follows every previously qualified object, the
+# common/gal application ui adapter included, so none of its weak template copies (VECTOR2, SEG,
+# BOX2, SHAPE_ARC, SHAPE_LINE_CHAIN, SHAPE_POLY_SET, std::sort, JSON helpers) is selected ahead of
+# an earlier adapter's. It compiles no reference source: shape_line_chain.cpp is in the kimath
+# archive.
+set( SHAPE_LINE_CHAIN_P002_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p002.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P002_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -729,7 +736,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                "${SHAPE_LINE_CHAIN_P002_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -824,7 +832,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${CORE_UI_HEADERS_P001_SHIM}"
                 "${INCLUDE_UI_P010_SHIM}"
                 "${PLOTTERS_P001_SHIM}"
-                "${COMMON_GAL_P001_SHIM}" )
+                "${COMMON_GAL_P001_SHIM}"
+                "${SHAPE_LINE_CHAIN_P002_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
