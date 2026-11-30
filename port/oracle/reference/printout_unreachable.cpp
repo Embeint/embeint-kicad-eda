@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The include-ui-p010-reference archive's fail-closed definitions of PRINTOUT_SETTINGS::Save and
+// The page-info-reference archive's fail-closed definitions of PRINTOUT_SETTINGS::Save and
 // PRINTOUT_SETTINGS::Load (unit common.application.ui.p030).
 //
 // PRINTOUT_SETTINGS's key function is Save, so its vtable and typeinfo are emitted with the

@@ -48,7 +48,8 @@ explicit fixture, not constructor comparisons. The statics are a caller-held `Pa
 
 ## Oracle
 
-`port/oracle/shims/include_ui_p010.cpp` with the new audited `include-ui-p010-reference` archive
+`port/oracle/shims/include_ui_p010.cpp` with the audited `page-info-reference` archive, shared
+with the include/plotters header adapter
 (`common/page_info.cpp`, unchanged, linking `properties-reference` for `common/eda_units.cpp`'s
 `Mm2mils`, and `reference/printout_unreachable.cpp`, the fail-closed `Save`/`Load` that emit
 `PRINTOUT_SETTINGS`'s vtable). `WX_LOG_TRACE_ONLY`'s base-class calls are `--wrap` recorders

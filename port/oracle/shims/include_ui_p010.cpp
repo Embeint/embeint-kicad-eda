@@ -3,7 +3,7 @@
 // include/page_info.h, include/printout.h and include/logging.h.
 //
 // PAGE_INFO: each page is a genuine PAGE_INFO() (the unchanged pinned common/page_info.cpp of the
-// include-ui-p010-reference archive) whose private members are then assigned the request's values
+// page-info-reference archive) whose private members are then assigned the request's values
 // through explicit-instantiation member access. That is a fixture standing for an object made by
 // page_info.cpp, not a constructor comparison; the deferred page_info.cpp members (constructors,
 // SetType, GetTypeAsString, IsCustom, SetPortrait, SetWidthMils, SetHeightMils and the custom size

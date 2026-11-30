@@ -1243,6 +1243,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-plotters"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-font",
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-plotters-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-plotters",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-poisson-shim"
 version = "0.1.0"
 dependencies = [

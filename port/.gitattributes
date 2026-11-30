@@ -105,3 +105,6 @@ oracle/fixtures/core-ui-headers-p001-controls.jsonl text eol=lf
 # The include.application.ui.p010 corpus and controls: --check compares exact bytes on every host.
 cases/include.application.ui.p010.jsonl text eol=lf
 oracle/fixtures/include-ui-p010-controls.jsonl text eol=lf
+# The include/plotters header corpus and controls: --check compares exact bytes on every host.
+cases/include.plotters.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/include-plotters-controls.jsonl text eol=lf

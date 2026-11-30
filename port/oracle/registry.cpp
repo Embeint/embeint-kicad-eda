@@ -82,6 +82,7 @@ void RegisterLibraryTableP001( REGISTRY& aRegistry );
 void RegisterGalPureP001( REGISTRY& aRegistry );
 void RegisterCoreUiHeadersP001( REGISTRY& aRegistry );
 void RegisterIncludeUiP010( REGISTRY& aRegistry );
+void RegisterIncludePlottersP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -173,6 +174,7 @@ REGISTRY MakeRegistry()
     RegisterGalPureP001( registry );
     RegisterCoreUiHeadersP001( registry );
     RegisterIncludeUiP010( registry );
+    RegisterIncludePlottersP001( registry );
     return registry;
 }
 
