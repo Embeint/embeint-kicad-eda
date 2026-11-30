@@ -82,13 +82,17 @@ controls were the one before), and so are all 920 of their replies from both pro
 
 ## Local evidence
 
-Owned WSL work root `~/kicad-port-pure154-fix` (one build), extracted Ubuntu g++-13 13.3.0 with
+Owned WSL work root `~/kicad-port-pure154-fix2` (one build), extracted Ubuntu g++-13 13.3.0 with
 the hosted `GLIBC_TUNABLES`, the glibc 2.39 libm preload, local glibc 2.43 and distribution wx
 3.2.9 (not the hosted wx 3.2.4 build); poppler-glib extracted into the work root only. All 27
-oracle ctests passed. `nm` of the built oracle shows two instantiations of each second-module
-manager (`Manager_Internal<int>`, `Manager_Internal<double>`, `Manager_External<std::vector<int>>`:
-one local from the second module, one weak from the adapter). `kicad-difftest compare --partial`:
-816 cases, 803 compared exactly, 13 deferred (`common.application.ui.p024`), 0 failures (the 24
-`any-module-*` cases included; the oracle reports distinct managers and returns the
-second-module objects through the hash); `compare_controls.py`: 104 controls refused identically
-by both programs; every case and control replayed in import-free wasm agrees with native Rust.
+oracle ctests passed. `nm` of the second module's localised object shows exactly these global
+definitions: the four `extern "C"` entry points and the weak (`V`) `typeinfo` / `typeinfo name` of
+`std::vector<int>` and `std::_Vector_base<int>`; its `Probe` manager and RTTI are local. The built
+oracle has two local `Manager_Internal<(anonymous namespace)::Probe>::m_manage_fn` (the module's
+and the adapter's) and one definition of each vector RTTI symbol. `kicad-difftest compare
+--partial`: 817 cases, 804 compared exactly, 13 deferred (`common.application.ui.p024`), 0
+failures (the oracle returns `non-null` for `any_cast<Probe>` of the module's `Probe` and reports
+its name `N12_GLOBAL__N_15ProbeE`); the per-unit `verify_report` accepts the report.
+`compare_controls.py`: 108 controls refused identically by both programs. The previous head's
+Rust replies to the earlier 816 cases and 104 controls are byte-identical to this head's. Every
+case and control replayed in import-free wasm agrees with native Rust.
