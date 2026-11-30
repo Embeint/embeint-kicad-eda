@@ -40,6 +40,19 @@ Either is a plan decision outside this unit.
   fixed-seed values) the value cast through the enumeration and back plus its equality with
   every enumerator. The enumeration has the implicit `int` underlying type, so every `int` is a
   value; Rust models non-enumerators as `PluginActionScope::Other`.
+- `PLUGIN_ACTION_SCOPE` ordering: the built-in `<`, `<=`, `>`, `>=`, `==`, `!=` and `<=>` of a
+  scoped enumeration compare the underlying `int`s, so `static_cast<PLUGIN_ACTION_SCOPE>(-1) <
+  PLUGIN_ACTION_SCOPE::INVALID`. `PluginActionScope` implements `PartialOrd` and `Ord` through
+  `to_int()` (a derived ordering would compare variant positions first and put every negative
+  non-enumerator after `FOOTPRINT_WIZARD`). `from_int` is the only constructor of `Other` and
+  never wraps 0 to 6, so each `int` has one representation and the derived `Eq` and `Hash` agree.
+  257 cases compare pairs: every ordered pair of `INT_MIN`, `INT_MIN + 1`, -2 to 8 (each
+  enumerator and its neighbours), `INT_MAX - 1` and `INT_MAX` (225), 16 random full-range pairs
+  and 16 random pairs in -8 to 8. 14 more give a list (empty to 64 values, with duplicates) in
+  `std::sort` order and in `std::set` iteration order. They come from their own seed, so the
+  earlier cases are unchanged. The crate's other enum-like types (`ApiUtilsDeclaration`, which
+  names header declarations and models no C++ value, and `ApiError`) do not model a C++
+  enumeration's ordering.
 - `API_TASK_SCHEDULER::MAX_FINISHED_TASKS` (32).
 - `virtual ~API_TASK() = default` and `virtual ~SERIALIZABLE() = default`: fixture subclasses
   with one recording member, owned by `std::shared_ptr<BASE>` (Rust `Rc`) or a raw `BASE*`
