@@ -233,6 +233,27 @@ def check_properties_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual properties-reference archive")
 
 
+INCLUDE_UI_P010_REFERENCE_SOURCES = ("common/page_info.cpp",)
+INCLUDE_UI_P010_UNREACHABLE = "reference/printout_unreachable.cpp"
+
+
+def check_include_ui_p010_reference(commands, link_commands, source, overlay):
+    """Require the unchanged pinned page_info.cpp of the include/page_info.h adapter, with only
+    the fail-closed PRINTOUT_SETTINGS::Save and Load beside it, compiled and linked."""
+    required = {source / path for path in INCLUDE_UI_P010_REFERENCE_SOURCES}
+    required.add(overlay / INCLUDE_UI_P010_UNREACHABLE)
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/include-ui-p010-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual include-ui-p010-reference compilation: "
+                         + repr(required ^ compiled))
+    if "std::abort()" not in (overlay / INCLUDE_UI_P010_UNREACHABLE).read_text(encoding="utf-8"):
+        raise ValueError("printout_unreachable.cpp must fail closed")
+    if not any("-o kicad-oracle" in command and "libinclude-ui-p010-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual include-ui-p010-reference archive")
+
+
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
@@ -350,6 +371,7 @@ def audit(build, source, overlay):
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
+    check_include_ui_p010_reference(commands, link_commands, source, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

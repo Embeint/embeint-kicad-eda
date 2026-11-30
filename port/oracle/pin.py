@@ -48,4 +48,5 @@ SOURCE_PATHS = (
     "common/libraries/library_table.cpp", "common/libraries/library_table_parser.cpp",
     "thirdparty/expected",
     "common/gal/gal_display_options.cpp",
+    "common/page_info.cpp", "thirdparty/magic_enum",
 )

@@ -81,6 +81,7 @@ void RegisterKiplatformWxgtkUiP001( REGISTRY& aRegistry );
 void RegisterLibraryTableP001( REGISTRY& aRegistry );
 void RegisterGalPureP001( REGISTRY& aRegistry );
 void RegisterCoreUiHeadersP001( REGISTRY& aRegistry );
+void RegisterIncludeUiP010( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -171,6 +172,7 @@ REGISTRY MakeRegistry()
     RegisterLibraryTableP001( registry );
     RegisterGalPureP001( registry );
     RegisterCoreUiHeadersP001( registry );
+    RegisterIncludeUiP010( registry );
     return registry;
 }
 
