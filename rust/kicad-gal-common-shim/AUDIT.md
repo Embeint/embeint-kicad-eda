@@ -1,22 +1,23 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # common.gal.application.ui.p001: audit
 
-Pinned KiCad `4cf939778df04d2b747bb2c4714fc5014a7565c7`. Port: `kicad_gal::color4d_source`
-(`rust/kicad-gal/src/color4d_source.rs`). Oracle adapter: `port/oracle/shims/common_gal_p001.cpp`,
-calling the unchanged `common/gal/color4d.cpp` that the `font-reference` archive already compiles.
+Pinned KiCad `4cf939778df04d2b747bb2c4714fc5014a7565c7`. Port: `kicad_gal::color4d_source`,
+`bitmap_texture_source`, `cursors_source` and `gal_display_options_source` (`rust/kicad-gal/src/`).
+Oracle adapter: `port/oracle/shims/common_gal_p001.cpp`, calling the unchanged `common/gal/color4d.cpp`
+that the `font-reference` archive already compiles, the unchanged `gal_display_options.cpp` of
+`gal-display-options-reference`, and the unchanged `bitmap_texture.cpp` and `cursors.cpp` of the new
+`common-gal-reference` archive. The shim's `src/rest.rs` mirrors the adapter's second section.
 
 ## Scope
 
 | Upstream | State |
 | --- | --- |
 | `common/gal/color4d.cpp` (1-652) | every body ported and compared |
-| `common/gal/gal_display_options.cpp` (1-61) | not ported in this pass |
-| `common/gal/cursors.cpp` (1-459) | not ported in this pass |
-| `common/gal/bitmap_texture.cpp` (1-91) | not ported in this pass |
+| `common/gal/gal_display_options.cpp` (1-61) | every body ported and compared |
+| `common/gal/bitmap_texture.cpp` (1-91) | every body ported and compared |
+| `common/gal/cursors.cpp` (1-459) | every body ported; `GetStockCursor` compared; `GetCursor` defers at `Pgm()` (`common.generated.ui.p002`), so its constructor, `storeGetCursor` and continuation are Rust-tested only |
 
-The three remaining files need the Rust types of `include.gal.application.pure.p001`
-(`GalDisplayOptions`, the cursor store, the bitmap texture declarations), which reach `rust` with
-#138 in batch #140; they are the remaining work of this unit, which is therefore `partial`.
+The unit is `partial`: 12 `GetCursor` cases defer at `Pgm()`.
 
 ## Evidence table (color4d.cpp)
 
@@ -47,6 +48,26 @@ The three remaining files need the Rust types of `include.gal.application.pure.p
 | `operator<<` | text or `ToCSSString` through `insert_wx_string` | `insert-*` (108: widths, fill, null/short buffers, states, exception masks, UTF-8, NUL, assertion above U+10FFFF) | channel cast without a text (controls) | none |
 | `to_json` | `ToStdString` (C locale) of the text or CSS | `json-*`, `json-text-*` | channel cast without a text (controls) | none |
 | `from_json` | `get<std::string>`, `wxString( std::string )`, `SetFromWxString` | `from-json-*` (strings, non-ASCII, every JSON type: `type_error` 302) | none | none |
+
+## Evidence table (gal_display_options.cpp, bitmap_texture.cpp, cursors.cpp)
+
+| Upstream symbol | Implemented | Successful operation checked | Refusals | Gap |
+| --- | --- | --- | --- | --- |
+| `GAL_DISPLAY_OPTIONS()` | `GalDisplayOptions::new`: null observer list, member initializers, `DPI_SCALING::GetDefaultScaleFactor()` (accepted `kicad_common`) | `display-new` (every member, exact bits) | none | none |
+| `GAL_DISPLAY_OPTIONS::NotifyChanged` | `GalDisplayOptions::notify_changed` over `NotifyChangedHost`: `wxLogTrace( traceGalDispOpts, ... )`, then the accepted `Notify` template | `notify-*` (180: every scripted subscription program, null entries, duplicates, observers unsubscribing themselves/others/absent ones during the loop, throwing observers, repeated notifications after the unmanaged list is released, trace mask allowed or not, NaN payloads in the member observers read) | `Unsubscribe` with no subscription list (3 controls) | none |
+| `KIGFX::FitImageToTexture` | `bitmap_texture_source::fit_image_to_texture` over `WxImageHost` | `fit-*` (131: no limit, exact fit, either side over, rounding to 0 clamped to 1, `KiROUND( 1.5 )`, 2^22-pixel images, `INT_MIN`/`INT_MAX` limits; the recorded `Scale` arguments and which image is returned) | none | none |
+| `KIGFX::RgbToRgba` | `bitmap_texture_source::rgb_to_rgba` (`u64` `size_t`, wrapping size, fallible reservation) | `rgba-*` (75: empty, extra bytes, alpha, `std::length_error` with its `what()` incl. wrapped sizes, `std::bad_alloc` above 2^56 bytes) | loop access outside the buffers (9 controls, incl. wrapped sizes and a 2^42-byte request) | none |
+| `KIGFX::ImageToRgba` | `bitmap_texture_source::image_to_rgba` | `image-rgba-*` (69: genuine images with data, alpha, mask colours hitting some/all/no pixels, alpha over mask, 4096-pixel images) | none | none |
+| `CURSOR_STORE::GetStockCursor` | `cursors_source::get_stock_cursor` with the accepted wxgtk `is_stock_cursor_ok` | `stock-cursor-*` (81: every `KICURSOR`, ints outside it) | none | none |
+| `CURSOR_STORE::GetCursor` | `CursorStore::get_cursor` (store constructed on the first call, then `Pgm()` through `PgmHost`, then the continuation) | `get-cursor-*` (12) are deferred at `Pgm()` on both sides | none | `Pgm()` (`common.generated.ui.p002`): the continuation is Rust-tested only |
+| `CURSOR_STORE::CURSOR_STORE()`, `storeGetCursor`, `cursors_defs` | `CursorMaps::construct`/`construct_from` (map key order, first of equal keys, `wxCHECK2( !defs.empty(), continue )`), `CursorMaps::store_get_cursor` (`wxASSERT_MSG`, `wxNullCursor`), `CURSOR_DEFS`/`XPM_NAMES` (non-Windows images) | executed before the deferral in both programs, not in any reply (the C++ store is a per-process static); Rust unit tests check the 48-cursor construction sequence, the empty-definition check, the HiDPI fallback, lookups and the not-found assertion | none | compared once `Pgm()` is ported |
+
+Hosts of these bodies: the oracle's `wxImage::Scale` and `wxCursor( const wxImage& )` are `--wrap`
+fakes while a request is armed (`ORACLE_COMMON_GAL_WRAPS`; unarmed calls reach wxWidgets); every
+other `wxImage` member, the XPM decoding and `wxLogTrace` are genuine, the trace going to a recording
+log target (wxLog prefixes the message with its mask). `cursors.cpp` is built only with the wxgtk
+application ui adapter, whose pinned `ui.cpp` defines `IsStockCursorOk`; the fail-closed `Pgm()` of
+`reference/common_gal_pgm_deferred.cpp` throws the deferral marker. No path reads `ADVANCED_CFG`.
 
 ## Compiled operand order
 
@@ -86,14 +107,21 @@ production hosts change exactly the requests that reached those calls.
 ## Comparison
 
 Local diagnostic (WSL; extracted g++-13 13.3.0; hosted `GLIBC_TUNABLES`; glibc 2.39 libm preload;
-host glibc 2.43 and wxWidgets 3.2.9): 5996 cases, 5984 exact, 0 deferred, 12 different. The 12 are
+host glibc 2.43 and wxWidgets 3.2.9; oracle sha256 `e0a9b6cf...`, all 27 oracle ctests pass): 6545
+cases, 6521 exact, 12 deferred (`GetCursor` at `Pgm()`), 12 different. The 12 are
 `wx-string-26-*`, `wx-string-53-*`, `hex-15-*` and `hex-42-*`: `#0xg23456` and `#0x\0123`, where
 glibc 2.43's `swscanf( "%lx" )` converts nothing but glibc 2.39 (the reference) converts `0`, as the
 port does (checked with a probe program under both libcs; see
-`port/findings/common-gal-color4d-source-port.md`). 128 controls are refused identically by the
-oracle and by Rust with both host configurations. The hosted live job (`rust-gal-common-live`,
-glibc 2.39, wxWidgets 3.2.4) is the comparison of record.
+`port/findings/common-gal-color4d-source-port.md`). By family: color4d.cpp 5996 cases (5984 exact
+locally, 12 glibc-2.43 only), display options 1 + 180, FitImageToTexture 131, RgbToRgba 75,
+ImageToRgba 69, GetStockCursor 81, all exact; GetCursor 12 deferred. 168 controls (128 color4d.cpp,
+40 new: 12 undefined, 28 malformed or harness limits) are refused identically by the oracle and by
+Rust with both host configurations. Every case and control replayed in import-free wasm agrees with
+the native replies. The hosted live job (`rust-gal-common-live`, glibc 2.39, wxWidgets 3.2.4) is the
+comparison of record.
 
-The caller unit `include.gal.application.ui.p001`, rerun against the same oracle: 9944 cases, 4916
-exact, 5028 deferred (its own production `wxOnAssert`), 0 failures; 9944 exact with the returning
-assertion host; 21 controls. Unchanged: its corpus never reached the 32 wired members.
+Caller units rerun against the same oracle: `include.gal.application.pure.p001` (whose seven
+deferrals to this unit are wired) 705 cases, 705 exact, 0 deferred; 48 controls identical.
+`include.gal.application.ui.p001` 9944 cases, 4916 exact, 5028 deferred (its own production
+`wxOnAssert`), 0 failures; 21 controls. `include.plotters.application.ui.p001` 810 cases, 797 exact,
+13 deferred (its own boundaries), 0 failures. None of their corpora reached the wired bodies.
