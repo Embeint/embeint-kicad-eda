@@ -82,3 +82,6 @@ goldens/evidence/libs.kiplatform.os.common.application.ui.p001*.json text eol=lf
 # The include/view view.h and view_controls.h corpus and controls: --check compares exact bytes.
 cases/include.view.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/view-ui-controls.jsonl text eol=lf
+# The include/properties header corpus and controls: --check compares exact bytes on every host.
+cases/include.properties.application.ui.p002.jsonl text eol=lf
+oracle/fixtures/properties-p002-controls.jsonl text eol=lf

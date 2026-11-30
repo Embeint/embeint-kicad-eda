@@ -41,4 +41,6 @@ SOURCE_PATHS = (
     "common/dpi_scaling.cpp", "common/executable_names.cpp", "common/locale_io.cpp",
     "common/lseq.cpp",
     "libs/kinng/include/kinng.h", "libs/kinng/src/kinng.cpp",
+    "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
+    "common/eda_units.cpp", "common/origin_transforms.cpp",
 )

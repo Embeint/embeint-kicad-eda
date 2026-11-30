@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright The KiCad Developers, see AUTHORS.txt for contributors.
+#![no_std]
+#![forbid(unsafe_code)]
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::indexing_slicing
+)]
+
+//! Portable port of KiCad's property system at pin 4cf939778df04d2b747bb2c4714fc5014a7565c7.
+//!
+//! This crate starts with unit `include.properties.application.ui.p002`, the inline bodies of
+//! `include/properties/property_mgr.h`, `property_validators.h` and `std_optional_variants.h`:
+//!
+//! - [`type_id`]: `TYPE_ID` and how its values arise (`typeid( T ).hash_code()` of the
+//!   reference's libstdc++), reproduced from the Itanium type-info names;
+//! - [`property_mgr`]: `PROPERTY_MANAGER` (its private constructor, `Instance()` and the
+//!   forwarding `TypeCast`), its type registry shape, `PROPERTY_LISTENER_SUBSCRIPTION`'s inline
+//!   constructors, and typed deferrals for every member defined in
+//!   `common/properties/property_mgr.cpp`;
+//! - [`property_validators`]: `VALIDATION_ERROR_TOO_LARGE`, `VALIDATION_ERROR_TOO_SMALL`,
+//!   `VALIDATION_ERROR_MSG` and `PROPERTY_VALIDATORS`;
+//! - [`std_optional_variants`]: the `wxVariantData` wrappers of `std::optional<int>` and
+//!   `std::optional<double>`;
+//! - [`wx_any`]: the minimum `wxAny` model (wxWidgets 3.2) those bodies inspect.
+//!
+//! The crate does no I/O and holds no global state: the `PROPERTY_MANAGER` singleton is a
+//! value the host owns ([`property_mgr::PropertyManagerSlot`]), and `EDA_ITEM*`, `void*`,
+//! `INSPECTABLE*` and `COMMIT*` are host identity handles.
+
+extern crate alloc;
+
+pub mod property_mgr;
+pub mod property_validators;
+pub mod std_optional_variants;
+pub mod type_id;
+pub mod wx_any;
+
+pub use kicad_map_helpers::wx_string::{WChar, WxError, WxString};
+
+/// The unit this crate ports so far.
+pub const UNIT: &str = "include.properties.application.ui.p002";
+
+/// The unit owning `common/properties/property_mgr.cpp` and `std_optional_variants.cpp`.
+pub const PROPERTIES_CPP_UNIT: &str = "common.properties.application.ui.p002";
+
+/// The unit owning `include/units_provider.h` (`UNITS_PROVIDER`).
+pub const UNITS_PROVIDER_UNIT: &str = "include.application.ui.p013";
+
+/// The unit owning `include/properties/property_validator.h`, whose `VALIDATION_ERROR`,
+/// `VALIDATOR_RESULT` and `PROPERTY_VALIDATOR_FN` are co-ported in [`property_validators`].
+pub const PROPERTY_VALIDATOR_UNIT: &str = "include.properties.application.pure.p001";
+
+/// The unit owning `include/eda_units.h`, whose `EDA_DATA_TYPE` is co-ported as
+/// [`property_validators::EdaDataType`].
+pub const EDA_UNITS_UNIT: &str = "include.application.pure.p002";
+
+/// The unit record's `rust_module`.
+pub mod include_properties {
+    pub use crate::{property_mgr, property_validators, std_optional_variants, type_id, wx_any};
+}
+
+/// Why a property-system body did not produce the reference result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PropertiesError {
+    /// The body reached a callee no accepted unit implements.
+    Unported {
+        /// The C++ symbol.
+        upstream: &'static str,
+        /// The unit that owns it.
+        unit: &'static str,
+    },
+    /// The reference's evaluation is not defined here (a call through a null pointer, or
+    /// `wxAny::As<T>` of a value of another type, which reads its buffer as `T`).
+    Undefined {
+        /// The operation that is not defined.
+        upstream: &'static str,
+    },
+    /// The port could not allocate a copy the reference would allocate (where the reference
+    /// would throw `std::bad_alloc`).
+    Alloc {
+        /// The allocating operation.
+        upstream: &'static str,
+    },
+}
+
+impl core::fmt::Display for PropertiesError {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Unported { upstream, unit } => {
+                write!(formatter, "{upstream} is unported ({unit})")
+            }
+            Self::Undefined { upstream } => write!(formatter, "{upstream} is undefined here"),
+            Self::Alloc { upstream } => write!(formatter, "{upstream} could not allocate"),
+        }
+    }
+}
+
+/// The result of a property-system body.
+pub type PropertiesResult<T> = Result<T, PropertiesError>;
+
+/// A deferral to `unit`.
+pub(crate) fn unported<T>(upstream: &'static str, unit: &'static str) -> PropertiesResult<T> {
+    Err(PropertiesError::Unported { upstream, unit })
+}
+
+/// A deferral to the owner of `common/properties/property_mgr.cpp`.
+pub(crate) fn unported_cpp<T>(upstream: &'static str) -> PropertiesResult<T> {
+    unported(upstream, PROPERTIES_CPP_UNIT)
+}
+
+/// A wide-character literal (`wxT( "..." )`, `wxS( "..." )` or a narrow ASCII literal) as a
+/// `wxString`.
+pub(crate) fn literal(text: &'static str, upstream: &'static str) -> PropertiesResult<WxString> {
+    let mut units = alloc::vec::Vec::new();
+    units
+        .try_reserve_exact(text.len())
+        .map_err(|_| PropertiesError::Alloc { upstream })?;
+    units.extend(text.chars().map(|c| c as WChar));
+    WxString::from_units(&units).map_err(|_| PropertiesError::Alloc { upstream })
+}
+
+/// A non-null `EDA_ITEM*`: a host identity handle (null is `None`). The validators receive
+/// one and never dereference it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct EdaItemId(pub u64);
+
+#[cfg(test)]
+mod tests;

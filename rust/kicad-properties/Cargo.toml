@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-properties"
+description = "Portable port of KiCad's property system: the include/properties/property_mgr.h, property_validators.h and std_optional_variants.h bodies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+kicad-map-helpers = { path = "../kicad-map-helpers" }

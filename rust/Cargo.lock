@@ -1165,6 +1165,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-properties"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-properties-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-properties",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-resistors"
 version = "0.1.0"
 dependencies = [

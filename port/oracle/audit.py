@@ -216,6 +216,23 @@ def check_io_base_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual io-base-reference archive")
 
 
+PROPERTIES_REFERENCE_SOURCES = (
+    "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
+    "common/eda_units.cpp", "common/origin_transforms.cpp")
+
+
+def check_properties_reference(commands, link_commands, source):
+    """Require the unchanged pinned property system of the include/properties adapter."""
+    required = {source / path for path in PROPERTIES_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/properties-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual properties-reference compilation: " + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libproperties-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual properties-reference archive")
+
+
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
@@ -302,6 +319,7 @@ def audit(build, source, overlay):
     check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
     check_io_base_reference(commands, link_commands, source)
     check_kinng_reference(commands, link_commands, overlay)
+    check_properties_reference(commands, link_commands, source)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {
