@@ -3,38 +3,46 @@ on:
   pull_request:
     branches: [rust]
     paths:
-      # The shim's crates and their whole cargo tree closure.
-      - rust/kicad-shape-poly-set-headers-shim/**
-      - rust/kicad-math/**
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
-      - rust/kicad-rtree/**
+      - rust/kicad-difftest/**
+      - rust/kicad-math/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
-      - rust/kicad-difftest/**
+      - rust/kicad-rtree/**
+      - rust/kicad-shape-poly-set-headers-shim/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
-      - .gitattributes
-      - port/.gitattributes
-      # This unit's adapter and controls, and the shared oracle harness.
-      - port/oracle/shims/kimath_include_geometry_p005.cpp
-      - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
-      - port/oracle/reference/geometry_unreachable_config.cpp
+      - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
+      - port/oracle/audit.py
+      - port/oracle/build.sh
       - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
       - port/oracle/protocol.cpp
       - port/oracle/protocol.h
       - port/oracle/registry.cpp
       - port/oracle/registry.h
-      - port/oracle/kimath_log.h
-      - port/oracle/build.sh
-      - port/oracle/prepare.py
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
-      - port/oracle/audit.py
-      - port/oracle/pin.py
+      - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
+      - port/oracle/shims/kimath_include_geometry_p005.cpp
+      - .gitattributes
+      - port/.gitattributes
       - port/cases/libs.kimath.include.geometry.application.ui.p005.jsonl
+      - port/goldens/libs.kimath.include.geometry.application.ui.p005.jsonl
+      - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p005*
       - port/units/libs.kimath.include.geometry.application.ui.p005.toml
       - .github/workflows/rust-shape-poly-set-headers-live.yml
+      # Further inputs of this job the derivation cannot see.
+      - port/oracle/reference/geometry_unreachable_config.cpp
+      - port/oracle/kimath_log.h
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,8 +65,8 @@ jobs:
           rustup default 1.99.1
           # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
           for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
       - name: Check portable implementation, generated corpus and controls
         run: |
           cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-shape-poly-set-headers-shim --check
