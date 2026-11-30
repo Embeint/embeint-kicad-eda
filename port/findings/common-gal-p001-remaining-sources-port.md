@@ -76,7 +76,11 @@ side exceeds the limit, the scale is below one, and `std::clamp( KiROUND( side *
 of the other side is at most that side, so wxIMAGE_QUALITY_HIGH picks `ResampleBicubic` (not both
 sides shrink) exactly when the other side is unchanged. Along that side `scale_factor` is 1 (or the
 side is 1 pixel, the centre branch), every `srcpixd` is an integer and `dd` is 0, so its weights are
-computed exactly as 1/6, 4/6, 1/6 and 0 (`spline_weight` of -1, 0, 1, 2 sums small integers).
+the binary64 roundings of 1/6, 4/6 and 1/6 (`0x1.5555555555555p-3`, `0x1.5555555555555p-1`,
+`0x1.5555555555555p-3`) and an exact 0 (`spline_weight` of -1, 0, 1, 2 sums small integers before
+its final division by 6, which rounds). Their exact real sum is `1 - 2^-54`, and a sequential sum
+rounds again; that error is far below the margins used below, and the bound needs no exact
+partition of unity: the weights stay positive and the smallest stays above 0.166.
 Along the shrinking side, `spline_weight( -1 - dd )` is a single non-negative cube; the weights of
 `-dd` and `1 - dd` are at least 1/6 in exact arithmetic (`(2 - dd)^3 - 4 (1 - dd)^3 >= 1` and
 `1 + 3dd + 3dd^2 - 3dd^3 >= 1` for `0 <= dd < 1`, over 6), far above their rounding error (at most
