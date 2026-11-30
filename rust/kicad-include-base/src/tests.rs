@@ -104,7 +104,7 @@ fn iterators_and_hash() {
         let mut out = Vec::new();
         let mut it = s.set_bits_begin();
         let end = s.set_bits_end();
-        while it.ne(&end) {
+        while it != end {
             out.push(it.deref());
             it.inc();
         }
@@ -116,7 +116,7 @@ fn iterators_and_hash() {
     rit.inc().unwrap();
     assert_eq!(rit.deref(), 2);
     rit.inc().unwrap();
-    assert!(rit.eq(&s.set_bits_rend().unwrap()));
+    assert!(rit == s.set_bits_rend().unwrap());
     let mut lowest = SetBitsReverseIterator::new(&s, -1).unwrap();
     assert_eq!(lowest.deref(), -1);
     lowest.inc().unwrap();
@@ -127,10 +127,10 @@ fn iterators_and_hash() {
     let e = s.end();
     assert_eq!(e.sub(&b), Ok(70));
     assert_eq!(b.add(2).deref(), Ok(true));
-    assert_eq!(b.cmp(&e), Some(Ordering::Less));
+    assert_eq!(b.partial_cmp(&e), Some(Ordering::Less));
     let other = BaseSet::new(70).unwrap();
-    assert_eq!(b.cmp(&other.begin()), None);
-    assert!(!b.eq(&other.begin()));
+    assert_eq!(b.partial_cmp(&other.begin()), None);
+    assert!(b != other.begin());
 
     let h = set_of(3, &[0, 2]);
     assert_eq!(h.std_hash(), 31 * 31 + 1);

@@ -91,8 +91,8 @@ macro_rules! iterator_program {
         let a = bs::$ty::new($set, $a);
         let b = bs::$ty::new($set, $b);
         let diff = a.sub(&b)?;
-        let eq = a.eq(&b);
-        let cmp = a.cmp(&b).map(ordering);
+        let eq = a == b;
+        let cmp = a.partial_cmp(&b).map(ordering);
         let plus = a.add($add).pos();
         let mut inc = a;
         inc.inc();
@@ -248,7 +248,7 @@ fn step(slots: &mut [Option<BaseSet>], s: &Obj) -> Res<Value> {
                     let mut out = Vec::new();
                     let mut it = set.set_bits_begin();
                     let end = set.set_bits_end();
-                    while it.ne(&end) {
+                    while it != end {
                         out.push(json!(it.deref()));
                         it.inc();
                     }
@@ -258,7 +258,7 @@ fn step(slots: &mut [Option<BaseSet>], s: &Obj) -> Res<Value> {
                     let mut out = Vec::new();
                     let mut it = set.set_bits_rbegin()?;
                     let end = set.set_bits_rend()?;
-                    while it.ne(&end) {
+                    while it != end {
                         out.push(json!(it.deref()));
                         it.inc()?;
                     }
@@ -273,10 +273,10 @@ fn step(slots: &mut [Option<BaseSet>], s: &Obj) -> Res<Value> {
             let steps = count(get(s, "steps")?)?;
             let mut it = SetBitsIterator::new(set, index);
             let end = set.set_bits_end();
-            let mut out = vec![json!([hex_out(it.deref()), it.eq(&end)])];
+            let mut out = vec![json!([hex_out(it.deref()), it == end])];
             for _ in 0..steps {
                 it.inc();
-                out.push(json!([hex_out(it.deref()), it.eq(&end)]));
+                out.push(json!([hex_out(it.deref()), it == end]));
             }
             Value::Array(out)
         }

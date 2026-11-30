@@ -606,14 +606,21 @@ macro_rules! position_iterator {
                     })
             }
 
-            /// The `operator==` the defaulted `operator<=>` implies: `m_set`, then `m_pos`.
-            pub fn eq(&self, other: &Self) -> bool {
+        }
+
+        /// The `operator==` the defaulted `operator<=>` implies: `m_set`, then `m_pos`.
+        impl PartialEq for $name<'_> {
+            fn eq(&self, other: &Self) -> bool {
                 core::ptr::eq(self.set, other.set) && self.pos == other.pos
             }
+        }
 
-            /// The defaulted `operator<=>`: `m_set <=> other.m_set`, then `m_pos`. The order of
-            /// pointers to distinct sets is unspecified ([expr.rel]), so it is `None`.
-            pub fn cmp(&self, other: &Self) -> Option<Ordering> {
+        impl Eq for $name<'_> {}
+
+        /// The defaulted `operator<=>`: `m_set <=> other.m_set`, then `m_pos`. The order of
+        /// pointers to distinct sets is unspecified ([expr.rel]), so it is `None`.
+        impl PartialOrd for $name<'_> {
+            fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
                 core::ptr::eq(self.set, other.set).then(|| self.pos.cmp(&other.pos))
             }
         }
@@ -658,21 +665,18 @@ impl<'a> SetBitsIterator<'a> {
         self
     }
 
-    /// `operator!=`: by index only.
-    pub fn ne(&self, other: &Self) -> bool {
-        self.index != other.index
-    }
-
-    /// `operator==`: by index only.
-    pub fn eq(&self, other: &Self) -> bool {
-        self.index == other.index
-    }
-
     /// `advance_to_next_set_bit()`: every position read is below the size.
     fn advance_to_next_set_bit(&mut self) {
         while self.index < self.base_set.size() && !self.base_set.test(self.index).unwrap_or(true) {
             self.index += 1;
         }
+    }
+}
+
+/// `set_bits_iterator::operator==` and `operator!=`: by index only.
+impl PartialEq for SetBitsIterator<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.index == other.index
     }
 }
 
@@ -707,16 +711,6 @@ impl<'a> SetBitsReverseIterator<'a> {
         Ok(self)
     }
 
-    /// `operator!=`: by index only.
-    pub fn ne(&self, other: &Self) -> bool {
-        self.index != other.index
-    }
-
-    /// `operator==`: by index only.
-    pub fn eq(&self, other: &Self) -> bool {
-        self.index == other.index
-    }
-
     /// `advance_to_previous_set_bit()`: `while( m_index >= 0 && !m_baseSet.test( m_index ) )
     /// --m_index;`.
     fn advance_to_previous_set_bit(&mut self) -> Result<()> {
@@ -724,5 +718,12 @@ impl<'a> SetBitsReverseIterator<'a> {
             self.index -= 1;
         }
         Ok(())
+    }
+}
+
+/// `set_bits_reverse_iterator::operator==` and `operator!=`: by index only.
+impl PartialEq for SetBitsReverseIterator<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.index == other.index
     }
 }
