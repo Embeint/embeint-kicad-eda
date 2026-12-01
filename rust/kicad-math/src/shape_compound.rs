@@ -255,6 +255,12 @@ impl Shape for ShapeCompound {
         unported("SHAPE_COMPOUND::IsSolid", SHAPE_COMPOUND_UNIT)
     }
 
+    /// `Format( bool aCplusPlus = true )` (shape_compound.cpp).
+    fn format(&self, _cplus_plus: bool) -> ShapeResult<String> {
+        // UNPORTED(libs.kimath.src.geometry.shape_compound.application.ui.p001): SHAPE_COMPOUND::Format
+        unported("SHAPE_COMPOUND::Format", SHAPE_COMPOUND_UNIT)
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

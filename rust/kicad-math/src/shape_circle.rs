@@ -6,8 +6,8 @@
 //! 4cf939778df04d2b747bb2c4714fc5014a7565c7, owned by
 //! `libs.kimath.include.geometry.application.ui.p003`.
 //!
-//! Every member is inline except `Format` and `TransformToPolygon` (shape_circle.cpp, not
-//! ported here). The wrapped [`Circle`] uses the accepted circle.cpp port, and `Collide( SEG )`
+//! Every member is inline except `Format` (shape_segment.cpp, deferred to its unit by
+//! [`Shape::format`]) and `TransformToPolygon` (not ported here). The wrapped [`Circle`] uses the accepted circle.cpp port, and `Collide( SEG )`
 //! the accepted seg.cpp `NearestPoint`. `Rotate` calls trigo.h's
 //! `RotatePoint( VECTOR2I&, const VECTOR2I&, const EDA_ANGLE& )` ([`crate::trigo_header`]).
 use core::any::Any;
@@ -22,6 +22,8 @@ use crate::vector::{Vector2, Vector2I};
 
 /// Owner of trigo.h (`RotatePoint( VECTOR2I&, const VECTOR2I&, const EDA_ANGLE& )`).
 pub const TRIGO_HEADER_UNIT: &str = crate::trigo_header::UNIT;
+/// Owner of shape_segment.cpp, which defines `SHAPE_CIRCLE::Format`.
+pub const SHAPE_SEGMENT_UNIT: &str = "libs.kimath.src.geometry.shape_segment.application.ui.p001";
 
 /// `SHAPE_CIRCLE`: a solid circle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -199,6 +201,15 @@ impl Shape for ShapeCircle {
 
     fn is_solid(&self) -> ShapeResult<bool> {
         Ok(true)
+    }
+
+    /// `Format( bool aCplusPlus = true )`: out of line in shape_segment.cpp, not ported yet.
+    fn format(&self, _cplus_plus: bool) -> ShapeResult<String> {
+        // UNPORTED(libs.kimath.src.geometry.shape_segment.application.ui.p001): SHAPE_CIRCLE::Format
+        Err(ShapeError::Unported {
+            upstream: "SHAPE_CIRCLE::Format",
+            unit: SHAPE_SEGMENT_UNIT,
+        })
     }
 
     fn as_any(&self) -> &dyn Any {
