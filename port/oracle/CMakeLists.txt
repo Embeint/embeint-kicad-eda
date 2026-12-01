@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-cmake_minimum_required( VERSION 3.22 )
+# 3.24: $<LINK_LIBRARY:WHOLE_ARCHIVE,...> links the eda-item-reference archive whole.
+cmake_minimum_required( VERSION 3.24 )
 project( kicad_oracle LANGUAGES C CXX )
 
 if( NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_GENERATOR STREQUAL "Ninja" )
@@ -364,6 +365,37 @@ target_include_directories( library-manager-reference PRIVATE
 target_compile_options( library-manager-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( library-manager-reference PUBLIC library-table-reference core kimath
                        fmt::fmt nlohmann_json )
+# The genuine pinned common/eda_item.cpp, unchanged, as a reference dependency: its static
+# initialiser registers EDA_ITEM, its Type property and ENUM_MAP<KICAD_T> with the genuine property
+# system, as in KiCad, so every EDA_ITEM-based unit can be compared without a second oracle. No
+# unit ports it yet and nothing references the object, so the executables link it whole, after
+# every other archive (its weak copies are never selected ahead of an earlier object's). Each
+# function is its own section, so the final link keeps only the static initialiser and what it
+# reaches (the EDA_ITEM type info, PROPERTY_ENUM<EDA_ITEM, KICAD_T> and the KICAD_T wxAny
+# conversion). eda_group.h, which it includes, lives in common/. The property adapters observe the
+# registry relative to this initialised state (port/findings/properties-baseline-harness.md).
+add_library( eda-item-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/eda_item.cpp" )
+target_include_directories( eda-item-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/common"
+                            "${CMAKE_BINARY_DIR}" )
+target_compile_options( eda-item-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( eda-item-reference PUBLIC properties-reference view-reference kimath
+                       nlohmann_json )
+set( EDA_ITEM_REFERENCE_WHOLE "$<LINK_LIBRARY:WHOLE_ARCHIVE,eda-item-reference>" )
+# The genuine pinned common/array_axis.cpp, common/array_options.cpp and common/increment.cpp,
+# unchanged, for the include.application.pure.p001 header adapter: ARRAY_AXIS's constructor and
+# members, which the inline ARRAY_GRID_OPTIONS and ARRAY_CIRCULAR_OPTIONS constructors call, the
+# overrides of those options (their vtables are keyed to array_options.cpp, whose RotatePoint is
+# kimath's) and increment.cpp's AlphabeticFromIndex, which ARRAY_AXIS::GetItemNumber calls. No
+# other archive compiles them. Each function is its own section, so the final link keeps only
+# what the adapter reaches; the archive links the vendored nlohmann_json target like the other
+# reference archives.
+add_library( array-options-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/array_axis.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/array_options.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/increment.cpp" )
+target_include_directories( array-options-reference PUBLIC "${CMAKE_BINARY_DIR}" )
+target_compile_options( array-options-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
@@ -884,6 +916,78 @@ set( LIBRARY_MANAGER_P001_SHIM "${ORACLE_OVERLAY}/shims/library_manager_p001.cpp
 list( REMOVE_ITEM ORACLE_SHIMS "${LIBRARY_MANAGER_P001_SHIM}" )
 set_source_files_properties( "${LIBRARY_MANAGER_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
                              "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" )
+# The include.application.pure.p001 header adapter (3d_enums.h, array_axis.h, array_options.h,
+# base_set.h, base_units.h, board_design_settings_defaults.h, config_map.h and their siblings)
+# follows every previously qualified object, the include/libraries library_manager.h adapter
+# included, so none of its weak template copies (wxString, std::optional, std::vector, VECTOR2,
+# EDA_ANGLE, dynamic_bitset, JSON helpers) is selected ahead of an earlier adapter's; its
+# array-options-reference archive is linked after every earlier archive.
+# reference/include_pure_p001_defaults.cpp compiles build_version.h, clipboard.h and common.h with
+# the declarations that carry default arguments renamed and defines only the renamed recording
+# functions; reference/include_pure_p001_formatter.cpp compiles column_formatter.h with REPORTER and
+# COLUMN_FORMATTER renamed and defines only the renamed REPORTER's Report( const KI_ERROR& ) (no
+# genuine symbol of common/build_version.cpp, clipboard.cpp, common.cpp, column_formatter.cpp or
+# reporter.cpp).
+set( INCLUDE_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/include_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_PURE_P001_SHIM}" )
+set( INCLUDE_PURE_P001_PROBES "${ORACLE_OVERLAY}/reference/include_pure_p001_defaults.cpp"
+     "${ORACLE_OVERLAY}/reference/include_pure_p001_formatter.cpp" )
+# The include/settings application header adapter (unit include.settings.application.ui.p001)
+# follows every previously qualified object, the include.application.pure.p001 header adapter
+# included, so none of its weak template copies (wxString, nlohmann::json, COLOR4D, the std
+# containers) is selected ahead of an earlier adapter's. It compiles the pinned settings headers
+# with the settings class names renamed (see the adapter) and links no reference archive: every
+# out-of-line member it reaches is a renamed stand-in. cvpcb_settings.h includes pcbnew's
+# pcbnew_settings.h, whose closure needs glm and common/io/idf; the adapter alone searches
+# shims/include_settings_p001_include for its documented stand-in.
+set( INCLUDE_SETTINGS_P001_SHIM "${ORACLE_OVERLAY}/shims/include_settings_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_SETTINGS_P001_SHIM}" )
+set_source_files_properties( "${INCLUDE_SETTINGS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${ORACLE_OVERLAY}/shims/include_settings_p001_include" )
+# The include/ pure header adapter of unit include.application.pure.p005 follows every previously
+# qualified object, the include/settings application header adapter included, so none of its weak
+# template copies (wxString, std::any, std::unordered_map, VECTOR2, JSON helpers) is selected ahead
+# of an earlier adapter's. Its genuine ORIGIN_TRANSFORMS is common/origin_transforms.cpp of
+# properties-reference, which already compiles it (no second copy).
+# reference/include_pure_p005_probe.cpp compiles notifications_manager.h, paths.h and project_pcb.h
+# with their class names renamed and defines only the renamed classes' recording bodies
+# (common/notifications_manager.cpp, paths.cpp and pcbnew/project_pcb.cpp are not linked), and
+# pcb_display_options.h over the three board_project_settings.h enumerations it uses, which are
+# extracted here byte for byte from the pinned header (the header's other includes, glm and
+# common/io/idf, are outside the reference environment).
+set( INCLUDE_PURE_P005_SHIM "${ORACLE_OVERLAY}/shims/include_pure_p005.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_PURE_P005_SHIM}" )
+set( INCLUDE_PURE_P005_PROBE "${ORACLE_OVERLAY}/reference/include_pure_p005_probe.cpp" )
+file( READ "${KICAD_REFERENCE_SOURCE}/include/project/board_project_settings.h"
+      INCLUDE_PURE_P005_BOARD_SETTINGS )
+set( INCLUDE_PURE_P005_BOARD_ENUMS
+     "// Generated at configure time: three definitions copied from the pinned\n// include/project/board_project_settings.h.\n#pragma once\n" )
+foreach( enum HIGH_CONTRAST_MODE ZONE_DISPLAY_MODE NET_COLOR_MODE )
+    # The definition ends with ';', so count the heads (a list) and take the text separately.
+    string( REGEX MATCHALL "enum class ${enum}[^A-Za-z0-9_]" INCLUDE_PURE_P005_HEADS
+            "${INCLUDE_PURE_P005_BOARD_SETTINGS}" )
+    list( LENGTH INCLUDE_PURE_P005_HEADS INCLUDE_PURE_P005_MATCHES )
+    string( REGEX MATCH "enum class ${enum}[^{;]*{[^}]*};" INCLUDE_PURE_P005_MATCH
+            "${INCLUDE_PURE_P005_BOARD_SETTINGS}" )
+    if( NOT INCLUDE_PURE_P005_MATCHES EQUAL 1 OR NOT INCLUDE_PURE_P005_MATCH )
+        message( FATAL_ERROR "board_project_settings.h must define enum class ${enum} once" )
+    endif()
+    string( APPEND INCLUDE_PURE_P005_BOARD_ENUMS "\n${INCLUDE_PURE_P005_MATCH}\n" )
+endforeach()
+set( INCLUDE_PURE_P005_GENERATED "${CMAKE_BINARY_DIR}/include_pure_p005" )
+file( MAKE_DIRECTORY "${INCLUDE_PURE_P005_GENERATED}" )
+file( WRITE "${INCLUDE_PURE_P005_GENERATED}/board_enums.h.new" "${INCLUDE_PURE_P005_BOARD_ENUMS}" )
+file( COPY_FILE "${INCLUDE_PURE_P005_GENERATED}/board_enums.h.new"
+      "${INCLUDE_PURE_P005_GENERATED}/include_pure_p005_board_enums.h" ONLY_IF_DIFFERENT )
+set_source_files_properties( "${INCLUDE_PURE_P005_PROBE}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${INCLUDE_PURE_P005_GENERATED}" )
+# The shape_file_io.cpp source adapter follows every previously qualified object, the include/ pure
+# header adapter of unit include.application.pure.p005 included, so none of its weak template copies
+# (VECTOR2, SHAPE_LINE_CHAIN, SHAPE_ARC, SHAPE_CIRCLE, std::filesystem helpers, JSON helpers) is
+# selected ahead of an earlier adapter's. It compiles no reference source: shape_file_io.cpp is in
+# the kimath archive.
+set( SHAPE_FILE_IO_P001_SHIM "${ORACLE_OVERLAY}/shims/shape_file_io_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_FILE_IO_P001_SHIM}" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -940,7 +1044,13 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${INCLUDE_API_P001_SHIM}"
                 # After the include/api header adapter (INCLUDE_API_P001_SHIM).
                 "${INCLUDE_PURE_P003_SHIM}" ${INCLUDE_PURE_P003_PROBES}
-                "${LIBRARY_MANAGER_P001_SHIM}" )
+                "${LIBRARY_MANAGER_P001_SHIM}"
+                # After the include/libraries library_manager.h adapter (LIBRARY_MANAGER_P001_SHIM).
+                "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES}
+                "${INCLUDE_SETTINGS_P001_SHIM}"
+                # After the include/settings application header adapter (INCLUDE_SETTINGS_P001_SHIM).
+                "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}"
+                "${SHAPE_FILE_IO_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -955,7 +1065,11 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        json-schema-validator-reference
                        # After json-schema-validator-reference: the p003 second ki::any module.
                        "${INCLUDE_PURE_P003_ANY_MODULE}"
-                       library-manager-reference )
+                       library-manager-reference
+                       # After library-manager-reference: the include.application.pure.p001 archive.
+                       array-options-reference
+                       # Linked whole, after every other archive.
+                       "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
@@ -981,6 +1095,37 @@ target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
                      ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} )
 
+# The property registry baseline (port/findings/properties-baseline-harness.md). kicad-oracle keeps
+# KiCad's genuine static initialisers, so the include/properties adapter observes the registry
+# relative to the initialised state. Two small executables, never registered in kicad-oracle and
+# built with it so build.sh and ctest always have them, keep the rest of that evidence:
+#
+# - oracle-properties-bootstrap: PROPERTY_MANAGER's private constructor, observed absolutely, each
+#   request in a forked child of a parent that never constructed the manager. It compiles only the
+#   driver, registry.cpp (with ORACLE_SUBSET_REGISTRY, which registers only the bootstrap adapter)
+#   and properties_baseline/, and links only the properties foundation: properties-reference and
+#   what that archive needs, never an EDA_ITEM-derived source.
+# - oracle-properties-probe: the include/properties adapters (the same files kicad-oracle compiles)
+#   with a probe class registered at static initialisation, the pinned eda_item.cpp as in
+#   kicad-oracle, and a harness-only lookup and leak control unit; test_properties_baseline.py
+#   requires its replies to equal kicad-oracle's.
+add_executable( oracle-properties-bootstrap main.cpp protocol.cpp registry.cpp
+                properties_baseline/properties_p002_bootstrap.cpp
+                properties_baseline/instance_guard.cpp )
+target_compile_definitions( oracle-properties-bootstrap PRIVATE ORACLE_SUBSET_REGISTRY )
+target_include_directories( oracle-properties-bootstrap PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oracle-properties-bootstrap PRIVATE nlohmann_json properties-reference )
+target_link_options( oracle-properties-bootstrap PRIVATE -Wl,--gc-sections )
+add_dependencies( kicad-oracle oracle-properties-bootstrap )
+add_executable( oracle-properties-probe main.cpp protocol.cpp registry.cpp "${PROPERTIES_P002_SHIM}"
+                "${PROPERTIES_P001_SHIM}" properties_baseline/properties_baseline_probe.cpp )
+target_compile_definitions( oracle-properties-probe PRIVATE ORACLE_SUBSET_REGISTRY )
+target_include_directories( oracle-properties-probe PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oracle-properties-probe PRIVATE kimath nlohmann_json properties-reference
+                       font-reference "${EDA_ITEM_REFERENCE_WHOLE}" )
+target_link_options( oracle-properties-probe PRIVATE -Wl,--gc-sections )
+add_dependencies( kicad-oracle oracle-properties-probe )
+
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
     BYPRODUCTS "${CMAKE_BINARY_DIR}/oracle_provenance.h"
@@ -996,7 +1141,9 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          library-table-reference gal-display-options-reference page-info-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
-         library-manager-reference kicad-oracle )
+         library-manager-reference array-options-reference
+         eda-item-reference kicad-oracle
+         oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -1054,7 +1201,13 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${INCLUDE_API_P001_SHIM}"
                 # After the include/api header adapter (INCLUDE_API_P001_SHIM).
                 "${INCLUDE_PURE_P003_SHIM}" ${INCLUDE_PURE_P003_PROBES}
-                "${LIBRARY_MANAGER_P001_SHIM}" )
+                "${LIBRARY_MANAGER_P001_SHIM}"
+                # After the include/libraries library_manager.h adapter (LIBRARY_MANAGER_P001_SHIM).
+                "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES}
+                "${INCLUDE_SETTINGS_P001_SHIM}"
+                # After the include/settings application header adapter (INCLUDE_SETTINGS_P001_SHIM).
+                "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}"
+                "${SHAPE_FILE_IO_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1069,7 +1222,11 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        json-schema-validator-reference
                        # After json-schema-validator-reference: the p003 second ki::any module.
                        "${INCLUDE_PURE_P003_ANY_MODULE}"
-                       library-manager-reference )
+                       library-manager-reference
+                       # After library-manager-reference: the include.application.pure.p001 archive.
+                       array-options-reference
+                       # Linked whole, after every other archive.
+                       "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
@@ -1098,6 +1255,17 @@ add_test( NAME oracle-resistor-private-keys
 set_tests_properties( oracle-protocol oracle-build-guards oracle-iec60664-build-guards
                       oracle-dispatch oracle-resistor-inputs oracle-resistor-private-keys
                       PROPERTIES TIMEOUT 60 )
+# The property registry baseline: the bootstrap executable's absolute constructor state, and the
+# probe's replies against kicad-oracle's (invariance under an extra static registration, and
+# request isolation with its leak control).
+add_test( NAME oracle-properties-bootstrap
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_bootstrap.py"
+            "$<TARGET_FILE:oracle-properties-bootstrap>" )
+add_test( NAME oracle-properties-baseline
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_baseline.py"
+            --oracle "$<TARGET_FILE:kicad-oracle>" --probe "$<TARGET_FILE:oracle-properties-probe>"
+            --expect-eda-item )
+set_tests_properties( oracle-properties-bootstrap oracle-properties-baseline PROPERTIES TIMEOUT 120 )
 
 add_test( NAME oracle-vector-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vector_inputs.py"

@@ -307,7 +307,9 @@ def verify_report(path, uid, mode, action, cases, units):
             "deferred": len(deferred)}
 
 
-def ci(root, runner, oracle, reports, required):
+def ci(root, runner, oracle, reports, required, timeout_secs=60):
+    if type(timeout_secs) is not int or not 0 < timeout_secs <= 2**64 - 1:
+        raise ValueError("difftest timeout must be a positive 64-bit integer")
     reports.mkdir(parents=True, exist_ok=True)
     validator = root / "port/tools/validate_units.py"
     units = {}
@@ -349,7 +351,8 @@ def ci(root, runner, oracle, reports, required):
         report = reports / f"{uid}.json"
         report.unlink(missing_ok=True)
         args = [str(runner), action, "--root", str(root), "--unit", uid,
-                "--oracle", str(oracle), "--rust", str(shim), "--report", str(report)]
+                "--oracle", str(oracle), "--rust", str(shim), "--report", str(report),
+                "--timeout-secs", str(timeout_secs)]
         if mode == "partial":
             args.append("--partial")
         rust_args = config.get("rust_args", [])
@@ -373,6 +376,7 @@ def ci(root, runner, oracle, reports, required):
     partial = sorted(uid for uid, result in results.items() if result["mode"] == "partial")
     deferred_cases = sum(results[uid]["deferred"] for uid in partial)
     summary = {"phase0": "COMPLETE" if complete else "INCOMPLETE", "strict_gate_enabled": required,
+               "process_timeout_secs": timeout_secs,
                "live_green_units": passed, "required_green_units": 3, "required_layer": 0,
                "total_live_green_units": len(live_green),
                "validated_unit_records": len(units), "extraction": provenance,
@@ -409,6 +413,8 @@ def main():
     parser.add_argument("--runner", type=Path)
     parser.add_argument("--oracle", type=Path)
     parser.add_argument("--reports", type=Path, default=Path("difftest-reports"))
+    parser.add_argument("--timeout-secs", type=int, default=60,
+                        help="finite budget for each complete oracle/Rust corpus process in --ci")
     args = parser.parse_args()
     try:
         if args.base:
@@ -418,7 +424,8 @@ def main():
         if args.ci:
             if args.runner is None or args.oracle is None:
                 parser.error("--ci requires --runner and --oracle (paths need exist when cases exist)")
-            ci(args.root.resolve(), args.runner.resolve(), args.oracle.resolve(), args.reports.resolve(), args.require_phase0)
+            ci(args.root.resolve(), args.runner.resolve(), args.oracle.resolve(),
+               args.reports.resolve(), args.require_phase0, args.timeout_secs)
         if not (args.base or args.wasm or args.ci):
             parser.error("choose --base, --wasm or --ci")
         return 0

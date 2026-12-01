@@ -86,6 +86,11 @@ rustup target add wasm32-unknown-unknown
 cargo check --locked --manifest-path .port-deps/solidcore/Cargo.toml -p solidcore --target wasm32-unknown-unknown -j8
 ```
 
+The C++ behavioural oracle and its protocol are described in
+[oracle/README.md](oracle/README.md). It keeps KiCad's static initialisers, so cases
+that reach a process-wide registry observe it relative to that initialised state
+(see "Static registrations and the registry baseline" there).
+
 On the shared WSL host, use the build lock and job cap in [AGENTS.md](AGENTS.md).
 Keep build output on the Linux filesystem. Read [DEPENDENCIES.md](DEPENDENCIES.md)
 for the licence and native-library review. No dependency sources or build output

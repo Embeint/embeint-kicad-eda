@@ -25,6 +25,13 @@ without the outcomes. By default every failure and deferral exits nonzero. `--pa
 explicit exception for units declared partial (see [Partial units](#partial-units)).
 `--help` lists the commands.
 
+The timeout covers the complete corpus sent to each process. The CI policy tool
+accepts the same `--timeout-secs` option and forwards it to every comparison,
+recording `process_timeout_secs` in `phase0.json`. The global gate and the image
+scaling live workflow allow 300 seconds: the debug image corpus can exceed the
+standalone runner's 60-second default. Expiration still fails the run and retains
+the replies already produced, including all missing-case accounting.
+
 ## Protocol and exactness
 
 Input is `port/cases/UNIT.jsonl`. Its requests have exactly three keys:

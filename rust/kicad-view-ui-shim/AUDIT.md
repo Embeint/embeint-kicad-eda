@@ -23,9 +23,10 @@ Pinned KiCad `4cf939778df04d2b747bb2c4714fc5014a7565c7`: `include/view/view.h` (
   provided); `GetCursorPosition()` (non-virtual, calls the virtual overload) and
   `ApplySettings` are on `dyn ViewControls`, so no implementation can replace them.
 - Minimum co-ports, recorded for their owners: `RenderTarget` (`gal/definitions.h`, unit
-  `include.gal.application.pure.p001`; values `0..=7`, the enumeration's range), `BaseSet`
-  (`base_set.h`, unit `include.application.pure.p001`; storage and `operator[]` only),
-  `MouseDragAction` (`mouse_drag_action.h`, unit `include.application.pure.p004`).
+  `include.gal.application.pure.p001`; values `0..=7`, the enumeration's range) and
+  `MouseDragAction` (`mouse_drag_action.h`, unit `include.application.pure.p004`). `BaseSet`
+  (`base_set.h`) is now the owner's port, `kicad_include_base::base_set::BaseSet` (unit
+  `include.application.pure.p001`), re-exported by `kicad_view::view`.
   `RETAINED_GROUP_ORDER` is the uninhabited `RetainedGroupOrder` (only passed through a deferred
   member).
 - These headers read no colour, so #126's minimal `view_overlay::Color4D` stays as it is for

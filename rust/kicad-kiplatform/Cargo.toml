@@ -10,6 +10,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# POLICY_CURL_SSL_REVOKE, owned by include.application.pure.p005 (include/policy_keys.h).
+kicad-include-pure-p005 = { path = "../kicad-include-pure-p005" }
 # The accepted minimum wxString co-port (libs.core.include.core.application.thin.replacement.p001).
 kicad-map-helpers = { path = "../kicad-map-helpers" }
 # The accepted wxPoint/wxSize value co-ports (libs.kimath.include.math.application.thin.replacement.p001).

@@ -12,15 +12,16 @@ from audit import (audit, COMMON_GAL_PGM_DEFERRED, COMMON_GAL_REFERENCE_SOURCES,
                    IO_BASE_REFERENCE_SOURCES, KIPLATFORM_UNIX_UI_SOURCES,
                    LIBRARY_MANAGER_REFERENCE_SOURCES, LIBRARY_MANAGER_UNREACHABLE,
                    PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES,
-                   SERIALIZABLE_REFERENCE_SOURCES)
+                   SERIALIZABLE_REFERENCE_SOURCES, PROPERTIES_BASELINE_TARGETS,
+                   EDA_ITEM_REFERENCE_SOURCES)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
 # kiplatform Unix ui, io_base, property system, page_info, common/gal (bitmap_texture.cpp;
-# cursors.cpp only with the wxgtk ui adapter, absent here), serializable and library_manager
-# reference closures. Every fixture supplies them completely, so each refusal below is caused
-# only by the IEC60664 compilation or
-# archive under test.
+# cursors.cpp only with the wxgtk ui adapter, absent here), serializable, library_manager and
+# eda_item reference closures, and the properties bootstrap and probe executables. Every
+# fixture supplies them completely, so each refusal below is caused only by the IEC60664
+# compilation or archive under test.
 OTHER_TARGETS = ("core", "clipper2", "kimath", "fmt", "kicad-oracle")
 RESISTOR_SOURCES = ("pcb_calculator/eseries.cpp",)
 READER_SOURCES = ("pcb_calculator/datafile_read_write.cpp", "common/dsnlexer.cpp",
@@ -34,7 +35,8 @@ OTHER_ARCHIVES = ("libresistor-reference.a", "libfmt.a", "libcalculator-reader-r
                   "libio-base-reference.a", "libproperties-reference.a",
                   "libpage-info-reference.a", "libcommon-gal-reference.a",
                   "libserializable-reference.a",
-                  "liblibrary-manager-reference.a")
+                  "liblibrary-manager-reference.a",
+                  "-Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive")
 
 
 class CalculatorReferenceGuards(unittest.TestCase):
@@ -60,6 +62,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
                      for path in KIPLATFORM_UNIX_UI_SOURCES]
         compiled += [("io-base-reference", source / path) for path in IO_BASE_REFERENCE_SOURCES]
         compiled += [("properties-reference", source / path) for path in PROPERTIES_REFERENCE_SOURCES]
+        compiled += [("eda-item-reference", source / path) for path in EDA_ITEM_REFERENCE_SOURCES]
         unreachable = overlay / INCLUDE_UI_P010_UNREACHABLE
         unreachable.write_text("std::abort();\n", encoding="utf-8")
         compiled += [("page-info-reference", source / path)
@@ -83,21 +86,31 @@ class CalculatorReferenceGuards(unittest.TestCase):
             "g++", "-fno-fast-math", "-ffp-contract=off", "-c", str(path),
             "-o", f"CMakeFiles/{target}.dir/impl.cpp.o"]}
             for target, path in compiled if target not in omit]
+        database += [{"file": str(overlay / path), "arguments": [
+            "g++", "-fno-fast-math", "-ffp-contract=off", "-DORACLE_SUBSET_REGISTRY", "-c",
+            str(overlay / path), "-o", f"CMakeFiles/{target}.dir/impl.cpp.o"]}
+            for target, paths in PROPERTIES_BASELINE_TARGETS.items() for path in paths]
         (build / "compile_commands.json").write_text(json.dumps(database), encoding="utf-8")
         pinned = ((relative,) + RESISTOR_SOURCES + READER_SOURCES + KIPLATFORM_SOURCES + SEXPR_SOURCES
                   + FONT_REFERENCE_SOURCES + KIPLATFORM_UNIX_UI_SOURCES + IO_BASE_REFERENCE_SOURCES
                   + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES
                   + COMMON_GAL_REFERENCE_SOURCES + SERIALIZABLE_REFERENCE_SOURCES
-                  + LIBRARY_MANAGER_REFERENCE_SOURCES)
+                  + LIBRARY_MANAGER_REFERENCE_SOURCES
+                  + EDA_ITEM_REFERENCE_SOURCES)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
-        link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle libkimath.a"
+        link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle  libkimath.a"
         if archive:
             link += " libiec60664-reference.a"
         link += " " + " ".join(OTHER_ARCHIVES)
 
+        bootstrap = ("g++ -fno-fast-math -ffp-contract=off -o oracle-properties-bootstrap "
+                     " libproperties-reference.a libkimath.a")
+
         def output(args, **_kwargs):
-            return link if args[0] == "ninja" else "test-toolchain"
+            if args[0] != "ninja":
+                return "test-toolchain"
+            return bootstrap if args[-1] == "oracle-properties-bootstrap" else link
 
         return build, source, overlay, manifest, output
 
@@ -134,7 +147,9 @@ class CalculatorReferenceGuards(unittest.TestCase):
                              + len(PAGE_INFO_REFERENCE_SOURCES) + 1
                              + len(COMMON_GAL_REFERENCE_SOURCES)
                              + len(SERIALIZABLE_REFERENCE_SOURCES)
-                             + len(LIBRARY_MANAGER_REFERENCE_SOURCES) + 1)
+                             + len(LIBRARY_MANAGER_REFERENCE_SOURCES) + 1
+                             + len(EDA_ITEM_REFERENCE_SOURCES)
+                             + sum(len(paths) for paths in PROPERTIES_BASELINE_TARGETS.values()))
             self.assertIn("libiec60664-reference.a", record["build_commands"][0])
 
     def test_other_reference_closures_remain_required_with_calculator_present(self):

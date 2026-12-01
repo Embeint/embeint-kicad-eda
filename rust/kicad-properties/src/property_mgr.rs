@@ -513,6 +513,12 @@ impl PropertyManager {
         self.classes.len()
     }
 
+    /// `m_classes.count( aType ) != 0`: whether `aType` has a class description (the lookup
+    /// `TypeCast` makes first).
+    pub fn has_class(&self, type_id: TypeId) -> bool {
+        self.classes.contains_key(&type_id)
+    }
+
     /// `m_listeners.size()`.
     pub fn listener_type_count(&self) -> usize {
         self.listeners.len()

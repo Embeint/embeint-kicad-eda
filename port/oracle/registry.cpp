@@ -92,6 +92,10 @@ void RegisterIncludeThinP004( REGISTRY& aRegistry );
 void RegisterIncludeApiP001( REGISTRY& aRegistry );
 void RegisterIncludePureP003( REGISTRY& aRegistry );
 void RegisterLibraryManagerP001( REGISTRY& aRegistry );
+void RegisterIncludePureP001( REGISTRY& aRegistry );
+void RegisterIncludeSettingsP001( REGISTRY& aRegistry );
+void RegisterIncludePureP005( REGISTRY& aRegistry );
+void RegisterShapeFileIo( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -104,6 +108,19 @@ void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM
 }
 
 
+#ifdef ORACLE_SUBSET_REGISTRY
+// A subset executable (the properties bootstrap and the registry-baseline probe, see
+// properties_baseline/) defines RegisterSubset with the adapters it links, and nothing else.
+void RegisterSubset( REGISTRY& aRegistry );
+
+
+REGISTRY MakeRegistry()
+{
+    REGISTRY registry;
+    RegisterSubset( registry );
+    return registry;
+}
+#else
 REGISTRY MakeRegistry()
 {
     REGISTRY registry;
@@ -193,8 +210,13 @@ REGISTRY MakeRegistry()
     RegisterIncludeApiP001( registry );
     RegisterIncludePureP003( registry );
     RegisterLibraryManagerP001( registry );
+    RegisterIncludePureP001( registry );
+    RegisterIncludeSettingsP001( registry );
+    RegisterIncludePureP005( registry );
+    RegisterShapeFileIo( registry );
     return registry;
 }
+#endif
 
 
 int Integer( const JSON& aInput, const std::string& aName, int aMin, int aMax )

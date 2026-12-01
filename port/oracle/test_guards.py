@@ -23,7 +23,9 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_include_thin_p004, INCLUDE_THIN_P004_SHIM,
                    check_serializable_reference, SERIALIZABLE_REFERENCE_SOURCES,
                    check_library_manager_reference, LIBRARY_MANAGER_REFERENCE_SOURCES,
-                   LIBRARY_MANAGER_UNREACHABLE)
+                   LIBRARY_MANAGER_UNREACHABLE,
+                   check_properties_baseline, PROPERTIES_BASELINE_TARGETS,
+                   check_eda_item_reference, EDA_ITEM_REFERENCE_SOURCES)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -123,6 +125,49 @@ class Guards(unittest.TestCase):
             check_properties_reference(substitute, link, source)
         with self.assertRaisesRegex(ValueError, "archive"):
             check_properties_reference(commands, ["g++ -o kicad-oracle"], source)
+
+    def test_eda_item_requires_the_pinned_source_and_whole_archive(self):
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/eda-item-reference.dir/object.o"]}
+            for path in EDA_ITEM_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle  libkimath.a -Wl,--whole-archive libeda-item-reference.a "
+                "-Wl,--no-whole-archive"]
+        check_eda_item_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_eda_item_reference([], link, source)
+        substitute = commands + [{"file": "/overlay/eda_item.cpp", "arguments": [
+            "g++", "-o", "CMakeFiles/eda-item-reference.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_eda_item_reference(substitute, link, source)
+        for bad in ("g++ -o kicad-oracle  libkimath.a libeda-item-reference.a",
+                    "g++ -o oracle-properties-probe  -Wl,--whole-archive libeda-item-reference.a"):
+            with self.subTest(link=bad), self.assertRaisesRegex(ValueError, "whole"):
+                check_eda_item_reference(commands, [bad], source)
+
+    def test_properties_baseline_executables_compile_and_link_only_their_closure(self):
+        overlay = Path("/overlay")
+        commands = [{"file": str(overlay / path), "arguments": [
+            "g++", "-DORACLE_SUBSET_REGISTRY", "-o", "CMakeFiles/" + target + ".dir/object.o"]}
+            for target, sources in PROPERTIES_BASELINE_TARGETS.items() for path in sources]
+        link = ["g++ -o oracle-properties-bootstrap  libproperties-reference.a libkimath.a"]
+        check_properties_baseline(commands, link, overlay)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_baseline(commands[1:], link, overlay)
+        extra = commands + [{"file": str(overlay / "shims/view_p001.cpp"), "arguments": [
+            "g++", "-DORACLE_SUBSET_REGISTRY", "-o",
+            "CMakeFiles/oracle-properties-bootstrap.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_baseline(extra, link, overlay)
+        full = [dict(entry, arguments=[t for t in entry["arguments"] if t != "-DORACLE_SUBSET_REGISTRY"])
+                if entry["file"].endswith("registry.cpp") else entry for entry in commands]
+        with self.assertRaisesRegex(ValueError, "subset registry"):
+            check_properties_baseline(full, link, overlay)
+        for bad in (["g++ -o oracle-properties-bootstrap  libkimath.a"],
+                    [link[0] + " -Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive"],
+                    ["g++ -o kicad-oracle libproperties-reference.a"]):
+            with self.subTest(link=bad), self.assertRaises(ValueError):
+                check_properties_baseline(commands, bad, overlay)
 
     def test_page_info_requires_the_pinned_sources_and_archive(self):
         source = Path("/reference")

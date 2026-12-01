@@ -731,6 +731,11 @@ impl Shape for ShapeLineChain {
         Ok(false)
     }
 
+    /// `Format` (shape_line_chain.cpp p002, [`ShapeLineChain::format`]).
+    fn format(&self, cplus_plus: bool) -> ShapeResult<String> {
+        ShapeLineChain::format(self, cplus_plus)
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
