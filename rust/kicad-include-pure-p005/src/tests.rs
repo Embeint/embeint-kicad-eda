@@ -203,12 +203,21 @@ fn property_reads_copy_as_the_reference_does() -> Result<()> {
     assert_eq!(holder.get_property::<Counted>(b"k")?.map(|c| c.0), Some(7));
     assert_eq!(copies.replace(0), 1);
     // GetPropertyOr's `return *aValue;` copies a second time.
-    assert_eq!(holder.get_property_or(b"k", Counted(1, copies.clone()))?.0, 7);
+    assert_eq!(
+        holder.get_property_or(b"k", Counted(1, copies.clone()))?.0,
+        7
+    );
     assert_eq!(copies.replace(0), 2);
     // The default is forwarded (moved): no copy, found or mismatched.
-    assert_eq!(holder.get_property_or(b"x", Counted(3, copies.clone()))?.0, 3);
+    assert_eq!(
+        holder.get_property_or(b"x", Counted(3, copies.clone()))?.0,
+        3
+    );
     holder.set_property(b"i", 5_i32)?;
-    assert_eq!(holder.get_property_or(b"i", Counted(4, copies.clone()))?.0, 4);
+    assert_eq!(
+        holder.get_property_or(b"i", Counted(4, copies.clone()))?.0,
+        4
+    );
     assert_eq!(holder.get_property::<i32>(b"k")?, None);
     assert_eq!(copies.get(), 0);
     // The holder's copy constructor copies each stored value once.
@@ -219,9 +228,15 @@ fn property_reads_copy_as_the_reference_does() -> Result<()> {
     mixin.set_property(b"k", Counted(9, copies.clone()))?;
     assert_eq!(mixin.get_property::<Counted>(b"k")?.map(|c| c.0), Some(9));
     assert_eq!(copies.replace(0), 1);
-    assert_eq!(mixin.get_property_or(b"k", Counted(1, copies.clone()))?.0, 9);
+    assert_eq!(
+        mixin.get_property_or(b"k", Counted(1, copies.clone()))?.0,
+        9
+    );
     assert_eq!(copies.replace(0), 2);
-    assert_eq!(mixin.get_property_or(b"x", Counted(2, copies.clone()))?.0, 2);
+    assert_eq!(
+        mixin.get_property_or(b"x", Counted(2, copies.clone()))?.0,
+        2
+    );
     assert_eq!(copies.get(), 0);
     drop(copy);
     Ok(())
