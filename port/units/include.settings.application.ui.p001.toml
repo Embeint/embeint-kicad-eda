@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["include/settings/app_settings.h:1:315", "include/settings/color_settings.h:1:174", "include/settings/common_settings.h:1:308", "include/settings/cvpcb_settings.h:1:53", "include/settings/environment.h:1:140", "include/settings/json_settings.h:1:475", "include/settings/json_settings_internals.h:1:82", "include/settings/kicad_settings.h:1:102", "include/settings/nested_settings.h:1:81"]
 wx_class = "UI"
+
+[difftest]
+rust_package = "kicad-include-settings-shim"
+rust_binary = "kicad-include-settings-shim"
