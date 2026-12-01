@@ -5,13 +5,16 @@
 // - "type_name": typeid( T ).name() and typeid( T ).hash_code() (TYPE_HASH) of a fixed list of
 //   types, LOCAL_TYPE (internal linkage, so libstdc++ marks its name with '*') included.
 // - "hash_bytes": std::_Hash_bytes( bytes, size, seed ), the hash behind hash_code().
-// - "instance": PROPERTY_MANAGER::Instance() called "calls" times, and the private members its
-//   private constructor initialised (read through explicit-instantiation member pointers).
+// - "instance": PROPERTY_MANAGER::Instance() called "calls" times: whether every call returned
+//   the same manager, and what the calls changed in it (the request-local deltas of the private
+//   members, read through explicit-instantiation member pointers), relative to the state the
+//   request started from.
 // - "subscription": a program of PROPERTY_LISTENER_SUBSCRIPTION default, value and move
 //   constructions, move assignments and reset() calls, then every subscription's m_type and
 //   m_handle. The subscriptions live in a std::deque, so moving one never relocates another.
 // - "type_cast": PROPERTY_MANAGER::TypeCast (const, or the inline non-const forwarder) on
-//   Instance(); a source is null or one of four distinct addresses, never dereferenced.
+//   Instance(), and whether the base it looks up is a registered class (the named lookup the
+//   case depends on); a source is null or one of four distinct addresses, never dereferenced.
 // - "validator": PROPERTY_VALIDATORS::RangeIntValidator<Min, Max> (the instantiations below),
 //   PositiveIntValidator or PositiveRatioValidator on a wxAny, with the wxOnAssert calls made;
 //   the EDA_ITEM* is null or one of four distinct addresses, never dereferenced.
@@ -25,9 +28,22 @@
 // The out-of-line members come from the unchanged pinned common/properties/property_mgr.cpp and
 // std_optional_variants.cpp, and UNITS_PROVIDER::StringFromValue's callee and ORIGIN_TRANSFORMS
 // (which UNITS_PROVIDER's vtable reaches) from common/eda_units.cpp and origin_transforms.cpp
-// (properties-reference archive). Nothing here registers a class, property or listener, so
-// every request sees the state Instance() constructed: TypeCast returns its source,
-// UnregisterListener finds no listener.
+// (properties-reference archive).
+//
+// Registry baseline. The shared oracle keeps KiCad's genuine static initialisers, and every
+// EDA_ITEM-derived source registers its class and properties with PROPERTY_MANAGER::Instance()
+// during static initialisation, so the singleton's absolute contents depend on what else is
+// linked. Registration fixes the baseline: it calls Instance() once, after static
+// initialisation, so the manager exists with whatever the linked initialisers registered. The
+// requests that reach the manager (instance, subscription, type_cast) then run isolated
+// (isolation.h): each in a forked child of that initialised process, so nothing one request
+// changes reaches another, and each observes only its own effects and the classes it names, never
+// unrelated registry totals. The absolute state of a freshly constructed manager is observed by
+// the separate properties bootstrap executable (bootstrap/properties_p002_bootstrap.cpp), linked
+// only to the properties foundation. No case here registers a class, property or listener: the
+// type_cast bases are unregistered (TypeCast returns its source, as the reply's base_registered
+// states), and a subscription's destructor reaches UnregisterListener, which finds no listener
+// with its handle.
 //
 // A request whose evaluation is undefined is refused with "undefined property operation" before
 // it runs: Format of a limit error through a null UNITS_PROVIDER*, PositiveRatioValidator on a
@@ -35,6 +51,7 @@
 // calls wxAny::As<T>, which reads the buffer as the wrong type). Every request is read
 // completely before anything runs. rust/kicad-properties-shim mirrors this file's validation
 // order and messages.
+#include "isolation.h"
 #include "registry.h"
 #include <properties/property.h>
 #include <properties/property_mgr.h>
@@ -679,25 +696,58 @@ JSON RunHashBytes( const JSON& aInput )
 }
 
 
+/// The manager's private members an Instance() call could change.
+struct SNAPSHOT
+{
+    size_t                   classNames;
+    size_t                   classes;
+    size_t                   listeners;
+    PROPERTY_LISTENER_HANDLE nextHandle;
+    bool                     dirty;
+    const COMMIT*            managedCommit;
+};
+
+
+SNAPSHOT Snapshot( const PROPERTY_MANAGER& aManager )
+{
+    return SNAPSHOT{ ( aManager.*Member( PM_CLASS_NAMES() ) ).size(),
+                     ( aManager.*Member( PM_CLASSES() ) ).size(),
+                     ( aManager.*Member( PM_LISTENERS() ) ).size(),
+                     aManager.*Member( PM_NEXT_HANDLE() ),
+                     aManager.*Member( PM_DIRTY() ),
+                     aManager.*Member( PM_MANAGED_COMMIT() ) };
+}
+
+
+/// A count's change; every count is far below INT64_MAX.
+int64_t Change( size_t aBefore, size_t aAfter )
+{
+    return static_cast<int64_t>( aAfter ) - static_cast<int64_t>( aBefore );
+}
+
+
 JSON RunInstance( const JSON& aInput )
 {
     Keys( aInput, { "op", "calls" } );
     const int64_t     calls = Signed( Get( aInput, "calls" ), 1, 8 );
     PROPERTY_MANAGER* first = &PROPERTY_MANAGER::Instance();
+    const SNAPSHOT    before = Snapshot( *first );
     bool              same = true;
 
     for( int64_t i = 1; i < calls; ++i )
         same = same && &PROPERTY_MANAGER::Instance() == first;
 
-    const PROPERTY_MANAGER& pm = PROPERTY_MANAGER::Instance();
+    const SNAPSHOT after = Snapshot( PROPERTY_MANAGER::Instance() );
 
+    // Relative to the state the request started from (the registry baseline): the absolute
+    // contents depend on which classes the linked static initialisers registered.
     return JSON{ { "same", same },
-                 { "dirty", pm.*Member( PM_DIRTY() ) },
-                 { "managed_commit_null", pm.*Member( PM_MANAGED_COMMIT() ) == nullptr },
-                 { "next_listener_handle", Hex16( pm.*Member( PM_NEXT_HANDLE() ) ) },
-                 { "class_names", ( pm.*Member( PM_CLASS_NAMES() ) ).size() },
-                 { "classes", ( pm.*Member( PM_CLASSES() ) ).size() },
-                 { "listeners", ( pm.*Member( PM_LISTENERS() ) ).size() } };
+                 { "delta", JSON{ { "class_names", Change( before.classNames, after.classNames ) },
+                                  { "classes", Change( before.classes, after.classes ) },
+                                  { "listeners", Change( before.listeners, after.listeners ) },
+                                  { "next_listener_handle", Hex16( after.nextHandle - before.nextHandle ) },
+                                  { "dirty_changed", after.dirty != before.dirty },
+                                  { "managed_commit_changed", after.managedCommit != before.managedCommit } } } };
 }
 
 
@@ -825,7 +875,10 @@ JSON RunTypeCast( const JSON& aInput )
     const uint64_t target = Hex64( Get( aInput, "target" ) );
 
     PROPERTY_MANAGER& pm = PROPERTY_MANAGER::Instance();
-    const void*       result = nullptr;
+    // The named lookup TypeCast makes first: a base without a class description returns the
+    // source unchanged, so the result depends on it, not on the registry's other contents.
+    const bool  baseRegistered = ( pm.*Member( PM_CLASSES() ) ).count( base ) != 0;
+    const void* result = nullptr;
 
     if( isConst )
         result = static_cast<const PROPERTY_MANAGER&>( pm ).TypeCast( (const void*) source, base, target );
@@ -833,12 +886,12 @@ JSON RunTypeCast( const JSON& aInput )
         result = pm.TypeCast( (void*) source, base, target );
 
     if( !result )
-        return JSON{ { "result", nullptr } };
+        return JSON{ { "base_registered", baseRegistered }, { "result", nullptr } };
 
     for( uint64_t i = 0; i < HANDLES; ++i )
     {
         if( result == &g_handles[i] )
-            return JSON{ { "result", i } };
+            return JSON{ { "base_registered", baseRegistered }, { "result", i } };
     }
 
     throw std::runtime_error( "TypeCast returned a foreign address" );
@@ -1312,9 +1365,10 @@ JSON run( const JSON& aInput )
 
     if( op == "type_name" )        return RunTypeName( input );
     if( op == "hash_bytes" )       return RunHashBytes( input );
-    if( op == "instance" )         return RunInstance( input );
-    if( op == "subscription" )     return RunSubscription( input );
-    if( op == "type_cast" )        return RunTypeCast( input );
+    // The requests that reach PROPERTY_MANAGER run in a forked child of the initialised process.
+    if( op == "instance" )         return oracle::RunIsolated( [&]() { return RunInstance( input ); } );
+    if( op == "subscription" )     return oracle::RunIsolated( [&]() { return RunSubscription( input ); } );
+    if( op == "type_cast" )        return oracle::RunIsolated( [&]() { return RunTypeCast( input ); } );
     if( op == "validator" )        return RunValidator( input );
     if( op == "error" )            return RunError( input );
     if( op == "optional_variant" ) return RunOptionalVariant( input );
@@ -1329,6 +1383,9 @@ namespace oracle
 {
 void RegisterPropertiesP002( REGISTRY& aRegistry )
 {
+    // The registry baseline: the manager after static initialisation, constructed here if no
+    // linked initialiser has constructed it, so every isolated request starts from the same state.
+    PROPERTY_MANAGER::Instance();
     aRegistry.Add( PROPERTIES_UNIT, "include/properties/property_mgr.h", run );
 }
 } // namespace oracle

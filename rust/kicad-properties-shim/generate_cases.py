@@ -6,6 +6,13 @@ Writes port/cases/<unit>.jsonl (requests whose pinned evaluation is defined) and
 port/oracle/fixtures/properties-p002-controls.jsonl (requests both programs must refuse, with the
 refusal: an undefined pinned evaluation or a malformed input). No result is written anywhere.
 
+The shared oracle observes the property registry relative to KiCad's initialised state; the
+absolute state of a freshly constructed PROPERTY_MANAGER is compared against the separate
+properties bootstrap executable (port/oracle/properties_baseline/), with its own requests in
+port/oracle/fixtures/properties-p002-bootstrap.jsonl and controls in
+properties-p002-bootstrap-controls.jsonl (compare_bootstrap.py). The bootstrap requests are the
+former absolute "instance" cases, as "bootstrap_instance".
+
 Only exact integer arithmetic is evaluated, with Python integers and a splitmix64 generator
 (seed SEED), so the output is identical on every host. Doubles and floats are written as IEEE
 bit patterns, never computed.
@@ -25,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 UNIT = 'include.properties.application.ui.p002'
 CASES = ROOT / 'port/cases' / f'{UNIT}.jsonl'
 CONTROLS = ROOT / 'port/oracle/fixtures/properties-p002-controls.jsonl'
+BOOTSTRAP = ROOT / 'port/oracle/fixtures/properties-p002-bootstrap.jsonl'
+BOOTSTRAP_CONTROLS = ROOT / 'port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl'
 INT_MIN, INT_MAX = -2**31, 2**31 - 1
 I64_MIN, I64_MAX = -2**63, 2**63 - 1
 U64_MAX = 2**64 - 1
@@ -202,7 +211,8 @@ def build():
         case('hash-class', {'op': 'hash_bytes', 'bytes': list(class_name(name).encode()),
                             'seed': hex16(TYPE_INFO_SEED)})
 
-    # instance.
+    # instance: singleton identity and the request's own effects, relative to the registry
+    # baseline (the bootstrap requests below observe the constructor's absolute state).
     for calls in range(1, 9):
         case('instance', {'op': 'instance', 'calls': calls})
 
@@ -455,6 +465,27 @@ def build():
     return cases, controls
 
 
+def build_bootstrap():
+    """The bootstrap executable's requests (the former absolute instance cases) and controls."""
+    cases = [{'unit': UNIT, 'case': f'bootstrap-instance-{n:05d}',
+              'input': {'op': 'bootstrap_instance', 'calls': calls}}
+             for n, calls in enumerate(range(1, 9))]
+    controls = [{'request': {'unit': UNIT, 'case': f'control-bootstrap-{name}', 'input': inp},
+                 'error': {'kind': 'invalid_input', 'message': message}}
+                for name, inp, message in [
+                    ('zero', {'op': 'bootstrap_instance', 'calls': 0}, 'integer out of range'),
+                    ('nine', {'op': 'bootstrap_instance', 'calls': 9}, 'integer out of range'),
+                    ('float', {'op': 'bootstrap_instance', 'calls': 1.0}, 'integer out of range'),
+                    ('negative', {'op': 'bootstrap_instance', 'calls': -1}, 'integer out of range'),
+                    ('string', {'op': 'bootstrap_instance', 'calls': '1'}, 'integer out of range'),
+                    ('missing', {'op': 'bootstrap_instance'}, 'unexpected or missing field'),
+                    ('extra', {'op': 'bootstrap_instance', 'calls': 1, 'x': 1},
+                     'unexpected or missing field'),
+                    ('op-number', {'op': 1, 'calls': 1}, 'expected op string'),
+                ]]
+    return cases, controls
+
+
 def render(rows):
     return ''.join(json.dumps(r, separators=(', ', ': ')) + '\n' for r in rows)
 
@@ -464,17 +495,22 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     cases, controls = build()
-    names = [c['case'] for c in cases] + [c['request']['case'] for c in controls]
+    bootstrap, bootstrap_controls = build_bootstrap()
+    names = ([c['case'] for c in cases + bootstrap]
+             + [c['request']['case'] for c in controls + bootstrap_controls])
     assert len(set(names)) == len(names), 'duplicate case'
-    outputs = {CASES: render(cases), CONTROLS: render(controls)}
+    outputs = {CASES: render(cases), CONTROLS: render(controls), BOOTSTRAP: render(bootstrap),
+               BOOTSTRAP_CONTROLS: render(bootstrap_controls)}
+    counts = (f'{len(cases)} cases and {len(controls)} controls, {len(bootstrap)} bootstrap cases '
+              f'and {len(bootstrap_controls)} bootstrap controls')
     if args.check:
         for path, text in outputs.items():
             assert path.read_bytes() == text.encode(), f'{path} differs from the generator'
-        print(f'{len(cases)} cases and {len(controls)} controls match')
+        print(f'{counts} match')
         return
     for path, text in outputs.items():
         path.write_bytes(text.encode())
-    print(f'wrote {len(cases)} cases and {len(controls)} controls')
+    print(f'wrote {counts}')
 
 
 if __name__ == '__main__':

@@ -7,11 +7,16 @@
 //!
 //! - `type_name`: the type-info name and `hash_code()` (`TYPE_HASH`) of one of [`TYPES`];
 //! - `hash_bytes`: `std::_Hash_bytes( bytes, size, seed )`;
-//! - `instance`: `PROPERTY_MANAGER::Instance()` called `calls` times, and the state its private
-//!   constructor left;
+//! - `instance`: `PROPERTY_MANAGER::Instance()` called `calls` times: whether every call returned
+//!   the same manager, and what the calls changed in it, relative to the state the request
+//!   started from (the registry baseline);
+//! - `bootstrap_instance`: `Instance()` called `calls` times on a manager never constructed
+//!   before, and the state its private constructor left (the properties bootstrap executable,
+//!   `port/oracle/properties_baseline/`);
 //! - `subscription`: a program of `PROPERTY_LISTENER_SUBSCRIPTION` constructions (default,
 //!   value, move), move assignments and `reset()` calls, then every subscription's members;
-//! - `type_cast`: `TypeCast` (const, or the non-const forwarder) on `Instance()`;
+//! - `type_cast`: `TypeCast` (const, or the non-const forwarder) on `Instance()`, and whether its
+//!   base is a registered class;
 //! - `validator`: one of the three `PROPERTY_VALIDATORS` (`RangeIntValidator` for the
 //!   instantiated [`RANGES`]) on a `wxAny`, with the assertions it makes;
 //! - `error`: constructs one validation error and optionally formats it;
@@ -24,6 +29,15 @@
 //! through a null `UNITS_PROVIDER*`, `wxAny::As<T>` of a value of another type) is refused with
 //! `invalid_input` "undefined property operation". Doubles are their IEEE bits as 16
 //! lower-case hex digits, floats as 8, 64-bit identities and hashes as 16.
+//!
+//! The registry baseline: the shared oracle keeps KiCad's static initialisers, which register
+//! every linked EDA_ITEM-derived class with the singleton, so it observes the registry relative
+//! to that initialised state and isolates each registry request. Rust gives each request its own
+//! [`PropertyManagerSlot`]; the slot's first `Instance()` call constructs the request's baseline
+//! (no class registers at static initialisation in this port yet), and `instance` and
+//! `type_cast` report only the request's own effects and the classes the request names, so they
+//! agree with the oracle whatever the oracle's baseline holds. `bootstrap_instance` reports the
+//! absolute constructed state, compared against the bootstrap executable only.
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,
@@ -32,7 +46,8 @@
     clippy::unreachable
 )]
 use kicad_properties::property_mgr::{
-    ObjectRef, PropertyListenerSubscription, PropertyManagerSlot,
+    CommitId, ObjectRef, PropertyListenerHandle, PropertyListenerSubscription, PropertyManager,
+    PropertyManagerSlot,
 };
 use kicad_properties::property_validators::{
     positive_int_validator_with, positive_ratio_validator_with, range_int_validator_with,
@@ -406,9 +421,64 @@ fn hash(v: &Map<String, Value>) -> Result<Value, Error> {
     Ok(json!({"hash": hex16(hash_bytes(&bytes, seed))}))
 }
 
+/// The manager's private members an `Instance()` call could change.
+struct Snapshot {
+    class_names: usize,
+    classes: usize,
+    listeners: usize,
+    next_listener_handle: PropertyListenerHandle,
+    dirty: bool,
+    managed_commit: Option<CommitId>,
+}
+
+fn snapshot(manager: &PropertyManager) -> Snapshot {
+    Snapshot {
+        class_names: manager.class_name_count(),
+        classes: manager.class_count(),
+        listeners: manager.listener_type_count(),
+        next_listener_handle: manager.next_listener_handle(),
+        dirty: manager.is_dirty(),
+        managed_commit: manager.managed_commit(),
+    }
+}
+
+/// A count's change, as the oracle's `int64_t` difference.
+fn change(before: usize, after: usize) -> Result<i64, Error> {
+    let before = i64::try_from(before).map_err(|e| e.to_string())?;
+    let after = i64::try_from(after).map_err(|e| e.to_string())?;
+    Ok(after - before)
+}
+
 fn instance(v: &Map<String, Value>) -> Result<Value, Error> {
     keys(v, &["op", "calls"])?;
     let calls = signed(get(v, "calls")?, 1, 8)?;
+    // The request's own registry: its first `Instance()` call constructs the baseline.
+    let mut slot = PropertyManagerSlot::new();
+    let first: *const _ = slot.instance();
+    let before = snapshot(slot.instance());
+    let mut same = true;
+    for _ in 1..calls {
+        same &= core::ptr::eq(first, slot.instance());
+    }
+    let after = snapshot(slot.instance());
+    Ok(json!({
+        "same": same,
+        "delta": {
+            "class_names": change(before.class_names, after.class_names)?,
+            "classes": change(before.classes, after.classes)?,
+            "listeners": change(before.listeners, after.listeners)?,
+            "next_listener_handle":
+                hex16(after.next_listener_handle.wrapping_sub(before.next_listener_handle)),
+            "dirty_changed": after.dirty != before.dirty,
+            "managed_commit_changed": after.managed_commit != before.managed_commit,
+        },
+    }))
+}
+
+fn bootstrap_instance(v: &Map<String, Value>) -> Result<Value, Error> {
+    keys(v, &["op", "calls"])?;
+    let calls = signed(get(v, "calls")?, 1, 8)?;
+    // A manager never constructed before: the private constructor's state.
     let mut slot = PropertyManagerSlot::new();
     let first: *const _ = slot.instance();
     let mut same = true;
@@ -531,13 +601,15 @@ fn type_cast(v: &Map<String, Value>) -> Result<Value, Error> {
     let target = hex64(get(v, "target")?)?;
     let mut slot = PropertyManagerSlot::new();
     let manager = slot.instance();
+    // The lookup `TypeCast` makes first, which the result depends on.
+    let base_registered = manager.has_class(base);
     let source = source.map(ObjectRef);
     let result = if is_const {
         manager.type_cast(source, base, target)?
     } else {
         manager.type_cast_mut(source, base, target)?
     };
-    Ok(json!({"result": result.map(|r| r.0)}))
+    Ok(json!({"base_registered": base_registered, "result": result.map(|r| r.0)}))
 }
 
 /// Calls `RangeIntValidator<Min, Max>` for an instantiated pair.
@@ -836,6 +908,7 @@ fn run(input: &Value) -> Result<Value, Error> {
         "type_name" => type_name(v),
         "hash_bytes" => hash(v),
         "instance" => instance(v),
+        "bootstrap_instance" => bootstrap_instance(v),
         "subscription" => subscription(v),
         "type_cast" => type_cast(v),
         "validator" => validator(v),
