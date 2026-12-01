@@ -13,7 +13,8 @@
 //! - `config_map`: `GetConfigForVal`/`GetValFromConfig` lookups on one map;
 //! - `array_options`: `ARRAY_OPTIONS`'s constructor and inline members;
 //! - `array_grid` / `array_circular`: the constructors (production: deferred `ARRAY_AXIS()`;
-//!   fixture: the axes supplied, axis state not compared) and the deferred overrides;
+//!   fixture: the axes supplied, axis state not compared) and the deferred overrides (the
+//!   grid's `GetTransform` on its default axis size 0 refused);
 //! - `base_set`: a program over `BASE_SET` slots ([`base_set`]);
 //! - `column_formatter`: `COLUMN_FORMATTER`'s constructor;
 //! - `clipboard_mime`: `CLIPBOARD_MIME_DATA`'s implicit default constructor;
@@ -60,7 +61,7 @@ pub const LIMIT: usize = 4096;
 /// Largest `BASE_SET` size or bit position a request may name (shared with the C++ adapter);
 /// `SIZE_MAX` is accepted as a position to reach the reference's wrap of `pos + 1`.
 pub const MAX_BITS: u64 = 1 << 16;
-const UNDEFINED: &str = "undefined include operation";
+pub(crate) const UNDEFINED: &str = "undefined include operation";
 
 pub(crate) enum Error {
     Invalid(String),
@@ -471,20 +472,50 @@ fn mode(input: &Obj) -> Res<bool> {
     }
 }
 
-/// One deferred override call on the constructed options (`GetArraySize`, `GetItemNumber`), or
-/// none.
-fn virtual_call(o: &dyn ArrayOptionsApi, call: &Value) -> Res<Value> {
+/// Refusal of `ARRAY_GRID_OPTIONS::GetTransform` (and `getGridCoords`) on an axis of size 0.
+pub const GRID_COORDS_UNDEFINED: &str =
+    "undefined: ARRAY_GRID_OPTIONS::getGridCoords evaluates n % axisSize with axisSize 0";
+
+/// One deferred override call on the constructed options (`GetArraySize`, `GetItemNumber`,
+/// `GetTransform` with its position), or none. `grid_axis` is the grid's `axisSize`
+/// (`m_horizontalThenVertical ? m_nx : m_ny`); `None` for circular options.
+///
+/// No request can change the grid or circular members, so `GetTransform` runs on the default
+/// state. The grid body's integer `n % axisSize` with `axisSize == 0` is undefined and refused
+/// first. The circular body's `360.0 * n / double( m_nPts )` divides by a `double` 0, which
+/// gives NaN or an infinity; `EDA_ANGLE::Normalize` maps non-finite angles to 0, so the
+/// default centre and `m_rotateItems == false` give a defined result, and the call defers to
+/// `common.application.ui.p001` like the other overrides.
+fn virtual_call(o: &dyn ArrayOptionsApi, call: &Value, grid_axis: Option<i32>) -> Res<Value> {
     if call.is_null() {
         return Ok(Value::Null);
     }
     let call = object(call)?;
-    keys(call, &["fn", "n"])?;
+    let transform = call.get("fn").and_then(Value::as_str) == Some("GetTransform");
+    keys(
+        call,
+        if transform {
+            &["fn", "n", "pos"]
+        } else {
+            &["fn", "n"]
+        },
+    )?;
     let n = int(get(call, "n")?)?;
     Ok(match string(get(call, "fn")?)? {
         "GetArraySize" => json!(o.get_array_size()?),
         "GetItemNumber" => wx_out(&o.get_item_number(n)?),
-        // GetTransform is not requested: on the default options (m_nx = 0, m_nPts = 0) its pinned
-        // body divides by zero.
+        "GetTransform" => {
+            let pos = array(get(call, "pos")?)?;
+            let [x, y] = pos.as_slice() else {
+                return Err("expected pair".into());
+            };
+            let pos = Vector2I::new(int(x)?, int(y)?);
+            if grid_axis == Some(0) || (grid_axis == Some(-1) && n == i32::MIN) {
+                return Err(GRID_COORDS_UNDEFINED.into());
+            }
+            let t = o.get_transform(n, &pos)?;
+            json!({"offset": vec_out(&t.offset), "rotation": bits(t.rotation.as_degrees())})
+        }
         _ => return Err("unknown function".into()),
     })
 }
@@ -517,7 +548,13 @@ fn run_array_grid(input: &Obj) -> Res<Value> {
             );
         }
     }
-    let called = virtual_call(&g, call)?;
+    // const int axisSize = m_horizontalThenVertical ? m_nx : m_ny; (long to int: modular).
+    let axis_size = if g.horizontal_then_vertical {
+        g.nx
+    } else {
+        g.ny
+    } as i32;
+    let called = virtual_call(&g, call, Some(axis_size))?;
     Ok(json!({"results": results, "state": state, "call": called}))
 }
 
@@ -546,7 +583,7 @@ fn run_array_circular(input: &Obj) -> Res<Value> {
             o.insert("axes".into(), json!([axis_out(&c.axis)]));
         }
     }
-    let called = virtual_call(&c, call)?;
+    let called = virtual_call(&c, call, None)?;
     Ok(json!({"results": results, "state": state, "call": called}))
 }
 

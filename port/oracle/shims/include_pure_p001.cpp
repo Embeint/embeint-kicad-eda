@@ -22,10 +22,12 @@
 //   overrides are the pinned common/array_axis.cpp and array_options.cpp of
 //   array-options-reference), their inline members and one override. "fixture" mode omits the
 //   axes from the reply (the Rust port supplies them in place of the deferred ARRAY_AXIS()).
+//   The grid's GetTransform on its default axis size 0 is refused.
 // - "base_set": a program over eight BASE_SET slots; each slot's state is its size and blocks
 //   (dynamic_bitset::data()). Accesses outside the block storage, SIZE_MAX positions,
-//   ParseHex counts outside the buffer, overflowing iterator differences and decrements are
-//   undefined and refused before they are evaluated.
+//   ParseHex counts outside the buffer, ParseHex with aStart at the start of its buffer (both
+//   unprefixed overloads; "parse_hex_at" passes an interior pointer instead), overflowing
+//   iterator differences and decrements are undefined and refused before they are evaluated.
 // - "column_formatter", "defaults": the probes.
 // - "clipboard_mime": CLIPBOARD_MIME_DATA's implicit default constructor.
 //
@@ -618,14 +620,34 @@ bool readMode( const JSON& aInput )
 }
 
 
-/// One override call on the constructed options, or none.
-JSON virtualCall( const ARRAY_OPTIONS& aOptions, const JSON& aCall )
+/// ARRAY_GRID_OPTIONS::GetTransform (getGridCoords) on an axis of size 0.
+constexpr const char* GRID_COORDS_UNDEFINED =
+        "undefined: ARRAY_GRID_OPTIONS::getGridCoords evaluates n % axisSize with axisSize 0";
+
+
+/// One override call on the constructed options (GetTransform with its position), or none.
+/// aGridAxis is a grid's axisSize ( m_horizontalThenVertical ? m_nx : m_ny ), or nullopt for
+/// circular options.
+///
+/// No request changes the grid or circular members, so GetTransform runs on the default state.
+/// The grid body's integer n % axisSize with axisSize 0 is undefined and refused first. The
+/// circular body's 360.0 * n / double( m_nPts ) is a double division by 0 (NaN or an
+/// infinity), which EDA_ANGLE::Normalize maps to 0, so with the default centre and
+/// m_rotateItems false the genuine override gives a defined result.
+JSON virtualCall( const ARRAY_OPTIONS& aOptions, const JSON& aCall, std::optional<int> aGridAxis )
 {
     if( aCall.is_null() )
         return nullptr;
 
     const JSON& call = object( aCall );
-    checkKeys( call, { "fn", "n" } );
+    const bool  transform = call.contains( "fn" ) && call.at( "fn" ).is_string()
+                           && call.at( "fn" ).get<std::string>() == "GetTransform";
+
+    if( transform )
+        checkKeys( call, { "fn", "n", "pos" } );
+    else
+        checkKeys( call, { "fn", "n" } );
+
     const int         n = readInt( call.at( "n" ) );
     const std::string fn = readString( call.at( "fn" ) );
 
@@ -634,6 +656,23 @@ JSON virtualCall( const ARRAY_OPTIONS& aOptions, const JSON& aCall )
 
     if( fn == "GetItemNumber" )
         return aOptions.GetItemNumber( n ).utf8_string();
+
+    if( fn == "GetTransform" )
+    {
+        const JSON& pos = array( call.at( "pos" ) );
+
+        if( pos.size() != 2 )
+            refuse( "expected pair" );
+
+        const VECTOR2I position( readInt( pos.at( 0 ) ), readInt( pos.at( 1 ) ) );
+
+        if( aGridAxis && ( *aGridAxis == 0 || ( *aGridAxis == -1 && n == INT_MIN ) ) )
+            refuse( GRID_COORDS_UNDEFINED );
+
+        const ARRAY_OPTIONS::TRANSFORM t = aOptions.GetTransform( n, position );
+        return JSON{ { "offset", vec( t.m_offset ) },
+                     { "rotation", bits( t.m_rotation.AsDegrees() ) } };
+    }
 
     refuse( "unknown function" );
 }
@@ -664,7 +703,9 @@ JSON runArrayGrid( const JSON& aInput )
     if( production )
         state["axes"] = JSON::array( { axis( g.m_pri_axis ), axis( g.m_sec_axis ) } );
 
-    const JSON called = virtualCall( g, call );
+    // const int axisSize = m_horizontalThenVertical ? m_nx : m_ny; (long to int).
+    const JSON called =
+            virtualCall( g, call, int( g.m_horizontalThenVertical ? g.m_nx : g.m_ny ) );
     return JSON{ { "results", results }, { "state", state }, { "call", called } };
 }
 
@@ -690,13 +731,17 @@ JSON runArrayCircular( const JSON& aInput )
     if( production )
         state["axes"] = JSON::array( { axis( c.m_axis ) } );
 
-    const JSON called = virtualCall( c, call );
+    const JSON called = virtualCall( c, call, std::nullopt );
     return JSON{ { "results", results }, { "state", state }, { "call", called } };
 }
 
 
 // ---------------------------------------------------------------------------------------------
 // BASE_SET.
+
+/// ParseHex with aStart at the start of its buffer.
+constexpr const char* PARSE_HEX_UNDEFINED =
+        "undefined: BASE_SET::ParseHex forms aStart - 1 before the buffer";
 
 constexpr size_t SLOTS = 8;
 using SLOT_ARRAY = std::array<std::optional<BASE_SET>, SLOTS>;
@@ -999,18 +1044,21 @@ JSON baseSetStep( SLOT_ARRAY& aSlots, const JSON& aStep )
         return nullptr;
     }
 
+    // Both unprefixed overloads would pass aStart at the start of the string's buffer; the
+    // aStart - 1 ParseHex forms before its loop is then undefined ([expr.add]), so they are
+    // refused before the call.
     if( name == "parse_hex" )
     {
         checkKeys( s, { "do", "slot", "bytes" } );
-        BASE_SET&         target = filled( aSlots, s.at( "slot" ) );
-        const std::string text = readBytes( s.at( "bytes" ) );
-        return target.ParseHex( text );
+        filled( aSlots, s.at( "slot" ) );
+        readBytes( s.at( "bytes" ) );
+        refuse( PARSE_HEX_UNDEFINED );
     }
 
     if( name == "parse_hex_n" )
     {
         checkKeys( s, { "do", "slot", "bytes", "count" } );
-        BASE_SET&         target = filled( aSlots, s.at( "slot" ) );
+        filled( aSlots, s.at( "slot" ) );
         const std::string buffer = readBytes( s.at( "bytes" ) );
         const int         count = readInt( s.at( "count" ) );
 
@@ -1018,7 +1066,29 @@ JSON baseSetStep( SLOT_ARRAY& aSlots, const JSON& aStep )
         if( count < 0 || size_t( count ) > buffer.size() )
             refuse( UNDEFINED );
 
-        return target.ParseHex( buffer.data(), count );
+        refuse( PARSE_HEX_UNDEFINED );
+    }
+
+    // ParseHex( buffer.data() + prefix.size(), count ) on buffer = prefix + bytes (exactly that
+    // many chars): aStart is inside the array with at least one element before it, and count is
+    // at most the bytes after aStart, so every pointer the parser forms is inside the array.
+    if( name == "parse_hex_at" )
+    {
+        checkKeys( s, { "do", "slot", "prefix", "bytes", "count" } );
+        BASE_SET&         target = filled( aSlots, s.at( "slot" ) );
+        const std::string prefix = readBytes( s.at( "prefix" ) );
+        const std::string text = readBytes( s.at( "bytes" ) );
+        const int         count = readInt( s.at( "count" ) );
+
+        if( count < 0 || size_t( count ) > text.size() )
+            refuse( "integer out of range" );
+
+        if( prefix.empty() )
+            refuse( PARSE_HEX_UNDEFINED );
+
+        std::vector<char> buffer( prefix.begin(), prefix.end() );
+        buffer.insert( buffer.end(), text.begin(), text.end() );
+        return target.ParseHex( buffer.data() + prefix.size(), count );
     }
 
     if( name == "state" )

@@ -5,8 +5,9 @@
 Each control is a request the include.application.pure.p001 adapter refuses: an int cast to an
 unscoped enumeration outside its values, an EDA_IU_SCALE conversion out of range, a lookup in
 an empty config map, a BASE_SET access outside its storage (or a SIZE_MAX write, a ParseHex
-count outside the buffer, an overflowing iterator difference or decrement), all classified by
-generate_cases.py from the request alone, or a malformed input. The C++ adapter must refuse it
+count outside the buffer, ParseHex with aStart at the start of its buffer, an overflowing
+iterator difference or decrement), the grid GetTransform's n % 0 on default options, all
+classified by generate_cases.py from the request alone, or a malformed input. The C++ adapter must refuse it
 with exactly the recorded error, and so must Rust. With --rust only, the Rust side is checked
 alone.
 """

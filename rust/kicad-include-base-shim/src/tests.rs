@@ -39,6 +39,55 @@ fn undefined_accesses_are_refused() {
 }
 
 #[test]
+fn parse_hex_needs_an_interior_start() {
+    let before = json!("undefined: BASE_SET::ParseHex forms aStart - 1 before the buffer");
+    let program = |step: Value| {
+        reply(json!({"op": "base_set", "steps": [{"do": "new", "slot": 0, "size": 8}, step]}))
+    };
+    let r = program(json!({"do": "parse_hex", "slot": 0, "bytes": ""}));
+    assert_eq!(r["error"]["message"], before);
+    let r = program(json!({"do": "parse_hex_n", "slot": 0, "bytes": "3132", "count": 1}));
+    assert_eq!(r["error"]["message"], before);
+    // A count outside the buffer keeps its earlier refusal.
+    let r = program(json!({"do": "parse_hex_n", "slot": 0, "bytes": "3132", "count": 3}));
+    assert_eq!(r["error"]["message"], json!("undefined include operation"));
+    let r = program(
+        json!({"do": "parse_hex_at", "slot": 0, "prefix": "", "bytes": "31",
+                           "count": 1}),
+    );
+    assert_eq!(r["error"]["message"], before);
+    // The prefix byte ('f') is never read.
+    let r = program(
+        json!({"do": "parse_hex_at", "slot": 0, "prefix": "66", "bytes": "315f32",
+                           "count": 3}),
+    );
+    assert_eq!(r["result"]["results"][1], json!(3));
+    assert_eq!(
+        r["result"]["slots"][0]["blocks"],
+        json!(["0000000000000012"])
+    );
+}
+
+#[test]
+fn get_transform_refuses_only_the_grid() {
+    let call = |op: &str| {
+        reply(json!({"op": op, "mode": "fixture", "steps": [],
+                     "call": {"fn": "GetTransform", "n": 1, "pos": [0, 0]}}))
+    };
+    assert_eq!(
+        call("array_grid")["error"]["message"],
+        json!(
+            "undefined: ARRAY_GRID_OPTIONS::getGridCoords evaluates n % axisSize with axisSize 0"
+        )
+    );
+    assert_eq!(
+        call("array_circular")["error"],
+        json!({"kind": "unported", "unit": "common.application.ui.p001",
+               "upstream": "ARRAY_CIRCULAR_OPTIONS::GetTransform"})
+    );
+}
+
+#[test]
 fn production_constructors_are_deferred_to_their_owners() {
     let r = reply(json!({"op": "array_grid", "mode": "production", "steps": [], "call": null}));
     assert_eq!(

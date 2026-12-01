@@ -9,13 +9,18 @@
 
 use crate::{
     boolean, bytes, get, hex_out, int, int64, keys, list, object, string, uint64, Error, Obj, Res,
-    MAX_BITS,
+    MAX_BITS, UNDEFINED,
 };
 use core::cmp::Ordering;
 use kicad_include_base::base_set::{self as bs, BaseSet, SetBitsIterator, SetBitsReverseIterator};
 use serde_json::{json, Value};
 
 const SLOTS: usize = 8;
+
+/// The refusal of `ParseHex` with `aStart` at the start of its buffer.
+fn parse_hex_undefined() -> Error {
+    Error::Invalid(format!("undefined: {}", bs::PARSE_HEX_BEFORE_BUFFER))
+}
 
 fn slot_index(v: &Value) -> Res<usize> {
     let n = int(v)?;
@@ -205,18 +210,43 @@ fn step(slots: &mut [Option<BaseSet>], s: &Obj) -> Res<Value> {
             target.assign(pos, value)?;
             Value::Null
         }
+        // Both unprefixed overloads point aStart at the start of the buffer; the aStart - 1
+        // the parser forms is undefined and refused before the call.
         "parse_hex" => {
             keys(s, &["do", "slot", "bytes"])?;
-            let target = filled_mut(slots, get(s, "slot")?)?;
-            let text = bytes(get(s, "bytes")?)?;
-            json!(target.parse_hex_str(&text)?)
+            filled_mut(slots, get(s, "slot")?)?;
+            bytes(get(s, "bytes")?)?;
+            return Err(parse_hex_undefined());
         }
         "parse_hex_n" => {
             keys(s, &["do", "slot", "bytes", "count"])?;
-            let target = filled_mut(slots, get(s, "slot")?)?;
+            filled_mut(slots, get(s, "slot")?)?;
             let buffer = bytes(get(s, "bytes")?)?;
             let count = int(get(s, "count")?)?;
-            json!(target.parse_hex(&buffer, count)?)
+            // ParseHex reads aStart[aCount - 1] down to aStart[0].
+            if count < 0 || usize::try_from(count).map_or(true, |n| n > buffer.len()) {
+                return Err(UNDEFINED.into());
+            }
+            return Err(parse_hex_undefined());
+        }
+        // ParseHex( prefix + bytes + prefix.size(), count ): aStart inside a larger array, so
+        // every pointer the parser forms is inside it (count is at most the bytes after aStart).
+        "parse_hex_at" => {
+            keys(s, &["do", "slot", "prefix", "bytes", "count"])?;
+            let target = filled_mut(slots, get(s, "slot")?)?;
+            let prefix = bytes(get(s, "prefix")?)?;
+            let text = bytes(get(s, "bytes")?)?;
+            let count = int(get(s, "count")?)?;
+            if count < 0 || usize::try_from(count).map_or(true, |n| n > text.len()) {
+                return Err("integer out of range".into());
+            }
+            if prefix.is_empty() {
+                return Err(parse_hex_undefined());
+            }
+            let start = prefix.len();
+            let mut buffer = prefix;
+            buffer.extend_from_slice(&text);
+            json!(target.parse_hex_at(&buffer, start, count)?)
         }
         "state" => {
             keys(s, &["do", "slot"])?;

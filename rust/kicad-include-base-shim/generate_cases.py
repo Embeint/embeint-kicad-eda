@@ -22,7 +22,16 @@ The evaluations reachable from these requests that are undefined for some decoda
   operator*, set_bits_reverse_iterator's start) or write (operator[]'s reference) at or beyond
   64 * num_blocks(), ParseHex( const char*, int ) with a count outside the buffer, an
   iterator difference overflowing ptrdiff_t, and set_bits_reverse_iterator's --m_index below
-  SSIZE_MIN. The generator tracks every slot's size to classify them.
+  SSIZE_MIN. The generator tracks every slot's size to classify them;
+- every ParseHex whose aStart is the start of its buffer (both unprefixed overloads): the
+  parser forms aStart - 1 before its loop ([expr.add]). These programs are controls under
+  their original ids, and each also has a public "-prefixed" twin with every parse step
+  replaced by parse_hex_at (aStart inside a larger buffer, one prefix byte before it), so the
+  parser and every other step stay compared on a defined domain;
+- ARRAY_GRID_OPTIONS::GetTransform on the default options: getGridCoords evaluates the
+  integer n % axisSize with axisSize 0. The circular GetTransform divides a double by
+  double( m_nPts ) = 0, which is defined (NaN or an infinity, which EDA_ANGLE::Normalize maps
+  to 0), so those calls are public (deferred) cases.
 
 --check verifies the committed files equal the generator output, byte for byte.
 """
@@ -44,6 +53,12 @@ MAX_BITS = 1 << 16
 SLOTS = 8
 SEED = 20261201
 UNDEFINED = {'kind': 'invalid_input', 'message': 'undefined include operation'}
+PARSE_HEX_UNDEFINED = {'kind': 'invalid_input',
+                       'message': 'undefined: BASE_SET::ParseHex forms aStart - 1 before the buffer'}
+GRID_COORDS_UNDEFINED = {
+    'kind': 'invalid_input',
+    'message': 'undefined: ARRAY_GRID_OPTIONS::getGridCoords evaluates n % axisSize with axisSize 0'}
+PREFIXES = [b'1', b'f', b'_', b'z', b'0', b'\x80']
 
 SCOPED = {
     'ROTATION_DIR': 6, 'CAMERA_TYPE': 1, 'PROJECTION_TYPE': 2, 'GRID3D_TYPE': 5,
@@ -287,13 +302,24 @@ def build():
         for i in range(3):
             add(f'array-{kind}-production-{i}', {'op': op, 'mode': 'production',
                                                  'steps': option_steps(rng.randrange(4)), 'call': None})
-        # The overrides are deferred to common.application.ui.p001. GetTransform is not called:
-        # on the default options (m_nx = 0, m_nPts = 0) its pinned body divides by zero.
+        # The overrides are deferred to common.application.ui.p001.
         add(f'array-{kind}-GetArraySize', {'op': op, 'mode': 'fixture', 'steps': [],
                                            'call': {'fn': 'GetArraySize', 'n': 0}})
         for n in (0, 1, 9, 26, 27):
             add(f'array-{kind}-GetItemNumber-{n}', {'op': op, 'mode': 'fixture', 'steps': [],
                                                     'call': {'fn': 'GetItemNumber', 'n': n}})
+
+    # GetTransform on the default options: the circular body's double division by m_nPts = 0
+    # is defined (deferred cases); the grid body's integer n % 0 is not (controls).
+    for n in (0, 1, -1, 5, INT_MAX, INT_MIN):
+        for x, y in ((0, 0), (1000, -2500), (INT_MAX, INT_MIN)):
+            add(f'array-circular-GetTransform-{n}-{x}-{y}',
+                {'op': 'array_circular', 'mode': 'fixture', 'steps': [],
+                 'call': {'fn': 'GetTransform', 'n': n, 'pos': [x, y]}})
+    for n in (0, 1, -1):
+        control(f'array-grid-GetTransform-{n}',
+                {'op': 'array_grid', 'mode': 'fixture', 'steps': [],
+                 'call': {'fn': 'GetTransform', 'n': n, 'pos': [0, 0]}}, GRID_COORDS_UNDEFINED)
 
     # -- BASE_SET -----------------------------------------------------------------------------
     base_set_cases(rng, add, control)
@@ -349,15 +375,37 @@ def build():
     return cases, controls
 
 
+def prefixed(steps, prefix):
+    """The program with every unprefixed ParseHex replaced by parse_hex_at with a prefix."""
+    out = []
+    for st in steps:
+        if st['do'] == 'parse_hex':
+            st = {'do': 'parse_hex_at', 'slot': st['slot'], 'prefix': prefix.hex(),
+                  'bytes': st['bytes'], 'count': len(bytes.fromhex(st['bytes']))}
+        elif st['do'] == 'parse_hex_n':
+            st = {'do': 'parse_hex_at', 'slot': st['slot'], 'prefix': prefix.hex(),
+                  'bytes': st['bytes'], 'count': st['count']}
+        out.append(st)
+    return out
+
+
 def base_set_cases(rng, add, control):
+    twins = [0]
+
     def program(name, steps):
         sizes = [None] * SLOTS
-        undefined = simulate(steps, sizes)
+        error = simulate(steps, sizes)
         inp = {'op': 'base_set', 'steps': steps}
-        if undefined:
-            control(name, inp, UNDEFINED)
-        else:
+        if error is None:
             add(name, inp)
+            return
+        control(name, inp, error)
+        if error is PARSE_HEX_UNDEFINED:
+            # The twin compares the parser through an interior aStart and every other step.
+            twin = prefixed(steps, PREFIXES[twins[0] % len(PREFIXES)])
+            twins[0] += 1
+            if simulate(twin, [None] * SLOTS) is None:
+                add(f'{name}-prefixed', {'op': 'base_set', 'steps': twin})
 
     # Hand-written programs over every member.
     program('base-set-default', [{'do': 'default', 'slot': 0}, {'do': 'state', 'slot': 0},
@@ -432,6 +480,18 @@ def base_set_cases(rng, add, control):
             {'do': 'new', 'slot': 0, 'size': 16},
             {'do': 'parse_hex_n', 'slot': 0, 'bytes': b'1f_a2z'.hex(), 'count': count},
             {'do': 'state', 'slot': 0}])
+    # The pointer/count overload with aStart inside a larger buffer: the prefix bytes before it
+    # are never read.
+    for i, prefix in enumerate((b'f' * 8, b'_1', b'\x80', b'12345678')):
+        program(f'base-set-parse-at-prefix-{i}', [
+            {'do': 'new', 'slot': 0, 'size': 40}, {'do': 'set_all', 'slot': 0},
+            {'do': 'parse_hex_at', 'slot': 0, 'prefix': prefix.hex(), 'bytes': b'a_5'.hex(),
+             'count': 3}, {'do': 'state', 'slot': 0},
+            {'do': 'parse_hex_at', 'slot': 0, 'prefix': prefix.hex(), 'bytes': b''.hex(),
+             'count': 0}, {'do': 'state', 'slot': 0}])
+    program('base-set-parse-at-no-prefix', [
+        {'do': 'new', 'slot': 0, 'size': 16},
+        {'do': 'parse_hex_at', 'slot': 0, 'prefix': '', 'bytes': b'1f'.hex(), 'count': 2}])
     # Iterators.
     for size in (0, 5, 64, 70):
         for a, b, add_n in (('begin', 'end', 1), ('end', 'begin', -1), (2, 'end', 3),
@@ -577,7 +637,8 @@ def random_program(rng):
 
 
 def simulate(steps, sizes):
-    """Track the slot sizes; True when a step's pinned evaluation is undefined."""
+    """Track the slot sizes; the refusal of the first step whose pinned evaluation is
+    undefined, or None."""
     def storage(slot):
         return blocks(sizes[slot]) * 64
 
@@ -593,7 +654,7 @@ def simulate(steps, sizes):
             sizes[st['slot']] = sizes[st['from']]
         elif d in ('set', 'reset', 'flip', 'set_value'):
             if st['pos'] == U64_MAX:
-                return True
+                return UNDEFINED
             sizes[st['slot']] = max(sizes[st['slot']], st['pos'] + 1)
         elif d in ('and_assign', 'or_assign', 'xor_assign'):
             sizes[st['slot']] = max(sizes[st['slot']], sizes[st['other']])
@@ -603,25 +664,31 @@ def simulate(steps, sizes):
             sizes[st['slot']] = st['size']
         elif d in ('assign_index', 'test'):
             if st['pos'] >= storage(st['slot']):
-                return True
+                return UNDEFINED
+        elif d == 'parse_hex':
+            return PARSE_HEX_UNDEFINED
         elif d == 'parse_hex_n':
             if st['count'] < 0 or st['count'] > len(bytes.fromhex(st['bytes'])):
-                return True
+                return UNDEFINED
+            return PARSE_HEX_UNDEFINED
+        elif d == 'parse_hex_at':
+            if not st['prefix']:
+                return PARSE_HEX_UNDEFINED
         elif d == 'iter':
             size = sizes[st['slot']]
             a = 0 if st['a'] == 'begin' else size if st['a'] == 'end' else st['a']
             b = 0 if st['b'] == 'begin' else size if st['b'] == 'end' else st['b']
             if not I64_MIN <= signed(a) - signed(b) <= I64_MAX:
-                return True
+                return UNDEFINED
             if st['deref'] and a >= storage(st['slot']):
-                return True
+                return UNDEFINED
         elif d == 'set_bits_reverse_from':
             index = st['index']
             if index >= 0 and index >= storage(st['slot']):
-                return True
+                return UNDEFINED
             if index < 0 and index - st['steps'] < I64_MIN:
-                return True
-    return False
+                return UNDEFINED
+    return None
 
 
 def malformed_controls(malformed):
@@ -679,6 +746,21 @@ def malformed_controls(malformed):
     m('base-set-hex', {'op': 'base_set', 'steps': [{'do': 'new', 'slot': 0, 'size': 1},
                                                    {'do': 'parse_hex', 'slot': 0, 'bytes': 'abc'}]},
       'invalid hex')
+    m('base-set-parse-at-count', {'op': 'base_set', 'steps': [
+        {'do': 'new', 'slot': 0, 'size': 1},
+        {'do': 'parse_hex_at', 'slot': 0, 'prefix': '31', 'bytes': '3132', 'count': 3}]},
+      'integer out of range')
+    m('base-set-parse-at-negative-count', {'op': 'base_set', 'steps': [
+        {'do': 'new', 'slot': 0, 'size': 1},
+        {'do': 'parse_hex_at', 'slot': 0, 'prefix': '31', 'bytes': '3132', 'count': -1}]},
+      'integer out of range')
+    m('circular-transform-keys', {'op': 'array_circular', 'mode': 'fixture', 'steps': [],
+                                  'call': {'fn': 'GetTransform', 'n': 0}}, 'unexpected or missing field')
+    m('circular-transform-pos', {'op': 'array_circular', 'mode': 'fixture', 'steps': [],
+                                 'call': {'fn': 'GetTransform', 'n': 0, 'pos': [1]}}, 'expected pair')
+    m('grid-transform-pos', {'op': 'array_grid', 'mode': 'fixture', 'steps': [],
+                             'call': {'fn': 'GetTransform', 'n': 0, 'pos': [0, 2**31]}},
+      'integer out of range')
     m('base-set-iter-pos', {'op': 'base_set', 'steps': [{'do': 'new', 'slot': 0, 'size': 1},
                                                         {'do': 'iter', 'slot': 0, 'const': True, 'a': 'middle',
                                                          'b': 'end', 'add': 0, 'deref': False}]},
