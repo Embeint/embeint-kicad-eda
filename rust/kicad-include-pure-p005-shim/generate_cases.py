@@ -493,6 +493,21 @@ def build():
         {'do': 'has_type', 'slot': 2, 'key': hexbytes(b'a'), 'type': 'int'},
         {'do': 'remove', 'slot': 2, 'key': hexbytes(b'a')},
         {'do': 'delete', 'slot': 2}, {'do': 'delete', 'slot': 0}]})
+    # A moved-from holder keeps its magic and an empty one-bucket map with _M_next_resize 0, so
+    # its next insertion rehashes to 13 buckets again; a moved-from mixin likewise.
+    case('property-moved-from', {'op': 'property', 'steps': [
+        {'do': 'new', 'kind': 'holder'},
+        {'do': 'set', 'slot': 0, 'key': hexbytes(b'x'), 'value': {'type': 'int', 'v': 1}},
+        {'do': 'move', 'from': 0}, {'do': 'state', 'slot': 0}, {'do': 'state', 'slot': 1},
+        {'do': 'set', 'slot': 0, 'key': hexbytes(b'y'), 'value': {'type': 'int', 'v': 2}},
+        {'do': 'state', 'slot': 0},
+        {'do': 'new', 'kind': 'mixin'},
+        {'do': 'set', 'slot': 2, 'key': hexbytes(b'x'), 'value': {'type': 'bool', 'v': True}},
+        {'do': 'new', 'kind': 'mixin'}, {'do': 'move_assign', 'to': 3, 'from': 2},
+        {'do': 'state', 'slot': 2, 'via': 'const_holder'},
+        {'do': 'state', 'slot': 3, 'via': 'holder'},
+        {'do': 'set', 'slot': 2, 'key': hexbytes(b'z'), 'value': {'type': 'bool', 'v': False}},
+        {'do': 'state', 'slot': 2, 'via': 'const_holder'}]})
     for i in range(40):
         case(f'property-random-{i}', {'op': 'property', 'steps': program(rng.randrange(10, 90))})
     for i in range(10):
