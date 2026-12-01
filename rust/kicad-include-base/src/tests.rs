@@ -154,15 +154,19 @@ fn iterators_and_hash() {
 
 #[test]
 fn unallocatable_sizes_are_resource_refusals() {
+    // Optimized builds can eliminate allocations of otherwise unobserved state.
+    // Keep the request and receiver opaque so this exercises the allocator path.
     assert!(matches!(
-        BaseSet::new(u64::MAX),
+        BaseSet::new(core::hint::black_box(u64::MAX)),
         Err(Error::ResourceLimit { .. })
     ));
     let mut s = BaseSet::new(1).unwrap();
-    assert!(matches!(
-        s.set(u64::MAX - 1),
-        Err(Error::ResourceLimit { .. })
-    ));
+    let result = core::hint::black_box(&mut s)
+        .set(core::hint::black_box(u64::MAX - 1))
+        .map(|_| ());
+    assert!(matches!(result, Err(Error::ResourceLimit { .. })));
+    assert_eq!(s.size(), 1);
+    assert_eq!(s.blocks(), &[0]);
 }
 
 #[test]
