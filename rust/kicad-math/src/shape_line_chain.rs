@@ -458,7 +458,13 @@ impl ShapeLineChain {
         }
 
         if self.points.is_empty() || allow_duplication || self.clast_point()? != p {
+            self.points
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.points.push(p);
+            self.shapes
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.shapes.push(SHAPES_ARE_PT);
             self.bbox.merge_point(p)?;
         }

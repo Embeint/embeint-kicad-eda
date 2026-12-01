@@ -33,6 +33,7 @@ on:
       - port/oracle/test_iec60664_guards.py
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
+      - port/oracle/fixtures/shape-line-chain-source-p001-controls.jsonl
       - port/oracle/kimath_log.h
       - port/oracle/shims/kimath_src_shape_line_chain_p001.cpp
       - port/oracle/shims/shape_arc_guard.h

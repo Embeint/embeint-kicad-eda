@@ -37,9 +37,6 @@
 //!
 //! `m_arcs.capacity()` is kept as libstdc++ 13 grows it (`_M_check_len`: the size plus the larger of
 //! the size and the insertion count), because the header unit's copy assignment observes it.
-use std::collections::btree_map::Entry;
-use std::collections::{BTreeMap, BTreeSet};
-
 use crate::box2::{Box2I, Box2IMinMax};
 use crate::eda_angle::EdaAngle;
 use crate::math_util::{KimathLog, PINNED_LOG};
@@ -754,7 +751,7 @@ impl ShapeLineChain {
     ) -> Result<Self, ClipperPathError> {
         let mut chain = Self::new();
         chain.closed = true;
-        let mut loaded_arcs: BTreeMap<i64, i64> = BTreeMap::new();
+        let mut loaded_arcs: Vec<(i64, i64)> = Vec::new();
         chain
             .points
             .try_reserve(path.len())
@@ -765,16 +762,19 @@ impl ShapeLineChain {
             .map_err(|_| ShapeError::Undefined)?;
 
         let load_arc = |chain: &mut Self,
-                        loaded: &mut BTreeMap<i64, i64>,
+                        loaded: &mut Vec<(i64, i64)>,
                         arc_index: i64|
          -> Result<i64, ClipperPathError> {
             if arc_index == SHAPE_IS_PT {
                 return Ok(SHAPE_IS_PT);
-            } else if let Entry::Vacant(entry) = loaded.entry(arc_index) {
+            } else if !loaded.iter().any(|(key, _)| *key == arc_index) {
                 // `loadedArcs.insert( { aArcIndex, m_arcs.size() } )` comes first, then
                 // `aArcBuffer.at( aArcIndex )` (the size_t conversion of a negative index is
                 // huge) may throw; the map entry is local to the constructor.
-                entry.insert(chain.arcs.len() as i64);
+                loaded
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
+                loaded.push((arc_index, chain.arcs.len() as i64));
                 let arc = usize::try_from(arc_index)
                     .ok()
                     .and_then(|i| arc_buffer.get(i))
@@ -784,7 +784,11 @@ impl ShapeLineChain {
             }
 
             // The entry exists: `at` cannot throw.
-            Ok(loaded.get(&arc_index).copied().unwrap_or(SHAPE_IS_PT))
+            Ok(loaded
+                .iter()
+                .find(|(key, _)| *key == arc_index)
+                .map(|(_, value)| *value)
+                .unwrap_or(SHAPE_IS_PT))
         };
 
         for (ii, point) in path.iter().enumerate() {
@@ -933,8 +937,14 @@ impl ShapeLineChain {
         } else if self.points.len() > 1 && self.is_shared_pt_impl(0) {
             // Create a duplicate point at the end
             let front_point = self.points[0];
+            self.points
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.points.push(front_point);
             let front = self.shapes[0];
+            self.shapes
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.shapes.push((front.0, SHAPE_IS_PT));
             self.shapes[0].0 = self.shapes[0].1;
             self.shapes[0].1 = SHAPE_IS_PT;
@@ -1804,7 +1814,11 @@ impl ShapeLineChain {
 
         // The total new arcs index is added to the new arc indices
         let prev_arc_count = self.arcs.len() as i64;
-        let mut new_shapes = new_line.shapes.clone();
+        let mut new_shapes = Vec::new();
+        new_shapes
+            .try_reserve_exact(new_line.shapes.len())
+            .map_err(|_| ShapeError::Undefined)?;
+        new_shapes.extend_from_slice(&new_line.shapes);
 
         for shape_pair in &mut new_shapes {
             run_on_pair(shape_pair, |shape| {
@@ -1892,11 +1906,17 @@ impl ShapeLineChain {
             return self.set_closed_with(closed_state, host);
         }
 
-        let mut extra_arcs: BTreeSet<u64> = BTreeSet::new();
-        let mut log_arc_idx_removal = |shape_index: i64| {
+        let mut extra_arcs: Vec<u64> = Vec::new();
+        let mut log_arc_idx_removal = |shape_index: i64| -> ShapeResult<()> {
             if shape_index != SHAPE_IS_PT {
-                extra_arcs.insert(shape_index as u64);
+                if let Err(at) = extra_arcs.binary_search(&(shape_index as u64)) {
+                    extra_arcs
+                        .try_reserve_exact(1)
+                        .map_err(|_| ShapeError::Undefined)?;
+                    extra_arcs.insert(at, shape_index as u64);
+                }
             }
+            Ok(())
         };
 
         // Remove any overlapping arcs in the point range
@@ -1909,15 +1929,15 @@ impl ShapeLineChain {
             if self.is_shared_pt_impl(i as i64 as u64) {
                 if i == start_index {
                     // Only remove the arc on the second index
-                    log_arc_idx_removal(self.shape_s(i64::from(i))?.1);
+                    log_arc_idx_removal(self.shape_s(i64::from(i))?.1)?;
                 } else if i == end_index {
                     // Only remove the arc on the first index
-                    log_arc_idx_removal(self.shape_s(i64::from(i))?.0);
+                    log_arc_idx_removal(self.shape_s(i64::from(i))?.0)?;
                 }
             } else {
                 let pair = self.shape_s(i64::from(i))?;
-                log_arc_idx_removal(pair.0);
-                log_arc_idx_removal(pair.1);
+                log_arc_idx_removal(pair.0)?;
+                log_arc_idx_removal(pair.1)?;
             }
 
             if i == end_index {
@@ -1999,9 +2019,15 @@ impl ShapeLineChain {
 
             if self.is_arc_segment(ii as u64)? {
                 let at = position(new_index as i64, self.points.len())?;
+                self.points
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
                 self.points.insert(at, p);
                 let arc = self.arc_index(ii as u64)?;
                 let at = position(new_index as i64, self.shapes.len())?;
+                self.shapes
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
                 self.shapes.insert(at, (arc, SHAPE_IS_PT));
                 // Make the inserted point a shared point
                 self.split_arc_with(new_index as i64, true, host)?;
@@ -2301,7 +2327,13 @@ impl ShapeLineChain {
             let mut i = start_index;
             while i <= end_index && arc_to_split_index == self.arc_index_s(i64::from(i))? {
                 let p = self.point_s(i64::from(i))?;
+                rv.points
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
                 rv.points.push(p);
+                rv.shapes
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
                 rv.shapes.push((rv.arcs.len() as i64, SHAPE_IS_PT));
                 rv.bbox.merge_point(p)?;
                 i += 1;
@@ -2357,7 +2389,13 @@ impl ShapeLineChain {
                         }
 
                         let p = self.point_s(i64::from(i))?;
+                        rv.points
+                            .try_reserve_exact(1)
+                            .map_err(|_| ShapeError::Undefined)?;
                         rv.points.push(p);
+                        rv.shapes
+                            .try_reserve_exact(1)
+                            .map_err(|_| ShapeError::Undefined)?;
                         rv.shapes.push((rv.arcs.len() as i64, SHAPE_IS_PT));
                         rv.bbox.merge_point(p)?;
                         i += 1;
@@ -2451,8 +2489,14 @@ impl ShapeLineChain {
 
         if self.point_count() == 0 || other_line.cpoint(0)? != self.clast_point()? {
             let p = other_line.cpoint(0)?;
+            self.points
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.points.push(p);
             let first = *other_line.shapes.first().ok_or(ShapeError::Undefined)?;
+            self.shapes
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.shapes.push(fix_shape_indices(first));
             self.bbox.merge_point(p)?;
         } else if other_line.is_arc_segment(0)? {
@@ -2468,14 +2512,23 @@ impl ShapeLineChain {
 
         for i in 1..other_line.point_count() {
             let p = other_line.cpoint(i)?;
+            self.points
+                .try_reserve_exact(1)
+                .map_err(|_| ShapeError::Undefined)?;
             self.points.push(p);
 
             let arc_index = other_line.arc_index(i as u64)?;
 
             if arc_index != SHAPE_IS_PT {
                 let shape = other_line.shape_s(i64::from(i))?;
+                self.shapes
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
                 self.shapes.push(fix_shape_indices(shape));
             } else {
+                self.shapes
+                    .try_reserve_exact(1)
+                    .map_err(|_| ShapeError::Undefined)?;
                 self.shapes.push(SHAPES_ARE_PT);
             }
 
@@ -2536,8 +2589,14 @@ impl ShapeLineChain {
 
         //@todo need to check we aren't creating duplicate points
         let at = position(vertex as i64, self.points.len())?;
+        self.points
+            .try_reserve_exact(1)
+            .map_err(|_| ShapeError::Undefined)?;
         self.points.insert(at, p);
         let at = position(vertex as i64, self.shapes.len())?;
+        self.shapes
+            .try_reserve_exact(1)
+            .map_err(|_| ShapeError::Undefined)?;
         self.shapes.insert(at, SHAPES_ARE_PT);
 
         Ok(())
@@ -2659,6 +2718,7 @@ impl ShapeLineChain {
                     p,
                 };
                 ip.try_reserve(1).map_err(|_| ShapeError::Undefined)?;
+                ip.try_reserve_exact(1).map_err(|_| ShapeError::Undefined)?;
                 ip.push(is);
             }
         }
@@ -2822,6 +2882,7 @@ impl ShapeLineChain {
                     if a.contains_point_with(b.a, 3, log)? {
                         is.p = b.a;
                         is.is_corner_their = true;
+                        ip.try_reserve_exact(1).map_err(|_| ShapeError::Undefined)?;
                         ip.push(is);
                     }
 
@@ -2829,12 +2890,14 @@ impl ShapeLineChain {
                         is.p = b.b;
                         is.index_their += 1;
                         is.is_corner_their = true;
+                        ip.try_reserve_exact(1).map_err(|_| ShapeError::Undefined)?;
                         ip.push(is);
                     }
 
                     if b.contains_point_with(a.a, 3, log)? {
                         is.p = a.a;
                         is.is_corner_our = true;
+                        ip.try_reserve_exact(1).map_err(|_| ShapeError::Undefined)?;
                         ip.push(is);
                     }
 
@@ -2842,6 +2905,7 @@ impl ShapeLineChain {
                         is.p = a.b;
                         is.index_our += 1;
                         is.is_corner_our = true;
+                        ip.try_reserve_exact(1).map_err(|_| ShapeError::Undefined)?;
                         ip.push(is);
                     }
                 } else if let Some(p) = p {
@@ -2867,6 +2931,7 @@ impl ShapeLineChain {
                         is.index_their += 1;
                     }
 
+                    ip.try_reserve_exact(1).map_err(|_| ShapeError::Undefined)?;
                     ip.push(is);
                 }
             }
