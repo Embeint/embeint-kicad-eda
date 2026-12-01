@@ -1342,7 +1342,8 @@ fn property_step(v: &Value) -> Result<Step, String> {
             Step::Coord
         }
         "set_coord" => Step::SetCoord(
-            CoordType::new(unsigned(&with(o, "value")?, 7)? as u8).ok_or("integer out of range")?,
+            CoordType::try_new(unsigned(&with(o, "value")?, 7)? as i32)
+                .map_err(|_| "integer out of range")?,
         ),
         "flags" => {
             only(o)?;
@@ -1440,8 +1441,8 @@ fn property_req(v: &Map<String, Value>) -> Result<PropertyReq, String> {
     }
     let display = PropertyDisplay::new(unsigned(get_field(v, "display")?, 15)? as u8)
         .ok_or("integer out of range")?;
-    let coord =
-        CoordType::new(unsigned(get_field(v, "coord")?, 7)? as u8).ok_or("integer out of range")?;
+    let coord = CoordType::try_new(unsigned(get_field(v, "coord")?, 7)? as i32)
+        .map_err(|_| "integer out of range")?;
     // DUMMY_PROPERTY's constructor takes only the name.
     if kind == Kind::Dummy
         && (coord != CoordType::NOT_A_COORD || display != PropertyDisplay::PT_DEFAULT)

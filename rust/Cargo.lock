@@ -1076,6 +1076,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-pure-p005"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-hash",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-pure-p005-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-pure-p005",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-include-pure-shim"
 version = "0.1.0"
 dependencies = [
@@ -1183,6 +1204,7 @@ dependencies = [
 name = "kicad-kiplatform"
 version = "0.1.0"
 dependencies = [
+ "kicad-include-pure-p005",
  "kicad-map-helpers",
  "kicad-math",
 ]
@@ -1455,6 +1477,7 @@ name = "kicad-properties"
 version = "0.1.0"
 dependencies = [
  "kicad-gal",
+ "kicad-include-pure-p005",
  "kicad-map-helpers",
  "kicad-math",
 ]

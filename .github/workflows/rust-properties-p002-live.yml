@@ -13,6 +13,7 @@ on:
       - rust/kicad-font/**
       - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-include-pure-p005/**
       - rust/kicad-kiplatform-wxgtk/**
       - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
