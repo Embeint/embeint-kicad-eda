@@ -10,13 +10,15 @@ from unittest.mock import patch
 from audit import (audit, COMMON_GAL_PGM_DEFERRED, COMMON_GAL_REFERENCE_SOURCES,
                    FONT_REFERENCE_SOURCES, INCLUDE_UI_P010_UNREACHABLE,
                    IO_BASE_REFERENCE_SOURCES, KIPLATFORM_UNIX_UI_SOURCES,
-                   PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES)
+                   PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES,
+                   SERIALIZABLE_REFERENCE_SOURCES)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
-# kiplatform Unix ui, io_base, property system, page_info and common/gal (bitmap_texture.cpp;
-# cursors.cpp only with the wxgtk ui adapter, absent here) reference closures. Every fixture
-# supplies them completely, so each refusal below is caused only by the IEC60664 compilation or
+# kiplatform Unix ui, io_base, property system, page_info, common/gal (bitmap_texture.cpp;
+# cursors.cpp only with the wxgtk ui adapter, absent here) and serializable reference
+# closures. Every fixture supplies them completely, so each refusal below is caused only by
+# the IEC60664 compilation or
 # archive under test.
 OTHER_TARGETS = ("core", "clipper2", "kimath", "fmt", "kicad-oracle")
 RESISTOR_SOURCES = ("pcb_calculator/eseries.cpp",)
@@ -29,7 +31,8 @@ OTHER_ARCHIVES = ("libresistor-reference.a", "libfmt.a", "libcalculator-reader-r
                   "libkiplatform-unix-reference.a", "libsexpr-reference.a", "libfont-reference.a",
                   "libkiplatform-unix-ui-reference.a", "-Wl,--wrap=g_file_trash",
                   "libio-base-reference.a", "libproperties-reference.a",
-                  "libpage-info-reference.a", "libcommon-gal-reference.a")
+                  "libpage-info-reference.a", "libcommon-gal-reference.a",
+                  "libserializable-reference.a")
 
 
 class CalculatorReferenceGuards(unittest.TestCase):
@@ -64,6 +67,8 @@ class CalculatorReferenceGuards(unittest.TestCase):
         pgm.write_text("throw COMMON_GAL_PGM_DEFERRED{};\n", encoding="utf-8")
         compiled += [("common-gal-reference", source / path)
                      for path in COMMON_GAL_REFERENCE_SOURCES]
+        compiled += [("serializable-reference", source / path)
+                     for path in SERIALIZABLE_REFERENCE_SOURCES]
         if reference:
             compiled.append(("iec60664-reference",
                              overlay / "iec60664.cpp" if substitute else source / relative))
@@ -75,7 +80,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
         pinned = ((relative,) + RESISTOR_SOURCES + READER_SOURCES + KIPLATFORM_SOURCES + SEXPR_SOURCES
                   + FONT_REFERENCE_SOURCES + KIPLATFORM_UNIX_UI_SOURCES + IO_BASE_REFERENCE_SOURCES
                   + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES
-                  + COMMON_GAL_REFERENCE_SOURCES)
+                  + COMMON_GAL_REFERENCE_SOURCES + SERIALIZABLE_REFERENCE_SOURCES)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
         link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle libkimath.a"
@@ -119,14 +124,15 @@ class CalculatorReferenceGuards(unittest.TestCase):
                              16 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
                              + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES)
                              + len(PAGE_INFO_REFERENCE_SOURCES) + 1
-                             + len(COMMON_GAL_REFERENCE_SOURCES))
+                             + len(COMMON_GAL_REFERENCE_SOURCES)
+                             + len(SERIALIZABLE_REFERENCE_SOURCES))
             self.assertIn("libiec60664-reference.a", record["build_commands"][0])
 
     def test_other_reference_closures_remain_required_with_calculator_present(self):
         for target in ("fmt", "resistor-reference", "calculator-reader-reference",
                        "kiplatform-unix-reference", "sexpr-reference", "font-reference",
                        "kiplatform-unix-ui-reference", "io-base-reference",
-                       "page-info-reference", "common-gal-reference"):
+                       "page-info-reference", "common-gal-reference", "serializable-reference"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as directory, \
                     self.assertRaisesRegex(ValueError, "Unexpected reference target closure"):
                 self.run_audit(Path(directory), omit=(target,))

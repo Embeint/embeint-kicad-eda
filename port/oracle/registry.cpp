@@ -89,6 +89,7 @@ void RegisterPreviewItemsP001( REGISTRY& aRegistry );
 void RegisterPropertiesP001( REGISTRY& aRegistry );
 void RegisterCoreUtf8P001( REGISTRY& aRegistry );
 void RegisterIncludeThinP004( REGISTRY& aRegistry );
+void RegisterIncludeApiP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -187,6 +188,7 @@ REGISTRY MakeRegistry()
     RegisterPropertiesP001( registry );
     RegisterCoreUtf8P001( registry );
     RegisterIncludeThinP004( registry );
+    RegisterIncludeApiP001( registry );
     return registry;
 }
 

@@ -328,6 +328,22 @@ def check_common_gal_reference(commands, link_commands, source, overlay):
         raise ValueError("Oracle does not link the actual common-gal-reference archive")
 
 
+SERIALIZABLE_REFERENCE_SOURCES = ("common/api/serializable.cpp",)
+
+
+def check_serializable_reference(commands, link_commands, source):
+    """Require the unchanged pinned serializable.cpp of the include/api adapter (SERIALIZABLE's
+    key function, so its vtable and typeinfo), compiled and linked."""
+    required = {source / path for path in SERIALIZABLE_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/serializable-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual serializable-reference compilation: " + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libserializable-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual serializable-reference archive")
+
+
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
@@ -411,7 +427,7 @@ def audit(build, source, overlay):
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                       "page-info-reference", "common-gal-reference", "kicad-oracle"):
+                       "page-info-reference", "common-gal-reference", "serializable-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -422,7 +438,7 @@ def audit(build, source, overlay):
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                   "page-info-reference", "common-gal-reference", "kicad-oracle"}:
+                   "page-info-reference", "common-gal-reference", "serializable-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -443,6 +459,7 @@ def audit(build, source, overlay):
     check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
     check_io_base_reference(commands, link_commands, source)
     check_page_info_reference(commands, link_commands, source, overlay)
+    check_serializable_reference(commands, link_commands, source)
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)

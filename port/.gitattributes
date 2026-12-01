@@ -126,3 +126,6 @@ oracle/fixtures/core-utf8-p001-controls.jsonl text eol=lf
 # The include thin-replacement p004 corpus and controls: --check compares exact bytes on every host.
 cases/include.application.thin.replacement.p004.jsonl text eol=lf
 oracle/fixtures/include-thin-p004-controls.jsonl text eol=lf
+# The include/api header corpus and controls: --check compares exact bytes on every host.
+cases/include.api.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/include-api-controls.jsonl text eol=lf

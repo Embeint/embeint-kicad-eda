@@ -52,4 +52,5 @@ SOURCE_PATHS = (
     "common/page_info.cpp", "thirdparty/magic_enum",
     "common/gal/bitmap_texture.cpp", "common/gal/cursors.cpp", "resources/bitmaps_png/cursors",
     "common/stroke_params.keywords",
+    "common/api/serializable.cpp",
 )
