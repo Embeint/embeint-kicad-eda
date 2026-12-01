@@ -237,23 +237,43 @@ impl JsonFrom<String> for Json {
     }
 }
 
-fn type_error(name: &str) -> Error {
+impl Json {
+    /// `basic_json::type_name()`: the name the library's exception texts give a value's type.
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Json::Null => "null",
+            Json::Bool(_) => "boolean",
+            Json::Int(_) | Json::UInt(_) => "number",
+            Json::Str(_) => "string",
+            Json::Array(_) => "array",
+            Json::Object(_) => "object",
+        }
+    }
+}
+
+/// `JSON_THROW( type_error::create( 302, concat( "type must be ", name, ", but is ",
+/// j.type_name() ), &j ) )`: the complete `what()` text, source type included.
+fn type_error(name: &str, json: &Json) -> Error {
     Error::Json {
         id: 302,
-        what: format!("[json.exception.type_error.302] type must be {name}"),
+        what: format!(
+            "[json.exception.type_error.302] type must be {name}, but is {}",
+            json.type_name()
+        ),
     }
 }
 
 impl JsonGet<i32> for Json {
     fn json_get(&self) -> Result<i32> {
-        let value = match self {
-            Json::Int(v) => *v,
-            Json::UInt(v) => i64::try_from(*v).unwrap_or(i64::MAX),
-            Json::Bool(v) => i64::from(*v),
-            _ => return Err(type_error("number")),
-        };
-        // get<int>() narrows with static_cast (modular for integers).
-        Ok(value as i32)
+        // get<int>() is static_cast<int> of the stored number_integer, number_unsigned or
+        // boolean: an integral conversion, modular (mod 2^32) since C++20, applied directly to
+        // the stored type with no intermediate.
+        Ok(match self {
+            Json::Int(v) => *v as i32,
+            Json::UInt(v) => *v as i32,
+            Json::Bool(v) => i32::from(*v),
+            _ => return Err(type_error("number", self)),
+        })
     }
 }
 
@@ -261,7 +281,7 @@ impl JsonGet<bool> for Json {
     fn json_get(&self) -> Result<bool> {
         match self {
             Json::Bool(v) => Ok(*v),
-            _ => Err(type_error("boolean")),
+            _ => Err(type_error("boolean", self)),
         }
     }
 }
@@ -270,7 +290,7 @@ impl JsonGet<String> for Json {
     fn json_get(&self) -> Result<String> {
         match self {
             Json::Str(v) => Ok(v.clone()),
-            _ => Err(type_error("string")),
+            _ => Err(type_error("string", self)),
         }
     }
 }

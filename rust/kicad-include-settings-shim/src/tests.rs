@@ -54,3 +54,41 @@ fn deferrals_and_refusals() {
         json!("undefined: dereference of a null m_csInternals")
     );
 }
+
+/// The `Get<int>` continuation narrows the stored unsigned value directly (modular, as C++20's
+/// static_cast does), and wrong-type conversions throw the library's full type_error text.
+#[test]
+fn json_get_narrows_unsigned_and_reports_the_source_type() {
+    use crate::json::Json;
+    use kicad_include_settings::json_settings_internals::JsonGet;
+    let get = |j: &Json| -> std::result::Result<i32, String> {
+        JsonGet::<i32>::json_get(j).map_err(|e| format!("{e:?}"))
+    };
+    assert_eq!(get(&Json::UInt(9_223_372_036_854_775_808)), Ok(0));
+    assert_eq!(get(&Json::UInt(9_223_372_036_854_775_809)), Ok(1));
+    assert_eq!(get(&Json::UInt(18_446_744_073_709_551_614)), Ok(-2));
+    assert_eq!(get(&Json::Int(-4_294_967_297)), Ok(-1));
+    assert_eq!(get(&Json::Bool(true)), Ok(1));
+    for (json, name) in [
+        (Json::Null, "null"),
+        (Json::Str("x".into()), "string"),
+        (Json::Array(Vec::new()), "array"),
+        (Json::Object(Default::default()), "object"),
+    ] {
+        let message = format!("[json.exception.type_error.302] type must be number, but is {name}");
+        assert!(
+            get(&json).err().is_some_and(|e| e.contains(&message)),
+            "{name}"
+        );
+    }
+    let as_bool: std::result::Result<bool, String> =
+        JsonGet::<bool>::json_get(&Json::Null).map_err(|e| format!("{e:?}"));
+    assert!(as_bool
+        .err()
+        .is_some_and(|e| e.contains("type must be boolean, but is null")));
+    let as_string: std::result::Result<String, String> =
+        JsonGet::<String>::json_get(&Json::UInt(1)).map_err(|e| format!("{e:?}"));
+    assert!(as_string
+        .err()
+        .is_some_and(|e| e.contains("type must be string, but is number")));
+}

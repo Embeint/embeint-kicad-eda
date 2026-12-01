@@ -100,3 +100,18 @@ all through `PointerFromString`); `COLOR_MAP_PARAM::Load` (unless read-only), `S
 No accepted deferral named this unit before this port (`git grep include.settings.application.ui.p001`
 in `rust/` and the oracle found none; the unit appears only in other records' dependency lists), so
 no caller was rewired.
+
+## Review follow-ups
+
+Sol 6.1's review of a0db38e085 found two defects in the library continuation behind the deferred
+`PointerFromString`, both fixed and unit-tested directly (no corpus case reaches them yet):
+`Get<int>` narrows a stored `number_unsigned` straight to `int` (modular, as C++20's `static_cast`
+does; an intermediate clamp to `INT64_MAX` gave -1 for values above it), and the wrong-type
+`type_error.302` texts carry the library's `, but is <type>` suffix.
+
+Two coverage gaps remain open, recorded here rather than counted: floating-point numbers in
+request documents are an excluded defined domain (a later revision could compare them with an
+exact numeric-type and IEEE-bits encoding instead of shortest decimal text), and the oracle
+compiles `cvpcb_settings.h` against layout stand-ins for `pcbnew_settings.h` and
+`PCB_DISPLAY_OPTIONS`; the genuine headers need `libglm-dev` and the pinned
+`pcbnew/pcbnew_settings.h` and `common/io/idf/idf_settings.h` exported, which a follow-up should do.
