@@ -1790,6 +1790,25 @@ void gIntersectSeg( const SLC& c, const SEG& aSeg, bool aWantPoint )
 }
 
 
+// SHAPE_LINE_CHAIN::BBox( 0 ): BOX2I::Compute's int difference vmax - vmin (Inflate by the
+// width is defined).
+void gChainBBox( const SLC& c )
+{
+    if( P( c ).empty() )
+        return;
+
+    VECTOR2I lo = P( c )[0], hi = lo;
+
+    for( const VECTOR2I& p : P( c ) )
+    {
+        lo = VECTOR2I( std::min( lo.x, p.x ), std::min( lo.y, p.y ) );
+        hi = VECTOR2I( std::max( hi.x, p.x ), std::max( hi.y, p.y ) );
+    }
+
+    subI( hi, lo );
+}
+
+
 void gIntersectChain( const SLC& c, const SLC& aChain, bool aExclude, const BOX2I* aBox )
 {
     const int ourSegCount = c.SegmentCount();
@@ -1797,6 +1816,9 @@ void gIntersectChain( const SLC& c, const SLC& aChain, bool aExclude, const BOX2
 
     if( ourSegCount == 0 || theirSegCount == 0 )
         return;
+
+    if( !aBox )
+        gChainBBox( aChain );
 
     const BOX2I_MINMAX bbOther( aBox ? *aBox : aChain.BBox() );
     const int          ourPtCount = int( P( c ).size() );

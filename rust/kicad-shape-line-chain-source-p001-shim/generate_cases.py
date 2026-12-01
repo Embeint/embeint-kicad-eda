@@ -19,8 +19,11 @@ fixture with the oracle's exact error; every other request is a public case. The
 label: a normal run regenerates every request and splits them by the recorded names, and --check
 verifies both committed files equal that output byte for byte. --classify REPLIES relabels from
 the oracle's replies to every generated request (in generation order, e.g. from
-`python3 generate_cases.py --all | kicad-oracle`). compare_controls.py then checks that the
-oracle and Rust both refuse every control exactly as recorded.
+`python3 generate_cases.py --all | kicad-oracle`); with --rust RUST_REPLIES, a control Rust
+defers instead of refusing is marked "rust_unported" with Rust's owner: the Rust port stops at a
+deferred call (the production wxOnAssert of a failed wxCHECK or wxASSERT) that the C++ evaluation
+passes before reaching the undefined operation its guard refuses. compare_controls.py then checks
+that the oracle refuses every control exactly as recorded and Rust refuses (or defers) so too.
 
 --check compares lines, so a checkout that converted the committed LF files to CRLF still compares
 their content; the files are written, and committed, with LF endings (.gitattributes).
@@ -703,7 +706,11 @@ def split(requests, labels):
     assert not missing, f'labelled controls not generated: {missing[:5]}'
     for r in requests:
         if r['case'] in labels:
-            controls.append({'error': labels[r['case']], 'request': r})
+            error, rust = labels[r['case']]
+            row = {'error': error, 'request': r}
+            if rust:
+                row['rust_unported'] = rust
+            controls.append(row)
         else:
             cases.append(r)
     return cases, controls
@@ -713,7 +720,7 @@ def read_labels():
     if not CONTROLS.exists():
         return {}
     rows = [json.loads(s) for s in CONTROLS.read_text(encoding='utf-8').splitlines()]
-    return {row['request']['case']: row['error'] for row in rows}
+    return {row['request']['case']: (row['error'], row.get('rust_unported')) for row in rows}
 
 
 def main():
@@ -721,6 +728,7 @@ def main():
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--all', action='store_true', help='print every request, in order')
     parser.add_argument('--classify', type=Path, help='oracle replies to every request, in order')
+    parser.add_argument('--rust', type=Path, help='Rust replies to every request, in order')
     args = parser.parse_args()
     requests = build()
     if args.all:
@@ -730,13 +738,21 @@ def main():
     if args.classify:
         replies = [json.loads(s) for s in args.classify.read_text(encoding='utf-8').splitlines()]
         assert len(replies) == len(requests), (len(replies), len(requests))
+        rust = [None] * len(requests)
+        if args.rust:
+            rust = [json.loads(s) for s in args.rust.read_text(encoding='utf-8').splitlines()]
+            assert len(rust) == len(requests), (len(rust), len(requests))
         labels = {}
-        for request, reply in zip(requests, replies):
+        for request, reply, rust_reply in zip(requests, replies, rust):
             assert reply.get('case') == request['case'], (reply, request['case'])
             error = reply.get('error')
             if error is not None:
                 assert error['kind'] in ('invalid_input', 'invalid_request'), reply
-                labels[request['case']] = error
+                owner = None
+                rust_error = (rust_reply or {}).get('error') or {}
+                if rust_error.get('kind') == 'unported':
+                    owner = {'unit': rust_error['unit'], 'upstream': rust_error['upstream']}
+                labels[request['case']] = (error, owner)
     else:
         labels = read_labels()
     cases, controls = split(requests, labels)
