@@ -759,8 +759,9 @@ def main():
     out = {CASES: lines(cases), CONTROLS: lines(controls, compact=True)}
     if args.check:
         for path, expected in out.items():
-            actual = path.read_text(encoding='utf-8').splitlines() if path.exists() else None
-            if actual != expected:
+            actual = path.read_bytes() if path.exists() else None
+            expected_bytes = ''.join(line + '\n' for line in expected).encode('utf-8')
+            if actual != expected_bytes:
                 raise SystemExit(f'{path.relative_to(ROOT)} differs from the generator output')
     else:
         for path, expected in out.items():

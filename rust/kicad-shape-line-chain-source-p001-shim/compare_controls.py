@@ -8,7 +8,7 @@ int or int64_t, read or insert outside m_points, m_shapes or m_arcs, or convert 
 outside int (an undefined evaluation the adapter's guard walks to); a harness limit (a chain
 appended to itself, an Intersect box whose edges are not ints); or a malformed input. The C++
 adapter must refuse it with exactly the recorded error, and so must Rust. A control marked
-"rust_unported" (none at present) would instead have the undefined operation follow a call the
+"rust_unported" would instead have the undefined operation follow a call the
 Rust port defers, and Rust would defer to exactly that owner.
 With --rust only, the Rust side is checked alone.
 """
