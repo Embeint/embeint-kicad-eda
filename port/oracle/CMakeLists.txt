@@ -791,6 +791,10 @@ if( ORACLE_WAYLAND_CLIENT_FOUND )
           "${ORACLE_OVERLAY}/reference/common_gal_pgm_deferred.cpp" )
     set_source_files_properties( "${COMMON_GAL_P001_SHIM}" PROPERTIES COMPILE_DEFINITIONS
                                  ORACLE_COMMON_GAL_CURSORS )
+    # The program's single Pgm() is then common_gal_pgm_deferred.cpp's; library-manager-reference
+    # omits its own unreachable one (see reference/library_manager_unreachable.cpp).
+    set_source_files_properties( "${ORACLE_OVERLAY}/reference/library_manager_unreachable.cpp"
+                                 PROPERTIES COMPILE_DEFINITIONS ORACLE_COMMON_GAL_PGM )
 endif()
 add_library( common-gal-reference STATIC ${COMMON_GAL_REFERENCE_SOURCES} )
 target_include_directories( common-gal-reference PUBLIC "${CMAKE_BINARY_DIR}"
