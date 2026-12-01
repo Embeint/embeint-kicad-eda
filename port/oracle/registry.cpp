@@ -84,6 +84,9 @@ void RegisterCoreUiHeadersP001( REGISTRY& aRegistry );
 void RegisterIncludeUiP010( REGISTRY& aRegistry );
 void RegisterIncludePlottersP001( REGISTRY& aRegistry );
 void RegisterCommonGalP001( REGISTRY& aRegistry );
+void RegisterShapeLineChainSourceP002( REGISTRY& aRegistry );
+void RegisterPreviewItemsP001( REGISTRY& aRegistry );
+void RegisterPropertiesP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -177,6 +180,9 @@ REGISTRY MakeRegistry()
     RegisterIncludeUiP010( registry );
     RegisterIncludePlottersP001( registry );
     RegisterCommonGalP001( registry );
+    RegisterShapeLineChainSourceP002( registry );
+    RegisterPreviewItemsP001( registry );
+    RegisterPropertiesP001( registry );
     return registry;
 }
 

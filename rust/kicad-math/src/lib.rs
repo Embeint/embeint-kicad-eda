@@ -103,6 +103,9 @@ pub mod shape_ellipse;
 pub mod shape_index;
 pub mod shape_index_list;
 pub mod shape_line_chain;
+pub mod shape_line_chain_source;
+#[cfg(test)]
+mod shape_line_chain_source_tests;
 #[cfg(test)]
 mod shape_line_chain_tests;
 pub mod shape_poly_set;

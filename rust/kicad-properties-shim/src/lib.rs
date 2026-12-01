@@ -343,6 +343,9 @@ fn describe_any(any: &WxAny) -> Value {
         WxAny::String(v) => json!({"type": "string", "units": units_json(v)}),
         WxAny::OptionalInt(v) => json!({"type": "optional_int", "value": v}),
         WxAny::OptionalDouble(v) => json!({"type": "optional_double", "bits": v.map(bits)}),
+        // Value types of unit include.properties.application.ui.p001; no request here makes
+        // one.
+        WxAny::EdaAngle(_) | WxAny::Color4D(_) | WxAny::Enum(_) => json!({"type": "other"}),
     }
 }
 fn describe_error(error: &dyn ValidationError) -> Result<Value, Error> {
