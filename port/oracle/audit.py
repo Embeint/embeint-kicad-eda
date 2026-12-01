@@ -478,6 +478,24 @@ def check_kiplatform_wxgtk_ui_reference(commands, overlay, source):
         raise ValueError("wxgtk ui sources are compiled only through the recording unit")
 
 
+IO_IDF_REFERENCE_SOURCES = tuple("common/io/idf/" + name for name in
+                                 ("idf_common.cpp", "idf_helpers.cpp", "idf_outlines.cpp"))
+
+
+def check_io_idf_reference(commands, link_commands, source):
+    """Require genuine, uniquely compiled IDF constructor sources and their linked archive."""
+    idf_sources = {source / path for path in IO_IDF_REFERENCE_SOURCES}
+    idf_compiled = {Path(e["file"]) for e in commands if any(
+        "CMakeFiles/io-idf-reference.dir/" in t for t in e["arguments"])}
+    if idf_compiled != idf_sources:
+        raise ValueError("Missing genuine IDF fixture constructor sources")
+    if any(Path(e["file"]) in idf_sources and not any(
+            "CMakeFiles/io-idf-reference.dir/" in t for t in e["arguments"]) for e in commands):
+        raise ValueError("IDF sources must be compiled only by io-idf-reference")
+    if not any("-o kicad-oracle" in c and "libio-idf-reference.a" in c for c in link_commands):
+        raise ValueError("Oracle must link io-idf-reference")
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -505,7 +523,7 @@ def audit(build, source, overlay):
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
                        "page-info-reference", "common-gal-reference", "serializable-reference",
-                       "library-manager-reference", "kicad-oracle"):
+                       "library-manager-reference", "io-idf-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -517,7 +535,7 @@ def audit(build, source, overlay):
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
                    "page-info-reference", "common-gal-reference", "serializable-reference",
-                       "library-manager-reference", "kicad-oracle"}:
+                       "library-manager-reference", "io-idf-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -552,6 +570,7 @@ def audit(build, source, overlay):
     check_common_gal_reference(commands, link_commands, source, overlay)
     stroke_params_generated = check_include_thin_p004(commands, build, source, overlay)
     check_library_manager_reference(commands, link_commands, source, overlay)
+    check_io_idf_reference(commands, link_commands, source)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

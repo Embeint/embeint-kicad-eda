@@ -244,6 +244,23 @@ class Guards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "archive"):
             check_serializable_reference(commands, ["g++ -o kicad-oracle"], source)
 
+    def test_io_idf_requires_genuine_sources_unique_compilation_and_archive(self):
+        from audit import check_io_idf_reference, IO_IDF_REFERENCE_SOURCES
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/io-idf-reference.dir/object.o"]}
+                    for path in IO_IDF_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle libio-idf-reference.a"]
+        check_io_idf_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "genuine IDF"):
+            check_io_idf_reference(commands[:-1], link, source)
+        twice = commands + [{"file": str(source / IO_IDF_REFERENCE_SOURCES[0]),
+                             "arguments": ["g++", "CMakeFiles/kicad-oracle.dir/duplicate.o"]}]
+        with self.assertRaisesRegex(ValueError, "compiled only"):
+            check_io_idf_reference(twice, link, source)
+        with self.assertRaisesRegex(ValueError, "must link"):
+            check_io_idf_reference(commands, ["g++ -o kicad-oracle"], source)
+
     def test_library_manager_requires_the_pinned_source_and_archive(self):
         source = Path("/reference")
         with tempfile.TemporaryDirectory() as directory:

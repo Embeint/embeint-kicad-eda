@@ -1178,6 +1178,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-io-idf"
+version = "0.1.0"
+
+[[package]]
+name = "kicad-io-idf-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-io-idf",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-io-shim"
 version = "0.1.0"
 dependencies = [

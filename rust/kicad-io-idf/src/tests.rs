@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+use crate::common::{IdfDrillData, IdfOutline, IdfPoint, IdfSegment, MIN_ANG};
+use crate::idf3::{KeyHoletype, KeyOwner, KeyPlating, KeyRefdes, OutlineType};
+use crate::outlines::{BoardOutline, BoardOutlineMembers, RouteOutline};
+use crate::{IdfError, IDF_COMMON_UNIT, IDF_OUTLINES_P001_UNIT, IDF_OUTLINES_P002_UNIT};
+
+fn segment(tag: f64) -> Option<Box<IdfSegment>> {
+    Some(Box::new(IdfSegment {
+        start_point: IdfPoint::with_xy(tag, -tag),
+        end_point: IdfPoint::with_xy(tag + 1.0, tag),
+        center: IdfPoint::new(),
+        angle: 0.0,
+        offset_angle: 0.0,
+        radius: 0.0,
+    }))
+}
+
+#[test]
+fn point_constructors_copy_bits() {
+    let p = IdfPoint::new();
+    assert_eq!((p.x.to_bits(), p.y.to_bits()), (0, 0));
+    let nan = f64::from_bits(0x7ff0_0000_0000_0001);
+    let q = IdfPoint::with_xy(nan, -0.0);
+    assert_eq!(q.x.to_bits(), 0x7ff0_0000_0000_0001);
+    assert_eq!(q.y.to_bits(), (-0.0f64).to_bits());
+}
+
+#[test]
+fn outline_container_members() {
+    let mut o = IdfOutline::new();
+    assert!(o.empty());
+    assert_eq!(o.size(), 0);
+    assert_eq!(o.dir().to_bits(), 0);
+    assert!(matches!(o.front(), Err(IdfError::Undefined { .. })));
+    assert!(matches!(o.back(), Err(IdfError::Undefined { .. })));
+    assert_eq!(o.begin().count(), 0);
+    assert_eq!(o.end().count(), 0);
+
+    let mut o = IdfOutline::from_members(2.5, vec![segment(1.0), segment(2.0), segment(3.0)]);
+    assert_eq!(o.size(), 3);
+    assert_eq!(o.front().unwrap().as_ref().unwrap().start_point.x, 1.0);
+    assert_eq!(o.back().unwrap().as_ref().unwrap().start_point.x, 3.0);
+    *o.front().unwrap() = segment(9.0);
+    o.back().unwrap().as_mut().unwrap().angle = 45.0;
+    let xs: Vec<f64> = o
+        .begin()
+        .map(|s| s.as_ref().unwrap().start_point.x)
+        .collect();
+    assert_eq!(xs, [9.0, 2.0, 3.0]);
+    assert_eq!(o.end().count(), 0);
+    for s in o.begin() {
+        s.as_mut().unwrap().radius = 7.0;
+    }
+    assert!(o.begin().all(|s| s.as_ref().unwrap().radius == 7.0));
+    o.clear();
+    assert!(o.empty());
+    assert_eq!(o.dir().to_bits(), 0);
+}
+
+#[test]
+fn getters_return_members() {
+    let drill = IdfDrillData::from_members(
+        1.0,
+        2.0,
+        3.0,
+        KeyPlating::PTH,
+        KeyRefdes::BOARD,
+        KeyHoletype::VIA,
+        b"R1".to_vec(),
+        b"VIA".to_vec(),
+        KeyOwner(-7),
+    );
+    assert_eq!(drill.get_drill_owner(), KeyOwner(-7));
+    let board: BoardOutline<()> = BoardOutline::from_members(BoardOutlineMembers {
+        errormsg: b"bad\0outline\xff".to_vec(),
+        outlines: vec![Box::new(IdfOutline::new())],
+        owner: KeyOwner::MCAD,
+        outline_type: OutlineType::OTLN_BOARD,
+        single: false,
+        comments: vec![],
+        unit: crate::idf3::IdfUnit::UNIT_MM,
+        parent: None,
+        thickness: 1.6,
+    });
+    assert_eq!(board.get_error(), b"bad\0outline\xff");
+}
+
+#[test]
+fn deferrals_name_their_owners() {
+    assert_eq!(
+        IdfPoint::new().calc_distance(&IdfPoint::new()),
+        Err(IdfError::Unported {
+            upstream: "IDF_POINT::CalcDistance",
+            unit: IDF_COMMON_UNIT
+        })
+    );
+    assert_eq!(
+        crate::helpers::get_owner_string(KeyOwner::ECAD),
+        Err(IdfError::Unported {
+            upstream: "IDF3::GetOwnerString",
+            unit: IDF_COMMON_UNIT
+        })
+    );
+    assert!(matches!(
+        BoardOutline::<()>::new(),
+        Err(IdfError::Unported { upstream: "BOARD_OUTLINE::BOARD_OUTLINE", unit })
+            if unit == IDF_OUTLINES_P001_UNIT
+    ));
+    assert!(matches!(
+        RouteOutline::<()>::new(None),
+        Err(IdfError::Unported { unit, .. }) if unit == IDF_OUTLINES_P001_UNIT
+    ));
+    let base: BoardOutline<()> = BoardOutline::from_members(BoardOutlineMembers {
+        errormsg: vec![],
+        outlines: vec![],
+        owner: KeyOwner::UNOWNED,
+        outline_type: OutlineType::OTLN_ROUTE,
+        single: true,
+        comments: vec![],
+        unit: crate::idf3::IdfUnit::UNIT_MM,
+        parent: None,
+        thickness: 0.0,
+    });
+    let mut route = RouteOutline::from_members(base, crate::idf3::IdfLayer::LYR_ALL);
+    assert_eq!(
+        route.get_layers(),
+        Err(IdfError::Unported {
+            upstream: "ROUTE_OUTLINE::GetLayers",
+            unit: IDF_OUTLINES_P002_UNIT
+        })
+    );
+    let mut o = IdfOutline::new();
+    assert!(matches!(
+        o.push(segment(0.0).unwrap()),
+        Err(IdfError::Unported { .. })
+    ));
+    assert!(o.empty());
+}
+
+#[test]
+fn enumerations_and_constants() {
+    let all = crate::idf3::enumerations();
+    assert_eq!(all.len(), 12);
+    assert_eq!(all[8].0, "OUTLINE_TYPE");
+    assert_eq!(all[8].1.last(), Some(&("OTLN_INVALID", 9)));
+    assert_eq!(KeyOwner(2).name(), Some("ECAD"));
+    assert_eq!(KeyOwner(3).name(), None);
+    assert_eq!(MIN_ANG.to_bits(), 0.01f64.to_bits());
+}
