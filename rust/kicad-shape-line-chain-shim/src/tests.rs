@@ -8,7 +8,7 @@ fn reply(input: Value) -> Value {
 }
 
 #[test]
-fn chain_script_and_deferral() {
+fn chain_script_and_rewired_calls() {
     let r = reply(json!({"op": "chain", "steps": [
         {"call": "append", "a": 0, "point": [1, 2]},
         {"call": "append_xy", "a": 0, "x": 5, "y": -3},
@@ -16,13 +16,17 @@ fn chain_script_and_deferral() {
         {"call": "segment_count", "a": 0}]}));
     assert_eq!(r["result"]["replies"][2]["pos"], json!([-2, -6]));
     assert_eq!(r["result"]["replies"][3], json!(1));
+    // SetClosed reaches mergeFirstLastPointIfNeeded (shape_line_chain.cpp p001, ported): the
+    // repeated last point is dropped.
     let r = reply(json!({"op": "chain", "steps": [
-        {"call": "set_closed", "a": 0, "closed": true}]}));
-    assert_eq!(r["error"]["kind"], json!("unported"));
-    assert_eq!(
-        r["error"]["upstream"],
-        json!("SHAPE_LINE_CHAIN::mergeFirstLastPointIfNeeded")
-    );
+        {"call": "append", "a": 0, "point": [0, 0]},
+        {"call": "append", "a": 0, "point": [4, 0]},
+        {"call": "append", "a": 0, "point": [0, 0]},
+        {"call": "set_closed", "a": 0, "closed": true},
+        {"call": "point_count", "a": 0},
+        {"call": "csegment", "a": 0, "index": -1}]}));
+    assert_eq!(r["result"]["replies"][4], json!(2));
+    assert_eq!(r["result"]["chains"][0]["closed"], json!(true));
 }
 
 #[test]

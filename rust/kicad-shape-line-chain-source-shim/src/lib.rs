@@ -5,11 +5,11 @@
 //! order and messages. Everything else is the port's own result: undefined evaluations are its
 //! `invalid_input` refusals and deferrals are reported as `unported` with their owner.
 //!
-//! The adapter refuses a request as "outside the verified domain" when the evaluation reaches a
-//! call into a body the Rust port defers (shape_line_chain.cpp p001, shape_poly_set.cpp) outside
-//! the domain it verified for that call. The port stops at exactly that call, so this shim applies
-//! the same check to a deferral the body returns: a body that defers has evaluated everything
-//! before the call, exactly as far as the adapter's guard walked before checking the domain.
+//! The adapter refuses a request as "outside the verified domain" when its guard's walk reaches a
+//! call into a body it does not guard (shape_line_chain.cpp p001, shape_poly_set.cpp) outside the
+//! domain it verified for that call. This shim makes the same checks in the same order, before
+//! the body: the walk's earlier decisions (the point count, the ray's `inside`, the edge test's
+//! start) are taken from the ported bodies, which are pure.
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,
@@ -249,16 +249,47 @@ fn plain(c: &ShapeLineChain, limit: i64) -> bool {
         && c.cpoints().iter().all(|p| within_point(*p, limit))
 }
 
-/// A body's result where the adapter checks `inside` at the body's deferred call: a deferral
-/// outside that domain is the adapter's refusal instead.
-fn domain<T>(
-    result: core::result::Result<T, ShapeError>,
-    inside: impl FnOnce() -> bool,
-) -> Result<T> {
-    match result {
-        Err(ShapeError::Unported { .. }) if !inside() => Err(OUTSIDE.into()),
-        other => Ok(other?),
+/// The adapter's `plainDomain` / `pointDomain` check: "outside the verified domain" unless
+/// `inside`.
+fn require(inside: bool) -> Result<()> {
+    if inside {
+        Ok(())
+    } else {
+        Err(OUTSIDE.into())
     }
+}
+
+/// `guardEdgeStart`: whether `EdgeContainingPoint` reaches its segment loop (two or more points;
+/// `aAccuracy + 1` and the one-point distance are evaluated by the body itself).
+fn edge_loop_reached(c: &ShapeLineChain, accuracy: i32) -> bool {
+    accuracy.checked_add(1).is_some() && c.get_point_count() >= 2
+}
+
+/// The adapter's `guardPointInside` decision on a chain: whether the walk reaches
+/// `EdgeContainingPoint`'s segment loop, where it checks the domain. The ray's `inside` comes from
+/// the ported base body with accuracy 0 (a pure evaluation; its undefined refusal is the same as
+/// the full body's).
+fn point_inside_reaches_edges(
+    c: &ShapeLineChain,
+    p: Vector2I,
+    accuracy: i32,
+    cache: bool,
+    log: &dyn KimathLog,
+) -> Result<bool> {
+    if cache {
+        if let Some(bbox) = c.get_cached_bbox() {
+            if !bbox.contains(p).map_err(ShapeError::from)? {
+                return Ok(false);
+            }
+        }
+    }
+    if !c.is_closed() || c.get_point_count() < 3 {
+        return Ok(false);
+    }
+    if point_inside_base_with(c, p, 0, false, log)? || accuracy <= 1 {
+        return Ok(false);
+    }
+    Ok(edge_loop_reached(c, accuracy))
 }
 
 /// Distinct mutable references to the chain at `a` and to the chains at `others` (distinct).
@@ -389,10 +420,10 @@ fn chain_call(
             let p = point(call, "point")?;
             let dist = int(call, "dist")?;
             let c = &chains[a];
-            let r = domain(c.check_clearance_with(p, dist, log), || {
-                plain(c, DOMAIN) && within_point(p, DOMAIN)
-            })?;
-            Ok(json!(r))
+            if c.point_count() >= 2 {
+                require(plain(c, DOMAIN) && within_point(p, DOMAIN))?;
+            }
+            Ok(json!(c.check_clearance_with(p, dist, log)?))
         }
         "self_intersecting" => {
             plain_keys()?;
@@ -401,22 +432,25 @@ fn chain_call(
         "self_intersecting_with_arcs" => {
             plain_keys()?;
             let c = &chains[a];
-            // A deferral comes after ArcIndex( 0 ) and, for an arc, Arc( arci ): the adapter
+            // ArcIndex( 0 ), then Arc( arci ) before the first NextShape or CSegment: the adapter
             // verified only the plain chain's continuation.
-            let r = domain(c.self_intersecting_with_arcs_with(log), || {
-                c.arc_index(0).is_ok_and(|arci| arci == -1) && plain(c, DOMAIN)
-            })?;
-            Ok(intersection_json(r))
+            let arci = c.arc_index(0)?;
+            if arci != -1 {
+                c.arc(arci as u64)?;
+                return Err(OUTSIDE.into());
+            }
+            require(plain(c, DOMAIN))?;
+            Ok(intersection_json(c.self_intersecting_with_arcs_with(log)?))
         }
         "nearest_point" => {
             keys(call, &["call", "a", "point"], &["allow_internal"])?;
             let p = point(call, "point")?;
             let allow = boolean_or(call, "allow_internal", true)?;
             let c = &chains[a];
-            let r = domain(c.nearest_point_with(p, allow, log), || {
-                plain(c, DOMAIN) && within_point(p, DOMAIN)
-            })?;
-            Ok(pt(r))
+            if c.point_count() != 0 {
+                require(plain(c, DOMAIN) && within_point(p, DOMAIN))?;
+            }
+            Ok(pt(c.nearest_point_with(p, allow, log)?))
         }
         "nearest_point_seg" => {
             keys(call, &["call", "a", "seg", "dist"], &[])?;
@@ -429,10 +463,10 @@ fn chain_call(
             keys(call, &["call", "a", "point"], &[])?;
             let p = point(call, "point")?;
             let c = &chains[a];
-            let r = domain(c.nearest_segment_with(p, log), || {
-                plain(c, DOMAIN) && within_point(p, DOMAIN)
-            })?;
-            Ok(json!(r))
+            if c.segment_count() != 0 {
+                require(plain(c, DOMAIN) && within_point(p, DOMAIN))?;
+            }
+            Ok(json!(c.nearest_segment_with(p, log)?))
         }
         "format" => {
             keys(call, &["call", "a"], &["cplusplus"])?;
@@ -455,19 +489,21 @@ fn chain_call(
             keys(call, &["call", "a", "b"], &[])?;
             let b = slot(call, "b", chains.len())?;
             let (c, o) = (&chains[a], &chains[b]);
-            let r = domain(c.intersects_chain(o), || {
-                plain(c, DOMAIN) && plain(o, DOMAIN)
-            })?;
-            Ok(json!(r))
+            require(plain(c, DOMAIN))?;
+            require(plain(o, DOMAIN))?;
+            Ok(json!(c.intersects_chain(o)?))
         }
         "point_along" => {
             keys(call, &["call", "a", "length"], &[])?;
             let length = int(call, "length")?;
             let c = &chains[a];
-            let r = domain(c.point_along_with(length, log), || {
-                plain(c, DOMAIN) && within(length.into(), DOMAIN)
-            })?;
-            Ok(pt(r))
+            // A zero length reads CPoint( 0 ) and a chain without segments its last point; both
+            // are the body's own evaluation.
+            if length != 0 && c.segment_count() != 0 {
+                require(plain(c, DOMAIN))?;
+                require(within(length.into(), DOMAIN))?;
+            }
+            Ok(pt(c.point_along_with(length, log)?))
         }
         "area" => {
             keys(call, &["call", "a"], &["absolute"])?;
@@ -481,14 +517,17 @@ fn chain_call(
             }
             let remove_colinear = boolean_or(call, "remove_colinear", true)?;
             let c = &mut chains[a];
-            // A deferral is Remove( 1 ) on three points.
-            let result = if name == "simplify2" {
-                c.simplify2(remove_colinear)
+            // Remove( 1 ) on three points with a repeated neighbour: the adapter verified only
+            // the plain chain.
+            let pts = c.cpoints();
+            if pts.len() == 3 && (pts[0] == pts[1] || pts[1] == pts[2]) {
+                require(plain(c, DOMAIN))?;
+            }
+            if name == "simplify2" {
+                c.simplify2(remove_colinear)?;
             } else {
-                c.remove_duplicate_points()
-            };
-            let inside = plain(c, DOMAIN);
-            domain(result, || inside)?;
+                c.remove_duplicate_points()?;
+            }
             // Simplify2 returns *this.
             Ok(if name == "simplify2" {
                 json!(true)
@@ -518,11 +557,10 @@ fn chain_call(
                 return Err("aliased chains".into());
             }
             let (c, [pre, mid, post]) = split_slots(chains, a, [pre, mid, post])?;
-            let inside =
-                plain(c, DOMAIN) && within_point(start, DOMAIN) && within_point(end, DOMAIN);
-            domain(c.split_into_with(start, end, pre, mid, post, log), || {
-                inside
-            })?;
+            require(plain(c, DOMAIN))?;
+            require(within_point(start, DOMAIN))?;
+            require(within_point(end, DOMAIN))?;
+            c.split_into_with(start, end, pre, mid, post, log)?;
             Ok(Value::Null)
         }
         "offset_line" => {
@@ -549,16 +587,18 @@ fn chain_call(
                 return Err("aliased chains".into());
             }
             let (c, [left, right]) = split_slots(chains, a, [left, right])?;
-            let inside = plain(c, OFFSET_DOMAIN)
-                && c.point_count() <= 8
-                && (1..=OFFSET_DOMAIN).contains(&amount.into())
-                && (1..=OFFSET_DOMAIN).contains(&max_error.into())
-                && (0..=4).contains(&corner);
-            let r = domain(
-                c.offset_line(amount, corner, max_error, left, right, simplify),
-                || inside,
-            )?;
-            Ok(json!(r))
+            if c.point_count() >= 2 {
+                require(plain(c, OFFSET_DOMAIN))?;
+                require(
+                    c.point_count() <= 8
+                        && (1..=OFFSET_DOMAIN).contains(&amount.into())
+                        && (1..=OFFSET_DOMAIN).contains(&max_error.into())
+                        && (0..=4).contains(&corner),
+                )?;
+            }
+            Ok(json!(c.offset_line(
+                amount, corner, max_error, left, right, simplify
+            )?))
         }
         "transform_to_polygon" => {
             keys(call, &["call", "a", "error", "error_loc"], &[])?;
@@ -585,27 +625,23 @@ fn chain_call(
             let accuracy = int_or(call, "accuracy", 0)?;
             let cache = boolean_or(call, "use_bbox_cache", false)?;
             let c = &chains[a];
-            let r = domain(point_inside_base_with(c, p, accuracy, cache, log), || {
-                plain(c, DOMAIN) && within_point(p, DOMAIN)
-            })?;
-            Ok(json!(r))
+            if point_inside_reaches_edges(c, p, accuracy, cache, log)? {
+                require(plain(c, DOMAIN) && within_point(p, DOMAIN))?;
+            }
+            Ok(json!(point_inside_base_with(c, p, accuracy, cache, log)?))
         }
         "base_point_on_edge" | "base_edge_containing_point" => {
             keys(call, &["call", "a", "point"], &["accuracy"])?;
             let p = point(call, "point")?;
             let accuracy = int_or(call, "accuracy", 0)?;
             let c = &chains[a];
-            let inside = || plain(c, DOMAIN) && within_point(p, DOMAIN);
+            if edge_loop_reached(c, accuracy) {
+                require(plain(c, DOMAIN) && within_point(p, DOMAIN))?;
+            }
             if name == "base_point_on_edge" {
-                Ok(json!(domain(
-                    point_on_edge_base_with(c, p, accuracy, log),
-                    inside
-                )?))
+                Ok(json!(point_on_edge_base_with(c, p, accuracy, log)?))
             } else {
-                Ok(json!(domain(
-                    edge_containing_point_base_with(c, p, accuracy, log),
-                    inside
-                )?))
+                Ok(json!(edge_containing_point_base_with(c, p, accuracy, log)?))
             }
         }
         "generate_bbox_cache" => {
