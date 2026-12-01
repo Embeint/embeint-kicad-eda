@@ -1,8 +1,12 @@
 # Audit: shape_line_chain.cpp source p001
 
 Unit `libs.kimath.src.geometry.shape_line_chain.application.ui.p001`, pinned KiCad
-`4cf939778df04d2b747bb2c4714fc5014a7565c7`, source lines 1?2027. The raw Git blob SHA-256 is
+`4cf939778df04d2b747bb2c4714fc5014a7565c7`, source lines 1-2027. The raw Git blob SHA-256 is
 `35e4eb44a585ddd211a59dc8fa890bd628281ea2ea3b6a07c107cf9e067db2a8`.
+That raw source identity is distinct from the historical CRLF compiled projection
+`3dcbf0ffcc852ccc6e61a3d02ea3e00d8ed1f0a43c3c13710c552d6427075a99` recorded in the original
+manifest. The original evidence is retained with its real provenance; new raw-byte bindings and
+review corrections are in `port/findings/shape-line-chain-p001-review-corrections.md`.
 The portable implementation extends the existing `ShapeLineChain`, with no parallel chain type.
 
 ## Owned bodies and observable evidence
@@ -33,7 +37,7 @@ Each family runs the genuine compiled reference; family counts and remaining def
 | three `Append` overloads | `append_chain_with`, `append_arc_with`, `append_arc_with_error_with` | Endpoint merging, first shared arc bookkeeping, offset arc indices, width clearing and default/explicit error; self-append is a harness limit |
 | three `Insert` overloads | `insert_point_with`, `insert_arc_with`, `insert_arc_with_error_with` | Point insertion and arc splitting, arc insertion at vertex 0, shape offset/mutation before polygonization; reference iterator past `rend()` for nonzero vertex is refused |
 | file-scope `compareOriginDistance` ctor/operator | `CompareOriginDistanceSquared::{new,key,compare}` | Extended coordinate differences, saturating squared norms; distinct from header comparator |
-| both `Intersect`; `Intersects(SEG)` | `intersect_seg`, `intersect_chain_with`, `intersects_seg` | Preexisting intersections and full-vector sort, collinear endpoints and corner/index flags, explicit/default boxes, sorted segment extents and reject shortcuts; reference BBox overflow guard added |
+| both `Intersect`; `Intersects(SEG)` | `intersect_seg`, `intersect_chain_with`, `intersects_seg` | Preexisting intersections and the nested header rounded/capped-norm comparator with exact libstdc++ tie ordering; the file-scope squared comparator is separate. Collinear endpoints and corner/index flags, explicit/default boxes, sorted segment extents and reject shortcuts; reference BBox overflow guard added |
 | `PathLength`, `PointInside` | `path_length_with`, `point_inside_chain_with` | Segment accumulation and explicit/implicit index, cached-box shortcut, even/odd ray test and accuracy >1 edge fallback |
 
 ## Call paths, allocation and floating point
@@ -49,8 +53,13 @@ corpus is `GetArcToSegmentCount(int,int,const EDA_ANGLE&)`, owned by
 `libs.kimath.src.geometry.geometry_utils.application.ui.p001`. Its callers retain the complete
 post-call algorithm. KiROUND uses the existing math-util log host and reference libm remains in
 the accepted math/arc/trigo callees. No global or thread-local scratch vectors are used in Rust.
-Local vectors use fallible reservations; arc map/set substitutions preserve key identity and
-ascending set order; shared copies and appends used by this unit also reserve fallibly.
+Local vectors use fallible reservations, reporting `ShapeError::Allocation` as a distinct resource
+failure rather than undefined input. Modeled arc capacity changes only after reservation succeeds.
+Arc map/set substitutions preserve key identity and ascending set order; shared copies and appends
+also reserve fallibly. Sort comparisons are fallible at their actual invocation, with no scratch
+key allocation. Arc insertion/copy assignment appends directly into reserved storage rather than
+allocating scratch copies. `input = Reverse()` and the p002 Reverse/Slice assignments copy the
+const result, preserving destination capacity and member-by-member allocation order.
 
 GCC13.3 disassembly of `SHAPE_LINE_CHAIN::Length()` in the locally rebuilt pinned archive shows
 `call SHAPE_ARC::GetLength`, `cvtsi2sd` of the running integer64 sum, `addsd` and `cvttsd2si` back to

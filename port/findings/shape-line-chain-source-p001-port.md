@@ -1,12 +1,18 @@
 # shape_line_chain.cpp p001 port: evidence and limits
 
 Unit `libs.kimath.src.geometry.shape_line_chain.application.ui.p001` at pin
-`4cf939778df04d2b747bb2c4714fc5014a7565c7`. Every owned body and continuation in lines 1?2027 is
+`4cf939778df04d2b747bb2c4714fc5014a7565c7`. Every owned body and continuation in lines 1-2027 is
 implemented; the operation-to-body audit is `rust/kicad-shape-line-chain-source-p001-shim/AUDIT.md`.
 The original header's constants and chain type are extended, not replaced. The sibling p002 body
 `Parse` remains its owner's recorded gap, outside this unit.
 
-## Native comparison
+## Historical comparison before review corrections
+
+These historical reported counts predate the F1 comparator/guard corrections. They are not
+qualification of the corrected runtime; `intersect-189` was incorrectly counted as compared even
+though the selected comparator reaches signed overflow. The unchanged request is retained as a
+control after the corrected reference guard confirms that path. Current evidence is recorded in
+`shape-line-chain-p001-review-corrections.md`.
 
 At local implementation head `17a2c37ae4` (accepted `rust` `2b218dfe4101` merged), a rebuilt genuine
 pinned GCC13.3 C++20 oracle compares **3233/3686 public cases exactly**, with **453 typed deferrals**,
@@ -23,6 +29,17 @@ The new live workflow builds that reference and retains the report, source manif
 and compile/provenance evidence. The combined local oracle passed **29/29** harness tests.
 The immediately preceding adapter is shape_file_io.cpp in **both** executables; shape_line_chain.cpp
 is compiled once in kimath. Existing archive ordering and Pgm stand-ins are preserved.
+
+The historical manifest compiled CRLF projections, not raw LF blobs: independent review found
+1268 CRLF projections and 1 raw-equal entry among all 1269 exported files, with no other byte
+changes. Keep that run's manifest/provenance unchanged: manifest SHA-256
+`48b130549acbf99bbdc07a27b0bedbd0e98e175f7e3cb4b459b1315005ca4acd`, overlay revision
+`6dd0ea9d38e2b891f85eb20936003f49707c3ae0`.
+
+| Historical source | Raw Git SHA-256 | Actual compiled manifest SHA-256 |
+| --- | --- | --- |
+| shape_line_chain.cpp | `35e4eb44a585ddd211a59dc8fa890bd628281ea2ea3b6a07c107cf9e067db2a8` | `3dcbf0ffcc852ccc6e61a3d02ea3e00d8ed1f0a43c3c13710c552d6427075a99` |
+| shape_line_chain.h | `1f4e0ebe6ba381ca02f518bef65ac7dba33a22e463d80be74d3ff88dbedd6ff5` | `c8b4b593d72f9174db3f6505e53778800bab433b43a7506e70eee9073f587a6d` |
 
 The raw `git show <pin>:libs/kimath/src/geometry/shape_line_chain.cpp` SHA-256 is
 `35e4eb44a585ddd211a59dc8fa890bd628281ea2ea3b6a07c107cf9e067db2a8` (confirmed against the inspected

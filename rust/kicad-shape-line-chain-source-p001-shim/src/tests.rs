@@ -71,3 +71,9 @@ fn duplicate_keys_and_invalid_envelopes_are_refused() {
 fn logging_hosts_preserve_continuations() {
     assert_eq!(kimath_log::check_hosts(CORPUS, dispatch_with), 0);
 }
+
+#[test]
+fn allocation_error_is_distinct_from_invalid_input() {
+    let error: Error = ShapeError::Allocation.into();
+    assert!(matches!(error, Error::Allocation));
+}

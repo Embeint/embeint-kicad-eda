@@ -1807,7 +1807,7 @@ void gIntersectSeg( const SLC& c, const SEG& aSeg, bool aWantPoint,
         // Member name lookup selects the nested header comparator, including its int
         // subtractions and rounded/capped norms. Walk the actual std::sort invocations:
         // preexisting entries participate, whereas a singleton makes no comparison.
-        const SLC::compareOriginDistance comp( aSeg.A );
+        SLC::compareOriginDistance comp( aSeg.A );
         std::sort( aIp->begin(), aIp->end(), [&]( const INTERSECTION& a, const INTERSECTION& b )
         {
             subI( aSeg.A, a.p );
