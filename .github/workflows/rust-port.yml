@@ -164,9 +164,12 @@ jobs:
         run: |
           strict=()
           if test "$PHASE0_REQUIRED" = true; then strict=(--require-phase0); fi
+          # Each process runs a complete unit corpus; image scaling exceeds the
+          # runner's default 60-second budget in debug builds.
           /usr/bin/python3 port/tools/check_goldens_policy.py --ci \
             --runner "$PWD/rust/target/debug/kicad-difftest" \
             --oracle "$HOME/kicad-port/oracle-build/kicad-oracle" \
+            --timeout-secs 300 \
             --reports difftest-reports "${strict[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

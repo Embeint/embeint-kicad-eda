@@ -103,6 +103,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/gal-common-native"
           rust/target/debug/kicad-difftest compare --partial \
+            --timeout-secs 300 \
             --unit common.gal.application.ui.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-gal-common-shim" \
             --report "$out/compare.json"
