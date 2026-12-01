@@ -9,14 +9,14 @@
 //!
 //! Every body of the record is a method of [`ShapeLineChain`] (the line chain type of
 //! shape_line_chain.h, [`crate::shape_line_chain`]), of [`PointInsideTracker`] or a free function
-//! over [`ShapeLineChainBase`], in the C++ evaluation order. Calls into bodies other units own
-//! return [`ShapeError::Unported`] naming them, after every mutation the C++ makes before the
-//! call; the continuation after such a call is ported too:
+//! over [`ShapeLineChainBase`], in the C++ evaluation order. The shape_line_chain.cpp bodies of
+//! lines 1 to 2027 it calls (`Segment`, through `CSegment` and `GetSegment`; `Remove( int, int )`,
+//! through `Remove( int )`; `NextShape`; `Split( const VECTOR2I&, bool )`; `Find`; `Reverse`;
+//! `Slice`; `Intersect( const SHAPE_LINE_CHAIN&, ... )`) are the accepted
+//! [`crate::shape_line_chain_source_p001`] ports, with its production host. Calls into bodies
+//! other units own return [`ShapeError::Unported`] naming them, after every mutation the C++
+//! makes before the call; the continuation after such a call is ported too:
 //!
-//! - shape_line_chain.cpp lines 1 to 2027 (`Segment`, through `CSegment` and `GetSegment`;
-//!   `Remove( int, int )`, through `Remove( int )`; `NextShape`; `Split( const VECTOR2I&, bool )`;
-//!   `Find`; `Reverse`; `Slice`; `Intersect( const SHAPE_LINE_CHAIN&, ... )`):
-//!   `libs.kimath.src.geometry.shape_line_chain.application.ui.p001`;
 //! - shape_poly_set.cpp `OffsetLineChain` and `AddOutline`:
 //!   `libs.kimath.src.geometry.shape_poly_set.application.ui.p001`; `HasHoles`:
 //!   `libs.kimath.src.geometry.shape_poly_set.application.ui.p002`.
@@ -40,8 +40,7 @@ use crate::seg::Seg;
 use crate::shape::{unported, Shape, ShapeError, ShapeLineChainBase, ShapeResult};
 use crate::shape_arc::ShapeArc;
 use crate::shape_line_chain::{
-    Intersection, ShapeLineChain, SHAPES_ARE_PT, SHAPE_IS_PT, SHAPE_LINE_CHAIN_P001_UNIT,
-    SHAPE_LINE_CHAIN_P002_UNIT,
+    Intersection, ShapeLineChain, SHAPES_ARE_PT, SHAPE_IS_PT, SHAPE_LINE_CHAIN_P002_UNIT,
 };
 use crate::shape_poly_set::{
     PolySetError, ShapePolySet, SHAPE_POLY_SET_P001_UNIT, SHAPE_POLY_SET_P002_UNIT,
@@ -112,6 +111,9 @@ pub struct WxAssert {
     pub function: &'static str,
     /// `#cond`.
     pub condition: &'static str,
+    /// The message of `wxCHECK_MSG`, `wxCHECK2_MSG` and `wxASSERT_MSG`; `None` for the `nullptr`
+    /// of `wxASSERT` and `wxCHECK`.
+    pub message: Option<&'static str>,
 }
 
 /// `wxASSERT( outline.IsClosed() )` in `OffsetLine`.
@@ -119,18 +121,21 @@ pub const WX_ASSERT_OFFSET_CLOSED: WxAssert = WxAssert {
     line: 3039,
     function: "OffsetLine",
     condition: "outline.IsClosed()",
+    message: None,
 };
 /// `wxASSERT( aLeft.CPoint( 0 ) == start )` in `OffsetLine`.
 pub const WX_ASSERT_OFFSET_LEFT: WxAssert = WxAssert {
     line: 3097,
     function: "OffsetLine",
     condition: "aLeft.CPoint( 0 ) == start",
+    message: None,
 };
 /// `wxASSERT( aRight.CPoint( 0 ) == start )` in `OffsetLine`.
 pub const WX_ASSERT_OFFSET_RIGHT: WxAssert = WxAssert {
     line: 3103,
     function: "OffsetLine",
     condition: "aRight.CPoint( 0 ) == start",
+    message: None,
 };
 
 /// The production `wxOnAssert`: deferred. No unit ports the wx assertion handler; the macro's
@@ -149,57 +154,43 @@ fn wx_assert(condition: bool, assert: &WxAssert) -> ShapeResult<()> {
     }
 }
 
-// Calls into other units' bodies -------------------------------------------------------------------
+// Calls into shape_line_chain.cpp p001 and other units' bodies -------------------------------------
 
-/// `SHAPE_LINE_CHAIN::NextShape( int aPointIndex )` (shape_line_chain.cpp).
-fn next_shape(_chain: &ShapeLineChain, _point_index: i32) -> ShapeResult<i32> {
-    // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::NextShape
-    unported("SHAPE_LINE_CHAIN::NextShape", SHAPE_LINE_CHAIN_P001_UNIT)
+/// `SHAPE_LINE_CHAIN::NextShape( int aPointIndex )` (shape_line_chain.cpp p001).
+fn next_shape(chain: &ShapeLineChain, point_index: i32) -> ShapeResult<i32> {
+    chain.next_shape(point_index)
 }
 
-/// `SHAPE_LINE_CHAIN::Split( const VECTOR2I& aP, bool aExact )` (shape_line_chain.cpp).
-fn split_at(_chain: &mut ShapeLineChain, _p: Vector2I, _exact: bool) -> ShapeResult<i32> {
-    // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Split(const VECTOR2I&, bool)
-    unported(
-        "SHAPE_LINE_CHAIN::Split(const VECTOR2I&, bool)",
-        SHAPE_LINE_CHAIN_P001_UNIT,
-    )
+/// `SHAPE_LINE_CHAIN::Split( const VECTOR2I& aP, bool aExact )` (shape_line_chain.cpp p001).
+fn split_at(chain: &mut ShapeLineChain, p: Vector2I, exact: bool) -> ShapeResult<i32> {
+    chain.split_at_point(p, exact)
 }
 
-/// `SHAPE_LINE_CHAIN::Find( const VECTOR2I& aP, int aThreshold = 0 )` (shape_line_chain.cpp).
-fn find(_chain: &ShapeLineChain, _p: Vector2I, _threshold: i32) -> ShapeResult<i32> {
-    // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Find
-    unported("SHAPE_LINE_CHAIN::Find", SHAPE_LINE_CHAIN_P001_UNIT)
+/// `SHAPE_LINE_CHAIN::Find( const VECTOR2I& aP, int aThreshold = 0 )` (shape_line_chain.cpp
+/// p001).
+fn find(chain: &ShapeLineChain, p: Vector2I, threshold: i32) -> ShapeResult<i32> {
+    chain.find(p, threshold)
 }
 
-/// `SHAPE_LINE_CHAIN::Reverse` (shape_line_chain.cpp).
-fn reverse(_chain: &ShapeLineChain) -> ShapeResult<ShapeLineChain> {
-    // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Reverse
-    unported("SHAPE_LINE_CHAIN::Reverse", SHAPE_LINE_CHAIN_P001_UNIT)
+/// `SHAPE_LINE_CHAIN::Reverse` (shape_line_chain.cpp p001).
+fn reverse(chain: &ShapeLineChain) -> ShapeResult<ShapeLineChain> {
+    chain.reverse()
 }
 
-/// `SHAPE_LINE_CHAIN::Slice( int aStartIndex, int aEndIndex )` (shape_line_chain.cpp).
-fn slice(_chain: &ShapeLineChain, _start: i32, _end: i32) -> ShapeResult<ShapeLineChain> {
-    // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Slice(int, int)
-    unported(
-        "SHAPE_LINE_CHAIN::Slice(int, int)",
-        SHAPE_LINE_CHAIN_P001_UNIT,
-    )
+/// `SHAPE_LINE_CHAIN::Slice( int aStartIndex, int aEndIndex )` (shape_line_chain.cpp p001).
+fn slice(chain: &ShapeLineChain, start: i32, end: i32) -> ShapeResult<ShapeLineChain> {
+    chain.slice(start, end)
 }
 
 /// `SHAPE_LINE_CHAIN::Intersect( const SHAPE_LINE_CHAIN& aChain, INTERSECTIONS& aIp,
-/// bool aExcludeColinearAndTouching = false, BOX2I* aChainBBox = nullptr )`
-/// (shape_line_chain.cpp).
+/// bool aExcludeColinearAndTouching = false, BOX2I* aChainBBox = nullptr )` with the defaults
+/// (shape_line_chain.cpp p001).
 fn intersect_chain(
-    _chain: &ShapeLineChain,
-    _other: &ShapeLineChain,
-    _ip: &mut Vec<Intersection>,
+    chain: &ShapeLineChain,
+    other: &ShapeLineChain,
+    ip: &mut Vec<Intersection>,
 ) -> ShapeResult<i32> {
-    // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Intersect(const SHAPE_LINE_CHAIN&, INTERSECTIONS&, bool, BOX2I*)
-    unported(
-        "SHAPE_LINE_CHAIN::Intersect(const SHAPE_LINE_CHAIN&, INTERSECTIONS&, bool, BOX2I*)",
-        SHAPE_LINE_CHAIN_P001_UNIT,
-    )
+    chain.intersect_chain(other, ip, false, None)
 }
 
 /// `SHAPE_POLY_SET::OffsetLineChain( const SHAPE_LINE_CHAIN& aLine, int aAmount,

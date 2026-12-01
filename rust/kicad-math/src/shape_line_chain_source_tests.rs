@@ -5,7 +5,7 @@ use crate::approximation::ErrorLoc;
 use crate::box2::Box2I;
 use crate::shape::{Shape, ShapeError, ShapeLineChainBase, ShapeResult};
 use crate::shape_arc::ShapeArc;
-use crate::shape_line_chain::{ShapeLineChain, SHAPES_ARE_PT, SHAPE_LINE_CHAIN_P001_UNIT};
+use crate::shape_line_chain::{ShapeLineChain, SHAPES_ARE_PT};
 use crate::shape_line_chain_source::{
     edge_containing_point_base, point_inside_base, stl_sort, PointInsideTracker, UNIT,
 };
@@ -103,18 +103,14 @@ fn simplify_removes_collinear_points() -> ShapeResult<()> {
 
 #[test]
 fn deferrals_name_their_owners() {
+    // The shape_line_chain.cpp p001 callees (Segment, Remove) are ported.
     let c = chain(&[(0, 0), (10, 0)], false);
-    assert!(deferred_to(
-        c.check_clearance(v(1, 1), 3),
-        SHAPE_LINE_CHAIN_P001_UNIT
-    ));
+    assert_eq!(c.check_clearance(v(1, 1), 3), Ok(true));
     let mut parsed = chain(&[], false);
     assert!(deferred_to(parsed.parse("0 0 0"), UNIT));
     let mut three = chain(&[(0, 0), (0, 0), (1, 1)], false);
-    assert!(deferred_to(
-        three.remove_duplicate_points(),
-        SHAPE_LINE_CHAIN_P001_UNIT
-    ));
+    assert_eq!(three.remove_duplicate_points(), Ok(()));
+    assert_eq!(three.cpoints(), &[v(0, 0), v(1, 1)]);
     assert_eq!(
         chain(&[(3, 4)], false).check_clearance(v(0, 0), 5),
         Ok(true)
@@ -177,10 +173,9 @@ fn base_point_inside_on_a_square() {
     let c = chain(&[(0, 0), (10, 0), (10, 10), (0, 10)], true);
     assert_eq!(point_inside_base(&c, v(5, 5), 0, false), Ok(true));
     assert_eq!(point_inside_base(&c, v(15, 5), 0, false), Ok(false));
-    assert!(deferred_to(
-        point_inside_base(&c, v(15, 5), 2, false),
-        SHAPE_LINE_CHAIN_P001_UNIT
-    ));
+    // PointOnEdge reaches Segment (shape_line_chain.cpp p001, ported).
+    assert_eq!(point_inside_base(&c, v(15, 5), 2, false), Ok(false));
+    assert_eq!(point_inside_base(&c, v(12, 5), 2, false), Ok(true));
     assert_eq!(
         edge_containing_point_base(&chain(&[(3, 4)], false), v(0, 0), 4),
         Ok(0)

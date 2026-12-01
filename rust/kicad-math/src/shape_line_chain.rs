@@ -9,12 +9,13 @@
 //!
 //! [`ShapeLineChain`] keeps the C++ members: the vertices, the per-vertex shape indices, the arcs,
 //! the arc accuracy, the closed flag, the width and the cached bounding box. Every inline body of
-//! the header is a method here, with the C++ evaluation order; out-of-line members it calls
-//! (shape_line_chain.cpp lines 1 to 2027, `libs.kimath.src.geometry.shape_line_chain.application.ui.p001`;
-//! shape_arc.cpp, `libs.kimath.src.geometry.shape_arc.application.ui.p001`) return
-//! [`ShapeError::Unported`] naming their owner, after any mutation the C++ has made before the call.
-//! The shape_line_chain.cpp bodies of lines 2028 to 3308 (`IsSharedPt`, `Clone`, ...) are
-//! [`crate::shape_line_chain_source`]'s.
+//! the header is a method here, with the C++ evaluation order. The out-of-line members it calls are
+//! the accepted ports: shape_line_chain.cpp lines 1 to 2027 (`Segment`, `Remove( int, int )`,
+//! `mergeFirstLastPointIfNeeded`, `amendArc`, `Collide`, `Rotate`, `SquaredDistance`) are
+//! [`crate::shape_line_chain_source_p001`]'s, called with its production host
+//! ([`ProductionHost`]: a failed `wxCHECK` defers at `wxOnAssert`); the bodies of lines 2028 to
+//! 3308 (`IsSharedPt`, `Clone`, ...) are [`crate::shape_line_chain_source`]'s; shape_arc.cpp's
+//! are [`crate::shape_arc_source`]'s. Their typed deferrals propagate.
 //!
 //! Undefined C++ evaluations (signed overflow, an index outside a vector, a floating-to-integer
 //! conversion out of range) are refused with [`ShapeError::Undefined`] at the first such operation.
@@ -27,9 +28,11 @@ use core::any::Any;
 
 use crate::box2::Box2I;
 use crate::eda_angle::EdaAngle;
+use crate::math_util::PINNED_LOG;
 use crate::seg::Seg;
-use crate::shape::{unported, Shape, ShapeError, ShapeLineChainBase, ShapeResult, ShapeType};
+use crate::shape::{Shape, ShapeError, ShapeLineChainBase, ShapeResult, ShapeType};
 use crate::shape_arc::ShapeArc;
+use crate::shape_line_chain_source_p001::{squared_distance_base_with, ProductionHost};
 use crate::vector::{Vector2, Vector2I};
 
 /// This unit.
@@ -44,8 +47,8 @@ pub const SHAPE_LINE_CHAIN_P002_UNIT: &str =
     "libs.kimath.src.geometry.shape_line_chain.application.ui.p002";
 
 /// `SHAPE_LINE_CHAIN::SHAPE_IS_PT` (shape_line_chain.cpp:42): the shape index of a plain point.
-/// A minimum co-port of the constant `libs.kimath.src.geometry.shape_line_chain.application.ui.p001`
-/// defines; `Append` stores it.
+/// The constant `libs.kimath.src.geometry.shape_line_chain.application.ui.p001` defines, kept here
+/// (it was this unit's minimum co-port) for every user of the chain; `Append` stores it.
 pub const SHAPE_IS_PT: i64 = -1;
 /// `SHAPE_LINE_CHAIN::SHAPES_ARE_PT` (shape_line_chain.cpp:43): `{ SHAPE_IS_PT, SHAPE_IS_PT }`.
 pub const SHAPES_ARE_PT: (i64, i64) = (SHAPE_IS_PT, SHAPE_IS_PT);
@@ -329,19 +332,11 @@ impl ShapeLineChain {
     }
 
     /// `SetClosed( bool aClosed )`: `m_closed = aClosed`, then the out-of-line
-    /// `mergeFirstLastPointIfNeeded()`. The flag is set when the call defers.
+    /// `mergeFirstLastPointIfNeeded()` (shape_line_chain.cpp p001,
+    /// [`ShapeLineChain::set_closed_with`] with the production host). The flag is set when the
+    /// call defers.
     pub fn set_closed(&mut self, closed: bool) -> ShapeResult<()> {
-        self.closed = closed;
-        self.merge_first_last_point_if_needed()
-    }
-
-    /// `mergeFirstLastPointIfNeeded` (shape_line_chain.cpp).
-    fn merge_first_last_point_if_needed(&mut self) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::mergeFirstLastPointIfNeeded
-        unported(
-            "SHAPE_LINE_CHAIN::mergeFirstLastPointIfNeeded",
-            SHAPE_LINE_CHAIN_P001_UNIT,
-        )
+        self.set_closed_with(closed, &mut ProductionHost)
     }
 
     /// `Width`.
@@ -367,10 +362,10 @@ impl ShapeLineChain {
         self.points.len() as i32
     }
 
-    /// `Segment( int aIndex )` (shape_line_chain.cpp).
-    pub fn segment(&self, _index: i32) -> ShapeResult<Seg> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Segment
-        unported("SHAPE_LINE_CHAIN::Segment", SHAPE_LINE_CHAIN_P001_UNIT)
+    /// `Segment( int aIndex )` (shape_line_chain.cpp p001, [`ShapeLineChain::segment_with`] with
+    /// the production host).
+    pub fn segment(&self, index: i32) -> ShapeResult<Seg> {
+        self.segment_with(index, &mut ProductionHost)
     }
 
     /// `CSegment( int aIndex )`: `Segment( aIndex )`.
@@ -470,13 +465,10 @@ impl ShapeLineChain {
         Ok(())
     }
 
-    /// `Remove( int aStartIndex, int aEndIndex )` (shape_line_chain.cpp).
-    pub fn remove_range(&mut self, _start_index: i32, _end_index: i32) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Remove(int, int)
-        unported(
-            "SHAPE_LINE_CHAIN::Remove(int, int)",
-            SHAPE_LINE_CHAIN_P001_UNIT,
-        )
+    /// `Remove( int aStartIndex, int aEndIndex )` (shape_line_chain.cpp p001,
+    /// [`ShapeLineChain::remove_range_with`] with the production host).
+    pub fn remove_range(&mut self, start_index: i32, end_index: i32) -> ShapeResult<()> {
+        self.remove_range_with(start_index, end_index, &mut ProductionHost)
     }
 
     /// `Remove( int aIndex )`: `Remove( aIndex, aIndex )`.
@@ -542,15 +534,14 @@ impl ShapeLineChain {
     }
 
     /// `amendArc( size_t aArcIndex, const VECTOR2I& aNewStart, const VECTOR2I& aNewEnd )`
-    /// (shape_line_chain.cpp).
+    /// (shape_line_chain.cpp p001, [`ShapeLineChain::amend_arc_with`] with the production host).
     fn amend_arc(
         &mut self,
-        _arc_index: u64,
-        _new_start: Vector2I,
-        _new_end: Vector2I,
+        arc_index: u64,
+        new_start: Vector2I,
+        new_end: Vector2I,
     ) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::amendArc
-        unported("SHAPE_LINE_CHAIN::amendArc", SHAPE_LINE_CHAIN_P001_UNIT)
+        self.amend_arc_with(arc_index, new_start, new_end, &mut ProductionHost)
     }
 
     /// `amendArcStart( size_t aArcIndex, const VECTOR2I& aNewStart )` (protected):
@@ -570,13 +561,10 @@ impl ShapeLineChain {
     }
 
     /// `SHAPE_LINE_CHAIN_BASE::SquaredDistance( const VECTOR2I& aP, bool aOutlineOnly )`
-    /// (shape_line_chain.cpp).
-    pub fn squared_distance(&self, _p: Vector2I, _outline_only: bool) -> ShapeResult<i64> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN_BASE::SquaredDistance
-        unported(
-            "SHAPE_LINE_CHAIN_BASE::SquaredDistance",
-            SHAPE_LINE_CHAIN_P001_UNIT,
-        )
+    /// (shape_line_chain.cpp p001, [`squared_distance_base_with`] with the production log host;
+    /// its virtual `PointInside` reaches this chain's override).
+    pub fn squared_distance(&self, p: Vector2I, outline_only: bool) -> ShapeResult<i64> {
+        squared_distance_base_with(self, p, outline_only, &PINNED_LOG)
     }
 
     /// `Distance( const VECTOR2I& aP, bool aOutlineOnly )`: `sqrt` of the `SEG::ecoord` squared
@@ -652,34 +640,28 @@ impl Shape for ShapeLineChain {
         self.clone_shape_impl()
     }
 
-    /// `Collide( const VECTOR2I& ... )` (shape_line_chain.cpp).
+    /// `Collide( const VECTOR2I& ... )` (shape_line_chain.cpp p001,
+    /// [`ShapeLineChain::collide_point_with`] with the production host).
     fn collide_point(
         &self,
-        _p: Vector2I,
-        _clearance: i32,
-        _actual: Option<&mut i32>,
-        _location: Option<&mut Vector2I>,
+        p: Vector2I,
+        clearance: i32,
+        actual: Option<&mut i32>,
+        location: Option<&mut Vector2I>,
     ) -> ShapeResult<bool> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Collide(const VECTOR2I&, int, int*, VECTOR2I*)
-        unported(
-            "SHAPE_LINE_CHAIN::Collide(const VECTOR2I&, int, int*, VECTOR2I*)",
-            SHAPE_LINE_CHAIN_P001_UNIT,
-        )
+        self.collide_point_with(p, clearance, actual, location, &mut ProductionHost)
     }
 
-    /// `Collide( const SEG& ... )` (shape_line_chain.cpp).
+    /// `Collide( const SEG& ... )` (shape_line_chain.cpp p001,
+    /// [`ShapeLineChain::collide_seg_with`] with the production host).
     fn collide_seg(
         &self,
-        _seg: &Seg,
-        _clearance: i32,
-        _actual: Option<&mut i32>,
-        _location: Option<&mut Vector2I>,
+        seg: &Seg,
+        clearance: i32,
+        actual: Option<&mut i32>,
+        location: Option<&mut Vector2I>,
     ) -> ShapeResult<bool> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Collide(const SEG&, int, int*, VECTOR2I*)
-        unported(
-            "SHAPE_LINE_CHAIN::Collide(const SEG&, int, int*, VECTOR2I*)",
-            SHAPE_LINE_CHAIN_P001_UNIT,
-        )
+        self.collide_seg_with(seg, clearance, actual, location, &mut ProductionHost)
     }
 
     /// `BBox( int aClearance = 0 )`: a fresh `BOX2I` computed from the points (left default for
@@ -699,10 +681,10 @@ impl Shape for ShapeLineChain {
         Ok(bbox)
     }
 
-    /// `Rotate` (shape_line_chain.cpp).
-    fn rotate(&mut self, _angle: EdaAngle, _center: Vector2I) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN::Rotate
-        unported("SHAPE_LINE_CHAIN::Rotate", SHAPE_LINE_CHAIN_P001_UNIT)
+    /// `Rotate` (shape_line_chain.cpp p001, [`ShapeLineChain::rotate_with`] with the production
+    /// log host).
+    fn rotate(&mut self, angle: EdaAngle, center: Vector2I) -> ShapeResult<()> {
+        self.rotate_with(angle, center, &PINNED_LOG)
     }
 
     /// `SetWidth( int aWidth )`. `GetWidth` is not overridden: it stays `SHAPE`'s 0.
@@ -765,6 +747,18 @@ impl ShapeLineChainBase for ShapeLineChain {
     /// `GetCachedBBox`: `&m_bbox`.
     fn get_cached_bbox(&self) -> Option<&Box2I> {
         Some(&self.bbox)
+    }
+
+    /// `PointInside`: the `SHAPE_LINE_CHAIN` override (shape_line_chain.cpp p001,
+    /// [`ShapeLineChain::point_inside_chain_with`]), not the base body.
+    fn point_inside_with(
+        &self,
+        pt: Vector2I,
+        accuracy: i32,
+        use_bbox_cache: bool,
+        log: &dyn crate::math_util::KimathLog,
+    ) -> ShapeResult<bool> {
+        self.point_inside_chain_with(pt, accuracy, use_bbox_cache, log)
     }
 
     /// `TransformToPolygon`: the `SHAPE_LINE_CHAIN` override (shape_line_chain.cpp,

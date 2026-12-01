@@ -10,10 +10,11 @@
 //! `VERTEX_INDEX`, the vertex and segment iterator templates, and the inline accessors,
 //! iterator factories and forwarders of the set.
 //!
-//! Every out-of-line member these bodies call lives in shape_poly_set.cpp (split over
-//! `libs.kimath.src.geometry.shape_poly_set.application.ui.p001`, `p002` and `p003`) or
-//! shape_line_chain.cpp and returns [`PolySetError::Unported`] naming its owner, after whatever
-//! the C++ evaluates before the call. Undefined C++ evaluations (signed overflow, an index
+//! Every out-of-line member these bodies call that lives in shape_poly_set.cpp (split over
+//! `libs.kimath.src.geometry.shape_poly_set.application.ui.p001`, `p002` and `p003`) returns
+//! [`PolySetError::Unported`] naming its owner, after whatever the C++ evaluates before the call.
+//! The shape_line_chain.cpp members are the accepted ports ([`crate::shape_line_chain_source`]
+//! and [`crate::shape_line_chain_source_p001`]), with their production hosts. Undefined C++ evaluations (signed overflow, an index
 //! outside a vector or deque, a null `parent` dereference) are refused with
 //! [`PolySetError::Undefined`] at the first such operation.
 //!
@@ -40,7 +41,8 @@ use crate::corner_strategy::CornerStrategy;
 use crate::eda_angle::EdaAngle;
 use crate::seg::Seg;
 use crate::shape::{ShapeError, ShapeType};
-use crate::shape_line_chain::{ShapeLineChain, SHAPE_LINE_CHAIN_P001_UNIT};
+use crate::shape_line_chain::ShapeLineChain;
+use crate::shape_line_chain_source_p001::{collide_point_base, collide_seg_base};
 use crate::vector::{Vector2, Vector2D, Vector2I, VectorDomainError};
 use kicad_rtree_cow_packed::Error as TreeError;
 use kicad_rtree_node::RtreeError;
@@ -354,7 +356,7 @@ fn to_double(v: Vector2I) -> Vector2D {
 /// A `TRI` seen through `SHAPE_LINE_CHAIN_BASE*` by another shape's member: its type, its points
 /// (a `None` point is a dereference the C++ cannot perform: a null parent or an index outside
 /// the parent's vertices) and its virtual members. The out-of-line `SHAPE_LINE_CHAIN_BASE`
-/// overrides (shape_line_chain.cpp) and `TRI::BBox` (shape_poly_set.cpp) defer.
+/// overrides are shape_line_chain.cpp's ports; `TRI::BBox` (shape_poly_set.cpp) defers.
 #[derive(Clone, Copy, Debug)]
 pub struct TriShape {
     /// The vertex indices.
@@ -378,34 +380,28 @@ impl crate::shape::Shape for TriShape {
         ShapeType::PolySetTriangle
     }
 
-    /// `SHAPE_LINE_CHAIN_BASE::Collide( const VECTOR2I& ... )` (shape_line_chain.cpp).
+    /// `SHAPE_LINE_CHAIN_BASE::Collide( const VECTOR2I& ... )` (shape_line_chain.cpp p001,
+    /// [`collide_point_base`]; `TRI` keeps the base `PointInside`).
     fn collide_point(
         &self,
-        _p: Vector2I,
-        _clearance: i32,
-        _actual: Option<&mut i32>,
-        _location: Option<&mut Vector2I>,
+        p: Vector2I,
+        clearance: i32,
+        actual: Option<&mut i32>,
+        location: Option<&mut Vector2I>,
     ) -> Result<bool, ShapeError> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN_BASE::Collide(const VECTOR2I&, int, int*, VECTOR2I*)
-        Err(ShapeError::Unported {
-            upstream: "SHAPE_LINE_CHAIN_BASE::Collide(const VECTOR2I&, int, int*, VECTOR2I*)",
-            unit: SHAPE_LINE_CHAIN_P001_UNIT,
-        })
+        collide_point_base(self, p, clearance, actual, location)
     }
 
-    /// `SHAPE_LINE_CHAIN_BASE::Collide( const SEG& ... )` (shape_line_chain.cpp).
+    /// `SHAPE_LINE_CHAIN_BASE::Collide( const SEG& ... )` (shape_line_chain.cpp p001,
+    /// [`collide_seg_base`]).
     fn collide_seg(
         &self,
-        _seg: &Seg,
-        _clearance: i32,
-        _actual: Option<&mut i32>,
-        _location: Option<&mut Vector2I>,
+        seg: &Seg,
+        clearance: i32,
+        actual: Option<&mut i32>,
+        location: Option<&mut Vector2I>,
     ) -> Result<bool, ShapeError> {
-        // UNPORTED(libs.kimath.src.geometry.shape_line_chain.application.ui.p001): SHAPE_LINE_CHAIN_BASE::Collide(const SEG&, int, int*, VECTOR2I*)
-        Err(ShapeError::Unported {
-            upstream: "SHAPE_LINE_CHAIN_BASE::Collide(const SEG&, int, int*, VECTOR2I*)",
-            unit: SHAPE_LINE_CHAIN_P001_UNIT,
-        })
+        collide_seg_base(self, seg, clearance, actual, location)
     }
 
     /// `TRI::BBox` (shape_poly_set.cpp).

@@ -120,8 +120,11 @@ fn segment_iterators_compare_their_set_by_identity() {
         assert_eq!(a.is_adjacent(a), Ok(false));
         let c = other.iterate_segments_all().ok();
         assert_eq!(c.map(|c| a.is_adjacent(c)), Some(Ok(false)));
-        // Segment is shape_line_chain.cpp's.
-        assert!(matches!(a.get(), Err(PolySetError::Unported { .. })));
+        // Segment is shape_line_chain.cpp's (p001, ported).
+        assert_eq!(
+            a.get().map(|s| (s.a, s.b, s.index())),
+            Ok((pt(0, 0), pt(10, 0), 0))
+        );
     }
 }
 
@@ -222,10 +225,9 @@ fn the_index_and_visitors() {
         Ok(false)
     );
     assert_eq!(any_triangle_hit_point(None, &[], pt(1, 1)), Ok(false));
-    assert!(matches!(
-        any_triangle_hit_point(None, &polys, pt(1, 1)),
-        Err(PolySetError::Unported { .. })
-    ));
+    // SHAPE_LINE_CHAIN_BASE::Collide (shape_line_chain.cpp p001) is ported.
+    assert_eq!(any_triangle_hit_point(None, &polys, pt(1, 1)), Ok(true));
+    assert_eq!(any_triangle_hit_point(None, &polys, pt(4, 3)), Ok(false));
 }
 
 #[test]

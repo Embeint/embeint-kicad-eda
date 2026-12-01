@@ -368,7 +368,8 @@ pub trait Shape: Any + core::fmt::Debug {
 /// `SHAPE_LINE_CHAIN_BASE`: the abstract base of line chains and simple polygons.
 ///
 /// Its out-of-line overrides (`Collide`, `SquaredDistance`, `PointInside`, `PointOnEdge`,
-/// `EdgeContainingPoint`) belong to shape_line_chain.cpp; no concrete line chain is owned here.
+/// `EdgeContainingPoint`) belong to shape_line_chain.cpp ([`crate::shape_line_chain_source`] and
+/// [`crate::shape_line_chain_source_p001`]); no concrete line chain is owned here.
 pub trait ShapeLineChainBase: Shape {
     /// `GetPoint( int aIndex )`: pure virtual.
     fn get_point(&self, index: i32) -> ShapeResult<Vector2I>;
@@ -384,6 +385,29 @@ pub trait ShapeLineChainBase: Shape {
     /// `GetCachedBBox`: `nullptr` unless overridden.
     fn get_cached_bbox(&self) -> Option<&Box2I> {
         None
+    }
+
+    /// `PointInside( const VECTOR2I& aPt, int aAccuracy = 0, bool aUseBBoxCache = false )`, the
+    /// virtual member `SHAPE_LINE_CHAIN_BASE` overrides and `SHAPE_LINE_CHAIN` overrides again,
+    /// with `log` as the wx host of the `KiROUND`s it reaches. The default is the
+    /// `SHAPE_LINE_CHAIN_BASE` body (shape_line_chain.cpp p002,
+    /// [`crate::shape_line_chain_source::point_inside_base_with`]); an implementor whose C++
+    /// class overrides it overrides this method, so the `SHAPE_LINE_CHAIN_BASE` bodies that call
+    /// it virtually (`Collide`, `SquaredDistance`) reach the override.
+    fn point_inside_with(
+        &self,
+        pt: Vector2I,
+        accuracy: i32,
+        use_bbox_cache: bool,
+        log: &dyn crate::math_util::KimathLog,
+    ) -> ShapeResult<bool> {
+        crate::shape_line_chain_source::point_inside_base_with(
+            self,
+            pt,
+            accuracy,
+            use_bbox_cache,
+            log,
+        )
     }
 
     /// `TransformToPolygon( SHAPE_POLY_SET& aBuffer, int aError, ERROR_LOC aErrorLoc )`: the
