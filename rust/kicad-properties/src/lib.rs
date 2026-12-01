@@ -27,22 +27,44 @@
 //!   `std::optional<double>`;
 //! - [`wx_any`]: the minimum `wxAny` model (wxWidgets 3.2) those bodies inspect.
 //!
+//! Unit `include.properties.application.ui.p001` adds the inline bodies of
+//! `include/properties/property.h`, `color4d_variant.h`, `eda_angle_variant.h`,
+//! `pg_cell_renderer.h`, `pg_editors.h` and `pg_properties.h`:
+//!
+//! - [`property`]: `PROPERTY_BASE`, `PROPERTY`, `DUMMY_PROPERTY`, `PROPERTY_ENUM`, `GETTER`,
+//!   `SETTER`, `METHOD`, `TYPE_CAST`, `ENUM_MAP` and the `ENUM_TO_WXANY` conversion;
+//! - [`variant_data`]: `COLOR4D_VARIANT_DATA`, `EDA_ANGLE_VARIANT_DATA` and the minimum
+//!   `wxVariant` model;
+//! - [`pg_choices`]: the minimum `wxPGChoices` model;
+//! - [`pg_ui`]: the property-grid renderer, editors and property classes.
+//!
 //! The crate does no I/O and holds no global state: the `PROPERTY_MANAGER` singleton is a
 //! value the host owns ([`property_mgr::PropertyManagerSlot`]), and `EDA_ITEM*`, `void*`,
 //! `INSPECTABLE*` and `COMMIT*` are host identity handles.
 
 extern crate alloc;
 
+pub mod pg_choices;
+pub mod pg_ui;
+pub mod property;
 pub mod property_mgr;
 pub mod property_validators;
 pub mod std_optional_variants;
 pub mod type_id;
+pub mod variant_data;
 pub mod wx_any;
 
 pub use kicad_map_helpers::wx_string::{WChar, WxError, WxString};
 
 /// The unit this crate ports so far.
 pub const UNIT: &str = "include.properties.application.ui.p002";
+
+/// The unit porting `include/properties/property.h` and the property-grid headers.
+pub const P001_UNIT: &str = "include.properties.application.ui.p001";
+
+/// The unit owning `common/properties/color4d_variant.cpp`, `eda_angle_variant.cpp`,
+/// `pg_cell_renderer.cpp`, `pg_editors.cpp` and `pg_properties.cpp`.
+pub const COMMON_PROPERTIES_P001_UNIT: &str = "common.properties.application.ui.p001";
 
 /// The unit owning `common/properties/property_mgr.cpp` and `std_optional_variants.cpp`.
 pub const PROPERTIES_CPP_UNIT: &str = "common.properties.application.ui.p002";
@@ -61,6 +83,11 @@ pub const EDA_UNITS_UNIT: &str = "include.application.pure.p002";
 /// The unit record's `rust_module`.
 pub mod include_properties {
     pub use crate::{property_mgr, property_validators, std_optional_variants, type_id, wx_any};
+
+    /// Unit `include.properties.application.ui.p001`'s modules.
+    pub mod p001 {
+        pub use crate::{pg_choices, pg_ui, property, variant_data, wx_any};
+    }
 }
 
 /// Why a property-system body did not produce the reference result.
@@ -130,3 +157,6 @@ pub struct EdaItemId(pub u64);
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_p001;

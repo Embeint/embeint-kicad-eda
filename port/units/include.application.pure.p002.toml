@@ -10,7 +10,7 @@ tests = []
 status = "todo"
 claimed_by = ""
 claimed_at = ""
-notes = "Awaiting port and oracle cases."
+notes = "Awaiting port and oracle cases. Minimum co-port by include.preview_items.application.ui.p001 (ownership unchanged): enum class EDA_UNITS (include/eda_units.h) as kicad_preview_items::coports::EdaUnits in rust/kicad-preview-items/src/lib.rs, a transparent newtype over i32 holding every int value as the scoped enum does, with the enumerators INCH to PS_PER_MM as associated constants; no eda_units.h function is taken. This unit's port should own the type and have kicad-preview-items use it, then revalidate that unit."
 coverage_gaps = []
 functions = ["c:@F@EDAItemFlagsToString#i#", "c:@N@EDA_UNIT_UTILS@F@Mils2IU#&1$@S@EDA_IU_SCALE#I#", "c:@S@DPI_SCALING@F@DPI_SCALING#", "c:@S@DPI_SCALING@F@~DPI_SCALING#", "c:@S@EDA_CURSOR_BROADCASTER@F@EDA_CURSOR_BROADCASTER#", "c:@S@EDA_CURSOR_OWNER@F@~EDA_CURSOR_OWNER#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@ENUM_ITERATOR#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@ENUM_ITERATOR#&1S0_#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@begin#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@end#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@operator!=#&1>@ST>3#T#NS0_#NS0_@ENUM_ITERATOR3S0_#1", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@operator*#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@operator++#", "c:@ST>3#T#Nt0.0#NS0_@ENUM_ITERATOR@F@operator==#&1>@ST>3#T#NS0_#NS0_@ENUM_ITERATOR3S0_#1"]
 schema_version = 1

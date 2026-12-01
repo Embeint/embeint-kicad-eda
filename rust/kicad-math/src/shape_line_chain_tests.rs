@@ -17,7 +17,7 @@ use crate::shape_index::{
 use crate::shape_index_list::{ListIterator, QueryIterator, ShapeIndexList, ShapeItem};
 use crate::shape_line_chain::{
     ClipperZValue, CompareOriginDistance, Intersection, ReserveError, ShapeLineChain,
-    SHAPES_ARE_PT, SHAPE_LINE_CHAIN_P001_UNIT, SHAPE_LINE_CHAIN_P002_UNIT, UNIT,
+    SHAPES_ARE_PT, SHAPE_LINE_CHAIN_P001_UNIT, UNIT,
 };
 use crate::vector::{Vector2, Vector2I};
 use kicad_rtree_cow_packed::Budget;
@@ -295,14 +295,10 @@ fn deferred_out_of_line_calls_keep_earlier_effects() {
             SHAPE_LINE_CHAIN_P001_UNIT
         ))
     );
-    assert_eq!(
-        c.arc_index(0),
-        Err(unported(
-            "SHAPE_LINE_CHAIN::IsSharedPt",
-            SHAPE_LINE_CHAIN_P002_UNIT
-        ))
-    );
-    assert_eq!(c.reversed_arc_index(9), c.arc_index(0));
+    // IsSharedPt (shape_line_chain.cpp p002) is ported: a plain point's first index, and an
+    // index outside the shapes is undefined.
+    assert_eq!(c.arc_index(0), Ok(-1));
+    assert_eq!(c.reversed_arc_index(9), Err(ShapeError::Undefined));
     assert_eq!(
         c.distance(v(0, 0), false),
         Err(unported(
@@ -321,13 +317,16 @@ fn deferred_out_of_line_calls_keep_earlier_effects() {
             SHAPE_LINE_CHAIN_P001_UNIT
         ))
     );
+    // Clone (shape_line_chain.cpp p002) is ported: the copy keeps every point and the flag.
+    let copy = c.clone_shape().ok().flatten();
+    let copy = copy
+        .as_ref()
+        .and_then(|s| s.as_any().downcast_ref::<ShapeLineChain>());
     assert_eq!(
-        c.clone_shape().err(),
-        Some(unported(
-            "SHAPE_LINE_CHAIN::Clone",
-            SHAPE_LINE_CHAIN_P002_UNIT
-        ))
+        copy.map(|s| s.cpoints().to_vec()),
+        Some(c.cpoints().to_vec())
     );
+    assert_eq!(copy.map(|s| s.is_closed()), Some(true));
 }
 
 #[test]
