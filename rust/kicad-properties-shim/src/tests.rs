@@ -16,12 +16,34 @@ fn error(input: Value) -> Value {
 
 #[test]
 fn instance_state() {
+    // Relative to the request's baseline: Instance() changes nothing.
     assert_eq!(
         result(json!({"op": "instance", "calls": 3})),
+        json!({"same": true, "delta": {"class_names": 0, "classes": 0, "listeners": 0,
+               "next_listener_handle": "0000000000000000", "dirty_changed": false,
+               "managed_commit_changed": false}})
+    );
+    // Absolute, for the bootstrap executable: the private constructor's state.
+    assert_eq!(
+        result(json!({"op": "bootstrap_instance", "calls": 3})),
         json!({"same": true, "dirty": false, "managed_commit_null": true,
                "next_listener_handle": "0000000000000000", "class_names": 0, "classes": 0,
                "listeners": 0})
     );
+    assert_eq!(
+        error(json!({"op": "bootstrap_instance", "calls": 9}))["message"],
+        "integer out of range"
+    );
+}
+
+#[test]
+fn type_cast_defers_after_its_named_lookup() {
+    let deferred = error(json!({"op": "type_cast", "const": true, "source": 1,
+                                "base": "0000000000000005", "target": "0000000000000006"}));
+    assert_eq!(deferred["kind"], "unported");
+    assert_eq!(deferred["unit"], "common.properties.application.ui.p002");
+    let mut slot = kicad_properties::property_mgr::PropertyManagerSlot::new();
+    assert!(!slot.instance().has_class(5));
 }
 
 #[test]

@@ -276,6 +276,57 @@ def check_properties_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual properties-reference archive")
 
 
+EDA_ITEM_REFERENCE_SOURCES = ("common/eda_item.cpp",)
+
+
+def check_eda_item_reference(commands, link_commands, source):
+    """Require the unchanged pinned common/eda_item.cpp, a reference dependency whose static
+    initialiser registers EDA_ITEM with the property system, compiled in its own archive and
+    linked whole into kicad-oracle (nothing references the object, so a normal archive link
+    would drop it and its initialiser)."""
+    required = {source / path for path in EDA_ITEM_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/eda-item-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual eda-item-reference compilation: " + repr(required ^ compiled))
+    # CMake's WHOLE_ARCHIVE feature: -Wl,--push-state,--whole-archive <archive> -Wl,--pop-state.
+    if not any("-o kicad-oracle " in command and "--whole-archive" in command
+               and "libeda-item-reference.a" in command for command in link_commands):
+        raise ValueError("Oracle does not link the whole eda-item-reference archive")
+
+
+PROPERTIES_BASELINE_TARGETS = {
+    # The properties bootstrap executable: the driver, the subset registry and its adapter only.
+    "oracle-properties-bootstrap": ("main.cpp", "protocol.cpp", "registry.cpp",
+                                    "properties_baseline/properties_p002_bootstrap.cpp",
+                                    "properties_baseline/instance_guard.cpp"),
+    # The registry-baseline probe: the include/properties adapters and the probe registration.
+    "oracle-properties-probe": ("main.cpp", "protocol.cpp", "registry.cpp",
+                                "shims/properties_p002.cpp", "shims/properties_p001.cpp",
+                                "properties_baseline/properties_baseline_probe.cpp"),
+}
+
+
+def check_properties_baseline(commands, bootstrap_link, overlay):
+    """Require the properties bootstrap and probe executables to compile exactly their sources,
+    each with the subset registry, and the bootstrap to link the properties foundation and no
+    source that registers a class at static initialisation (bootstrap_link: its ninja commands)."""
+    for target, sources in PROPERTIES_BASELINE_TARGETS.items():
+        entries = [entry for entry in commands if any(
+            "CMakeFiles/" + target + ".dir/" in token for token in entry["arguments"])]
+        compiled = {Path(entry["file"]) for entry in entries}
+        required = {overlay / path for path in sources}
+        if compiled != required:
+            raise ValueError("Unexpected " + target + " compilation: " + repr(required ^ compiled))
+        if not all("-DORACLE_SUBSET_REGISTRY" in entry["arguments"] for entry in entries):
+            raise ValueError(target + " must compile with the subset registry")
+    final = [command for command in bootstrap_link if "-o oracle-properties-bootstrap " in command]
+    if len(final) != 1 or "libproperties-reference.a" not in final[0]:
+        raise ValueError("The properties bootstrap must link the actual properties-reference archive")
+    if any(name in final[0] for name in ("libeda-item-reference.a", "--whole-archive")):
+        raise ValueError("The properties bootstrap must not link a class-registering source")
+
+
 PAGE_INFO_REFERENCE_SOURCES = ("common/page_info.cpp",)
 INCLUDE_UI_P010_UNREACHABLE = "reference/printout_unreachable.cpp"
 
@@ -490,6 +541,13 @@ def audit(build, source, overlay):
     check_serializable_reference(commands, link_commands, source)
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
+    check_eda_item_reference(commands, link_commands, source)
+    bootstrap_link = subprocess.check_output(
+        ["ninja", "-C", str(build), "-t", "commands", "oracle-properties-bootstrap"],
+        text=True).splitlines()
+    for command in bootstrap_link:
+        check_flags(shlex.split(command))
+    check_properties_baseline(commands, bootstrap_link, overlay)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
     check_common_gal_reference(commands, link_commands, source, overlay)
     stroke_params_generated = check_include_thin_p004(commands, build, source, overlay)

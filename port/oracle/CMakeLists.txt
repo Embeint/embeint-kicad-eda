@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-cmake_minimum_required( VERSION 3.22 )
+# 3.24: $<LINK_LIBRARY:WHOLE_ARCHIVE,...> links the eda-item-reference archive whole.
+cmake_minimum_required( VERSION 3.24 )
 project( kicad_oracle LANGUAGES C CXX )
 
 if( NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_GENERATOR STREQUAL "Ninja" )
@@ -364,6 +365,22 @@ target_include_directories( library-manager-reference PRIVATE
 target_compile_options( library-manager-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( library-manager-reference PUBLIC library-table-reference core kimath
                        fmt::fmt nlohmann_json )
+# The genuine pinned common/eda_item.cpp, unchanged, as a reference dependency: its static
+# initialiser registers EDA_ITEM, its Type property and ENUM_MAP<KICAD_T> with the genuine property
+# system, as in KiCad, so every EDA_ITEM-based unit can be compared without a second oracle. No
+# unit ports it yet and nothing references the object, so the executables link it whole, after
+# every other archive (its weak copies are never selected ahead of an earlier object's). Each
+# function is its own section, so the final link keeps only the static initialiser and what it
+# reaches (the EDA_ITEM type info, PROPERTY_ENUM<EDA_ITEM, KICAD_T> and the KICAD_T wxAny
+# conversion). eda_group.h, which it includes, lives in common/. The property adapters observe the
+# registry relative to this initialised state (port/findings/properties-baseline-harness.md).
+add_library( eda-item-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/eda_item.cpp" )
+target_include_directories( eda-item-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/common"
+                            "${CMAKE_BINARY_DIR}" )
+target_compile_options( eda-item-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( eda-item-reference PUBLIC properties-reference view-reference kimath
+                       nlohmann_json )
+set( EDA_ITEM_REFERENCE_WHOLE "$<LINK_LIBRARY:WHOLE_ARCHIVE,eda-item-reference>" )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
@@ -955,7 +972,9 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        json-schema-validator-reference
                        # After json-schema-validator-reference: the p003 second ki::any module.
                        "${INCLUDE_PURE_P003_ANY_MODULE}"
-                       library-manager-reference )
+                       library-manager-reference
+                       # Linked whole, after every other archive.
+                       "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
@@ -981,6 +1000,37 @@ target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
                      ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} )
 
+# The property registry baseline (port/findings/properties-baseline-harness.md). kicad-oracle keeps
+# KiCad's genuine static initialisers, so the include/properties adapter observes the registry
+# relative to the initialised state. Two small executables, never registered in kicad-oracle and
+# built with it so build.sh and ctest always have them, keep the rest of that evidence:
+#
+# - oracle-properties-bootstrap: PROPERTY_MANAGER's private constructor, observed absolutely, each
+#   request in a forked child of a parent that never constructed the manager. It compiles only the
+#   driver, registry.cpp (with ORACLE_SUBSET_REGISTRY, which registers only the bootstrap adapter)
+#   and properties_baseline/, and links only the properties foundation: properties-reference and
+#   what that archive needs, never an EDA_ITEM-derived source.
+# - oracle-properties-probe: the include/properties adapters (the same files kicad-oracle compiles)
+#   with a probe class registered at static initialisation, the pinned eda_item.cpp as in
+#   kicad-oracle, and a harness-only lookup and leak control unit; test_properties_baseline.py
+#   requires its replies to equal kicad-oracle's.
+add_executable( oracle-properties-bootstrap main.cpp protocol.cpp registry.cpp
+                properties_baseline/properties_p002_bootstrap.cpp
+                properties_baseline/instance_guard.cpp )
+target_compile_definitions( oracle-properties-bootstrap PRIVATE ORACLE_SUBSET_REGISTRY )
+target_include_directories( oracle-properties-bootstrap PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oracle-properties-bootstrap PRIVATE nlohmann_json properties-reference )
+target_link_options( oracle-properties-bootstrap PRIVATE -Wl,--gc-sections )
+add_dependencies( kicad-oracle oracle-properties-bootstrap )
+add_executable( oracle-properties-probe main.cpp protocol.cpp registry.cpp "${PROPERTIES_P002_SHIM}"
+                "${PROPERTIES_P001_SHIM}" properties_baseline/properties_baseline_probe.cpp )
+target_compile_definitions( oracle-properties-probe PRIVATE ORACLE_SUBSET_REGISTRY )
+target_include_directories( oracle-properties-probe PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oracle-properties-probe PRIVATE kimath nlohmann_json properties-reference
+                       font-reference "${EDA_ITEM_REFERENCE_WHOLE}" )
+target_link_options( oracle-properties-probe PRIVATE -Wl,--gc-sections )
+add_dependencies( kicad-oracle oracle-properties-probe )
+
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
     BYPRODUCTS "${CMAKE_BINARY_DIR}/oracle_provenance.h"
@@ -996,7 +1046,8 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          library-table-reference gal-display-options-reference page-info-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
-         library-manager-reference kicad-oracle )
+         library-manager-reference eda-item-reference kicad-oracle
+         oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -1069,7 +1120,9 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        json-schema-validator-reference
                        # After json-schema-validator-reference: the p003 second ki::any module.
                        "${INCLUDE_PURE_P003_ANY_MODULE}"
-                       library-manager-reference )
+                       library-manager-reference
+                       # Linked whole, after every other archive.
+                       "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
@@ -1098,6 +1151,17 @@ add_test( NAME oracle-resistor-private-keys
 set_tests_properties( oracle-protocol oracle-build-guards oracle-iec60664-build-guards
                       oracle-dispatch oracle-resistor-inputs oracle-resistor-private-keys
                       PROPERTIES TIMEOUT 60 )
+# The property registry baseline: the bootstrap executable's absolute constructor state, and the
+# probe's replies against kicad-oracle's (invariance under an extra static registration, and
+# request isolation with its leak control).
+add_test( NAME oracle-properties-bootstrap
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_bootstrap.py"
+            "$<TARGET_FILE:oracle-properties-bootstrap>" )
+add_test( NAME oracle-properties-baseline
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_baseline.py"
+            --oracle "$<TARGET_FILE:kicad-oracle>" --probe "$<TARGET_FILE:oracle-properties-probe>"
+            --expect-eda-item )
+set_tests_properties( oracle-properties-bootstrap oracle-properties-baseline PROPERTIES TIMEOUT 120 )
 
 add_test( NAME oracle-vector-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vector_inputs.py"

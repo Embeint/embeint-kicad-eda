@@ -55,4 +55,5 @@ SOURCE_PATHS = (
     "common/api/serializable.cpp",
     "thirdparty/json_schema_validator", "common/json_schema_validator.cpp",
     "common/libraries/library_manager.cpp", "thirdparty/thread-pool",
+    "common/eda_item.cpp", "common/eda_group.h",
 )

@@ -104,6 +104,19 @@ void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM
 }
 
 
+#ifdef ORACLE_SUBSET_REGISTRY
+// A subset executable (the properties bootstrap and the registry-baseline probe, see
+// properties_baseline/) defines RegisterSubset with the adapters it links, and nothing else.
+void RegisterSubset( REGISTRY& aRegistry );
+
+
+REGISTRY MakeRegistry()
+{
+    REGISTRY registry;
+    RegisterSubset( registry );
+    return registry;
+}
+#else
 REGISTRY MakeRegistry()
 {
     REGISTRY registry;
@@ -195,6 +208,7 @@ REGISTRY MakeRegistry()
     RegisterLibraryManagerP001( registry );
     return registry;
 }
+#endif
 
 
 int Integer( const JSON& aInput, const std::string& aName, int aMin, int aMax )
