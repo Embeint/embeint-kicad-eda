@@ -1,4 +1,4 @@
-name: Rust include/io_idf header live validation
+name: Rust common/io/idf header live validation
 on:
   pull_request:
     paths:
@@ -11,6 +11,8 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/units/common.io.idf.application.thin.replacement.p001.toml
+      - port/units/common.io.idf.application.ui.p001.toml
       - port/oracle/.gitattributes
       - port/oracle/CMakeLists.txt
       - port/oracle/audit.py
@@ -28,6 +30,7 @@ on:
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/io-idf-p001-controls.jsonl
+      - port/oracle/shims/io_idf_p001.cpp
       - .gitattributes
       - port/.gitattributes
       - port/cases/common.io.idf.application.pure.p001.jsonl
@@ -35,6 +38,8 @@ on:
       - port/goldens/evidence/common.io.idf.application.pure.p001*
       - port/units/common.io.idf.application.pure.p001.toml
       - .github/workflows/rust-io-idf-live.yml
+      # verify_report imports the shared policy after adding port/tools to sys.path.
+      - port/tools/check_goldens_policy.py
   workflow_dispatch:
 permissions:
   contents: read

@@ -17,8 +17,12 @@ def main():
     parser.add_argument('report', type=Path)
     args = parser.parse_args()
     uid = 'common.io.idf.application.pure.p001'
-    units = {p.stem: tomllib.loads(p.read_text(encoding='utf-8'))
-             for p in (ROOT / 'port/units').glob('*.toml')}
+    paths = (
+        ROOT / 'port/units/common.io.idf.application.pure.p001.toml',
+        ROOT / 'port/units/common.io.idf.application.thin.replacement.p001.toml',
+        ROOT / 'port/units/common.io.idf.application.ui.p001.toml',
+    )
+    units = {p.stem: tomllib.loads(p.read_text(encoding='utf-8')) for p in paths}
     cases = policy.case_ids(ROOT / 'port/cases' / f'{uid}.jsonl', uid)
     print(json.dumps(policy.verify_report(args.report, uid, 'partial', 'compare', cases, units),
                      sort_keys=True))

@@ -49,5 +49,24 @@ The integrated harness initially exposed a synthetic IEC60664 audit fixture that
 omitted the new required IDF archive. Its complete source/archive fixture and
 expected compilation count are updated without weakening its refusal checks.
 An additional source-binding guard rejects missing/substituted IDF sources,
-duplicate compilation and absent archive linkage. Final CTest and evidence
-hashes are recorded after rebuilding the reviewed source checkpoint.
+duplicate compilation and absent archive linkage. The final clean oracle source checkpoint is
+`acca15a6a289bb4460d3aa670c7916b0dccd8793`; its rebuilt CTest suite passes 29/29.
+The comparison was repeated against that rebuilt executable and retains 472 exact
+comparisons, two deferrals and zero failures. The compiled IDF adapter disassembly
+contains zero scalar floating-point arithmetic/FMA instructions; its floating
+values are copied as bits. Later changes only narrow the report validator's
+record reads, complete its workflow filter, and record evidence.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Case corpus | `45ffb38c6e599a9b594990b0c16ebafad6d999ddd7a5fc7cd33d8c8e19eea641` |
+| Exact comparison report | `5a3da9e508b28030efad176e397a48b7afc2fd2867ed7b8e63175a5ca61808c3` |
+| Oracle executable | `8dea52a7e9be6104af3b27096f7e000e33b4fd4b744b9c195774125d918b5558` |
+| Oracle provenance | `0f400bc131a32cf9e615b73aad2e7a2001a9ce05b55d9987fa700b032ce47ef3` |
+| Raw-source manifest | `a831316bc9820ffc5beb2e2fbbe0969235b7d22c07350b3c44b32292cdc73028` |
+
+Local raw evidence is preserved in `$TEMP/io-idf-evidence-acca15a6`; the live job
+uploads fresh comparison/provenance/binary/source-manifest artifacts for its own
+head. These local hashes are diagnostic evidence, not golden blessing evidence.
+The owned heavy-build lock was released normally; the temporary WSL build root
+and this checkout's `rust/target` are removed after preserving evidence.
