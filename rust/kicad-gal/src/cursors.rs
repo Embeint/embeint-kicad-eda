@@ -4,13 +4,14 @@
 //!
 //! Against wxWidgets 3.2 (the reference build), `WX_CURSOR_TYPE` is `wxCursor` and the store
 //! keeps standard and HiDPI cursor maps. The store's constructor and members are defined in
-//! `common/gal/cursors.cpp` (unit `common.gal.application.ui.p001`); the public static members
-//! are the [`CursorStoreApi`] trait, whose production [`CursorStore`] defers to that unit, and
-//! `GetCursor`'s default argument is the provided [`CursorStoreApi::get_cursor_default`].
+//! `common/gal/cursors.cpp` (unit `common.gal.application.ui.p001`), ported in
+//! [`crate::cursors_source`]; the public static members are the [`CursorStoreApi`] trait, whose
+//! production implementation is [`crate::cursors_source::CursorStore`], and `GetCursor`'s default
+//! argument is the provided [`CursorStoreApi::get_cursor_default`].
 
 use kicad_math::vector2wx::WxPoint;
 
-use crate::headers::{int_enum, unported, HeaderResult, COMMON_GAL_UNIT};
+use crate::headers::{int_enum, HeaderResult};
 
 int_enum! {
     /// `KICURSOR`, the cursor kinds (a scoped enumeration, so its underlying type is `int`).
@@ -120,20 +121,4 @@ pub trait CursorStoreApi {
     /// # Errors
     /// What the implementation reports.
     fn get_stock_cursor(&mut self, cursor_type: KiCursor) -> HeaderResult<WxStockCursor>;
-}
-
-/// The production `CURSOR_STORE`, whose members are defined in `common/gal/cursors.cpp`.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct CursorStore;
-
-impl CursorStoreApi for CursorStore {
-    fn get_cursor(&mut self, _cursor_type: KiCursor, _hidpi: bool) -> HeaderResult<WxCursor> {
-        // UNPORTED(common.gal.application.ui.p001): CURSOR_STORE::GetCursor
-        unported("CURSOR_STORE::GetCursor", COMMON_GAL_UNIT)
-    }
-
-    fn get_stock_cursor(&mut self, _cursor_type: KiCursor) -> HeaderResult<WxStockCursor> {
-        // UNPORTED(common.gal.application.ui.p001): CURSOR_STORE::GetStockCursor
-        unported("CURSOR_STORE::GetStockCursor", COMMON_GAL_UNIT)
-    }
 }

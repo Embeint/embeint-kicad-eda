@@ -37,7 +37,9 @@ jobs:
   rust-port:
     if: github.event_name != 'workflow_dispatch' || !inputs.migrate_resistor_sse2
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # The clean workspace/oracle build plus all unit corpora outgrew 35 minutes.
+    # Keep a finite job limit; each corpus process still has its own deadline.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -164,9 +166,12 @@ jobs:
         run: |
           strict=()
           if test "$PHASE0_REQUIRED" = true; then strict=(--require-phase0); fi
+          # Each process runs a complete unit corpus; image scaling exceeds the
+          # runner's default 60-second budget in debug builds.
           /usr/bin/python3 port/tools/check_goldens_policy.py --ci \
             --runner "$PWD/rust/target/debug/kicad-difftest" \
             --oracle "$HOME/kicad-port/oracle-build/kicad-oracle" \
+            --timeout-secs 300 \
             --reports difftest-reports "${strict[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

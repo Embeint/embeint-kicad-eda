@@ -13,5 +13,7 @@ publish.workspace = true
 kicad-common = { path = "../kicad-common" }
 kicad-font = { path = "../kicad-font" }
 kicad-gal = { path = "../kicad-gal" }
+# LINE_STYLE (include.application.thin.replacement.p004).
+kicad-include-thin = { path = "../kicad-include-thin" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
 kicad-math = { path = "../kicad-math" }

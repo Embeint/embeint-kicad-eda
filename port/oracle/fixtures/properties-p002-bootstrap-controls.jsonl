@@ -1,0 +1,8 @@
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-zero", "input": {"op": "bootstrap_instance", "calls": 0}}, "error": {"kind": "invalid_input", "message": "integer out of range"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-nine", "input": {"op": "bootstrap_instance", "calls": 9}}, "error": {"kind": "invalid_input", "message": "integer out of range"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-float", "input": {"op": "bootstrap_instance", "calls": 1.0}}, "error": {"kind": "invalid_input", "message": "integer out of range"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-negative", "input": {"op": "bootstrap_instance", "calls": -1}}, "error": {"kind": "invalid_input", "message": "integer out of range"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-string", "input": {"op": "bootstrap_instance", "calls": "1"}}, "error": {"kind": "invalid_input", "message": "integer out of range"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-missing", "input": {"op": "bootstrap_instance"}}, "error": {"kind": "invalid_input", "message": "unexpected or missing field"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-extra", "input": {"op": "bootstrap_instance", "calls": 1, "x": 1}}, "error": {"kind": "invalid_input", "message": "unexpected or missing field"}}
+{"request": {"unit": "include.properties.application.ui.p002", "case": "control-bootstrap-op-number", "input": {"op": 1, "calls": 1}}, "error": {"kind": "invalid_input", "message": "expected op string"}}

@@ -263,8 +263,8 @@ pub fn view_fixture() -> Result<View, ViewError> {
         max_scale: 50000.0,
         mirror_x: false,
         mirror_y: false,
-        layer_visibility_cache: BaseSet::new(2048)?,
-        layer_cached_flag_cache: BaseSet::new(2048)?,
+        layer_visibility_cache: BaseSet::new(2048).map_err(ViewError::from)?,
+        layer_cached_flag_cache: BaseSet::new(2048).map_err(ViewError::from)?,
         layer_caches_stale: true,
         painter: None,
         gal: None,
@@ -404,7 +404,7 @@ fn apply_state(view: &mut View, state: &Value) -> Result<(), String> {
                 .filter(|&p| p < 2048)
                 .ok_or("invalid layer")?;
             view.layer_visibility_cache
-                .set(pos, true)
+                .assign(pos as u64, true)
                 .map_err(|_| "invalid layer")?;
         }
     }
@@ -474,7 +474,7 @@ fn snapshot(view: &View, report: &[i32]) -> Value {
             }),
         })
         .collect();
-    let cache: Vec<usize> = (0..view.layer_visibility_cache.size())
+    let cache: Vec<u64> = (0..view.layer_visibility_cache.size())
         .filter(|&i| view.layer_visibility_cache.get(i).unwrap_or(false))
         .collect();
     let ordered_id = |key: Option<&i32>| match key.and_then(|k| view.layers.get(k)) {
@@ -684,7 +684,7 @@ fn view_step(view: &mut View, step: &Value, rec: &mut Recorder) -> Result<Value,
             if name == "is_layer_visible" {
                 json!(view.is_layer_visible(key)?)
             } else {
-                if usize::try_from(key).map_or(true, |k| k >= view.layer_visibility_cache.size()) {
+                if u64::try_from(key).map_or(true, |k| k >= view.layer_visibility_cache.size()) {
                     return Err(UNDEFINED.into());
                 }
                 json!(view.is_layer_visible_cached(key)?)

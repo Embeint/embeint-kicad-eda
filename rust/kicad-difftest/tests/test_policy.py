@@ -31,6 +31,7 @@ class FakeRunner:
 
     def __init__(self, root, behaviour=None):
         self.root, self.behaviour, self.calls = root, behaviour or {}, []
+        self.timeouts = []
 
     def __call__(self, args, **kwargs):
         if args[0] != "runner":
@@ -39,6 +40,7 @@ class FakeRunner:
         uid = args[args.index("--unit") + 1]
         report_path = Path(args[args.index("--report") + 1])
         self.calls.append((uid, action, partial))
+        self.timeouts.append(args[args.index("--timeout-secs") + 1])
         behaviour = self.behaviour.get(uid, {})
         lines = (self.root / "port/cases" / f"{uid}.jsonl").read_text(encoding="utf-8").splitlines()
         cases = [json.loads(line)["case"] for line in lines]
@@ -136,11 +138,41 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(report["live_green_units"], 0 if layer else 3)
                 self.assertEqual(runner.calls, [(uid, "check", False) for uid in ("a", "b", "c")])
 
-    def run_ci(self, root, behaviour=None, required=False):
+    def run_ci(self, root, behaviour=None, required=False, timeout_secs=60):
         runner = FakeRunner(root, behaviour)
         with mock.patch.object(POLICY.subprocess, "run", side_effect=runner):
-            POLICY.ci(root, Path("runner"), Path("oracle"), root / "reports", required)
+            POLICY.ci(root, Path("runner"), Path("oracle"), root / "reports", required,
+                      timeout_secs)
         return runner, json.loads((root / "reports/phase0.json").read_text(encoding="utf-8"))
+
+    def test_process_budget_preserves_strict_and_partial_gate_accounting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = policy_root(directory)
+            for uid in ("a", "b", "c"):
+                write_unit(root, uid, "green")
+            write_unit(root, "p", "partial", cases=("x", "y"))
+            for seconds in (60, 300):
+                with self.subTest(seconds=seconds):
+                    runner, summary = self.run_ci(
+                        root, {"p": {"defer": {"y": "a"}}}, required=True,
+                        timeout_secs=seconds)
+                    self.assertEqual(runner.timeouts, [str(seconds)] * 4)
+                    self.assertEqual(summary["process_timeout_secs"], seconds)
+                    self.assertEqual(summary["phase0"], "COMPLETE")
+                    self.assertEqual(summary["live_green_units"], 3)
+                    self.assertEqual(summary["partial_deferred_cases"], 1)
+                    self.assertEqual(summary["units"]["p"]["compared"], 1)
+
+    def test_process_budget_refuses_nonpositive_noninteger_or_unbounded_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = policy_root(directory)
+            for seconds in (0, -1, True, 1.5, 2**64):
+                with self.subTest(seconds=seconds), \
+                        mock.patch.object(POLICY.subprocess, "run") as run:
+                    with self.assertRaisesRegex(ValueError, "positive 64-bit integer"):
+                        POLICY.ci(root, Path("runner"), Path("oracle"), root / "reports",
+                                  False, seconds)
+                    run.assert_not_called()
 
     def test_partial_mode_follows_only_the_declared_partial_record(self):
         with tempfile.TemporaryDirectory() as directory:

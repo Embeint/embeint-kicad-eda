@@ -50,4 +50,11 @@ SOURCE_PATHS = (
     "thirdparty/expected",
     "common/gal/gal_display_options.cpp",
     "common/page_info.cpp", "thirdparty/magic_enum",
+    "common/gal/bitmap_texture.cpp", "common/gal/cursors.cpp", "resources/bitmaps_png/cursors",
+    "common/stroke_params.keywords",
+    "common/api/serializable.cpp",
+    "thirdparty/json_schema_validator", "common/json_schema_validator.cpp",
+    "common/libraries/library_manager.cpp", "thirdparty/thread-pool",
+    "common/eda_item.cpp", "common/eda_group.h",
+    "common/array_axis.cpp", "common/array_options.cpp", "common/increment.cpp",
 )

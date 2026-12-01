@@ -99,6 +99,48 @@ def verify_reader_generated(build, source):
     return {"arguments": arguments, "files_sha256": files}
 
 
+INCLUDE_THIN_P004_SHIM = "shims/include_thin_p004.cpp"
+STROKE_PARAMS_GENERATED = "stroke-params-generated"
+STROKE_PARAMS_GENERATED_FILES = ("stroke_params_lexer.h", "stroke_params_keywords.cpp")
+
+
+def verify_stroke_params_generated(build, source):
+    """Regenerate STROKE_PARAMS_LEXER with the pinned generator and make_lexer_export's
+    arguments, comparing every output byte."""
+    arguments = ["cmake", "-Denum=STROKEPARAMS_T",
+                 "-DinputFile=" + str(source / "common/stroke_params.keywords"),
+                 "-DoutHeaderFile=stroke_params_lexer.h",
+                 "-DoutCppFile=stroke_params_keywords.cpp",
+                 "-DexportMacro=KICOMMON_API", "-DexportMacroInclude=kicommon.h",
+                 "-P", str(source / "cmake/BuildSteps/TokenList2DsnLexer.cmake")]
+    files = {}
+    with tempfile.TemporaryDirectory() as directory:
+        subprocess.run(arguments, cwd=directory, check=True, capture_output=True)
+        for name in STROKE_PARAMS_GENERATED_FILES:
+            actual = build / STROKE_PARAMS_GENERATED / name
+            if actual.read_bytes() != (Path(directory) / name).read_bytes():
+                raise ValueError("Generated stroke params lexer differs from pinned generator: " + name)
+            files[str(actual)] = sha(actual)
+    return {"arguments": arguments, "files_sha256": files}
+
+
+def check_include_thin_p004(commands, build, source, overlay):
+    """The include/richio.h, stroke_params.h, stroke_params_parser.h and template_fieldnames.h
+    adapter, when compiled, includes the pinned generator's stroke_params_keywords.cpp (never
+    compiled on its own), and both generated files are regenerated and byte-compared."""
+    shim = overlay / INCLUDE_THIN_P004_SHIM
+    compiled = any(Path(entry["file"]) == shim and any(
+        "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+        for entry in commands)
+    if any(Path(entry["file"]).name in STROKE_PARAMS_GENERATED_FILES for entry in commands):
+        raise ValueError("stroke_params_keywords.cpp is compiled only through the include thin adapter")
+    if not compiled:
+        return None
+    if "#include <stroke_params_keywords.cpp>" not in shim.read_text(encoding="utf-8"):
+        raise ValueError("include thin adapter does not include the generated keyword tables")
+    return verify_stroke_params_generated(build, source)
+
+
 def check_reader_reference(commands, link_commands, source, build):
     required = {source / path for path in (
         "pcb_calculator/datafile_read_write.cpp", "common/dsnlexer.cpp",
@@ -234,6 +276,57 @@ def check_properties_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual properties-reference archive")
 
 
+EDA_ITEM_REFERENCE_SOURCES = ("common/eda_item.cpp",)
+
+
+def check_eda_item_reference(commands, link_commands, source):
+    """Require the unchanged pinned common/eda_item.cpp, a reference dependency whose static
+    initialiser registers EDA_ITEM with the property system, compiled in its own archive and
+    linked whole into kicad-oracle (nothing references the object, so a normal archive link
+    would drop it and its initialiser)."""
+    required = {source / path for path in EDA_ITEM_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/eda-item-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual eda-item-reference compilation: " + repr(required ^ compiled))
+    # CMake's WHOLE_ARCHIVE feature: -Wl,--push-state,--whole-archive <archive> -Wl,--pop-state.
+    if not any("-o kicad-oracle " in command and "--whole-archive" in command
+               and "libeda-item-reference.a" in command for command in link_commands):
+        raise ValueError("Oracle does not link the whole eda-item-reference archive")
+
+
+PROPERTIES_BASELINE_TARGETS = {
+    # The properties bootstrap executable: the driver, the subset registry and its adapter only.
+    "oracle-properties-bootstrap": ("main.cpp", "protocol.cpp", "registry.cpp",
+                                    "properties_baseline/properties_p002_bootstrap.cpp",
+                                    "properties_baseline/instance_guard.cpp"),
+    # The registry-baseline probe: the include/properties adapters and the probe registration.
+    "oracle-properties-probe": ("main.cpp", "protocol.cpp", "registry.cpp",
+                                "shims/properties_p002.cpp", "shims/properties_p001.cpp",
+                                "properties_baseline/properties_baseline_probe.cpp"),
+}
+
+
+def check_properties_baseline(commands, bootstrap_link, overlay):
+    """Require the properties bootstrap and probe executables to compile exactly their sources,
+    each with the subset registry, and the bootstrap to link the properties foundation and no
+    source that registers a class at static initialisation (bootstrap_link: its ninja commands)."""
+    for target, sources in PROPERTIES_BASELINE_TARGETS.items():
+        entries = [entry for entry in commands if any(
+            "CMakeFiles/" + target + ".dir/" in token for token in entry["arguments"])]
+        compiled = {Path(entry["file"]) for entry in entries}
+        required = {overlay / path for path in sources}
+        if compiled != required:
+            raise ValueError("Unexpected " + target + " compilation: " + repr(required ^ compiled))
+        if not all("-DORACLE_SUBSET_REGISTRY" in entry["arguments"] for entry in entries):
+            raise ValueError(target + " must compile with the subset registry")
+    final = [command for command in bootstrap_link if "-o oracle-properties-bootstrap " in command]
+    if len(final) != 1 or "libproperties-reference.a" not in final[0]:
+        raise ValueError("The properties bootstrap must link the actual properties-reference archive")
+    if any(name in final[0] for name in ("libeda-item-reference.a", "--whole-archive")):
+        raise ValueError("The properties bootstrap must not link a class-registering source")
+
+
 PAGE_INFO_REFERENCE_SOURCES = ("common/page_info.cpp",)
 INCLUDE_UI_P010_UNREACHABLE = "reference/printout_unreachable.cpp"
 
@@ -254,6 +347,78 @@ def check_page_info_reference(commands, link_commands, source, overlay):
     if not any("-o kicad-oracle" in command and "libpage-info-reference.a" in command
                for command in link_commands):
         raise ValueError("Oracle does not link the actual page-info-reference archive")
+
+
+COMMON_GAL_REFERENCE_SOURCES = ("common/gal/bitmap_texture.cpp",)
+COMMON_GAL_CURSOR_SOURCES = ("common/gal/cursors.cpp",)
+COMMON_GAL_PGM_DEFERRED = "reference/common_gal_pgm_deferred.cpp"
+
+
+def check_common_gal_reference(commands, link_commands, source, overlay):
+    """Require the unchanged pinned bitmap_texture.cpp of the common/gal adapter, compiled and
+    linked, and with the wxgtk application ui adapter (which defines the genuine
+    IsStockCursorOk) the unchanged pinned cursors.cpp beside only the fail-closed Pgm()."""
+    def compiled_in_oracle(path):
+        return any(Path(entry["file"]) == path and any(
+            "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+            for entry in commands)
+
+    required = {source / path for path in COMMON_GAL_REFERENCE_SOURCES}
+    if compiled_in_oracle(overlay / WXGTK_UI_SHIM):
+        required |= {source / path for path in COMMON_GAL_CURSOR_SOURCES}
+        required.add(overlay / COMMON_GAL_PGM_DEFERRED)
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/common-gal-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual common-gal-reference compilation: " + repr(required ^ compiled))
+    if "throw COMMON_GAL_PGM_DEFERRED" not in (overlay / COMMON_GAL_PGM_DEFERRED).read_text(
+            encoding="utf-8"):
+        raise ValueError("common_gal_pgm_deferred.cpp must fail closed")
+    if not any("-o kicad-oracle" in command and "libcommon-gal-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual common-gal-reference archive")
+
+
+SERIALIZABLE_REFERENCE_SOURCES = ("common/api/serializable.cpp",)
+
+
+def check_serializable_reference(commands, link_commands, source):
+    """Require the unchanged pinned serializable.cpp of the include/api adapter (SERIALIZABLE's
+    key function, so its vtable and typeinfo), compiled and linked."""
+    required = {source / path for path in SERIALIZABLE_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/serializable-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual serializable-reference compilation: " + repr(required ^ compiled))
+    if not any("-o kicad-oracle" in command and "libserializable-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual serializable-reference archive")
+
+
+LIBRARY_MANAGER_REFERENCE_SOURCES = ("common/libraries/library_manager.cpp",)
+LIBRARY_MANAGER_UNREACHABLE = "reference/library_manager_unreachable.cpp"
+
+
+def check_library_manager_reference(commands, link_commands, source, overlay):
+    """Require the unchanged pinned library_manager.cpp of the include/libraries library_manager.h
+    adapter (the genuine LIBRARY_MANAGER and LIBRARY_MANAGER_ADAPTER constructors, destructors and
+    vtable), with only the fail-closed Pgm(), SETTINGS_MANAGER::Prj() and
+    ExpandEnvVarSubstitutions beside it, compiled and linked."""
+    required = {source / path for path in LIBRARY_MANAGER_REFERENCE_SOURCES}
+    required.add(overlay / LIBRARY_MANAGER_UNREACHABLE)
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/library-manager-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual library-manager-reference compilation: " + repr(required ^ compiled))
+    if (overlay / LIBRARY_MANAGER_UNREACHABLE).read_text(encoding="utf-8").count("std::abort()") != 3:
+        raise ValueError("library_manager_unreachable.cpp must fail closed")
+    if any(Path(entry["file"]) == source / LIBRARY_MANAGER_REFERENCE_SOURCES[0] and not any(
+            "CMakeFiles/library-manager-reference.dir/" in token for token in entry["arguments"])
+            for entry in commands):
+        raise ValueError("library_manager.cpp is compiled only by library-manager-reference")
+    if not any("-o kicad-oracle" in command and "liblibrary-manager-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual library-manager-reference archive")
 
 
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
@@ -339,7 +504,8 @@ def audit(build, source, overlay):
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                       "page-info-reference", "kicad-oracle"):
+                       "page-info-reference", "common-gal-reference", "serializable-reference",
+                       "library-manager-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -350,7 +516,8 @@ def audit(build, source, overlay):
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                   "page-info-reference", "kicad-oracle"}:
+                   "page-info-reference", "common-gal-reference", "serializable-reference",
+                       "library-manager-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -371,9 +538,20 @@ def audit(build, source, overlay):
     check_kiplatform_wxgtk_reference(commands, link_commands, source, overlay)
     check_io_base_reference(commands, link_commands, source)
     check_page_info_reference(commands, link_commands, source, overlay)
+    check_serializable_reference(commands, link_commands, source)
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
+    check_eda_item_reference(commands, link_commands, source)
+    bootstrap_link = subprocess.check_output(
+        ["ninja", "-C", str(build), "-t", "commands", "oracle-properties-bootstrap"],
+        text=True).splitlines()
+    for command in bootstrap_link:
+        check_flags(shlex.split(command))
+    check_properties_baseline(commands, bootstrap_link, overlay)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
+    check_common_gal_reference(commands, link_commands, source, overlay)
+    stroke_params_generated = check_include_thin_p004(commands, build, source, overlay)
+    check_library_manager_reference(commands, link_commands, source, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {
@@ -391,6 +569,7 @@ def audit(build, source, overlay):
         "cmake_version": subprocess.check_output(["cmake", "--version"], text=True).strip(),
         "compile_commands": commands, "build_commands": link_commands,
         "reader_generated": generated,
+        "stroke_params_generated": stroke_params_generated,
         "config_h_sha256": sha(build / "config.h"),
         "floating_point": {"contract": "off", "fast_math": False},
         "system_libraries": "wxWidgets, C/C++ runtimes and libm are distribution binaries; not rebuilt",

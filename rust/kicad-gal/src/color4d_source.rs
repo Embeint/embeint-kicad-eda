@@ -435,7 +435,7 @@ fn to_channel(x: f64, operation: &'static str) -> GalResult<u8> {
 }
 
 /// `KiROUND( value )` (an `int`, not quiet) with `log` as its overflow host.
-fn ki_round(value: f64, log: &dyn KimathLog) -> GalResult<i32> {
+pub(crate) fn ki_round(value: f64, log: &dyn KimathLog) -> GalResult<i32> {
     ki_round_with::<f64, i32>(value, false, log).map_err(|error| match error {
         VectorDomainError::Unported { upstream, unit } => GalError::Unported { upstream, unit },
         _ => GalError::Undefined {

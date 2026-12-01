@@ -9,9 +9,9 @@ Unit `include.properties.application.ui.p002`: `include/properties/property_mgr.
 
 | Upstream | Rust | Body | Evidence |
 | --- | --- | --- | --- |
-| `PROPERTY_MANAGER::Instance()` | `PropertyManagerSlot::instance` | function-local static: constructed once, the same object after | `instance-*` (8) compared |
-| `PROPERTY_MANAGER()` (private) | `PropertyManager::new` | `m_dirty( false )`, `m_managedCommit( nullptr )`, `m_nextListenerHandle = 0`, empty maps | read through accessors; `instance-*` compared |
-| `void* TypeCast( void*, TYPE_ID, TYPE_ID ) const` | `PropertyManager::type_cast_mut` | forwards to the const `TypeCast` (deferred) | `type-cast-*` (30) deferred |
+| `PROPERTY_MANAGER::Instance()` | `PropertyManagerSlot::instance` | function-local static: constructed once, the same object after | `instance-*` (8: identity and the calls' deltas, relative to the registry baseline) compared |
+| `PROPERTY_MANAGER()` (private) | `PropertyManager::new` | `m_dirty( false )`, `m_managedCommit( nullptr )`, `m_nextListenerHandle = 0`, empty maps | read through accessors; `bootstrap-instance-*` (8) compared against `oracle-properties-bootstrap` (`compare_bootstrap.py`) |
+| `void* TypeCast( void*, TYPE_ID, TYPE_ID ) const` | `PropertyManager::type_cast_mut` | forwards to the const `TypeCast` (deferred) | `type-cast-*` (30) deferred; the reply also states `base_registered` (`has_class`) |
 | `PROPERTY_LISTENER_SUBSCRIPTION()` | `PropertyListenerSubscription::new` | `m_type = 0`, `m_handle = 0` | `subscription-*` (83) compared |
 | `PROPERTY_LISTENER_SUBSCRIPTION( TYPE_ID, HANDLE )` | `with_handle` | stores both | compared |
 | `PROPERTY_LISTENER_SUBSCRIPTION( && )` | `move_from` | copies both, clears only `aOther.m_handle` | compared |
@@ -41,6 +41,15 @@ incomplete types, fundamentals, `std::optional`, wx types and an anonymous-names
 180 `hash-bytes-*`/`hash-class-*` cases (lengths 0 to 256, four seeds, 38 KiCad class names)
 compare exactly. `TYPE_ID` is `u64`, so wasm32 computes the same values. Values on other C++
 implementations are implementation-defined and not modelled.
+
+## Registry baseline
+
+The shared oracle keeps KiCad's static initialisers and links the pinned `common/eda_item.cpp`,
+which registers `EDA_ITEM` with the singleton, so `instance`, `subscription` and `type_cast` run
+in forked children of the initialised oracle and report only request-local effects and named
+lookups; the absolute constructor state is the `bootstrap_instance` requests, compared against
+the separate bootstrap executable. Rust gives every request its own `PropertyManagerSlot`. See
+`port/findings/properties-baseline-harness.md`.
 
 ## Rust shape of the registry
 

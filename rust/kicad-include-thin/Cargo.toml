@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-include-thin"
+description = "Portable port of KiCad's thin-replacement include headers: richio.h, stroke_params.h, stroke_params_parser.h and template_fieldnames.h"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The accepted COLOR4D (include.gal.application.ui.p001, common.gal.application.ui.p001).
+kicad-gal = { path = "../kicad-gal" }
+# The accepted `_()` translation boundary (libs.kiplatform.include.application.ui.p001).
+kicad-kiplatform = { path = "../kicad-kiplatform" }
+# The accepted minimum wxString co-port (libs.core.include.core.application.thin.replacement.p001).
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+# The accepted SHAPE and VECTOR2I (libs.kimath).
+kicad-math = { path = "../kicad-math" }

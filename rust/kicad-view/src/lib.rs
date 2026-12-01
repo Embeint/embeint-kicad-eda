@@ -194,6 +194,24 @@ impl From<VectorDomainError> for ViewError {
     }
 }
 
+impl From<kicad_include_base::Error> for ViewError {
+    /// A `BASE_SET` refusal: an access outside its storage is undefined, an allocation the
+    /// host cannot make is a resource limit (and a deferral keeps its owner).
+    fn from(value: kicad_include_base::Error) -> Self {
+        match value {
+            kicad_include_base::Error::Unported { upstream, unit } => {
+                Self::Unported { upstream, unit }
+            }
+            kicad_include_base::Error::Undefined { .. } => Self::Undefined {
+                operation: "BASE_SET::operator[] out of range",
+            },
+            kicad_include_base::Error::ResourceLimit { .. } => Self::ResourceLimit {
+                operation: "BASE_SET( size_t size )",
+            },
+        }
+    }
+}
+
 impl From<kicad_rtree::Error> for ViewError {
     fn from(value: kicad_rtree::Error) -> Self {
         match value {

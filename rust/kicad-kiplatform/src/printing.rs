@@ -70,11 +70,18 @@ impl PrintResult {
 
 /// A message id the header passes to `_()`: a narrow ASCII string literal.
 ///
-/// Only this module creates them, from the literals of the pinned header.
+/// They are created only from the ASCII literals of pinned headers: this module's, and other
+/// headers' `_()` literals through [`Msgid::new`] (`include/stroke_params.h`'s style labels).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Msgid(&'static str);
 
 impl Msgid {
+    /// The message id of `_( text )` for another header's literal (`text` is ASCII, as every
+    /// KiCad message id is).
+    pub const fn new(text: &'static str) -> Self {
+        Self(text)
+    }
+
     /// The literal's text.
     pub const fn as_str(self) -> &'static str {
         self.0

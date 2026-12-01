@@ -20,10 +20,13 @@
 //!   predicates, `IsA` and `dyn_cast`); its `mirror.h` bodies are in `kicad_math::mirror`;
 //! * unit `libs.core.include.core.application.ui.p001`: the UI-class `libs/core/include/core`
 //!   header bodies (`kicad_algo.h`'s `alg` templates, `MULTIVECTOR` with its iterators, the
-//!   `raii.h` guards over a host `wxWindow`, and `UTF8`'s inline members with typed deferrals for
-//!   those `utf8.cpp` defines); its `json_serializers.h` bodies need the accepted wx UTF-8 encoder
-//!   and are in `kicad_core_json`, so this crate stays free of the `kicad-math` closure the
-//!   geometry sources that use `alg` live in.
+//!   `raii.h` guards over a host `wxWindow`, and `UTF8`'s inline members); its
+//!   `json_serializers.h` bodies need the accepted wx UTF-8 encoder and are in `kicad_core_json`,
+//!   so this crate stays free of the `kicad-math` closure the geometry sources that use `alg`
+//!   live in;
+//! * unit `libs.core.application.ui.p001`: `libs/core/utf8.cpp`'s `UTF8::uni_forward` and
+//!   `IsUTF8` ([`utf8_source`]); its members that convert through wxWidgets or write to a
+//!   `std::ostream` are in `kicad_core_utf8`, for the same reason.
 //!
 //! The crate has no filesystem, clock, thread or global state. Time is supplied by
 //! the host through [`profile::RunningClock`] and [`profile::ChronoClock`]; observable
@@ -50,6 +53,7 @@ pub mod typeinfo;
 pub mod ui_header;
 pub mod union_find;
 pub mod utf8;
+pub mod utf8_source;
 pub mod version_compare;
 
 /// The unit record's `rust_module`: the four ported source files of the unit.
