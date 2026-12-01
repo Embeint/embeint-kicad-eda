@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-include-settings"
+description = "Portable port of KiCad's include/settings application headers: JSON_SETTINGS, APP_SETTINGS_BASE, COLOR_SETTINGS, COMMON_SETTINGS, ENV_VAR_ITEM and their layouts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# KIGFX::COLOR4D and KIGFX::CROSS_HAIR_MODE (accepted common.gal and include.gal units).
+kicad-gal = { path = "../kicad-gal" }
+# wxString of the pinned wchar_t build.
+kicad-map-helpers = { path = "../kicad-map-helpers" }

@@ -93,6 +93,7 @@ void RegisterIncludeApiP001( REGISTRY& aRegistry );
 void RegisterIncludePureP003( REGISTRY& aRegistry );
 void RegisterLibraryManagerP001( REGISTRY& aRegistry );
 void RegisterIncludePureP001( REGISTRY& aRegistry );
+void RegisterIncludeSettingsP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -208,6 +209,7 @@ REGISTRY MakeRegistry()
     RegisterIncludePureP003( registry );
     RegisterLibraryManagerP001( registry );
     RegisterIncludePureP001( registry );
+    RegisterIncludeSettingsP001( registry );
     return registry;
 }
 #endif
