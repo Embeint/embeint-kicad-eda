@@ -37,7 +37,9 @@ jobs:
   rust-port:
     if: github.event_name != 'workflow_dispatch' || !inputs.migrate_resistor_sse2
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # The clean workspace/oracle build plus all unit corpora outgrew 35 minutes.
+    # Keep a finite job limit; each corpus process still has its own deadline.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
