@@ -40,6 +40,38 @@ stores a `const char*` (`PKc`), and a `std::any` argument replaces the stored `s
 instead of nesting, so an empty `std::any` gives `type()` = `typeid( void )` and
 `HasPropertyOfType<void>` true. Both are public cases.
 
+## Copies of the stored value
+
+The accessors copy and move the value type as GCC 13.3 compiles them (C++20), and the port makes
+the same copies (`CopyConstructible::copy`, whose error propagates):
+
+- `SetProperty( key, T&& )` with an rvalue: `any::operator=( T&& )` move-constructs the value
+  into a new `std::any` and transfers it; no copy. The port takes the value by move.
+- `GetProperty<T>`: `any_cast<T>( const any& )` is `static_cast<T>( *__p )`, one copy into a
+  prvalue; the returned `std::optional<T>` is constructed from it through `optional( U&& )`, a
+  move that no elision rule permits removing.
+- `GetPropertyOr`: `auto aValue = GetProperty<T>( aKey )` is elided, and `return *aValue;`
+  copies again. `*aValue` is not an id-expression, so it is neither implicitly moved nor
+  NRVO-eligible: two copies when the key holds a `T`. The default is `std::forward`ed (moved);
+  a missing key or another type copies nothing. An earlier revision of the port returned
+  `GetProperty`'s value directly and missed the second copy (independent review of
+  `58d3c3b497`).
+- `PROPERTY_MIXIN`'s `GetProperty` and `GetPropertyOr` return the holder's prvalue, which is
+  guaranteed elision: the same copies as the holder.
+- The holder's copy constructor and copy assignment copy each stored value once (`_M_assign`
+  with `_AllocNode` or `_ReuseOrAllocNode`, which destroys and copy-constructs the reused
+  node's pair); its moves transfer the nodes. `GetKeys`, `GetPropertyType`, `HasProperty` and
+  `HasPropertyOfType` copy no value.
+
+The moves are not modelled: they have no observable effect for the types the port supports
+(scalars, `std::string`, `const char*`, `std::any` and values with a defaulted move
+constructor). Three public cases (`property-copies-holder`, `property-copies-mixin` and
+`property-copies-any`) store a value whose copy constructor increments a counter of the request
+(the adapters' `COUNTED` and `Counted`) and read it after every `GetProperty` and
+`GetPropertyOr` (found, missing, other type) through the holder, the mixin directly and both
+`GetPropertyHolder()` overloads, inside a `std::any`, and after copies, copy assignments and
+moves.
+
 ## Undefined evaluations
 
 - `ORIGIN_TRANSFORMS`'s protected static templates on `int` and `long long`: a signed overflow of
@@ -74,6 +106,11 @@ that must match each exactly once, else configuration fails) and the probe defin
 include guard before including `pcb_display_options.h` unchanged. The enumerations are minimum
 co-ports in Rust, recorded in the owner `include.project.application.ui.p001`.
 
+The review of `58d3c3b497` suggested installing `libglm-dev` and including the genuine
+`board_project_settings.h`. The probe is compiled into the shared `kicad-oracle`, so every live
+workflow that builds it would need the package, and the header also needs `common/` on the
+include path; the byte-for-byte extraction is kept.
+
 ## POLICY_CURL_SSL_REVOKE ownership
 
 The enumeration was a minimum co-port in `kicad_kiplatform::policy` for
@@ -101,7 +138,7 @@ wx 3.2.9; hosted CI uses glibc 2.39 / wx 3.2.4):
 | Family | Cases | Outcome |
 | --- | --- | --- |
 | `origin_static` | 283 | exact |
-| `property` | 55 | exact |
+| `property` | 58 | exact |
 | `origin` (recording host) | 48 | exact |
 | `r_divider_eq` | 33 | exact |
 | `default_args` | 14 | exact |
@@ -110,9 +147,9 @@ wx 3.2.9; hosted CI uses glibc 2.39 / wx 3.2.4):
 | `constants`, `defaults` | 2 | exact |
 | `origin` (base class) | 12 | deferred to `common.application.ui.p029` |
 
-465 cases, 453 compared exactly, 12 deferred, 0 failures. 91 controls refused identically by
-both programs: 30 `origin_static` overflows and 11 undefined property steps, and 50 malformed
-requests. Import-free wasm32 replays every case and control. The unit is partial (the base
+468 cases, 456 compared exactly, 12 deferred, 0 failures. 93 controls refused identically by
+both programs: 30 `origin_static` overflows and 11 undefined property steps, and 52 malformed
+requests. The first 465 cases and 91 controls are those of the first revision, byte for byte. Import-free wasm32 replays every case and control. The unit is partial (the base
 `ORIGIN_TRANSFORMS` bodies are reached), so there is no golden.
 
 ## Limits
