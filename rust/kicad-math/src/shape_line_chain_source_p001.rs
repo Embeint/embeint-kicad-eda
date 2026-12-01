@@ -256,13 +256,13 @@ fn position(n: i64, len: usize) -> ShapeResult<usize> {
         .ok_or(ShapeError::Undefined)
 }
 
-/// The implicit `double -> int` conversion: truncation, undefined for a NaN or outside `int`.
 /// An int count passed to a C++ vector size parameter. A negative count converts to a
 /// size_t beyond vector::max_size(), throwing a defined length/resource exception.
 fn allocation_size(value: i32) -> ShapeResult<usize> {
     usize::try_from(value).map_err(|_| ShapeError::Allocation)
 }
 
+/// The implicit `double -> int` conversion: truncation, undefined for a NaN or outside `int`.
 fn to_int(value: f64) -> ShapeResult<i32> {
     let t = value.trunc();
     if t.is_nan() || !(-2_147_483_648.0..2_147_483_648.0).contains(&t) {

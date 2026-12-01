@@ -38,7 +38,9 @@ error-carrier co-ports; unit notes name them and retain the original C++ body ow
 The existing ReservePoints LengthError/BadAlloc API remains unchanged.
 
 Modeled arc capacity is computed locally, storage is reserved, and only then is capacity
-committed. A failed valid reservation retains prior capacity and storage. The safe unit regression
+committed. Negative int counts passed to vector size operations are defined length/resource
+failures rather than Undefined or a silent zero-sized success; signed overflow in the preceding
+closest-box arithmetic remains Undefined. A failed valid reservation retains prior capacity and storage. The safe unit regression
 checks the reservation boundary, capacity, point/shape/bbox state, capacity-overflow failure and a
 subsequent successful growth. A temporary native-only allocator fault probe independently checks:
 
@@ -80,7 +82,8 @@ byte, including both shape_line_chain.cpp and shape_line_chain.h.
 | Overlay export revision | `e5809a49d0821de6f9ddbbe168e1a15a0c991ad5` |
 | Manifest SHA-256 | `e981cfc8ebdeba5e4cb367eee195d7ba5ebd8d35698419ea4fb875c32ad8d7bd` |
 | Actual oracle ELF SHA-256 | `b3d701eee811793045e44c918196de4d26d600dd13d46fa6086deb7220f22d47` |
-| Environment launcher SHA-256 | `b6e7bec1f63cb6270f892b283ad9e973b816b53e10a2574431348ef925226324` |
+| Initial raw-build launcher SHA-256 | `b6e7bec1f63cb6270f892b283ad9e973b816b53e10a2574431348ef925226324` |
+| Final replay launcher SHA-256 | `720276692f46b9fc813736044fb0952b778cd14315a7e85b7b2d23942123c899` |
 | Raw AND compiled cpp SHA-256 | `35e4eb44a585ddd211a59dc8fa890bd628281ea2ea3b6a07c107cf9e067db2a8` |
 | Raw AND compiled header SHA-256 | `1f4e0ebe6ba381ca02f518bef65ac7dba33a22e463d80be74d3ff88dbedd6ff5` |
 
@@ -92,9 +95,10 @@ diagnostic** evidence. Hosted GCC13/glibc2.39/wx3.2.4 reference validation is st
 
 ## Fresh validation
 
-Runtime bodies at `ceaf008e5e` include the corrected comparator/resource/copy behavior. Later
+Runtime bodies at `34a1821b8b` include the corrected comparator/resource/copy and vector-count behavior. Later
 changes are documentation, co-port notes and unit-local export validation. The oracle overlay and
-its exact revision above are recorded separately: its C++ sources, registry, CMake and audit are
+its exact revision above are recorded separately. The final Rust replays execute that preserved genuine ELF using the final
+launcher recorded above; they do not recompile or relabel it. Its C++ sources, registry, CMake and audit are
 unchanged, while three new control rows were subsequently added to the external fixture. Those
 389 controls are freshly executed against that binary; the export revision is not replaced with
 the published head. All 29 CTests pass. All four new native reports pass verify_report with no
