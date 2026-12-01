@@ -35,7 +35,7 @@ fn public_cases_succeed_or_defer_to_the_actual_owner() {
             }
         }
     }
-    assert_eq!((ok, assertions, polygonization), (3233, 407, 46));
+    assert_eq!((ok, assertions, polygonization), (3240, 407, 46));
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn controls_preserve_refusals_and_deferral_first_order(
         assert_eq!(reply["case"], control["request"]["case"]);
         count += 1;
     }
-    assert_eq!((count, deferred), (386, 44));
+    assert_eq!((count, deferred), (389, 44));
     Ok(())
 }
 
