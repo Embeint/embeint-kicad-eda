@@ -88,6 +88,7 @@ void RegisterShapeLineChainSourceP002( REGISTRY& aRegistry );
 void RegisterPreviewItemsP001( REGISTRY& aRegistry );
 void RegisterPropertiesP001( REGISTRY& aRegistry );
 void RegisterCoreUtf8P001( REGISTRY& aRegistry );
+void RegisterIncludeThinP004( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -185,6 +186,7 @@ REGISTRY MakeRegistry()
     RegisterPreviewItemsP001( registry );
     RegisterPropertiesP001( registry );
     RegisterCoreUtf8P001( registry );
+    RegisterIncludeThinP004( registry );
     return registry;
 }
 

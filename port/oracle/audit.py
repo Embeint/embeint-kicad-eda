@@ -99,6 +99,48 @@ def verify_reader_generated(build, source):
     return {"arguments": arguments, "files_sha256": files}
 
 
+INCLUDE_THIN_P004_SHIM = "shims/include_thin_p004.cpp"
+STROKE_PARAMS_GENERATED = "stroke-params-generated"
+STROKE_PARAMS_GENERATED_FILES = ("stroke_params_lexer.h", "stroke_params_keywords.cpp")
+
+
+def verify_stroke_params_generated(build, source):
+    """Regenerate STROKE_PARAMS_LEXER with the pinned generator and make_lexer_export's
+    arguments, comparing every output byte."""
+    arguments = ["cmake", "-Denum=STROKEPARAMS_T",
+                 "-DinputFile=" + str(source / "common/stroke_params.keywords"),
+                 "-DoutHeaderFile=stroke_params_lexer.h",
+                 "-DoutCppFile=stroke_params_keywords.cpp",
+                 "-DexportMacro=KICOMMON_API", "-DexportMacroInclude=kicommon.h",
+                 "-P", str(source / "cmake/BuildSteps/TokenList2DsnLexer.cmake")]
+    files = {}
+    with tempfile.TemporaryDirectory() as directory:
+        subprocess.run(arguments, cwd=directory, check=True, capture_output=True)
+        for name in STROKE_PARAMS_GENERATED_FILES:
+            actual = build / STROKE_PARAMS_GENERATED / name
+            if actual.read_bytes() != (Path(directory) / name).read_bytes():
+                raise ValueError("Generated stroke params lexer differs from pinned generator: " + name)
+            files[str(actual)] = sha(actual)
+    return {"arguments": arguments, "files_sha256": files}
+
+
+def check_include_thin_p004(commands, build, source, overlay):
+    """The include/richio.h, stroke_params.h, stroke_params_parser.h and template_fieldnames.h
+    adapter, when compiled, includes the pinned generator's stroke_params_keywords.cpp (never
+    compiled on its own), and both generated files are regenerated and byte-compared."""
+    shim = overlay / INCLUDE_THIN_P004_SHIM
+    compiled = any(Path(entry["file"]) == shim and any(
+        "CMakeFiles/kicad-oracle.dir/" in token for token in entry["arguments"])
+        for entry in commands)
+    if any(Path(entry["file"]).name in STROKE_PARAMS_GENERATED_FILES for entry in commands):
+        raise ValueError("stroke_params_keywords.cpp is compiled only through the include thin adapter")
+    if not compiled:
+        return None
+    if "#include <stroke_params_keywords.cpp>" not in shim.read_text(encoding="utf-8"):
+        raise ValueError("include thin adapter does not include the generated keyword tables")
+    return verify_stroke_params_generated(build, source)
+
+
 def check_reader_reference(commands, link_commands, source, build):
     required = {source / path for path in (
         "pcb_calculator/datafile_read_write.cpp", "common/dsnlexer.cpp",
@@ -405,6 +447,7 @@ def audit(build, source, overlay):
     check_properties_reference(commands, link_commands, source)
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
     check_common_gal_reference(commands, link_commands, source, overlay)
+    stroke_params_generated = check_include_thin_p004(commands, build, source, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {
@@ -422,6 +465,7 @@ def audit(build, source, overlay):
         "cmake_version": subprocess.check_output(["cmake", "--version"], text=True).strip(),
         "compile_commands": commands, "build_commands": link_commands,
         "reader_generated": generated,
+        "stroke_params_generated": stroke_params_generated,
         "config_h_sha256": sha(build / "config.h"),
         "floating_point": {"contract": "off", "fast_math": False},
         "system_libraries": "wxWidgets, C/C++ runtimes and libm are distribution binaries; not rebuilt",
