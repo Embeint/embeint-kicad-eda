@@ -120,3 +120,6 @@ oracle/fixtures/preview-items-controls.jsonl text eol=lf
 # The include/properties property.h corpus and controls: --check compares exact bytes on every host.
 cases/include.properties.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/properties-p001-controls.jsonl text eol=lf
+# The libs/core/utf8.cpp corpus and controls: --check compares exact bytes on every host.
+cases/libs.core.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/core-utf8-p001-controls.jsonl text eol=lf

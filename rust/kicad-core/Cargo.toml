@@ -10,7 +10,5 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-# wxString for the utf8.h members utf8.cpp defines (typed deferrals).
-kicad-map-helpers = { path = "../kicad-map-helpers" }
 # Inline storage for INPLACE_FUNCTION (patched; see ../vendor/stack_dst/EMBEINT-PATCH.md).
 stack_dst = { version = "0.8.2", default-features = false }

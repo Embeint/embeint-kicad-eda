@@ -15,8 +15,10 @@ portable = false
 [dependencies]
 kicad-core = { path = "../kicad-core" }
 kicad-core-json = { path = "../kicad-core-json" }
+kicad-core-utf8 = { path = "../kicad-core-utf8" }
 kicad-font = { path = "../kicad-font" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-wx-stl-compat = { path = "../kicad-wx-stl-compat" }
 kicad-difftest = { path = "../kicad-difftest" }
 serde_json.workspace = true
 
