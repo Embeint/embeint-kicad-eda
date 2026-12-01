@@ -100,6 +100,9 @@ pub mod shape_arc_source;
 pub mod shape_circle;
 pub mod shape_compound;
 pub mod shape_ellipse;
+pub mod shape_file_io;
+#[cfg(test)]
+mod shape_file_io_tests;
 pub mod shape_index;
 pub mod shape_index_list;
 pub mod shape_line_chain;
