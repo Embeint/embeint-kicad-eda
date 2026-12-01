@@ -168,3 +168,61 @@ fn divider_equality_is_memberwise_ieee() {
     assert!(!nan.eq(&nan));
     assert!(RDivider::default().eq(&RDivider::default()));
 }
+
+/// A value whose copy constructor counts its calls: `T( const T& )` increments the counter.
+struct Counted(i32, alloc::rc::Rc<core::cell::Cell<u32>>);
+
+impl crate::std_any::StdType for Counted {
+    const TYPE_NAME: &'static [u8] = b"7Counted";
+}
+
+impl crate::std_any::CopyConstructible for Counted {
+    fn copy(&self) -> Result<Self> {
+        self.1.set(self.1.get() + 1);
+        Ok(Self(self.0, self.1.clone()))
+    }
+}
+
+impl crate::std_any::AnyValue for Counted {}
+
+impl crate::std_any::AnyAssign for Counted {
+    fn assign_to(self, target: &mut StdAny) -> Result<()> {
+        *target = StdAny::from_value(self);
+        Ok(())
+    }
+}
+
+#[test]
+fn property_reads_copy_as_the_reference_does() -> Result<()> {
+    let copies = alloc::rc::Rc::new(core::cell::Cell::new(0));
+    let mut holder = PropertyHolder::new();
+    // An rvalue argument is moved into the std::any: no copy.
+    holder.set_property(b"k", Counted(7, copies.clone()))?;
+    assert_eq!(copies.get(), 0);
+    // any_cast<T>( const any& ) copies once; the optional is move-constructed from it.
+    assert_eq!(holder.get_property::<Counted>(b"k")?.map(|c| c.0), Some(7));
+    assert_eq!(copies.replace(0), 1);
+    // GetPropertyOr's `return *aValue;` copies a second time.
+    assert_eq!(holder.get_property_or(b"k", Counted(1, copies.clone()))?.0, 7);
+    assert_eq!(copies.replace(0), 2);
+    // The default is forwarded (moved): no copy, found or mismatched.
+    assert_eq!(holder.get_property_or(b"x", Counted(3, copies.clone()))?.0, 3);
+    holder.set_property(b"i", 5_i32)?;
+    assert_eq!(holder.get_property_or(b"i", Counted(4, copies.clone()))?.0, 4);
+    assert_eq!(holder.get_property::<i32>(b"k")?, None);
+    assert_eq!(copies.get(), 0);
+    // The holder's copy constructor copies each stored value once.
+    let copy = holder.try_clone()?;
+    assert_eq!(copies.replace(0), 1);
+
+    let mut mixin = PropertyMixin::new();
+    mixin.set_property(b"k", Counted(9, copies.clone()))?;
+    assert_eq!(mixin.get_property::<Counted>(b"k")?.map(|c| c.0), Some(9));
+    assert_eq!(copies.replace(0), 1);
+    assert_eq!(mixin.get_property_or(b"k", Counted(1, copies.clone()))?.0, 9);
+    assert_eq!(copies.replace(0), 2);
+    assert_eq!(mixin.get_property_or(b"x", Counted(2, copies.clone()))?.0, 2);
+    assert_eq!(copies.get(), 0);
+    drop(copy);
+    Ok(())
+}

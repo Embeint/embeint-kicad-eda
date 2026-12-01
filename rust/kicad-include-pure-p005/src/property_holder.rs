@@ -16,6 +16,19 @@
 //!   decayed type.
 //! - `GetProperty<T>` is `std::any_cast<T>( const any& )`, whose `std::bad_any_cast` becomes
 //!   `std::nullopt` ([`any_cast_ref`]).
+//! - Copies of the value type, as GCC 13.3 compiles the header (C++20): `SetProperty` with an
+//!   rvalue moves it into the `std::any` (no copy; the port takes the value by move, so an
+//!   lvalue argument's copy is the caller's `copy()`). `GetProperty` copies once
+//!   (`any_cast`'s `static_cast<T>( *__p )`, a prvalue) and move-constructs the returned
+//!   optional's value from it (`optional( U&& )`; no elision is permitted there).
+//!   `GetPropertyOr` copies a second time on success (`return *aValue;` names no local, so it is
+//!   neither an implicit move nor an elision) and moves the default otherwise. The mixin's
+//!   members return the holder's prvalues, elided (C++17 guaranteed elision), so they copy
+//!   exactly as the holder does. The copy constructor and copy assignment copy every stored
+//!   value once (`_M_assign` / `_ReuseOrAllocNode` copy-construct each node's pair); moves
+//!   transfer the nodes. The port's [`CopyConstructible`] models the copies; the moves are
+//!   not observable for the value types it supports (scalars, `std::string`, `const char*`,
+//!   `std::any` and values with a defaulted move constructor).
 //! - The copy and move constructors and assignments copy or move `m_properties`; assignment
 //!   to itself (`this == &other`) changes nothing (`copy_assign_self`, `move_assign_self`).
 //! - `SafeDelete( void* )` deletes what `SafeCast` accepts; `SafeDelete( PROPERTY_HOLDER* )`
@@ -187,9 +200,14 @@ impl PropertyHolder {
         default_value: T,
     ) -> Result<T> {
         if let Some(value) = self.get_property::<T>(key)? {
-            return Ok(value);
+            // `return *aValue;`: `*aValue` is an lvalue naming the local optional's contained
+            // object, not an id-expression, so neither the implicit move nor copy elision
+            // applies and the result is copy-constructed from it (a second copy after the one
+            // GetProperty makes).
+            return value.copy();
         }
 
+        // `return std::forward<T>( aDefaultValue );`: moved, not copied.
         Ok(default_value)
     }
 
