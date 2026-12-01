@@ -1005,6 +1005,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-settings"
+version = "0.1.0"
+dependencies = [
+ "kicad-gal",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-include-settings-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-include-settings",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-include-ui"
 version = "0.1.0"
 dependencies = [
