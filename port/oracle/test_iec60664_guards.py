@@ -9,13 +9,14 @@ from unittest.mock import patch
 
 from audit import (audit, FONT_REFERENCE_SOURCES, INCLUDE_UI_P010_UNREACHABLE,
                    IO_BASE_REFERENCE_SOURCES, KIPLATFORM_UNIX_UI_SOURCES,
-                   PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES)
+                   PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES,
+                   PROPERTIES_BASELINE_TARGETS)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
-# kiplatform Unix ui, io_base, property system and page_info reference closures. Every fixture
-# supplies them completely, so each refusal below is caused only by the IEC60664 compilation or
-# archive under test.
+# kiplatform Unix ui, io_base, property system and page_info reference closures, and the
+# properties bootstrap and probe executables. Every fixture supplies them completely, so each
+# refusal below is caused only by the IEC60664 compilation or archive under test.
 OTHER_TARGETS = ("core", "clipper2", "kimath", "fmt", "kicad-oracle")
 RESISTOR_SOURCES = ("pcb_calculator/eseries.cpp",)
 READER_SOURCES = ("pcb_calculator/datafile_read_write.cpp", "common/dsnlexer.cpp",
@@ -65,6 +66,10 @@ class CalculatorReferenceGuards(unittest.TestCase):
             "g++", "-fno-fast-math", "-ffp-contract=off", "-c", str(path),
             "-o", f"CMakeFiles/{target}.dir/impl.cpp.o"]}
             for target, path in compiled if target not in omit]
+        database += [{"file": str(overlay / path), "arguments": [
+            "g++", "-fno-fast-math", "-ffp-contract=off", "-DORACLE_SUBSET_REGISTRY", "-c",
+            str(overlay / path), "-o", f"CMakeFiles/{target}.dir/impl.cpp.o"]}
+            for target, paths in PROPERTIES_BASELINE_TARGETS.items() for path in paths]
         (build / "compile_commands.json").write_text(json.dumps(database), encoding="utf-8")
         pinned = ((relative,) + RESISTOR_SOURCES + READER_SOURCES + KIPLATFORM_SOURCES + SEXPR_SOURCES
                   + FONT_REFERENCE_SOURCES + KIPLATFORM_UNIX_UI_SOURCES + IO_BASE_REFERENCE_SOURCES
@@ -76,8 +81,13 @@ class CalculatorReferenceGuards(unittest.TestCase):
             link += " libiec60664-reference.a"
         link += " " + " ".join(OTHER_ARCHIVES)
 
+        bootstrap = ("g++ -fno-fast-math -ffp-contract=off -o oracle-properties-bootstrap "
+                     " libproperties-reference.a libkimath.a")
+
         def output(args, **_kwargs):
-            return link if args[0] == "ninja" else "test-toolchain"
+            if args[0] != "ninja":
+                return "test-toolchain"
+            return bootstrap if args[-1] == "oracle-properties-bootstrap" else link
 
         return build, source, overlay, manifest, output
 
@@ -111,7 +121,8 @@ class CalculatorReferenceGuards(unittest.TestCase):
             self.assertEqual(len(record["compile_commands"]),
                              16 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
                              + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES)
-                             + len(PAGE_INFO_REFERENCE_SOURCES) + 1)
+                             + len(PAGE_INFO_REFERENCE_SOURCES) + 1
+                             + sum(len(paths) for paths in PROPERTIES_BASELINE_TARGETS.values()))
             self.assertIn("libiec60664-reference.a", record["build_commands"][0])
 
     def test_other_reference_closures_remain_required_with_calculator_present(self):

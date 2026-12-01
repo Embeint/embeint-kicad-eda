@@ -791,6 +791,36 @@ target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
                      ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} )
 
+# The property registry baseline (port/findings/properties-baseline-harness.md). kicad-oracle keeps
+# KiCad's genuine static initialisers, so the include/properties adapter observes the registry
+# relative to the initialised state. Two small executables, never registered in kicad-oracle and
+# built with it so build.sh and ctest always have them, keep the rest of that evidence:
+#
+# - oracle-properties-bootstrap: PROPERTY_MANAGER's private constructor, observed absolutely, each
+#   request in a forked child of a parent that never constructed the manager. It compiles only the
+#   driver, registry.cpp (with ORACLE_SUBSET_REGISTRY, which registers only the bootstrap adapter)
+#   and properties_baseline/, and links only the properties foundation: properties-reference and
+#   what that archive needs, never an EDA_ITEM-derived source.
+# - oracle-properties-probe: the include/properties adapters (the same files kicad-oracle compiles)
+#   with a probe class registered at static initialisation and a harness-only lookup and leak
+#   control unit; test_properties_baseline.py requires its replies to equal kicad-oracle's.
+add_executable( oracle-properties-bootstrap main.cpp protocol.cpp registry.cpp
+                properties_baseline/properties_p002_bootstrap.cpp
+                properties_baseline/instance_guard.cpp )
+target_compile_definitions( oracle-properties-bootstrap PRIVATE ORACLE_SUBSET_REGISTRY )
+target_include_directories( oracle-properties-bootstrap PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oracle-properties-bootstrap PRIVATE nlohmann_json properties-reference )
+target_link_options( oracle-properties-bootstrap PRIVATE -Wl,--gc-sections )
+add_dependencies( kicad-oracle oracle-properties-bootstrap )
+add_executable( oracle-properties-probe main.cpp protocol.cpp registry.cpp "${PROPERTIES_P002_SHIM}"
+                "${PROPERTIES_P001_SHIM}" properties_baseline/properties_baseline_probe.cpp )
+target_compile_definitions( oracle-properties-probe PRIVATE ORACLE_SUBSET_REGISTRY )
+target_include_directories( oracle-properties-probe PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oracle-properties-probe PRIVATE kimath nlohmann_json properties-reference
+                       font-reference )
+target_link_options( oracle-properties-probe PRIVATE -Wl,--gc-sections )
+add_dependencies( kicad-oracle oracle-properties-probe )
+
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
     BYPRODUCTS "${CMAKE_BINARY_DIR}/oracle_provenance.h"
@@ -804,7 +834,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
          library-table-reference gal-display-options-reference page-info-reference
-         kicad-oracle )
+         kicad-oracle oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -892,6 +922,16 @@ add_test( NAME oracle-resistor-private-keys
 set_tests_properties( oracle-protocol oracle-build-guards oracle-iec60664-build-guards
                       oracle-dispatch oracle-resistor-inputs oracle-resistor-private-keys
                       PROPERTIES TIMEOUT 60 )
+# The property registry baseline: the bootstrap executable's absolute constructor state, and the
+# probe's replies against kicad-oracle's (invariance under an extra static registration, and
+# request isolation with its leak control).
+add_test( NAME oracle-properties-bootstrap
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_bootstrap.py"
+            "$<TARGET_FILE:oracle-properties-bootstrap>" )
+add_test( NAME oracle-properties-baseline
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_baseline.py"
+            --oracle "$<TARGET_FILE:kicad-oracle>" --probe "$<TARGET_FILE:oracle-properties-probe>" )
+set_tests_properties( oracle-properties-bootstrap oracle-properties-baseline PROPERTIES TIMEOUT 120 )
 
 add_test( NAME oracle-vector-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vector_inputs.py"

@@ -17,6 +17,7 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
                    check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
                    check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
+                   check_properties_baseline, PROPERTIES_BASELINE_TARGETS,
                    INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
 from pin import KICAD_PIN, SOURCE_PATHS
 
@@ -117,6 +118,30 @@ class Guards(unittest.TestCase):
             check_properties_reference(substitute, link, source)
         with self.assertRaisesRegex(ValueError, "archive"):
             check_properties_reference(commands, ["g++ -o kicad-oracle"], source)
+
+    def test_properties_baseline_executables_compile_and_link_only_their_closure(self):
+        overlay = Path("/overlay")
+        commands = [{"file": str(overlay / path), "arguments": [
+            "g++", "-DORACLE_SUBSET_REGISTRY", "-o", "CMakeFiles/" + target + ".dir/object.o"]}
+            for target, sources in PROPERTIES_BASELINE_TARGETS.items() for path in sources]
+        link = ["g++ -o oracle-properties-bootstrap  libproperties-reference.a libkimath.a"]
+        check_properties_baseline(commands, link, overlay)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_baseline(commands[1:], link, overlay)
+        extra = commands + [{"file": str(overlay / "shims/view_p001.cpp"), "arguments": [
+            "g++", "-DORACLE_SUBSET_REGISTRY", "-o",
+            "CMakeFiles/oracle-properties-bootstrap.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_baseline(extra, link, overlay)
+        full = [dict(entry, arguments=[t for t in entry["arguments"] if t != "-DORACLE_SUBSET_REGISTRY"])
+                if entry["file"].endswith("registry.cpp") else entry for entry in commands]
+        with self.assertRaisesRegex(ValueError, "subset registry"):
+            check_properties_baseline(full, link, overlay)
+        for bad in (["g++ -o oracle-properties-bootstrap  libkimath.a"],
+                    [link[0] + " -Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive"],
+                    ["g++ -o kicad-oracle libproperties-reference.a"]):
+            with self.subTest(link=bad), self.assertRaises(ValueError):
+                check_properties_baseline(commands, bad, overlay)
 
     def test_page_info_requires_the_pinned_sources_and_archive(self):
         source = Path("/reference")
