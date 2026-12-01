@@ -83,6 +83,16 @@ type and keeps its `FromPolicyUInt` impl. The kiplatform policy header unit's co
 against its golden with the rewired crate. The `POLICY_KEY_*` macros have no Rust caller there
 (they are literal corpus keys of the Python generators).
 
+## COORD_TYPES_T ownership
+
+`kicad-properties` (units `include.properties.application.ui.p001` and `p002`, merged in batch 5)
+held its own copy of `ORIGIN_TRANSFORMS::COORD_TYPES_T` as `property::CoordType(u8)`, not
+recorded as a co-port. It now re-exports `kicad_include_pure_p005::origin_transforms::CoordTypes`
+under the same name: same enumerators, same value range 0 to 7 (refused outside it). The p001
+shim's two constructions use `try_new` on values it already bounds to 7, and `value()` now gives
+an `i32`, which encodes to the same JSON number. Both units' corpora were rerun against the
+oracle.
+
 ## Results
 
 Local comparison (WSL, extracted g++-13 13.3.0, hosted `GLIBC_TUNABLES`, local glibc 2.43 and
