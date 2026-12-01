@@ -14,15 +14,16 @@ mirrors it, and `generate_cases.py` writes the corpus and controls.
   wx printing) hosts, represented in both adapters by recording subclasses whose calls,
   replies and destructor order are compared.
 - `gal.h` only defines `GAL_API` (the shared-library export attribute); nothing to port.
-- Typed deferrals (each tagged `// UNPORTED(<unit>)`), defined outside these headers:
-  - `common.gal.application.ui.p001` (`common/gal/bitmap_texture.cpp`, `cursors.cpp`,
-    `gal_display_options.cpp`): `KIGFX::FitImageToTexture`, `KIGFX::RgbToRgba`,
-    `KIGFX::ImageToRgba`, `CURSOR_STORE::GetCursor`, `CURSOR_STORE::GetStockCursor`,
-    `KIGFX::GAL_DISPLAY_OPTIONS::GAL_DISPLAY_OPTIONS`, `KIGFX::GAL_DISPLAY_OPTIONS::NotifyChanged`.
-    `CURSOR_STORE`'s private constructor, `storeGetCursor` and cursor maps arrive with that unit.
-  - `common.gal.cairo.application.ui.p003` (`common/gal/cairo/cairo_print.cpp`):
-    `KIGFX::GAL_PRINT::Create`.
-  No header body calls one, so no case defers.
+- Typed deferral (tagged `// UNPORTED(<unit>)`), defined outside these headers:
+  `common.gal.cairo.application.ui.p003` (`common/gal/cairo/cairo_print.cpp`):
+  `KIGFX::GAL_PRINT::Create`. No header body calls it, so no case defers.
+- Defined in `common.gal.application.ui.p001` (`common/gal/bitmap_texture.cpp`, `cursors.cpp`,
+  `gal_display_options.cpp`) and ported there (`kicad_gal::bitmap_texture_source`,
+  `cursors_source`, `gal_display_options_source`): `KIGFX::FitImageToTexture`, `KIGFX::RgbToRgba`,
+  `KIGFX::ImageToRgba`, `CURSOR_STORE::GetCursor`, `CURSOR_STORE::GetStockCursor` (the production
+  `cursors_source::CursorStore`, with the private constructor, `storeGetCursor` and cursor maps),
+  `KIGFX::GAL_DISPLAY_OPTIONS::GAL_DISPLAY_OPTIONS` and `KIGFX::GAL_DISPLAY_OPTIONS::NotifyChanged`;
+  formerly typed deferrals here (see `port/findings/gal-pure-header-port-wired-addendum.md`).
 - Minimum co-port recorded for this unit by `include.view.application.ui.p001` (open PR #132):
   a `RenderTarget` in `kicad_view::view`. This unit's `kicad_gal::definitions::RenderTarget`
   has the same values, domain (`0..=7`), constants and methods; when #132 is accepted the view
@@ -40,10 +41,10 @@ mirrors it, and `generate_cases.py` writes the corpus and controls.
 | `COMPOSITOR` pure virtuals | `Compositor` trait | each called through the base with edge and random arguments and scripted replies; protected members read and written through the subclass (`compositor-*`) | host behaviour itself belongs to the GAL units |
 | `GAL_DISPLAY_OPTIONS::SetCursorMode`, `GetCursorMode` | `GalDisplayOptions::set_cursor_mode`, `get_cursor_mode` | any `int` mode set and read; full member snapshots (`display-options-*`) | none |
 | `~GAL_DISPLAY_OPTIONS()` (empty, virtual) | `GalDisplayOptions::destroy` (empty body, then the accepted `~OBSERVABLE`) | executed (a genuine deletion at the end of every `display_options` case), but not observed: no recording subclass, so the replies would not change if the deletion were omitted; this empty body is evidenced by execution only, unlike the recorded `COMPOSITOR` and `GAL_PRINT` destructor orders | observers are the libs.core unit's |
-| `GAL_DISPLAY_OPTIONS` members | `GalDisplayOptions` fields, `from_members` | every member assigned (any `int` enum, IEEE bit patterns incl. NaN payloads) and read back | constructor deferred (see above): the oracle assigns every member after the genuine constructor, so the reply does not depend on it |
+| `GAL_DISPLAY_OPTIONS` members | `GalDisplayOptions` fields, `from_members` | every member assigned (any `int` enum, IEEE bit patterns incl. NaN payloads) and read back | none: the oracle assigns every member after the genuine constructor, so the reply does not depend on it; the constructor itself is compared by `common.gal.application.ui.p001` |
 | `~GAL_DISPLAY_OPTIONS_OBSERVER()` (empty, protected virtual) | `GalDisplayOptionsObserver` trait | a derived observer destroyed (`observer`) | none |
 | `~PRINT_CONTEXT()`, `~GAL_PRINT()` (empty, virtual) and their pure virtuals | `PrintContext`, `GalPrint` traits | calls through the base pointers with scripted replies; deletion order `~TEST_GAL_PRINT` then its owned context (`print-*`) | calling a `PRINT_CONTEXT` member through the null `GetPrintCtx()` is undefined: refusal controls |
-| `CURSOR_STORE::GetCursor`'s default `aHiDPI = false` | `CursorStoreApi::get_cursor_default`, `DEFAULT_GET_CURSOR_HIDPI` | the argument a call without `aHiDPI` passes, observed by the renamed probe class (`cursor-default-*`) | the body is deferred |
+| `CURSOR_STORE::GetCursor`'s default `aHiDPI = false` | `CursorStoreApi::get_cursor_default`, `DEFAULT_GET_CURSOR_HIDPI` | the argument a call without `aHiDPI` passes, observed by the renamed probe class (`cursor-default-*`) | the body belongs to `common.gal.application.ui.p001` |
 | `CURSOR_STORE::CURSOR_DEF` | `cursors::CursorDef` | aggregate type only (no default member initializers, no body) | none |
 
 ## Corpus

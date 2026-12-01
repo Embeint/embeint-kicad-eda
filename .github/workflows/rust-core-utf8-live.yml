@@ -1,0 +1,138 @@
+name: Rust libs/core utf8.cpp live validation
+on:
+  pull_request:
+    branches: [rust]
+    paths:
+      # Derived by port/tools/check_live_triggers.py (port/AGENTS.md, "Live workflow
+      # triggers"): the unit's Rust closure and source includes, the scripts the
+      # job runs and what they read, the oracle harness and adapter, and records.
+      - rust/kicad-boost-random/**
+      - rust/kicad-core-utf8-shim/**
+      - rust/kicad-core-utf8/**
+      - rust/kicad-core/**
+      - rust/kicad-difftest/**
+      - rust/kicad-font/**
+      - rust/kicad-map-helpers/**
+      - rust/kicad-math/**
+      - rust/kicad-rtree-cow-packed/**
+      - rust/kicad-rtree-node/**
+      - rust/kicad-rtree/**
+      - rust/kicad-wx-stl-compat/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/vendor/**
+      - port/oracle/.gitattributes
+      - port/oracle/CMakeLists.txt
+      - port/oracle/audit.py
+      - port/oracle/build.sh
+      - port/oracle/main.cpp
+      - port/oracle/pin.py
+      - port/oracle/prepare.py
+      - port/oracle/protocol.cpp
+      - port/oracle/protocol.h
+      - port/oracle/registry.cpp
+      - port/oracle/registry.h
+      - port/oracle/test_dispatch.cpp
+      - port/oracle/test_guards.py
+      - port/oracle/test_iec60664_guards.py
+      - port/oracle/test_protocol.py
+      - port/oracle/verify_archive.py
+      - port/oracle/fixtures/core-utf8-p001-controls.jsonl
+      - port/oracle/shims/core_ui_headers_p001.cpp
+      - port/oracle/shims/core_utf8_p001.cpp
+      - .gitattributes
+      - port/.gitattributes
+      - port/cases/libs.core.application.ui.p001.jsonl
+      - port/goldens/libs.core.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.core.application.ui.p001*
+      - port/units/libs.core.application.ui.p001.toml
+      - .github/workflows/rust-core-utf8-live.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core-utf8-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+      UNIT: libs.core.application.ui.p001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # The oracle exports the pinned upstream commit, not HEAD.
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          # The shared oracle's dependency set.
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+      - name: Check the portable implementation, generated corpus and controls
+        run: |
+          crates="-p kicad-core -p kicad-core-utf8 -p kicad-core-utf8-shim -p kicad-wx-stl-compat"
+          cargo fmt --manifest-path rust/Cargo.toml $crates --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml $crates --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml $crates -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-core -p kicad-core-utf8 --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-core-utf8-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-core-utf8-shim -p kicad-difftest -j2
+      - name: Build the genuine pinned own-library oracle
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/core-utf8-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/core-utf8-stage" "$PWD/port/oracle" "$RUNNER_TEMP/core-utf8-native"
+      - name: Require the adapter and the pinned source
+        run: |
+          out="$RUNNER_TEMP/core-utf8-native/oracle-build"
+          "$out/kicad-oracle" --list > "$out/units.json"
+          python3 - "$out/units.json" <<'EOF'
+          import json, sys
+          units = {entry["unit"] for entry in json.load(open(sys.argv[1]))}
+          if "libs.core.application.ui.p001" not in units:
+              raise SystemExit("libs/core/utf8.cpp adapter missing from the oracle")
+          EOF
+          grep -q "libs/core/utf8.cpp" "$RUNNER_TEMP/core-utf8-stage/source-manifest.json"
+      - name: Compare every public case and the controls
+        run: |
+          out="$RUNNER_TEMP/core-utf8-native"
+          oracle="$out/oracle-build/kicad-oracle"
+          shim="$PWD/rust/target/debug/kicad-core-utf8-shim"
+          # The canonical comparison: the production wxOnAssert, a typed deferral (partial unit).
+          rust/target/debug/kicad-difftest compare --partial --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$shim" --report "$out/compare.json"
+          # Diagnostic only: the continuation after wxOnAssert, against a returning assertion host.
+          rust/target/debug/kicad-difftest compare --unit "$UNIT" --root "$PWD" \
+            --oracle "$oracle" --rust "$shim" --rust-arg --assert-host=returning \
+            --report "$out/compare-returning-assert.json"
+          python3 rust/kicad-core-utf8-shim/check_deferrals.py \
+            --deferred "$out/compare.json" --returning "$out/compare-returning-assert.json" --rust "$shim"
+          python3 rust/kicad-core-utf8-shim/compare_controls.py --oracle "$oracle" --rust "$shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/core-utf8-native"
+          python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
+            port/oracle/fixtures/core-utf8-p001-controls.jsonl > "$out/controls.jsonl"
+          cat "port/cases/$UNIT.jsonl" "$out/controls.jsonl" \
+            | rust/target/debug/kicad-core-utf8-shim > "$out/rust-native.jsonl"
+          export KICAD_CORE_UTF8_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-core-utf8-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-core-utf8-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: core-utf8-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/core-utf8-native/compare.json
+            ${{ runner.temp }}/core-utf8-native/compare-returning-assert.json
+            ${{ runner.temp }}/core-utf8-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/core-utf8-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/core-utf8-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/core-utf8-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/core-utf8-stage/source-manifest.json
+          retention-days: 14

@@ -7,11 +7,13 @@ on:
       # triggers"): the unit's Rust closure and source includes, the scripts the
       # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
+      - rust/kicad-common/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-font/**
       - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-include-pure-p005/**
       - rust/kicad-kiplatform-wxgtk/**
       - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
@@ -44,10 +46,23 @@ on:
       - port/oracle/test_iec60664_guards.py
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
+      - port/oracle/fixtures/properties-p001-controls.jsonl
+      - port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl
+      - port/oracle/fixtures/properties-p002-bootstrap.jsonl
       - port/oracle/fixtures/properties-p002-controls.jsonl
+      - port/oracle/isolation.h
+      - port/oracle/properties_baseline/properties_baseline_probe.cpp
+      - port/oracle/properties_baseline/properties_p002_bootstrap.cpp
+      - port/oracle/shims/properties_p001.cpp
       - port/oracle/shims/properties_p002.cpp
+      - port/oracle/test_properties_baseline.py
+      - port/oracle/test_properties_bootstrap.py
       - .gitattributes
       - port/.gitattributes
+      - port/cases/include.properties.application.ui.p001.jsonl
+      - port/goldens/include.properties.application.ui.p001.jsonl
+      - port/goldens/evidence/include.properties.application.ui.p001*
+      - port/units/include.properties.application.ui.p001.toml
       - port/cases/include.properties.application.ui.p002.jsonl
       - port/goldens/include.properties.application.ui.p002.jsonl
       - port/goldens/evidence/include.properties.application.ui.p002*
@@ -56,6 +71,9 @@ on:
       # Further inputs of this job the derivation cannot see.
       - port/oracle/check_resistor_reference.py
       - port/oracle/generate_resistor_escaped_keys.py
+      # Compiled into the properties bootstrap executable by CMakeLists.txt; it names no unit
+      # and no adapter includes it.
+      - port/oracle/properties_baseline/instance_guard.cpp
   workflow_dispatch:
 permissions:
   contents: read
@@ -105,12 +123,30 @@ jobs:
             --report "$out/compare.json"
           python3 rust/kicad-properties-shim/compare_controls.py \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-shim"
+      - name: Compare the constructor state against the properties bootstrap executable
+        run: |
+          out="$RUNNER_TEMP/properties-p002-native"
+          python3 rust/kicad-properties-shim/compare_bootstrap.py \
+            --oracle "$out/oracle-build/oracle-properties-bootstrap" \
+            --rust "$PWD/rust/target/debug/kicad-properties-shim"
+      - name: Replay the properties corpora through the registry-baseline probe
+        run: |
+          out="$RUNNER_TEMP/properties-p002-native"
+          python3 port/oracle/test_properties_baseline.py --oracle "$out/oracle-build/kicad-oracle" \
+            --probe "$out/oracle-build/oracle-properties-probe" --expect-eda-item \
+            --corpus port/cases/include.properties.application.ui.p002.jsonl \
+            --corpus port/oracle/fixtures/properties-p002-controls.jsonl \
+            --corpus port/cases/include.properties.application.ui.p001.jsonl \
+            --corpus port/oracle/fixtures/properties-p001-controls.jsonl
       - name: Execute every case and control in import-free WebAssembly
         run: |
           out="$RUNNER_TEMP/properties-p002-native"
           python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
             port/oracle/fixtures/properties-p002-controls.jsonl > "$out/controls.jsonl"
+          python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
+            port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl > "$out/bootstrap-controls.jsonl"
           cat port/cases/include.properties.application.ui.p002.jsonl "$out/controls.jsonl" \
+            port/oracle/fixtures/properties-p002-bootstrap.jsonl "$out/bootstrap-controls.jsonl" \
             | rust/target/debug/kicad-properties-shim > "$out/rust-native.jsonl"
           export KICAD_PROPERTIES_P002_WASM_REFERENCE="$out/rust-native.jsonl"
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-properties-shim \
@@ -126,5 +162,6 @@ jobs:
             ${{ runner.temp }}/properties-p002-native/oracle-build/compile_commands.json
             ${{ runner.temp }}/properties-p002-native/oracle-build/binary.sha256
             ${{ runner.temp }}/properties-p002-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/properties-p002-native/oracle-build/oracle-properties-bootstrap
             ${{ runner.temp }}/properties-p002-stage/source-manifest.json
           retention-days: 14

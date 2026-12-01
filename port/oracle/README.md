@@ -175,6 +175,35 @@ conversion defined. They are example input validation, not replacement math.
 executable to verify deferred errors, ordinary failures and duplicate registration.
 They are never registered in `kicad-oracle`.
 
+## Static registrations and the registry baseline
+
+`kicad-oracle` keeps KiCad's genuine static initialisers. Unchanged reference
+sources can be linked as dependencies before any unit ports them: the pinned
+`common/eda_item.cpp` (archive `eda-item-reference`, linked whole because nothing
+references it) registers `EDA_ITEM`, its `Type` property and `ENUM_MAP<KICAD_T>`
+with the property system during static initialisation, as every EDA_ITEM-derived
+source does. Adapters must therefore not report absolute singleton contents:
+
+- A request that reaches `PROPERTY_MANAGER::Instance()` (or another process-wide
+  registry) runs through `oracle::RunIsolated` (`isolation.h`): in a forked child
+  of the initialised oracle, so nothing it registers reaches the next request.
+  The child's outcome is rethrown exactly; a child killed by a signal, exiting
+  nonzero or writing a malformed outcome is an `execution_error`.
+- Its reply reports identity, the deltas the request causes and the classes or
+  properties the case names (for example `base_registered` of `type_cast`), so it
+  is the same whatever else the linked initialisers registered.
+- Absolute construction state is compared in `oracle-properties-bootstrap`
+  (`properties_baseline/`), linked only to the properties foundation; each
+  request runs in a fork of a parent that never constructed the manager.
+- `oracle-properties-probe` links the property adapters with an extra class
+  registered at static initialisation; `test_properties_baseline.py` requires its
+  replies to equal `kicad-oracle`'s, with and without isolated registrations
+  between requests, and shows that a leaked registration is detected.
+
+Both extra executables use `registry.cpp` compiled with `ORACLE_SUBSET_REGISTRY`
+(they register only their own adapters) and are audited. The contract and its
+evidence are in [the findings record](../findings/properties-baseline-harness.md).
+
 ## Provenance and FP audit
 
 All pinned library objects, third-party reference code and overlay objects compile

@@ -1,4 +1,4 @@
-name: Rust common/gal color4d.cpp live validation
+name: Rust common/gal p001 live validation
 on:
   pull_request:
     branches: [rust]
@@ -7,12 +7,14 @@ on:
       # triggers"): the unit's Rust closure and source includes, the scripts the
       # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
+      - rust/kicad-common/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-font/**
       - rust/kicad-gal-common-shim/**
       - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-include-pure-p005/**
       - rust/kicad-kiplatform-wxgtk/**
       - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
@@ -45,6 +47,8 @@ on:
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/common-gal-p001-controls.jsonl
       - port/oracle/kimath_log.h
+      - port/oracle/reference/common_gal_pgm_deferred.cpp
+      - port/oracle/reference/common_gal_pgm_deferred.h
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/shims/color4d_p001.cpp
@@ -80,7 +84,9 @@ jobs:
           # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
           for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
           sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config
+          # libwayland-dev: cursors.cpp's IsStockCursorOk is the pinned wxgtk ui.cpp, which the oracle
+          # compiles only with the wxgtk application ui adapter (built with libwayland-client).
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libwayland-dev
       - name: Check portable implementation, generated corpus and controls
         run: |
           cargo fmt --manifest-path rust/Cargo.toml -p kicad-gal -p kicad-gal-common-shim --check
@@ -97,6 +103,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/gal-common-native"
           rust/target/debug/kicad-difftest compare --partial \
+            --timeout-secs 300 \
             --unit common.gal.application.ui.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-gal-common-shim" \
             --report "$out/compare.json"

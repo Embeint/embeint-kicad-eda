@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! JSONL adapter for `common.gal.application.ui.p001` (the `common/gal/color4d.cpp` bodies). It
+//! JSONL adapter for `common.gal.application.ui.p001` (the `common/gal/color4d.cpp` bodies here;
+//! `gal_display_options.cpp`, `bitmap_texture.cpp` and `cursors.cpp` in `rest.rs`). It
 //! mirrors `port/oracle/shims/common_gal_p001.cpp`: `double` values as exact IEEE bits, a colour
 //! as its four components assigned to a default-constructed `COLOR4D` plus `m_text` (null or its
 //! `wchar_t` units), strings as units, byte strings as lower-case hex, one body per request.
@@ -27,6 +28,8 @@ use std::rc::Rc;
 
 #[path = "../../kicad-math-util-shim/src/kimath_log.rs"]
 pub mod kimath_log;
+
+mod rest;
 
 use kicad_font::wx_conv::{deferred_assert, WxAssert};
 use kicad_font::FontError;
@@ -91,6 +94,7 @@ impl From<GalError> for Error {
             GalError::Undefined { operation } => Self::Invalid(format!("undefined: {operation}")),
             GalError::Limit { operation } => Self::Invalid(format!("harness limit: {operation}")),
             GalError::Alloc => Self::Invalid("allocation refused".into()),
+            GalError::Length { what } => Self::Invalid(format!("unexpected length_error: {what}")),
         }
     }
 }
@@ -420,6 +424,9 @@ fn run_insert(v: &Value, options: Options) -> Result<Value> {
 
 fn run(v: &Value, options: Options, log: &dyn KimathLog) -> Result<Value> {
     let op = text(v, "op")?;
+    if let Some(reply) = rest::run_rest(&op, v, log) {
+        return reply;
+    }
     let other = || read_color(field(v, "other")?);
     Ok(match op.as_str() {
         "color_refs" => {

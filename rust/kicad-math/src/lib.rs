@@ -43,6 +43,11 @@
 //! `libs.kimath.src.geometry.arc_construction.application.ui.p001` owns [`arc_construction`]
 //! (`geometry/arc_construction.cpp`).
 //!
+//! Unit `include.application.pure.p001` owns [`base_units`] (`include/base_units.h`, the
+//! `EDA_IU_SCALE` scales and `ARC_LOW_DEF`/`ARC_HIGH_DEF`), placed here so [`shape_arc`] reads
+//! it without a dependency cycle; `kicad-include-base` re-exports it with that unit's other
+//! headers.
+//!
 //! Unit `libs.kimath.src.geometry.circle.application.ui.p001` owns [`circle`]
 //! (`geometry/circle.cpp`), on minimum co-ports of the `CIRCLE` members from `geometry/circle.h`
 //! and of `SHAPE::MIN_PRECISION_IU`.
@@ -66,6 +71,7 @@ extern crate self as kicad_math;
 pub mod approximation;
 pub mod arc_chord_params;
 pub mod arc_construction;
+pub mod base_units;
 pub mod circle;
 pub mod corner_operations;
 pub mod corner_strategy;
@@ -100,6 +106,9 @@ pub mod shape_arc_source;
 pub mod shape_circle;
 pub mod shape_compound;
 pub mod shape_ellipse;
+pub mod shape_file_io;
+#[cfg(test)]
+mod shape_file_io_tests;
 pub mod shape_index;
 pub mod shape_index_list;
 pub mod shape_line_chain;

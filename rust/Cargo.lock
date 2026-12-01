@@ -658,6 +658,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-api"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-api-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-api",
+ "kicad-difftest",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-arc-chord-shim"
 version = "0.1.0"
 dependencies = [
@@ -775,7 +791,6 @@ dependencies = [
 name = "kicad-core"
 version = "0.1.0"
 dependencies = [
- "kicad-map-helpers",
  "stack_dst",
 ]
 
@@ -823,9 +838,33 @@ version = "0.1.0"
 dependencies = [
  "kicad-core",
  "kicad-core-json",
+ "kicad-core-utf8",
  "kicad-difftest",
  "kicad-font",
  "kicad-map-helpers",
+ "kicad-wx-stl-compat",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-core-utf8"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-font",
+ "kicad-map-helpers",
+ "kicad-wx-stl-compat",
+]
+
+[[package]]
+name = "kicad-core-utf8-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-core-utf8",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "kicad-wx-stl-compat",
  "serde_json",
 ]
 
@@ -891,6 +930,7 @@ dependencies = [
 name = "kicad-gal"
 version = "0.1.0"
 dependencies = [
+ "kicad-common",
  "kicad-core",
  "kicad-font",
  "kicad-hash",
@@ -904,6 +944,7 @@ dependencies = [
 name = "kicad-gal-common-shim"
 version = "0.1.0"
 dependencies = [
+ "kicad-core",
  "kicad-difftest",
  "kicad-font",
  "kicad-gal",
@@ -1005,6 +1046,111 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-base"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-base-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-base",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-include-pure"
+version = "0.1.0"
+dependencies = [
+ "kicad-core-json",
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-pure-p005"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-hash",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-pure-p005-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-pure-p005",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-include-pure-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core-json",
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-include-pure",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-include-settings"
+version = "0.1.0"
+dependencies = [
+ "kicad-gal",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-include-settings-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-include-settings",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-include-thin"
+version = "0.1.0"
+dependencies = [
+ "kicad-gal",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-thin-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-include-thin",
+ "kicad-kiplatform",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-include-ui"
 version = "0.1.0"
 dependencies = [
@@ -1071,6 +1217,7 @@ dependencies = [
 name = "kicad-kiplatform"
 version = "0.1.0"
 dependencies = [
+ "kicad-include-pure-p005",
  "kicad-map-helpers",
  "kicad-math",
 ]
@@ -1208,6 +1355,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-library-manager-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-io",
+ "kicad-libraries",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-line-source-shim"
 version = "0.1.0"
 dependencies = [
@@ -1279,6 +1437,7 @@ dependencies = [
  "kicad-common",
  "kicad-font",
  "kicad-gal",
+ "kicad-include-thin",
  "kicad-map-helpers",
  "kicad-math",
 ]
@@ -1331,6 +1490,7 @@ name = "kicad-properties"
 version = "0.1.0"
 dependencies = [
  "kicad-gal",
+ "kicad-include-pure-p005",
  "kicad-map-helpers",
  "kicad-math",
 ]
@@ -1449,6 +1609,15 @@ dependencies = [
 
 [[package]]
 name = "kicad-shape-arc-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-shape-file-io-shim"
 version = "0.1.0"
 dependencies = [
  "kicad-difftest",
@@ -1580,6 +1749,7 @@ dependencies = [
 name = "kicad-view"
 version = "0.1.0"
 dependencies = [
+ "kicad-include-base",
  "kicad-map-helpers",
  "kicad-math",
  "kicad-rtree",

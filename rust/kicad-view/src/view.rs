@@ -148,54 +148,10 @@ pub struct PainterId(pub u64);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ViewId(pub u64);
 
-/// `BASE_SET` (`include/base_set.h`, unit `include.application.pure.p001`), minimum co-port:
-/// only the bit storage of the `sul::dynamic_bitset` it derives from and the `const`
-/// `operator[]` this header reads.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct BaseSet {
-    bits: Vec<bool>,
-}
-
-impl BaseSet {
-    /// `BASE_SET( size_t size )`: `size` cleared bits. The allocation is fallible, so a size
-    /// the host cannot hold is refused instead of aborting.
-    pub fn new(size: usize) -> Result<Self, ViewError> {
-        let mut bits = Vec::new();
-        bits.try_reserve_exact(size)
-            .map_err(|_| ViewError::ResourceLimit {
-                operation: "BASE_SET( size_t size )",
-            })?;
-        bits.resize(size, false);
-        Ok(Self { bits })
-    }
-
-    /// `size()`.
-    pub fn size(&self) -> usize {
-        self.bits.len()
-    }
-
-    /// `operator[]( size_type pos ) const`, which is `test( pos )`. Its `assert( pos < size() )`
-    /// is compiled out (`NDEBUG`), so a position outside the set reads past the block storage:
-    /// undefined, refused.
-    pub fn get(&self, pos: usize) -> Result<bool, ViewError> {
-        self.bits.get(pos).copied().ok_or(ViewError::Undefined {
-            operation: "BASE_SET::operator[] out of range",
-        })
-    }
-
-    /// Assign one bit (the non-`const` `operator[]`'s reference), refused outside the set.
-    pub fn set(&mut self, pos: usize, value: bool) -> Result<(), ViewError> {
-        match self.bits.get_mut(pos) {
-            Some(bit) => {
-                *bit = value;
-                Ok(())
-            }
-            None => Err(ViewError::Undefined {
-                operation: "BASE_SET::operator[] out of range",
-            }),
-        }
-    }
-}
+/// `BASE_SET` (`include/base_set.h`), ported by its owner, unit
+/// `include.application.pure.p001`, in `kicad-include-base`. The view reads its size and the
+/// `const` `operator[]` ([`BaseSet::get`]).
+pub use kicad_include_base::base_set::BaseSet;
 
 /// `VIEW::VIEW_LAYER`.
 #[derive(Clone, Debug)]
@@ -782,10 +738,10 @@ impl View {
         if self.lod_probe_layer.get() >= 0 {
             self.note_lod_read(layer)?;
         }
-        let pos = usize::try_from(layer).map_err(|_| ViewError::Undefined {
+        let pos = u64::try_from(layer).map_err(|_| ViewError::Undefined {
             operation: "BASE_SET::operator[] out of range",
         })?;
-        self.layer_visibility_cache.get(pos)
+        Ok(self.layer_visibility_cache.get(pos)?)
     }
 
     /// `SetLayerDiff( int aLayer, bool aDiff = true )` with the production `wxOnAssert`.

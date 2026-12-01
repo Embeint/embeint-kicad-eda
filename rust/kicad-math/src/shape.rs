@@ -19,7 +19,8 @@
 //!
 //! Out-of-line members of `SHAPE` (`GetClearance`, `Distance`, `SquaredDistance`,
 //! `NearestPoints`, `PointInside`, `Parse`, `Format`) belong to shape.cpp and are not part of
-//! this port. The two `SHAPE::Collide( const SHAPE* ... )` bodies (shape_collisions.cpp) are
+//! this port; [`Shape::format`] is the `Format` virtual slot, whose base body returns
+//! [`ShapeError::Unported`] naming shape.cpp's unit. The two `SHAPE::Collide( const SHAPE* ... )` bodies (shape_collisions.cpp) are
 //! reached by inline overrides here and return [`ShapeError::Unported`] naming their owner.
 use core::any::Any;
 
@@ -36,6 +37,8 @@ pub const UNIT: &str = "libs.kimath.include.geometry.application.ui.p003";
 /// Owner of shape_collisions.cpp (`SHAPE::Collide( const SHAPE*, ... )`).
 pub const SHAPE_COLLISIONS_UNIT: &str =
     "libs.kimath.src.geometry.shape_collisions.application.ui.p001";
+/// Owner of shape.cpp (`SHAPE::Format` and the other out-of-line `SHAPE` members).
+pub const SHAPE_SOURCE_UNIT: &str = "libs.kimath.src.geometry.shape.application.ui.p001";
 
 /// `SHAPE::MIN_PRECISION_IU`: the minimum precision for all the points in a shape.
 pub const MIN_PRECISION_IU: i32 = 4;
@@ -360,6 +363,13 @@ pub trait Shape: Any + core::fmt::Debug {
 
     /// `SHAPE::IsSolid`: pure virtual.
     fn is_solid(&self) -> ShapeResult<bool>;
+
+    /// `SHAPE::Format( bool aCplusPlus = true )`: the virtual slot declared here; the base body
+    /// is out of line in shape.cpp, not ported yet. An override is the concrete class's.
+    fn format(&self, _cplus_plus: bool) -> ShapeResult<String> {
+        // UNPORTED(libs.kimath.src.geometry.shape.application.ui.p001): SHAPE::Format
+        unported("SHAPE::Format", SHAPE_SOURCE_UNIT)
+    }
 
     /// The object as `Any`, for `dynamic_cast`.
     fn as_any(&self) -> &dyn Any;

@@ -190,31 +190,11 @@ impl PropertyDisplay {
     }
 }
 
-/// `ORIGIN_TRANSFORMS::COORD_TYPES_T` (no fixed underlying type; values 0 to 7).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct CoordType(u8);
-
-impl CoordType {
-    pub const NOT_A_COORD: Self = Self(0);
-    pub const ABS_X_COORD: Self = Self(1);
-    pub const ABS_Y_COORD: Self = Self(2);
-    pub const REL_X_COORD: Self = Self(3);
-    pub const REL_Y_COORD: Self = Self(4);
-
-    /// A value of the enumeration's range, `None` outside 0 to 7.
-    pub const fn new(value: u8) -> Option<Self> {
-        if value <= 7 {
-            Some(Self(value))
-        } else {
-            None
-        }
-    }
-
-    /// The value.
-    pub const fn value(self) -> u8 {
-        self.0
-    }
-}
+/// `ORIGIN_TRANSFORMS::COORD_TYPES_T` (no fixed underlying type; values 0 to 7), owned and
+/// ported by `include.application.pure.p005`
+/// ([`kicad_include_pure_p005::origin_transforms::CoordTypes`]); this crate first held a minimum
+/// co-port of it and now re-exports the owner's type.
+pub use kicad_include_pure_p005::origin_transforms::CoordTypes as CoordType;
 
 // ---------------------------------------------------------------------------------------------
 // Property value types.

@@ -23,21 +23,9 @@ use crate::vector::{Vector2, Vector2I};
 /// Owner of shape_arc.cpp ([`crate::shape_arc_source`]).
 pub const SHAPE_ARC_UNIT: &str = "libs.kimath.src.geometry.shape_arc.application.ui.p001";
 
-/// `pcbIUScale.mmToIU( mm )` (base_units.h): `(int)( mm < 0 ? mm * IU_PER_MM - 0.5 :
-/// mm * IU_PER_MM + 0.5 )` with `PCB_IU_PER_MM = 1e6`.
-const fn pcb_mm_to_iu(mm: f64) -> i32 {
-    const PCB_IU_PER_MM: f64 = 1e6;
-    (if mm < 0.0 {
-        mm * PCB_IU_PER_MM - 0.5
-    } else {
-        mm * PCB_IU_PER_MM + 0.5
-    }) as i32
-}
-
-/// `ARC_HIGH_DEF_MM` (base_units.h).
-pub const ARC_HIGH_DEF_MM: f64 = 0.005;
-/// `ARC_HIGH_DEF = pcbIUScale.mmToIU( ARC_HIGH_DEF_MM )`: 5000.
-pub const ARC_HIGH_DEF: i32 = pcb_mm_to_iu(ARC_HIGH_DEF_MM);
+/// `ARC_HIGH_DEF_MM` and `ARC_HIGH_DEF = pcbIUScale.mmToIU( ARC_HIGH_DEF_MM )` (5000), from
+/// the `base_units.h` port of unit `include.application.pure.p001` ([`crate::base_units`]).
+pub use crate::base_units::{ARC_HIGH_DEF, ARC_HIGH_DEF_MM};
 
 /// `SHAPE_ARC`: a circular arc through start, mid and end points.
 ///

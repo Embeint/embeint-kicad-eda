@@ -18,16 +18,22 @@ fn render_target_values_are_those_of_the_enumeration() {
     assert_eq!(RenderTarget::TARGETS_NUMBER.value(), 4);
 }
 
+/// The view reads `BASE_SET` through `include.application.pure.p001`'s port. With `NDEBUG`
+/// the library's `assert( pos < size() )` is compiled out, so a position past the size but
+/// inside the 64-bit block storage reads that block's (zero) bit; only a position beyond the
+/// storage is undefined and refused. The view's 2048-bit caches end on a block boundary, so
+/// for them the two limits coincide.
 #[test]
-fn base_set_reads_outside_the_set_are_refused() {
+fn base_set_reads_outside_the_storage_are_refused() {
     let Ok(mut set) = BaseSet::new(3) else {
         panic!("a three-bit set fits");
     };
-    assert_eq!(set.set(2, true), Ok(()));
+    assert_eq!(set.assign(2, true), Ok(()));
     assert_eq!(set.get(2), Ok(true));
     assert_eq!(set.get(0), Ok(false));
-    assert!(set.get(3).is_err());
-    assert!(set.set(3, true).is_err());
+    assert_eq!(set.get(3), Ok(false));
+    assert!(set.get(64).is_err());
+    assert!(set.assign(64, true).is_err());
 }
 
 #[test]
@@ -50,7 +56,7 @@ fn constructors_defer_to_the_common_view_sources() {
 /// A caller-controlled size the host cannot allocate is a typed refusal, never a panic.
 #[test]
 fn base_set_of_an_unallocatable_size_is_a_resource_refusal() {
-    let result = std::panic::catch_unwind(|| BaseSet::new(usize::MAX));
+    let result = std::panic::catch_unwind(|| BaseSet::new(u64::MAX).map_err(ViewError::from));
     assert!(matches!(
         result,
         Ok(Err(kicad_view::ViewError::ResourceLimit { .. }))

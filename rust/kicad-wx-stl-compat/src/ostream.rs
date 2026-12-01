@@ -977,6 +977,20 @@ impl<H: StreamHost> OStream<H> {
         let length = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
         self.insert_literal(bytes.get(..length).unwrap_or(bytes), context)
     }
+
+    /// `operator<<( basic_ostream<char>&, const std::string& str )` (`basic_string.h`, LWG 586,
+    /// identical in the GCC 13.3 headers and later): `__ostream_insert( out, str.data(),
+    /// str.size() )`, i.e. every byte of the string, embedded NULs included, as for a literal.
+    /// Added for other units' stream insertions (`UTF8`'s `operator<<`, unit
+    /// `libs.core.application.ui.p001`); the wxPoint/wxSize operators do not use it. Call
+    /// [`check_resources`] first, as the operators of this module do.
+    pub fn insert_string(
+        &mut self,
+        bytes: &[u8],
+        context: CallContext,
+    ) -> Result<(), InsertError<H::Exception>> {
+        self.insert_literal(bytes, context)
+    }
 }
 
 /// The field the stock `num_put<char>::_M_insert_int<long>` formats before padding, without
@@ -1158,6 +1172,28 @@ mod tests {
 
     fn stream(capacity: Option<usize>) -> Result<Stream, StreamRefusal> {
         Ok(OStream::new(StreamBuf::new(capacity, false)?))
+    }
+
+    #[test]
+    fn insert_string_writes_every_byte_and_pads() -> Result<(), StreamRefusal> {
+        let mut out = stream(None)?;
+        out.width = 6;
+        out.fill = b'*';
+        assert!(out.insert_string(b"a\0b", N).is_ok());
+        assert_eq!(out.host().bytes(), b"***a\0b");
+        assert_eq!(out.width, 0);
+        // A stream that is not good writes nothing and keeps its width.
+        let mut eof = stream(None)?;
+        eof.width = 4;
+        assert!(eof
+            .clear(IoState {
+                eof: true,
+                ..IoState::default()
+            })
+            .is_ok());
+        assert!(eof.insert_string(b"x", N).is_ok());
+        assert_eq!((eof.host().bytes(), eof.width), (&b""[..], 4));
+        Ok(())
     }
 
     #[test]

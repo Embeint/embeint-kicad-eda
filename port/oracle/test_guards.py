@@ -17,7 +17,15 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
                    check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
                    check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
-                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
+                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated,
+                   check_common_gal_reference, COMMON_GAL_REFERENCE_SOURCES,
+                   COMMON_GAL_CURSOR_SOURCES, COMMON_GAL_PGM_DEFERRED, WXGTK_UI_SHIM,
+                   check_include_thin_p004, INCLUDE_THIN_P004_SHIM,
+                   check_serializable_reference, SERIALIZABLE_REFERENCE_SOURCES,
+                   check_library_manager_reference, LIBRARY_MANAGER_REFERENCE_SOURCES,
+                   LIBRARY_MANAGER_UNREACHABLE,
+                   check_properties_baseline, PROPERTIES_BASELINE_TARGETS,
+                   check_eda_item_reference, EDA_ITEM_REFERENCE_SOURCES)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -118,6 +126,49 @@ class Guards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "archive"):
             check_properties_reference(commands, ["g++ -o kicad-oracle"], source)
 
+    def test_eda_item_requires_the_pinned_source_and_whole_archive(self):
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/eda-item-reference.dir/object.o"]}
+            for path in EDA_ITEM_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle  libkimath.a -Wl,--whole-archive libeda-item-reference.a "
+                "-Wl,--no-whole-archive"]
+        check_eda_item_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_eda_item_reference([], link, source)
+        substitute = commands + [{"file": "/overlay/eda_item.cpp", "arguments": [
+            "g++", "-o", "CMakeFiles/eda-item-reference.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_eda_item_reference(substitute, link, source)
+        for bad in ("g++ -o kicad-oracle  libkimath.a libeda-item-reference.a",
+                    "g++ -o oracle-properties-probe  -Wl,--whole-archive libeda-item-reference.a"):
+            with self.subTest(link=bad), self.assertRaisesRegex(ValueError, "whole"):
+                check_eda_item_reference(commands, [bad], source)
+
+    def test_properties_baseline_executables_compile_and_link_only_their_closure(self):
+        overlay = Path("/overlay")
+        commands = [{"file": str(overlay / path), "arguments": [
+            "g++", "-DORACLE_SUBSET_REGISTRY", "-o", "CMakeFiles/" + target + ".dir/object.o"]}
+            for target, sources in PROPERTIES_BASELINE_TARGETS.items() for path in sources]
+        link = ["g++ -o oracle-properties-bootstrap  libproperties-reference.a libkimath.a"]
+        check_properties_baseline(commands, link, overlay)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_baseline(commands[1:], link, overlay)
+        extra = commands + [{"file": str(overlay / "shims/view_p001.cpp"), "arguments": [
+            "g++", "-DORACLE_SUBSET_REGISTRY", "-o",
+            "CMakeFiles/oracle-properties-bootstrap.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_properties_baseline(extra, link, overlay)
+        full = [dict(entry, arguments=[t for t in entry["arguments"] if t != "-DORACLE_SUBSET_REGISTRY"])
+                if entry["file"].endswith("registry.cpp") else entry for entry in commands]
+        with self.assertRaisesRegex(ValueError, "subset registry"):
+            check_properties_baseline(full, link, overlay)
+        for bad in (["g++ -o oracle-properties-bootstrap  libkimath.a"],
+                    [link[0] + " -Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive"],
+                    ["g++ -o kicad-oracle libproperties-reference.a"]):
+            with self.subTest(link=bad), self.assertRaises(ValueError):
+                check_properties_baseline(commands, bad, overlay)
+
     def test_page_info_requires_the_pinned_sources_and_archive(self):
         source = Path("/reference")
         with tempfile.TemporaryDirectory() as directory:
@@ -144,6 +195,83 @@ class Guards(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "fail closed"):
                 check_page_info_reference(commands, link, source, overlay)
 
+    def test_common_gal_requires_the_pinned_sources_and_archive(self):
+        source = Path("/reference")
+        with tempfile.TemporaryDirectory() as directory:
+            overlay = Path(directory)
+            pgm = overlay / COMMON_GAL_PGM_DEFERRED
+            pgm.parent.mkdir(parents=True)
+            pgm.write_text("throw COMMON_GAL_PGM_DEFERRED{};\n", encoding="utf-8")
+
+            def archive(paths):
+                return [{"file": str(path), "arguments": [
+                    "g++", "-o", "CMakeFiles/common-gal-reference.dir/object.o"]} for path in paths]
+
+            texture = [source / path for path in COMMON_GAL_REFERENCE_SOURCES]
+            cursors = [source / path for path in COMMON_GAL_CURSOR_SOURCES] + [pgm]
+            ui = [{"file": str(overlay / WXGTK_UI_SHIM), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/ui.o"]}]
+            link = ["g++ -o kicad-oracle libcommon-gal-reference.a"]
+            # Without the wxgtk ui adapter only bitmap_texture.cpp; with it, cursors.cpp too.
+            check_common_gal_reference(archive(texture), link, source, overlay)
+            check_common_gal_reference(archive(texture + cursors) + ui, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_common_gal_reference(archive(texture) + ui, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_common_gal_reference(archive(texture + cursors), link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_common_gal_reference([], link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                check_common_gal_reference(archive(texture), ["g++ -o kicad-oracle"], source,
+                                           overlay)
+            pgm.write_text("return *static_cast<PGM_BASE*>( nullptr );\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fail closed"):
+                check_common_gal_reference(archive(texture), link, source, overlay)
+
+    def test_serializable_requires_the_pinned_source_and_archive(self):
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/serializable-reference.dir/object.o"]}
+            for path in SERIALIZABLE_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle libserializable-reference.a"]
+        check_serializable_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_serializable_reference([], link, source)
+        substitute = commands + [{"file": "/overlay/serializable.cpp", "arguments": [
+            "g++", "-o", "CMakeFiles/serializable-reference.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_serializable_reference(substitute, link, source)
+        with self.assertRaisesRegex(ValueError, "archive"):
+            check_serializable_reference(commands, ["g++ -o kicad-oracle"], source)
+
+    def test_library_manager_requires_the_pinned_source_and_archive(self):
+        source = Path("/reference")
+        with tempfile.TemporaryDirectory() as directory:
+            overlay = Path(directory)
+            unreachable = overlay / LIBRARY_MANAGER_UNREACHABLE
+            unreachable.parent.mkdir(parents=True)
+            unreachable.write_text("std::abort();\n" * 3, encoding="utf-8")
+            files = [source / path for path in LIBRARY_MANAGER_REFERENCE_SOURCES] + [unreachable]
+            commands = [{"file": str(path), "arguments": [
+                "g++", "-o", "CMakeFiles/library-manager-reference.dir/object.o"]} for path in files]
+            link = ["g++ -o kicad-oracle liblibrary-manager-reference.a"]
+            check_library_manager_reference(commands, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_library_manager_reference(commands[:-1], link, source, overlay)
+            substitute = commands + [{"file": "/overlay/library_manager.cpp", "arguments": [
+                "g++", "-o", "CMakeFiles/library-manager-reference.dir/extra.o"]}]
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_library_manager_reference(substitute, link, source, overlay)
+            twice = commands + [{"file": str(files[0]), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/object.o"]}]
+            with self.assertRaisesRegex(ValueError, "compiled only"):
+                check_library_manager_reference(twice, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                check_library_manager_reference(commands, ["g++ -o kicad-oracle"], source, overlay)
+            unreachable.write_text("std::abort();\nreturn {};\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fail closed"):
+                check_library_manager_reference(commands, link, source, overlay)
+
     @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
     def test_generated_reader_source_is_regenerated_and_byte_checked(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -168,6 +296,43 @@ class Guards(unittest.TestCase):
                     verify_reader_generated(build, source)
                 self.assertEqual(path.read_bytes(), b"changed", "audit must not repair a corrupted output")
                 path.write_bytes(original)
+
+    @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
+    def test_include_thin_adapter_includes_the_regenerated_stroke_lexer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, build, overlay = (root / name for name in ("source", "build", "overlay"))
+            generator = source / "cmake/BuildSteps/TokenList2DsnLexer.cmake"
+            generator.parent.mkdir(parents=True)
+            generator.write_text('file(WRITE "${outHeaderFile}" "header ${exportMacro}\\n")\n'
+                                 'file(WRITE "${outCppFile}" "source ${enum}\\n")\n',
+                                 encoding="utf-8")
+            generated = build / "stroke-params-generated"
+            generated.mkdir(parents=True)
+            header = generated / "stroke_params_lexer.h"
+            cpp = generated / "stroke_params_keywords.cpp"
+            header.write_bytes(b"header KICOMMON_API\n")
+            cpp.write_bytes(b"source STROKEPARAMS_T\n")
+            shim = overlay / INCLUDE_THIN_P004_SHIM
+            shim.parent.mkdir(parents=True)
+            shim.write_text("#include <stroke_params_keywords.cpp>\n", encoding="utf-8")
+            commands = [{"file": str(shim), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/shims/include_thin_p004.cpp.o"]}]
+            self.assertIsNotNone(check_include_thin_p004(commands, build, source, overlay))
+            self.assertIsNone(check_include_thin_p004([], build, source, overlay))
+            for path in (header, cpp):
+                original = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "differs"):
+                    check_include_thin_p004(commands, build, source, overlay)
+                path.write_bytes(original)
+            separate = commands + [{"file": str(cpp), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/stroke_params_keywords.cpp.o"]}]
+            with self.assertRaisesRegex(ValueError, "only through"):
+                check_include_thin_p004(separate, build, source, overlay)
+            shim.write_text("// no inclusion\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "does not include"):
+                check_include_thin_p004(commands, build, source, overlay)
 
     def test_resistor_requires_both_reference_tus_and_archive_link(self):
         with tempfile.TemporaryDirectory() as directory:

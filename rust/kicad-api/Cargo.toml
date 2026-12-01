@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-api"
+description = "Portable port of KiCad's IPC API headers: the include/api inline bodies, enumerations and layouts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# wxString (the wchar_t build) for API_TASK_SCHEDULER's task descriptions.
+kicad-map-helpers = { path = "../kicad-map-helpers" }

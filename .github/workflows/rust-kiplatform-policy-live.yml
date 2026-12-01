@@ -12,11 +12,15 @@ on:
       # triggers"): the unit's Rust closure and source includes, the scripts the
       # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
+      - rust/kicad-common/**
       - rust/kicad-difftest/**
+      - rust/kicad-hash/**
+      - rust/kicad-include-pure-p005/**
       - rust/kicad-kiplatform-shim/**
       - rust/kicad-kiplatform/**
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
+      - rust/kicad-md5/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**

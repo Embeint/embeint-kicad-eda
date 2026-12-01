@@ -6,18 +6,16 @@ use alloc::vec::Vec;
 use kicad_core::observable::{ArenaId, ObservableArena};
 use kicad_math::vector2wx::WxPoint;
 
-use crate::bitmap_texture::{
-    fit_image_to_texture, image_to_rgba, rgb_to_rgba, WxImage, BITMAP_CACHE_MAX_BYTES,
-};
+use crate::bitmap_texture::BITMAP_CACHE_MAX_BYTES;
 use crate::compositor::CompositorBase;
-use crate::cursors::{CursorDef, CursorStore, CursorStoreApi, KiCursor, WxCursor, XpmId};
+use crate::cursors::{CursorDef, CursorStoreApi, KiCursor, WxCursor, XpmId};
 use crate::definitions::{RenderTarget, MAX_LAYERS_FOR_VIEW};
 use crate::gal_display_options::{
     CrossHairMode, GalAntialiasingMode, GalDisplayOptions, GalDisplayOptionsMembers, GridSnapping,
     GridStyle,
 };
 use crate::gal_print::create_gal_print;
-use crate::headers::{HeaderError, CAIRO_PRINT_UNIT, COMMON_GAL_UNIT};
+use crate::headers::{HeaderError, CAIRO_PRINT_UNIT};
 
 fn members() -> GalDisplayOptionsMembers {
     GalDisplayOptionsMembers {
@@ -116,49 +114,10 @@ fn get_cursor_default_argument() {
 
 #[test]
 fn deferrals_name_their_owners() {
-    let common = |upstream| {
-        Err::<(), _>(HeaderError::Unported {
-            upstream,
-            unit: COMMON_GAL_UNIT,
-        })
-    };
-    let image = WxImage(1);
-    assert_eq!(
-        fit_image_to_texture(&image, 16).map(|_| ()),
-        common("KIGFX::FitImageToTexture")
-    );
-    assert_eq!(
-        rgb_to_rgba(&[1, 2, 3], None, 1).map(|_| ()),
-        common("KIGFX::RgbToRgba")
-    );
-    assert_eq!(
-        image_to_rgba(&image).map(|_| ()),
-        common("KIGFX::ImageToRgba")
-    );
-    assert_eq!(
-        CursorStore.get_cursor(KiCursor::ARROW, true).map(|_| ()),
-        common("CURSOR_STORE::GetCursor")
-    );
-    assert_eq!(
-        CursorStore.get_cursor_default(KiCursor::ARROW).map(|_| ()),
-        common("CURSOR_STORE::GetCursor")
-    );
-    assert_eq!(
-        CursorStore.get_stock_cursor(KiCursor::ARROW).map(|_| ()),
-        common("CURSOR_STORE::GetStockCursor")
-    );
-    assert_eq!(
-        GalDisplayOptions::new().map(|o| {
-            let _ = o.destroy(&mut ObservableArena::new(ArenaId(2)));
-        }),
-        common("KIGFX::GAL_DISPLAY_OPTIONS::GAL_DISPLAY_OPTIONS")
-    );
+    // The common/gal bodies (bitmap_texture.cpp, cursors.cpp, gal_display_options.cpp) are
+    // ported in the *_source modules; only GAL_PRINT::Create still defers.
     let mut arena = ObservableArena::new(ArenaId(3));
     let mut options = GalDisplayOptions::from_members(members());
-    assert_eq!(
-        options.notify_changed(),
-        common("KIGFX::GAL_DISPLAY_OPTIONS::NotifyChanged")
-    );
     assert!(matches!(
         create_gal_print(&mut options, None),
         Err(HeaderError::Unported {

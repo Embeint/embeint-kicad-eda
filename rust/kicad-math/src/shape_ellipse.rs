@@ -255,6 +255,12 @@ impl Shape for ShapeEllipse {
         Ok(!self.is_arc)
     }
 
+    /// `Format( bool aCplusPlus = true )` (shape_ellipse.cpp).
+    fn format(&self, _cplus_plus: bool) -> ShapeResult<String> {
+        // UNPORTED(libs.kimath.src.geometry.shape_ellipse.application.ui.p001): SHAPE_ELLIPSE::Format
+        unported("SHAPE_ELLIPSE::Format", SHAPE_ELLIPSE_UNIT)
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -1,0 +1,8 @@
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00000", "input": {"op": "bootstrap_instance", "calls": 1}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00001", "input": {"op": "bootstrap_instance", "calls": 2}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00002", "input": {"op": "bootstrap_instance", "calls": 3}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00003", "input": {"op": "bootstrap_instance", "calls": 4}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00004", "input": {"op": "bootstrap_instance", "calls": 5}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00005", "input": {"op": "bootstrap_instance", "calls": 6}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00006", "input": {"op": "bootstrap_instance", "calls": 7}}
+{"unit": "include.properties.application.ui.p002", "case": "bootstrap-instance-00007", "input": {"op": "bootstrap_instance", "calls": 8}}
