@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-cmake_minimum_required( VERSION 3.22 )
+# 3.24: $<LINK_LIBRARY:WHOLE_ARCHIVE,...> links the eda-item-reference archive whole.
+cmake_minimum_required( VERSION 3.24 )
 project( kicad_oracle LANGUAGES C CXX )
 
 if( NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_GENERATOR STREQUAL "Ninja" )

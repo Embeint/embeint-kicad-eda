@@ -131,7 +131,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/properties-p002-native"
           python3 port/oracle/test_properties_baseline.py --oracle "$out/oracle-build/kicad-oracle" \
-            --probe "$out/oracle-build/oracle-properties-probe" \
+            --probe "$out/oracle-build/oracle-properties-probe" --expect-eda-item \
             --corpus port/cases/include.properties.application.ui.p002.jsonl \
             --corpus port/oracle/fixtures/properties-p002-controls.jsonl \
             --corpus port/cases/include.properties.application.ui.p001.jsonl \
