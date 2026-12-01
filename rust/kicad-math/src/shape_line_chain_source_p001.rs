@@ -257,6 +257,12 @@ fn position(n: i64, len: usize) -> ShapeResult<usize> {
 }
 
 /// The implicit `double -> int` conversion: truncation, undefined for a NaN or outside `int`.
+/// An int count passed to a C++ vector size parameter. A negative count converts to a
+/// size_t beyond vector::max_size(), throwing a defined length/resource exception.
+fn allocation_size(value: i32) -> ShapeResult<usize> {
+    usize::try_from(value).map_err(|_| ShapeError::Allocation)
+}
+
 fn to_int(value: f64) -> ShapeResult<i32> {
     let t = value.trunc();
     if t.is_nan() || !(-2_147_483_648.0..2_147_483_648.0).contains(&t) {
@@ -835,7 +841,7 @@ impl ShapeLineChain {
 
         let point_count = input.point_count();
         c_path
-            .try_reserve_exact(usize::try_from(point_count).unwrap_or(0))
+            .try_reserve_exact(allocation_size(point_count)?)
             .map_err(|_| ShapeError::Allocation)?;
 
         for i in 0..point_count {
@@ -1376,10 +1382,12 @@ impl ShapeLineChain {
         let my_pts = &self.points;
         let other_pts = &other.points;
 
-        let my_points_per_box =
-            C_MIN_PTS_PER_BOX.max(((my_pts.len() / C_MAX_BOXES as usize) as i32).wrapping_add(1));
-        let other_points_per_box = C_MIN_PTS_PER_BOX
-            .max(((other_pts.len() / C_MAX_BOXES as usize) as i32).wrapping_add(1));
+        let my_points_per_box = C_MIN_PTS_PER_BOX.max(checked(
+            ((my_pts.len() / C_MAX_BOXES as usize) as i32).checked_add(1),
+        )?);
+        let other_points_per_box = C_MIN_PTS_PER_BOX.max(checked(
+            ((other_pts.len() / C_MAX_BOXES as usize) as i32).checked_add(1),
+        )?);
 
         // `( size + perBox - 1 ) / perBox` in size_t arithmetic (no wrap for a vector's size),
         // then converted to int.
@@ -1387,7 +1395,7 @@ impl ShapeLineChain {
         let other_num_boxes = other_pts.len().div_ceil(other_points_per_box as usize) as i32;
 
         let boxes = |n: i32| -> ShapeResult<Vec<BoxRec>> {
-            let n = usize::try_from(n).map_err(|_| ShapeError::Undefined)?;
+            let n = allocation_size(n)?;
             let mut v = Vec::new();
             v.try_reserve_exact(n).map_err(|_| ShapeError::Allocation)?;
             v.resize(n, BoxRec::default());
@@ -2658,7 +2666,7 @@ impl ShapeLineChain {
 
         // Step 3: Add the vector of indices to the shape vector
         //@todo need to check we aren't creating duplicate points at start or end
-        let count = usize::try_from(chain.point_count()).map_err(|_| ShapeError::Undefined)?;
+        let count = allocation_size(chain.point_count())?;
         let at = position(vertex as i64, self.shapes.len())?;
         self.shapes
             .try_reserve(count)
@@ -2792,7 +2800,7 @@ impl ShapeLineChain {
         let their_pt_count = chain.points.len() as i32;
         let their_pts = &chain.points;
 
-        let count = usize::try_from(their_seg_count).map_err(|_| ShapeError::Undefined)?;
+        let count = allocation_size(their_seg_count)?;
         let mut their_segs: Vec<Seg> = Vec::new();
         their_segs
             .try_reserve_exact(count)
@@ -3033,6 +3041,14 @@ impl ShapeLineChain {
 #[cfg(test)]
 mod allocation_tests {
     use super::*;
+
+    #[test]
+    fn vector_count_conversion_is_a_resource_failure() {
+        assert_eq!(allocation_size(-1), Err(ShapeError::Allocation));
+        assert_eq!(allocation_size(i32::MIN), Err(ShapeError::Allocation));
+        assert_eq!(allocation_size(0), Ok(0));
+        assert_eq!(allocation_size(i32::MAX), Ok(i32::MAX as usize));
+    }
 
     #[test]
     fn failed_reservation_retains_arc_capacity_and_members() {
