@@ -78,8 +78,14 @@ jobs:
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-shape-line-chain-source-p001-shim -p kicad-difftest -j2
       - name: Build genuine pinned own-library oracle
         run: |
-          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/shape-line-chain-source-p001-stage"
+          python3 rust/kicad-shape-line-chain-source-p001-shim/verify_reference_export.py --prepare \
+            --stage "$RUNNER_TEMP/shape-line-chain-source-p001-stage" \
+            --output "$RUNNER_TEMP/shape-line-chain-source-p001-native/raw-export-bindings.json"
           bash port/oracle/build.sh "$RUNNER_TEMP/shape-line-chain-source-p001-stage" "$PWD/port/oracle" "$RUNNER_TEMP/shape-line-chain-source-p001-native"
+          python3 rust/kicad-shape-line-chain-source-p001-shim/verify_reference_export.py \
+            --stage "$RUNNER_TEMP/shape-line-chain-source-p001-stage" \
+            --compiled-root "$RUNNER_TEMP/shape-line-chain-source-p001-native/oracle-src/reference" \
+            --output "$RUNNER_TEMP/shape-line-chain-source-p001-native/raw-compiled-bindings.json"
       - name: Compare every public case and separate undefined-domain controls
         run: |
           out="$RUNNER_TEMP/shape-line-chain-source-p001-native"
@@ -106,6 +112,8 @@ jobs:
           name: shape-line-chain-source-p001-live-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/shape-line-chain-source-p001-native/compare.json
+            ${{ runner.temp }}/shape-line-chain-source-p001-native/raw-export-bindings.json
+            ${{ runner.temp }}/shape-line-chain-source-p001-native/raw-compiled-bindings.json
             ${{ runner.temp }}/shape-line-chain-source-p001-native/oracle-build/oracle-provenance.json
             ${{ runner.temp }}/shape-line-chain-source-p001-native/oracle-build/compile_commands.json
             ${{ runner.temp }}/shape-line-chain-source-p001-native/oracle-build/binary.sha256

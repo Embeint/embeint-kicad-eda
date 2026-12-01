@@ -2673,7 +2673,7 @@ impl ShapeLineChain {
 
     /// `Intersect( const SEG& aSeg, std::vector<INTERSECTION>& aIp )`: append the intersections
     /// with every segment whose box overlaps the segment's, then sort the whole vector by the
-    /// squared distance from `aSeg.A`; returns its size.
+    /// rounded/capped distance from `aSeg.A` (the nested header comparator); returns its size.
     pub fn intersect_seg(&self, seg: &Seg, ip: &mut Vec<Intersection>) -> ShapeResult<i32> {
         let seg_count = self.segment_count();
         let pt_count = self.points.len() as i32;
