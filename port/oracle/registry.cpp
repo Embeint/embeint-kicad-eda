@@ -87,6 +87,7 @@ void RegisterCommonGalP001( REGISTRY& aRegistry );
 void RegisterShapeLineChainSourceP002( REGISTRY& aRegistry );
 void RegisterPreviewItemsP001( REGISTRY& aRegistry );
 void RegisterPropertiesP001( REGISTRY& aRegistry );
+void RegisterShapeLineChainSourceP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -183,6 +184,7 @@ REGISTRY MakeRegistry()
     RegisterShapeLineChainSourceP002( registry );
     RegisterPreviewItemsP001( registry );
     RegisterPropertiesP001( registry );
+    RegisterShapeLineChainSourceP001( registry );
     return registry;
 }
 
