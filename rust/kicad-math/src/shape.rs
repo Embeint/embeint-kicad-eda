@@ -28,6 +28,7 @@ use crate::box2::Box2I;
 use crate::circle::CircleError;
 use crate::eda_angle::EdaAngle;
 use crate::seg::{Seg, SegError};
+use crate::shape_poly_set::ShapePolySet;
 use crate::vector::{Vector2, Vector2I, VectorDomainError};
 
 /// This unit.
@@ -385,13 +386,18 @@ pub trait ShapeLineChainBase: Shape {
         None
     }
 
-    /// `TransformToPolygon( SHAPE_POLY_SET& aBuffer, int aError, ERROR_LOC aErrorLoc )`: an
-    /// empty body. `SHAPE_POLY_SET` belongs to a unit that is not ported and the body does not
-    /// use it, so it is a type parameter here; `ERROR_LOC` is geometry/approximation.h's
-    /// [`ErrorLoc`].
-    fn transform_to_polygon<B: ?Sized>(&self, _buffer: &mut B, _error: i32, _error_loc: ErrorLoc)
-    where
-        Self: Sized,
-    {
+    /// `TransformToPolygon( SHAPE_POLY_SET& aBuffer, int aError, ERROR_LOC aErrorLoc )`: the
+    /// base's empty body, which succeeds without touching the buffer. It is the virtual
+    /// override of `SHAPE::TransformToPolygon`, so an implementor whose C++ class overrides it
+    /// (`SHAPE_LINE_CHAIN`) overrides this method too, and a call through the trait (generic or
+    /// `dyn`) reaches that body. The result carries the overriding bodies' typed deferrals;
+    /// `ERROR_LOC` is geometry/approximation.h's [`ErrorLoc`].
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut ShapePolySet,
+        _error: i32,
+        _error_loc: ErrorLoc,
+    ) -> ShapeResult<()> {
+        Ok(())
     }
 }
