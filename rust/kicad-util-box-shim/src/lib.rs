@@ -13,9 +13,15 @@ use kicad_math::vector::VectorComponent;
 use kicad_math::{box2::*, util, Vector2, VectorDomainError};
 use kimath_log::LogHost;
 use serde_json::{json, Value};
+impl From<kicad_math::shape::ShapeError> for Error {
+    fn from(error: kicad_math::shape::ShapeError) -> Self {
+        Self::Shape(error)
+    }
+}
 type R<T> = Result<T, Error>;
 #[derive(Debug)]
 enum Error {
+    Shape(kicad_math::shape::ShapeError),
     Input(String),
     Domain(VectorDomainError),
 }
@@ -461,13 +467,7 @@ fn run(v: &Value, log: &dyn KimathLog) -> R<Value> {
                     point(&v["b"])?,
                     kicad_math::Vector2::new(0, 0),
                     0,
-                )
-                .map_err(|e| match e {
-                    kicad_math::shape::ShapeError::Unported { upstream, unit } => {
-                        VectorDomainError::Unported { upstream, unit }
-                    }
-                    kicad_math::shape::ShapeError::Undefined => VectorDomainError::IntegerOverflow,
-                })?;
+                )?;
                 a = Box2IMinMax::from_arc(&arc)?;
                 json!([a.left, a.top, a.right, a.bottom])
             }
@@ -641,6 +641,15 @@ pub fn dispatch_with(line: &str, host: LogHost) -> Value {
     }
     match kimath_log::with_log(host, |log| run(&request["input"], log)) {
         Ok(result) => json!({"unit":u,"case":c,"result":result}),
+        Err(Error::Shape(kicad_math::shape::ShapeError::Allocation)) => {
+            failure(u, c, "resource_error", "allocation failed")
+        }
+        Err(Error::Shape(kicad_math::shape::ShapeError::Unported { upstream, unit })) => {
+            json!({"unit":u,"case":c,"error":{"kind":"unported","upstream":upstream,"unit":unit}})
+        }
+        Err(Error::Shape(kicad_math::shape::ShapeError::Undefined)) => {
+            failure(u, c, "invalid_input", "undefined box/util operation")
+        }
         Err(Error::Input(m)) => failure(u, c, "invalid_input", &m),
         Err(Error::Domain(VectorDomainError::Unported { upstream, unit })) => {
             json!({"unit":u,"case":c,"error":{"kind":"unported","upstream":upstream,"unit":unit}})

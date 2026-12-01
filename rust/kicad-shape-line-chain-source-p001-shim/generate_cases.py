@@ -686,6 +686,31 @@ def gen(corpus):
     corpus.add('malformed-index', [sq], [{'call': 'insert_point', 'a': 0, 'vertex': -1, 'point': [0, 0]}])
 
 
+def gen_comparator_review(corpus):
+    def incoming(points):
+        return [{'p': list(p), 'index_our': k, 'index_their': -1,
+                 'is_corner_our': False, 'is_corner_their': False, 'valid': True}
+                for k, p in enumerate(points)]
+
+    def add(name, points, ip, seg=None):
+        corpus.add('sort-review-' + name, [{'points': points}], [
+            {'call': 'intersect_seg', 'a': 0, 'seg': seg or [[0, 0], [2, 0]],
+             'ip': incoming(ip)},
+            {'call': 'length', 'a': 0}, {'call': 'arc_polygonization_max_error'}])
+
+    add('rounded-tie-empty', [], [(1, 1), (1, 0)])
+    add('rounded-tie-new-intersections', [[1, 1], [1, -1], [1, 0]], [(1, 1)])
+    add('capped-tie-empty', [], [(INT_MAX, INT_MAX), (INT_MAX, 0)])
+    add('capped-tie-reversed', [], [(INT_MAX, 0), (INT_MAX, INT_MAX)])
+    add('mixed-rounded-ties', [], [(1, 1), (1, 0), (2, 1), (2, 0), (0, 0)])
+    add('introsort-ties', [[k, (-1 if k % 2 else 1)] for k in range(8)],
+        [(INT_MAX, INT_MAX - k) for k in range(16)], [[0, 0], [10, 0]])
+    add('overflow-x', [], [(-1, 0), (0, 0)], [[INT_MAX, 0], [0, 0]])
+    add('overflow-y', [], [(0, -1), (0, 0)], [[0, INT_MAX], [0, 0]])
+    add('singleton-no-comparison', [], [(-1, 0)], [[INT_MAX, 0], [0, 0]])
+    add('empty-no-comparison', [], [], [[INT_MAX, INT_MAX], [0, 0]])
+
+
 def lines(rows, compact=False):
     if compact:
         return [json.dumps(r, sort_keys=True, separators=(',', ':')) for r in rows]
@@ -695,6 +720,7 @@ def lines(rows, compact=False):
 def build():
     corpus = Corpus()
     gen(corpus)
+    gen_comparator_review(corpus)
     return corpus.requests
 
 

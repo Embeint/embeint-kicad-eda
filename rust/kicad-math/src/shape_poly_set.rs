@@ -72,6 +72,8 @@ pub const VERTEX_DOES_NOT_EXIST: &str = "aGlobalIndex-th vertex does not exist";
 /// Why a polygon set operation produced no value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PolySetError {
+    /// A dependency storage reservation failed; no undefined evaluation is claimed.
+    Allocation,
     /// The pinned C++ evaluation is undefined for this input.
     Undefined,
     /// A dependency call (or the host assertion handler) that is not ported.
@@ -91,6 +93,7 @@ impl From<ShapeError> for PolySetError {
     fn from(error: ShapeError) -> Self {
         match error {
             ShapeError::Undefined => Self::Undefined,
+            ShapeError::Allocation => Self::Allocation,
             ShapeError::Unported { upstream, unit } => Self::Unported { upstream, unit },
         }
     }

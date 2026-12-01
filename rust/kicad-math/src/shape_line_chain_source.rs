@@ -62,6 +62,7 @@ fn checked<T>(value: Option<T>) -> ShapeResult<T> {
 fn poly_set_error(error: PolySetError) -> ShapeError {
     match error {
         PolySetError::Unported { upstream, unit } => ShapeError::Unported { upstream, unit },
+        PolySetError::Allocation => ShapeError::Allocation,
         _ => ShapeError::Undefined,
     }
 }
@@ -1422,15 +1423,15 @@ impl ShapeLineChain {
         let mut i_end = find(&l, n, 0)?;
 
         if i_start > i_end {
-            let mut reversed = reverse(&l)?;
-            l.move_assign_from(&mut reversed);
+            let reversed = reverse(&l)?;
+            l.assign_from(&reversed)?;
             i_start = find(&l, m, 0)?;
             i_end = find(&l, n, 0)?;
         }
 
-        pre.move_assign_from(&mut slice(&l, 0, i_start)?);
-        post.move_assign_from(&mut slice(&l, i_end, -1)?);
-        mid.move_assign_from(&mut slice(&l, i_start, i_end)?);
+        pre.assign_from(&slice(&l, 0, i_start)?)?;
+        post.assign_from(&slice(&l, i_end, -1)?)?;
+        mid.assign_from(&slice(&l, i_start, i_end)?)?;
         Ok(())
     }
 
@@ -1618,14 +1619,14 @@ impl ShapeLineChain {
         }
 
         if left.cpoint(0)? != start {
-            let mut reversed = reverse(left)?;
-            left.move_assign_from(&mut reversed);
+            let reversed = reverse(left)?;
+            left.assign_from(&reversed)?;
             wx_assert(left.cpoint(0)? == start, &WX_ASSERT_OFFSET_LEFT)?;
         }
 
         if right.cpoint(0)? != start {
-            let mut reversed = reverse(right)?;
-            right.move_assign_from(&mut reversed);
+            let reversed = reverse(right)?;
+            right.assign_from(&reversed)?;
             wx_assert(right.cpoint(0)? == start, &WX_ASSERT_OFFSET_RIGHT)?;
         }
 
@@ -1692,176 +1693,196 @@ const SORT_THRESHOLD: usize = 16;
 /// limit, and a final insertion sort), so elements the comparator finds equivalent end in the
 /// same order. `comp` must be a strict weak ordering, as the C++ requires.
 pub(crate) fn stl_sort<T: Copy, F: FnMut(&T, &T) -> bool>(v: &mut [T], mut comp: F) {
+    let result = try_stl_sort(v, |a, b| Ok::<_, core::convert::Infallible>(comp(a, b)));
+    match result {
+        Ok(()) => (),
+        Err(never) => match never {},
+    }
+}
+
+/// The same libstdc++ ordering, stopping at the first failed comparison. No key scratch
+/// allocation or extra comparator invocation is introduced (a singleton invokes none).
+pub(crate) fn try_stl_sort<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
+    v: &mut [T],
+    mut comp: F,
+) -> Result<(), E> {
     let n = v.len();
     if n != 0 {
         // __lg( n ) * 2.
         let depth_limit = (usize::BITS - 1 - n.leading_zeros()) as usize * 2;
-        introsort_loop(v, 0, n, depth_limit, &mut comp);
-        final_insertion_sort(v, 0, n, &mut comp);
+        introsort_loop(v, 0, n, depth_limit, &mut comp)?;
+        final_insertion_sort(v, 0, n, &mut comp)?;
     }
+    Ok(())
 }
 
-fn introsort_loop<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn introsort_loop<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     mut last: usize,
     mut depth_limit: usize,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     while last - first > SORT_THRESHOLD {
         if depth_limit == 0 {
             // std::__partial_sort( first, last, last ): __heap_select then __sort_heap.
-            make_heap(v, first, last, comp);
-            sort_heap(v, first, last, comp);
-            return;
+            make_heap(v, first, last, comp)?;
+            sort_heap(v, first, last, comp)?;
+            return Ok(());
         }
         depth_limit -= 1;
-        let cut = unguarded_partition_pivot(v, first, last, comp);
-        introsort_loop(v, cut, last, depth_limit, comp);
+        let cut = unguarded_partition_pivot(v, first, last, comp)?;
+        introsort_loop(v, cut, last, depth_limit, comp)?;
         last = cut;
     }
+    Ok(())
 }
 
-fn move_median_to_first<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn move_median_to_first<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     result: usize,
     a: usize,
     b: usize,
     c: usize,
     comp: &mut F,
-) {
-    if comp(&v[a], &v[b]) {
-        if comp(&v[b], &v[c]) {
+) -> Result<(), E> {
+    if comp(&v[a], &v[b])? {
+        if comp(&v[b], &v[c])? {
             v.swap(result, b);
-        } else if comp(&v[a], &v[c]) {
+        } else if comp(&v[a], &v[c])? {
             v.swap(result, c);
         } else {
             v.swap(result, a);
         }
-    } else if comp(&v[a], &v[c]) {
+    } else if comp(&v[a], &v[c])? {
         v.swap(result, a);
-    } else if comp(&v[b], &v[c]) {
+    } else if comp(&v[b], &v[c])? {
         v.swap(result, c);
     } else {
         v.swap(result, b);
     }
+    Ok(())
 }
 
-fn unguarded_partition<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn unguarded_partition<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     mut first: usize,
     mut last: usize,
     pivot: usize,
     comp: &mut F,
-) -> usize {
+) -> Result<usize, E> {
     loop {
-        while comp(&v[first], &v[pivot]) {
+        while comp(&v[first], &v[pivot])? {
             first += 1;
         }
         last -= 1;
-        while comp(&v[pivot], &v[last]) {
+        while comp(&v[pivot], &v[last])? {
             last -= 1;
         }
         if first >= last {
-            return first;
+            return Ok(first);
         }
         v.swap(first, last);
         first += 1;
     }
 }
 
-fn unguarded_partition_pivot<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn unguarded_partition_pivot<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     last: usize,
     comp: &mut F,
-) -> usize {
+) -> Result<usize, E> {
     let mid = first + (last - first) / 2;
-    move_median_to_first(v, first, first + 1, mid, last - 1, comp);
+    move_median_to_first(v, first, first + 1, mid, last - 1, comp)?;
     unguarded_partition(v, first + 1, last, first, comp)
 }
 
-fn unguarded_linear_insert<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn unguarded_linear_insert<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     mut last: usize,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     let val = v[last];
     let mut next = last - 1;
-    while comp(&val, &v[next]) {
+    while comp(&val, &v[next])? {
         v[last] = v[next];
         last = next;
         next -= 1;
     }
     v[last] = val;
+    Ok(())
 }
 
-fn insertion_sort<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn insertion_sort<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     last: usize,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     if first == last {
-        return;
+        return Ok(());
     }
     for i in (first + 1)..last {
-        if comp(&v[i], &v[first]) {
+        if comp(&v[i], &v[first])? {
             let val = v[i];
             v.copy_within(first..i, first + 1);
             v[first] = val;
         } else {
-            unguarded_linear_insert(v, i, comp);
+            unguarded_linear_insert(v, i, comp)?;
         }
     }
+    Ok(())
 }
 
-fn final_insertion_sort<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn final_insertion_sort<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     last: usize,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     if last - first > SORT_THRESHOLD {
-        insertion_sort(v, first, first + SORT_THRESHOLD, comp);
+        insertion_sort(v, first, first + SORT_THRESHOLD, comp)?;
         for i in (first + SORT_THRESHOLD)..last {
-            unguarded_linear_insert(v, i, comp);
+            unguarded_linear_insert(v, i, comp)?;
         }
     } else {
-        insertion_sort(v, first, last, comp);
+        insertion_sort(v, first, last, comp)?;
     }
+    Ok(())
 }
 
-fn push_heap<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn push_heap<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     mut hole: usize,
     top: usize,
     value: T,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     let mut parent = hole.wrapping_sub(1) / 2;
-    while hole > top && comp(&v[first + parent], &value) {
+    while hole > top && comp(&v[first + parent], &value)? {
         v[first + hole] = v[first + parent];
         hole = parent;
         parent = hole.wrapping_sub(1) / 2;
     }
     v[first + hole] = value;
+    Ok(())
 }
 
-fn adjust_heap<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn adjust_heap<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     mut hole: usize,
     len: usize,
     value: T,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     let top = hole;
     let mut second_child = hole;
     while second_child < len.saturating_sub(1) / 2 {
         second_child = 2 * (second_child + 1);
-        if comp(&v[first + second_child], &v[first + second_child - 1]) {
+        if comp(&v[first + second_child], &v[first + second_child - 1])? {
             second_child -= 1;
         }
         v[first + hole] = v[first + second_child];
@@ -1872,41 +1893,43 @@ fn adjust_heap<T: Copy, F: FnMut(&T, &T) -> bool>(
         v[first + hole] = v[first + second_child - 1];
         hole = second_child - 1;
     }
-    push_heap(v, first, hole, top, value, comp);
+    push_heap(v, first, hole, top, value, comp)?;
+    Ok(())
 }
 
-fn make_heap<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn make_heap<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     last: usize,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     let len = last - first;
     if len < 2 {
-        return;
+        return Ok(());
     }
     let mut parent = (len - 2) / 2;
     loop {
         let value = v[first + parent];
-        adjust_heap(v, first, parent, len, value, comp);
+        adjust_heap(v, first, parent, len, value, comp)?;
         if parent == 0 {
-            return;
+            return Ok(());
         }
         parent -= 1;
     }
 }
 
-fn sort_heap<T: Copy, F: FnMut(&T, &T) -> bool>(
+fn sort_heap<T: Copy, E, F: FnMut(&T, &T) -> Result<bool, E>>(
     v: &mut [T],
     first: usize,
     mut last: usize,
     comp: &mut F,
-) {
+) -> Result<(), E> {
     while last - first > 1 {
         last -= 1;
         // __pop_heap( first, last, last ).
         let value = v[last];
         v[last] = v[first];
-        adjust_heap(v, first, 0, last - first, value, comp);
+        adjust_heap(v, first, 0, last - first, value, comp)?;
     }
+    Ok(())
 }

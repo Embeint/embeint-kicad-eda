@@ -47,6 +47,7 @@ const STEPS: usize = 128;
 const ITEMS: usize = 64;
 
 enum Error {
+    Allocation,
     Invalid(String),
     Unported {
         upstream: &'static str,
@@ -67,6 +68,7 @@ impl From<PolySetError> for Error {
     fn from(e: PolySetError) -> Self {
         match e {
             PolySetError::Undefined => Self::Invalid(UNDEFINED.into()),
+            PolySetError::Allocation => Self::Allocation,
             PolySetError::Unported { upstream, unit } => Self::Unported { upstream, unit },
             // Handled where the C++ catches std::out_of_range; elsewhere a harness fault.
             PolySetError::OutOfRange(what) => {
@@ -1455,6 +1457,7 @@ pub fn dispatch(line: &str) -> Value {
     }
     match run(&request["input"]) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
+        Err(Error::Allocation) => failure(unit, case, "resource_error", "allocation failed"),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {
             upstream,

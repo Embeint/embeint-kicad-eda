@@ -54,7 +54,7 @@ use crate::stream::{insert_str, StreamError, StreamInsert, StreamState};
 use crate::trigo::{self, TrigoError};
 use crate::trigo_header;
 use crate::util;
-use crate::vector::{Vector2, Vector2D, Vector2I, Vector2L, VectorDomainError};
+use crate::vector::{Vector2, Vector2D, Vector2I, Vector2L};
 
 /// This unit.
 pub const UNIT: &str = "libs.kimath.src.geometry.shape_arc.application.ui.p001";
@@ -112,13 +112,8 @@ pub fn deferred_assert(_assert: &WxAssert) -> ShapeResult<()> {
 /// clearance 0: the dependency boundary [`crate::box2::ArcBoundingBox`] that the BOX2 header
 /// port left to this unit.
 impl crate::box2::ArcBoundingBox for ShapeArc {
-    fn bbox(&self) -> crate::util::Result<Box2I> {
-        self.bbox_impl(0).map_err(|e| match e {
-            ShapeError::Unported { upstream, unit } => {
-                VectorDomainError::Unported { upstream, unit }
-            }
-            ShapeError::Undefined => VectorDomainError::IntegerOverflow,
-        })
+    fn bbox(&self) -> ShapeResult<Box2I> {
+        self.bbox_impl(0)
     }
 }
 

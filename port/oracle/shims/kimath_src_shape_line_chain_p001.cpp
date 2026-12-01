@@ -1761,7 +1761,8 @@ void gRotate( const SLC& c, const EDA_ANGLE& aAngle, const VECTOR2I& aCenter )
 }
 
 
-void gIntersectSeg( const SLC& c, const SEG& aSeg, bool aWantPoint )
+void gIntersectSeg( const SLC& c, const SEG& aSeg, bool aWantPoint,
+                    std::vector<INTERSECTION>* aIp = nullptr )
 {
     const int segCount = c.SegmentCount();
     const int ptCount = int( P( c ).size() );
@@ -1783,9 +1784,36 @@ void gIntersectSeg( const SLC& c, const SEG& aSeg, bool aWantPoint )
 
         guardIntersects( SEG( a, b ), aSeg, false, false, aWantPoint );
 
-        // Intersects returns at the first hit.
+        if( aWantPoint && aIp )
+        {
+            if( const auto p = SEG( a, b ).Intersect( aSeg, false, false ) )
+            {
+                INTERSECTION is;
+                is.p = *p;
+                is.index_our = s;
+                is.index_their = -1;
+                is.valid = true;
+                aIp->push_back( is );
+            }
+        }
+
+        // Intersects returns at the first hit and performs no final sort.
         if( !aWantPoint && SEG( a, b ).Intersects( aSeg ) )
             return;
+    }
+
+    if( aIp )
+    {
+        // Member name lookup selects the nested header comparator, including its int
+        // subtractions and rounded/capped norms. Walk the actual std::sort invocations:
+        // preexisting entries participate, whereas a singleton makes no comparison.
+        const SLC::compareOriginDistance comp( aSeg.A );
+        std::sort( aIp->begin(), aIp->end(), [&]( const INTERSECTION& a, const INTERSECTION& b )
+        {
+            subI( aSeg.A, a.p );
+            subI( aSeg.A, b.p );
+            return comp( a, b );
+        } );
     }
 }
 
@@ -2611,7 +2639,7 @@ JSON chainCall( std::vector<SLC>& aChains, const JSON& aCall, const std::string&
         checkKeys( aCall, { "call", "a", "seg" }, { "ip" } );
         const SEG                 seg = readSeg( aCall, "seg" );
         std::vector<INTERSECTION> ip = readIntersections( aCall );
-        check( [&]() { gIntersectSeg( c, seg, true ); } );
+        check( [&]() { auto guardIp = ip; gIntersectSeg( c, seg, true, &guardIp ); } );
         const int count = c.Intersect( seg, ip );
         return JSON{ { "count", count }, { "ip", intersectionsJson( ip ) } };
     }

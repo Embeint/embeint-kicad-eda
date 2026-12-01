@@ -227,7 +227,7 @@ impl ShapeLineChain {
         let mut copies = Vec::new();
         copies
             .try_reserve_exact(source.len())
-            .map_err(|_| ShapeError::Undefined)?;
+            .map_err(|_| ShapeError::Allocation)?;
         for arc in source {
             copies.push(Self::copy_arc(arc)?);
         }
@@ -241,12 +241,12 @@ impl ShapeLineChain {
         let mut points = Vec::new();
         points
             .try_reserve_exact(shape.points.len())
-            .map_err(|_| ShapeError::Undefined)?;
+            .map_err(|_| ShapeError::Allocation)?;
         points.extend_from_slice(&shape.points);
         let mut shapes = Vec::new();
         shapes
             .try_reserve_exact(shape.shapes.len())
-            .map_err(|_| ShapeError::Undefined)?;
+            .map_err(|_| ShapeError::Allocation)?;
         shapes.extend_from_slice(&shape.shapes);
         let arcs = Self::copy_arcs(&shape.arcs)?;
         Ok(Self {
@@ -268,12 +268,12 @@ impl ShapeLineChain {
     pub fn assign_from(&mut self, other: &ShapeLineChain) -> ShapeResult<()> {
         self.points
             .try_reserve_exact(other.points.len().saturating_sub(self.points.len()))
-            .map_err(|_| ShapeError::Undefined)?;
+            .map_err(|_| ShapeError::Allocation)?;
         self.points.clear();
         self.points.extend_from_slice(&other.points);
         self.shapes
             .try_reserve_exact(other.shapes.len().saturating_sub(self.shapes.len()))
-            .map_err(|_| ShapeError::Undefined)?;
+            .map_err(|_| ShapeError::Allocation)?;
         self.shapes.clear();
         self.shapes.extend_from_slice(&other.shapes);
         self.assign_arcs(&other.arcs)?;
@@ -317,11 +317,14 @@ impl ShapeLineChain {
             for (arc, from) in self.arcs.iter_mut().zip(prefix.iter()) {
                 arc.assign_from(from);
             }
-            let copies = Self::copy_arcs(tail)?;
+            // Existing capacity holds xlen. Copy directly into its uninitialized tail;
+            // an extra scratch vector would introduce an allocation absent from C++.
             self.arcs
-                .try_reserve_exact(copies.len())
-                .map_err(|_| ShapeError::Undefined)?;
-            self.arcs.extend(copies);
+                .try_reserve_exact(tail.len())
+                .map_err(|_| ShapeError::Allocation)?;
+            for arc in tail {
+                self.arcs.push(Self::copy_arc(arc)?);
+            }
         }
         Ok(())
     }
@@ -479,11 +482,11 @@ impl ShapeLineChain {
         if self.points.is_empty() || allow_duplication || self.clast_point()? != p {
             self.points
                 .try_reserve_exact(1)
-                .map_err(|_| ShapeError::Undefined)?;
+                .map_err(|_| ShapeError::Allocation)?;
             self.points.push(p);
             self.shapes
                 .try_reserve_exact(1)
-                .map_err(|_| ShapeError::Undefined)?;
+                .map_err(|_| ShapeError::Allocation)?;
             self.shapes.push(SHAPES_ARE_PT);
             self.bbox.merge_point(p)?;
         }

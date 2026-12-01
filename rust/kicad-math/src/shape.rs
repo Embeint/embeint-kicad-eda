@@ -46,6 +46,8 @@ pub const MIN_PRECISION_IU: i32 = 4;
 /// Why a shape operation produced no value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShapeError {
+    /// A fallible storage reservation failed (a defined allocation/resource failure).
+    Allocation,
     /// The pinned C++ evaluation is undefined for this input (signed overflow, an out-of-range
     /// floating-to-integer conversion).
     Undefined,

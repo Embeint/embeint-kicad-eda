@@ -880,9 +880,9 @@ impl Box2IMinMax {
     pub fn segment(a: Vector2I, b: Vector2I) -> Self {
         Self::corners(a, b)
     }
-    pub fn from_arc<A: ArcBoundingBox>(arc: &A) -> Result<Self> {
+    pub fn from_arc<A: ArcBoundingBox>(arc: &A) -> crate::shape::ShapeResult<Self> {
         let b = arc.bbox()?;
-        Self::from_box(&b)
+        Ok(Self::from_box(&b)?)
     }
     pub fn to_box(self) -> Result<Box2I> {
         box2i_safe_integral(
@@ -923,5 +923,5 @@ impl Box2IMinMax {
 
 /// Dependency boundary for SHAPE_ARC::BBox; implemented by the arc owner when ported.
 pub trait ArcBoundingBox {
-    fn bbox(&self) -> Result<Box2I>;
+    fn bbox(&self) -> crate::shape::ShapeResult<Box2I>;
 }

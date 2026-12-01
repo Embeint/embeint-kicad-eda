@@ -265,3 +265,60 @@ fn intersections_sort_the_whole_vector() -> ShapeResult<()> {
     assert!(!c.intersects_seg(&Seg::new(v(0, 50), v(20, 50)))?);
     Ok(())
 }
+
+#[test]
+fn nested_rounded_comparator_and_singleton_domain() -> ShapeResult<()> {
+    let c = ShapeLineChain::new();
+    let segment = Seg::new(v(0, 0), v(2, 0));
+    let mut ip = vec![
+        Intersection {
+            p: v(1, 1),
+            ..Intersection::default()
+        },
+        Intersection {
+            p: v(1, 0),
+            ..Intersection::default()
+        },
+    ];
+    assert_eq!(c.intersect_seg(&segment, &mut ip)?, 2);
+    assert_eq!(ip[0].p, v(1, 1));
+    assert_eq!(ip[1].p, v(1, 0));
+    // The separate file-scope class remains a squared extended-coordinate comparator.
+    let squared = crate::shape_line_chain_source_p001::CompareOriginDistanceSquared::new(v(0, 0));
+    assert!(squared.compare(&ip[1], &ip[0])?);
+    let mut ip = vec![Intersection {
+        p: v(-1, 0),
+        ..Intersection::default()
+    }];
+    let segment = Seg::new(v(i32::MAX, 0), v(0, 0));
+    assert_eq!(c.intersect_seg(&segment, &mut ip)?, 1);
+    ip.push(Intersection {
+        p: v(0, 0),
+        ..Intersection::default()
+    });
+    assert_eq!(
+        c.intersect_seg(&segment, &mut ip),
+        Err(ShapeError::Undefined)
+    );
+    Ok(())
+}
+
+#[test]
+fn fallible_sort_invokes_only_reached_comparisons() {
+    let mut calls = 0;
+    let mut singleton = [1];
+    let result = crate::shape_line_chain_source::try_stl_sort(&mut singleton, |_, _| {
+        calls += 1;
+        Err::<bool, _>(ShapeError::Undefined)
+    });
+    assert_eq!(result, Ok(()));
+    assert_eq!(calls, 0);
+    let mut pair = [2, 1];
+    let result = crate::shape_line_chain_source::try_stl_sort(&mut pair, |_, _| {
+        calls += 1;
+        Err::<bool, _>(ShapeError::Undefined)
+    });
+    assert_eq!(result, Err(ShapeError::Undefined));
+    assert_eq!(calls, 1);
+    assert_eq!(pair, [2, 1]);
+}
