@@ -14,6 +14,7 @@ on:
       - rust/kicad-font/**
       - rust/kicad-gal/**
       - rust/kicad-hash/**
+      - rust/kicad-include-pure-p005/**
       - rust/kicad-include-pure-shim/**
       - rust/kicad-include-pure/**
       - rust/kicad-kiplatform-wxgtk/**

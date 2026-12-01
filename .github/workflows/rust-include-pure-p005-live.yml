@@ -41,6 +41,7 @@ on:
       - port/oracle/reference/include_pure_p005_probe.cpp
       - port/oracle/reference/include_pure_p005_probe.h
       - port/oracle/shims/include_pure_p005.cpp
+      - port/oracle/shims/include_settings_p001.cpp
       - .gitattributes
       - port/.gitattributes
       - port/cases/include.application.pure.p005.jsonl
