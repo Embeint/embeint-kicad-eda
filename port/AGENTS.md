@@ -124,6 +124,20 @@ Per-unit input is `port/cases/<id>.jsonl`; expected output is
 The last two lines illustrate alternative replies. Keep stdout for protocol data
 and diagnostics on stderr. Compare exact values, statuses, ordering and case
 identities; no tolerance or dropping cases. Failure is distinct from deferral.
+
+The shared oracle keeps KiCad's genuine static initialisers and links unchanged
+reference sources such as `common/eda_item.cpp`, which register classes with
+process-wide singletons (`PROPERTY_MANAGER`, `ENUM_MAP<T>`). A case that reaches
+such a singleton observes its own effects relative to that initialised state:
+identity, the deltas the request causes and the classes or properties it names,
+never unrelated aggregate totals. Run such requests through
+`oracle::RunIsolated` (`port/oracle/isolation.h`, a forked child of the
+initialised oracle; a crashed child is a failure), and give the Rust shim a
+request-owned registry seeded with the same baseline. Absolute construction
+state belongs in a small separate executable linked only to the foundation
+(`port/oracle/properties_baseline/`). Do not fake private constructors, patch
+pinned classes or clear the live registry. See
+`port/findings/properties-baseline-harness.md`.
 Every case runs on the C++ oracle and Rust shim. Goldens follow successful exact
 comparison. A golden proves unchanged output, not correctness or completeness.
 Never bless a mismatch to make CI green. A justified golden change lists case IDs,
