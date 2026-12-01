@@ -32,8 +32,16 @@ a` reads the blocks it writes, which the shim reproduces with a copy (equal size
 
 `ParseHex` consumes its terminating byte (the loop post-decrements before testing it), treats
 `_` as a separator, stops once every bit is assigned, reads bytes as signed `char` and replaces
-the set only when at least one byte was consumed. It forms `aStart - 1` on every call; see
-`port/upstream-issues/base-set-parse-hex-before-begin-pointer.md`.
+the set only when at least one byte was consumed. It forms `aStart - 1` before its loop, which
+is undefined when `aStart` is the start of its array: the `std::string` overload always passes
+`c_str()`, so every call of it is undefined, and the pointer/count overload is defined only for
+an `aStart` with an accessible element before it (see
+`port/upstream-issues/base-set-parse-hex-before-begin-pointer.md`). Both unprefixed requests
+(`parse_hex`, `parse_hex_n`) are refused before the call in both programs; `parse_hex_at`
+passes `buffer + prefix.size()` into a `prefix + bytes` array, so the pinned parser is compared
+there. The 187 programs that called the unprefixed overloads keep their ids as controls, and
+each has a public `-prefixed` twin with the parse steps rewritten to `parse_hex_at`, so every
+other step stays compared (their results equal the earlier replies).
 
 `FmtBin` converts `size()` to `int` (modular in GCC); a size beyond `INT_MAX` would give an
 empty string. The protocol bounds sizes at 65536 bits, so that branch is ported but not
@@ -52,7 +60,8 @@ programs: an unscoped enumeration cast outside its values (`NUMBERING_TYPE` 0..3
 double-to-`int64_t` conversion out of range or of NaN, and `IUToNm`'s overflowing product;
 `aMap[0]` of an empty config map; and the `BASE_SET` accesses above (plus an overflowing
 iterator difference, a `set_bits_reverse_iterator` decrement of `SSIZE_MIN` and a start beyond
-the storage). `double` division by zero and overflow are IEC 60559 operations on the reference
+the storage); `ParseHex` with `aStart` at the start of its buffer (`aStart - 1`); and the grid
+`GetTransform`'s `n % 0` on default options. `double` division by zero and overflow are IEC 60559 operations on the reference
 (as other units treat them) and are compared, including scales built from zero, infinities, NaN
 and denormals.
 
@@ -64,12 +73,19 @@ The constructors of `ARRAY_GRID_OPTIONS` and `ARRAY_CIRCULAR_OPTIONS` are inline
 `common/array_options.cpp` (unit `common.application.ui.p001`). The oracle's new
 `array-options-reference` archive compiles those two files and `common/increment.cpp` (its
 `AlphabeticFromIndex` is what `ARRAY_AXIS::GetItemNumber` calls), unchanged; no other archive
-compiles them. So the 18 deferred cases are compared against genuine reference results: 6
-production constructions (deferring `ARRAY_AXIS::ARRAY_AXIS`) and 12 override calls
-(`GetArraySize`, `GetItemNumber`). `GetTransform` is not requested: on the default options
-(`m_nx = 0`, `m_nPts = 0`) its pinned body divides by zero. The 12 fixture cases run the Rust
-member initialisation with the axis constructor supplied and compare every non-axis member with
-the genuine constructor; they are not constructor comparisons.
+compiles them. So the 36 deferred cases are compared against genuine reference results: 6
+production constructions (deferring `ARRAY_AXIS::ARRAY_AXIS`) and 30 override calls
+(`GetArraySize`, `GetItemNumber`, and 18 circular `GetTransform` calls). No request changes
+the grid or circular members, so `GetTransform` runs on the default options. The grid body
+evaluates the integer `n % axisSize` with `axisSize = m_nx = 0`, which is undefined: those calls
+are controls. The circular body's `360.0 * n / double( m_nPts )` divides a `double` by 0, which
+is defined (NaN for `n = 0`, an infinity otherwise); `EDA_ANGLE::Normalize` (via `RotatePoint`)
+folds a non-finite angle to 0, so with the default centre and `m_rotateItems == false` every
+position gives a zero offset and rotation. Those cases (`n` 0, 1, -1, 5, `INT_MAX`, `INT_MIN`
+at (0,0), (1000,-2500) and (`INT_MAX`,`INT_MIN`)) run the genuine override in the oracle and
+defer to `common.application.ui.p001` in Rust. The 12 fixture cases run the Rust member
+initialisation with the axis constructor supplied and compare every non-axis member with the
+genuine constructor; they are not constructor comparisons.
 
 `build_version.h`, `clipboard.h` and `common.h` declare functions with default arguments whose
 bodies are in other units. `reference/include_pure_p001_defaults.cpp` renames only those

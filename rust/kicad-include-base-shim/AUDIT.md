@@ -4,8 +4,8 @@ Unit `include.application.pure.p001`: the pinned (`4cf939778df0`) `include/3d_en
 `array_axis.h`, `array_options.h`, `base_set.h`, `base_units.h`, `bitmap_tracing.h`, `bitmaps.h`,
 `board_design_settings_defaults.h`, `build_version.h`, `clipboard.h`, `column_formatter.h`,
 `common.h` and `config_map.h`. Port: `rust/kicad-include-base` (`base_units.h` in
-`rust/kicad-math/src/base_units.rs`, re-exported). Status **partial**: 1730 public cases, 1712
-compared exactly, 18 deferred, 0 failures; 429 controls refused identically.
+`rust/kicad-math/src/base_units.rs`, re-exported). Status **partial**: 1752 public cases, 1716
+compared exactly, 36 deferred, 0 failures; 625 controls refused identically.
 
 ## Evidence
 
@@ -16,8 +16,8 @@ compared exactly, 18 deferred, 0 failures; 429 controls refused identically.
 | `ARRAY_AXIS()` and members (`array_axis.cpp`) | typed deferrals | production `array_grid`/`array_circular` (6 cases, deferred; oracle runs the genuine constructor) | owner `common.application.thin.replacement.p001` |
 | `ARRAY_OPTIONS` constructor, 8 inline members, `~ARRAY_OPTIONS` | all; `GetNumberingStartIsSpecified`'s `&&` both ways | 26 `array_options` cases, both types | none |
 | `ARRAY_GRID_OPTIONS()` / `ARRAY_CIRCULAR_OPTIONS()` initialisers | every member in declaration order; axes last | 12 fixture cases compare every non-axis member against the genuine constructor | production constructor deferred (axes) |
-| grid/circular overrides (`array_options.cpp`) | typed deferrals | 12 deferred cases (`GetArraySize`, `GetItemNumber`), genuine oracle results | owner `common.application.ui.p001`; `GetTransform` not requested (pinned body divides by zero on default options) |
-| `BASE_SET` (every inline member, iterators, operators, `std::hash`) | grow-to-`pos + 1` incl. the `SIZE_MAX` wrap, the three size cases of `&=`/`|=`/`^=` incl. aliasing, `FmtBin`'s `|`/`_` separators and `int` size, `FmtHex` groups, `ParseHex` termination (consumed terminator, `_`, bit limit, signed `char`), iterator `+`/`-`/`++`/`<=>`, set-bit iterators from any index | 398 `base_set` programs: blocks compared after every program (unused bits included), sizes 0..65537 | none |
+| grid/circular overrides (`array_options.cpp`) | typed deferrals | 30 deferred cases (`GetArraySize`, `GetItemNumber`, 18 circular `GetTransform` at default state: `n` 0, ±1, 5, `INT_MAX`, `INT_MIN` at three positions incl. (0,0)), genuine oracle results | owner `common.application.ui.p001`; the grid `GetTransform` on default options is a control (integer `n % 0`) |
+| `BASE_SET` (every inline member, iterators, operators, `std::hash`) | grow-to-`pos + 1` incl. the `SIZE_MAX` wrap, the three size cases of `&=`/`|=`/`^=` incl. aliasing, `FmtBin`'s `|`/`_` separators and `int` size, `FmtHex` groups, `ParseHex` termination (consumed terminator, `_`, bit limit, signed `char`), iterator `+`/`-`/`++`/`<=>`, set-bit iterators from any index | 402 `base_set` programs: blocks compared after every program (unused bits included), sizes 0..65537; `ParseHex` through `parse_hex_at` (an interior `aStart`, prefix bytes never read) | the `std::string` overload and `aStart` at a buffer's start are controls (`aStart - 1`) |
 | `sul::dynamic_bitset` storage (library, not a unit) | `resize` (both values), `test`, both `operator[]`, `set`/`reset`/`flip`, block `&=`/`|=`/`^=`, `data`, `num_blocks` | `resize`, `assign_index`, `test` programs | other library members are not modelled (no caller) |
 | `base_units.h` | scales, 7 conversions, constants; out-of-range casts and `IUToNm` overflow refused | `constants`, 1074 `iu_scale` cases on named and constructed scales (zero, NaN, infinities, denormals) | none |
 | `board_design_settings_defaults.h` | every macro | `constants` (bit patterns) | none |
@@ -41,9 +41,21 @@ Each is an undefined evaluation on the actual call path, classified by `generate
   `ParseHex( const char*, int )` with a negative count or one larger than the buffer; an
   iterator difference overflowing `ptrdiff_t`; `set_bits_reverse_iterator`'s decrement of
   `SSIZE_MIN`; its start beyond the storage.
-
-`ParseHex` forms `aStart - 1` on every call (undefined pointer arithmetic, compiled
-deterministically by GCC 13.3); see `port/upstream-issues/base-set-parse-hex-before-begin-pointer.md`.
+- `ParseHex` with `aStart` at the start of its buffer, which both unprefixed requests
+  (`parse_hex`: the `std::string` overload; `parse_hex_n`) pass: the parser forms `aStart - 1`
+  before its loop ([expr.add]), so every such call is refused before it is made, with
+  `undefined: BASE_SET::ParseHex forms aStart - 1 before the buffer` (188 controls: the 187
+  programs that were public before, under their ids, and `base-set-parse-at-no-prefix`). A
+  confirmed reference defect is not a comparison exemption, and GCC's deterministic output
+  does not make it defined. Each of the 187 programs has a public `-prefixed` twin with every
+  parse step replaced by `parse_hex_at` (one prefix byte before `aStart`, never read), so the
+  parser and every other step are still compared on a defined domain. See
+  `port/upstream-issues/base-set-parse-hex-before-begin-pointer.md`.
+- `ARRAY_GRID_OPTIONS::GetTransform` on the default options: `getGridCoords` evaluates the
+  integer `n % axisSize` with `axisSize == 0` (3 controls). The circular `GetTransform` is not
+  refused: `360.0 * n / double( m_nPts )` is a `double` division by 0 (NaN or an infinity),
+  `EDA_ANGLE::Normalize` folds non-finite angles to 0, and with the default centre and
+  `m_rotateItems == false` the result is defined (deferred cases above).
 
 ## Harness notes
 
