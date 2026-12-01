@@ -145,6 +145,7 @@ jobs:
           # setup-python's library path belongs to that interpreter. Use the
           # distribution interpreter and loader for the reference toolchain.
           export PATH="/usr/bin:/bin:$PATH"
+          /usr/bin/python3 -m unittest discover -s port/oracle --pattern test_prepare.py -v
           /usr/bin/python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/oracle-stage"
           bash port/oracle/build.sh "$RUNNER_TEMP/oracle-stage" "$PWD/port/oracle" "$HOME/kicad-port"
           "$HOME/kicad-port/oracle-build/kicad-oracle" --provenance > oracle-provenance.json

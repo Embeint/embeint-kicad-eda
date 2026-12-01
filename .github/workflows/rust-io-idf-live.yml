@@ -38,6 +38,8 @@ on:
       - port/goldens/evidence/common.io.idf.application.pure.p001*
       - port/units/common.io.idf.application.pure.p001.toml
       - .github/workflows/rust-io-idf-live.yml
+      # unittest's --pattern spelling is not followed by the trigger derivation.
+      - port/oracle/test_prepare.py
       # verify_report imports the shared policy after adding port/tools to sys.path.
       - port/tools/check_goldens_policy.py
   workflow_dispatch:
@@ -74,6 +76,7 @@ jobs:
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-io-idf-shim -p kicad-difftest -j2
       - name: Build genuine pinned own-library oracle
         run: |
+          python3 -m unittest discover -s port/oracle --pattern test_prepare.py -v
           python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/io-idf-stage"
           bash port/oracle/build.sh "$RUNNER_TEMP/io-idf-stage" "$PWD/port/oracle" "$RUNNER_TEMP/io-idf-native"
       - name: Compare every public case with the oracle (partial unit, no golden), then the undefined-domain and malformed controls

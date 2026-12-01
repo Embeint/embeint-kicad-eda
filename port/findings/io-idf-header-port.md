@@ -4,8 +4,11 @@ The portable crate `rust/kicad-io-idf` owns the three IDF headers at KiCad pin
 `4cf939778df04d2b747bb2c4714fc5014a7565c7`. The function-by-function evidence
 table and dependency boundaries are in `rust/kicad-io-idf-shim/AUDIT.md`.
 
-The source reference is exported with native Windows Git archive, verified against
-the raw pinned blobs and compiled unchanged. SHA-256 values:
+The following hashes identify the raw pinned Git blobs. The preserved local
+comparison instead compiled native Windows Git archive exports converted to CRLF
+by the workstation's Git settings. All six IDF files match their raw blobs after
+newline normalization, but those compiled bytes are not raw-blob evidence.
+Raw pinned header SHA-256 values:
 
 | Header | SHA-256 |
 | --- | --- |
@@ -63,10 +66,27 @@ record reads, complete its workflow filter, and record evidence.
 | Exact comparison report | `5a3da9e508b28030efad176e397a48b7afc2fd2867ed7b8e63175a5ca61808c3` |
 | Oracle executable | `8dea52a7e9be6104af3b27096f7e000e33b4fd4b744b9c195774125d918b5558` |
 | Oracle provenance | `0f400bc131a32cf9e615b73aad2e7a2001a9ce05b55d9987fa700b032ce47ef3` |
-| Raw-source manifest | `a831316bc9820ffc5beb2e2fbbe0969235b7d22c07350b3c44b32292cdc73028` |
+| Historical CRLF-export source manifest | `a831316bc9820ffc5beb2e2fbbe0969235b7d22c07350b3c44b32292cdc73028` |
 
-Local raw evidence is preserved in `$TEMP/io-idf-evidence-acca15a6`; the live job
+Local historical evidence is preserved in `$TEMP/io-idf-evidence-acca15a6`; the live job
 uploads fresh comparison/provenance/binary/source-manifest artifacts for its own
 head. These local hashes are diagnostic evidence, not golden blessing evidence.
 The owned heavy-build lock was released normally; the temporary WSL build root
 and this checkout's `rust/target` are removed after preserving evidence.
+
+The independent review identified the CRLF provenance mismatch above. Reference
+preparation now sets both Git newline options explicitly and checks every exported
+file byte for byte against `git cat-file --batch` before writing its manifest.
+Archive substitutions that change a blob are rejected. Regression tests exercise
+CRLF workstation settings with text and binary data, and reject `export-subst`.
+The historical executable, comparison and manifest remain intact and are not
+relabeled as a new raw-source build; exact-head hosted qualification must compile
+the newly verified export and bind its own results to it.
+
+Parent verification of this correction exported all 1,280 pinned inputs and
+checked their raw-blob equality, then passed `verify_archive.py`. Both export
+regressions pass with native Windows Git and Linux Git. The existing source-audit
+guards pass (22 passed, three Windows platform skips), all 74 live filters pass,
+and actionlint passes for the global and IDF jobs. Those jobs now run the export
+regressions before preparing their reference. These are export/validation checks;
+no fresh C++ comparison or target-runtime qualification is inferred from them.
