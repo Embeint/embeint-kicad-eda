@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "kicad-gal-common-shim"
-description = "Native JSONL adapter for the common/gal/color4d.cpp port"
+description = "Native JSONL adapter for the common/gal port (color4d.cpp, gal_display_options.cpp, bitmap_texture.cpp, cursors.cpp)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,7 @@ publish.workspace = true
 portable = false
 
 [dependencies]
+kicad-core = { path = "../kicad-core" }
 kicad-gal = { path = "../kicad-gal" }
 kicad-font = { path = "../kicad-font" }
 kicad-kiplatform-wxgtk = { path = "../kicad-kiplatform-wxgtk" }

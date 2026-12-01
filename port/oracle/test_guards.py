@@ -17,7 +17,9 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_io_base_reference, IO_BASE_REFERENCE_SOURCES,
                    check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
                    check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
-                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
+                   INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated,
+                   check_common_gal_reference, COMMON_GAL_REFERENCE_SOURCES,
+                   COMMON_GAL_CURSOR_SOURCES, COMMON_GAL_PGM_DEFERRED, WXGTK_UI_SHIM)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -143,6 +145,39 @@ class Guards(unittest.TestCase):
             unreachable.write_text("return;\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "fail closed"):
                 check_page_info_reference(commands, link, source, overlay)
+
+    def test_common_gal_requires_the_pinned_sources_and_archive(self):
+        source = Path("/reference")
+        with tempfile.TemporaryDirectory() as directory:
+            overlay = Path(directory)
+            pgm = overlay / COMMON_GAL_PGM_DEFERRED
+            pgm.parent.mkdir(parents=True)
+            pgm.write_text("throw COMMON_GAL_PGM_DEFERRED{};\n", encoding="utf-8")
+
+            def archive(paths):
+                return [{"file": str(path), "arguments": [
+                    "g++", "-o", "CMakeFiles/common-gal-reference.dir/object.o"]} for path in paths]
+
+            texture = [source / path for path in COMMON_GAL_REFERENCE_SOURCES]
+            cursors = [source / path for path in COMMON_GAL_CURSOR_SOURCES] + [pgm]
+            ui = [{"file": str(overlay / WXGTK_UI_SHIM), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/ui.o"]}]
+            link = ["g++ -o kicad-oracle libcommon-gal-reference.a"]
+            # Without the wxgtk ui adapter only bitmap_texture.cpp; with it, cursors.cpp too.
+            check_common_gal_reference(archive(texture), link, source, overlay)
+            check_common_gal_reference(archive(texture + cursors) + ui, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_common_gal_reference(archive(texture) + ui, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_common_gal_reference(archive(texture + cursors), link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_common_gal_reference([], link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                check_common_gal_reference(archive(texture), ["g++ -o kicad-oracle"], source,
+                                           overlay)
+            pgm.write_text("return *static_cast<PGM_BASE*>( nullptr );\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fail closed"):
+                check_common_gal_reference(archive(texture), link, source, overlay)
 
     @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
     def test_generated_reader_source_is_regenerated_and_byte_checked(self):

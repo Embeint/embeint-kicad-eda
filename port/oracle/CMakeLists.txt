@@ -251,7 +251,7 @@ target_link_libraries( library-table-reference PUBLIC core kimath fmt::fmt )
 # The genuine pinned common/gal/gal_display_options.cpp, unchanged, for the include/gal pure
 # header adapter: GAL_DISPLAY_OPTIONS's constructor (whose DPI_SCALING::GetDefaultScaleFactor is
 # the pinned common/dpi_scaling.cpp of the common.application.pure.p001 adapter) and
-# NotifyChanged, which no case reaches. It includes the settings headers, which include
+# NotifyChanged, which the common/gal application ui adapter calls. It includes the settings headers, which include
 # nlohmann, so it links the vendored nlohmann_json target; OBSERVABLE_BASE comes from core.
 add_library( gal-display-options-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/gal/gal_display_options.cpp" )
@@ -640,9 +640,10 @@ set_source_files_properties( "${LIBRARY_TABLE_P001_SHIM}" PROPERTIES INCLUDE_DIR
 # include/libraries header adapter included, so none of its weak template copies (wxString,
 # std::unique_ptr, JSON helpers) is selected ahead of an earlier adapter's.
 # reference/gal_pure_cursor_probe.cpp compiles the pinned cursors.h with CURSOR_STORE renamed and
-# defines only the renamed class's recording GetCursor, never a genuine CURSOR_STORE symbol
-# (cursors.cpp is not linked); the gal-display-options-reference archive is linked after every
-# earlier archive.
+# defines only the renamed class's recording GetCursor, never a genuine CURSOR_STORE symbol (the
+# genuine cursors.cpp is in the later common-gal-reference archive, with the wxgtk ui adapter,
+# and the renamed class shares none of its symbols); the gal-display-options-reference archive is
+# linked after every earlier archive.
 set( GAL_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/gal_pure_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GAL_PURE_P001_SHIM}" )
 set( GAL_PURE_P001_PROBE "${ORACLE_OVERLAY}/reference/gal_pure_cursor_probe.cpp" )
@@ -688,6 +689,29 @@ set_source_files_properties( "${PLOTTERS_P001_SHIM}" PROPERTIES INCLUDE_DIRECTOR
 # through ORACLE_COLOUR_WRAPS.
 set( COMMON_GAL_P001_SHIM "${ORACLE_OVERLAY}/shims/common_gal_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_GAL_P001_SHIM}" )
+# The same adapter calls the unit's other sources. GAL_DISPLAY_OPTIONS is the genuine
+# gal_display_options.cpp of gal-display-options-reference (no second copy). The new
+# common-gal-reference archive, linked after every earlier archive, compiles the genuine pinned
+# common/gal/bitmap_texture.cpp and, with the wxgtk application ui adapter (whose recording unit
+# compiles the pinned ui.cpp and so defines KIPLATFORM::UI::IsStockCursorOk), the genuine
+# common/gal/cursors.cpp with reference/common_gal_pgm_deferred.cpp, the fail-closed Pgm() that
+# is GetCursor's deferral boundary. ORACLE_COMMON_GAL_WRAPS scripts the wxImage::Scale that
+# FitImageToTexture calls and the wxCursor( const wxImage& ) of CURSOR_STORE's constructor (no
+# display); unarmed calls reach wxWidgets.
+set( COMMON_GAL_REFERENCE_SOURCES "${KICAD_REFERENCE_SOURCE}/common/gal/bitmap_texture.cpp" )
+if( ORACLE_WAYLAND_CLIENT_FOUND )
+    list( APPEND COMMON_GAL_REFERENCE_SOURCES "${KICAD_REFERENCE_SOURCE}/common/gal/cursors.cpp"
+          "${ORACLE_OVERLAY}/reference/common_gal_pgm_deferred.cpp" )
+    set_source_files_properties( "${COMMON_GAL_P001_SHIM}" PROPERTIES COMPILE_DEFINITIONS
+                                 ORACLE_COMMON_GAL_CURSORS )
+endif()
+add_library( common-gal-reference STATIC ${COMMON_GAL_REFERENCE_SOURCES} )
+target_include_directories( common-gal-reference PUBLIC "${CMAKE_BINARY_DIR}"
+    "${KICAD_REFERENCE_SOURCE}/resources/bitmaps_png" "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
+target_compile_options( common-gal-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( common-gal-reference PUBLIC kimath core nlohmann_json )
+set( ORACLE_COMMON_GAL_WRAPS -Wl,--wrap=_ZNK7wxImage5ScaleEii20wxImageResizeQuality
+     -Wl,--wrap=_ZN8wxCursorC1ERK7wxImage )
 # The shape_line_chain.cpp p002 source adapter follows every previously qualified object, the
 # common/gal application ui adapter included, so none of its weak template copies (VECTOR2, SEG,
 # BOX2, SHAPE_ARC, SHAPE_LINE_CHAIN, SHAPE_POLY_SET, std::sort, JSON helpers) is selected ahead of
@@ -766,7 +790,9 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       # The common/gal adapter's archive follows every accepted archive.
+                       common-gal-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -789,7 +815,7 @@ set( ORACLE_LOCALE_WRAPS -Wl,--wrap=setlocale )
 set( ORACLE_COLOUR_WRAPS -Wl,--wrap=_ZN8wxColour10FromStringERK8wxString )
 target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
-                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} )
+                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} )
 
 # Audit every build, including direct cmake --build calls and warm cache builds.
 add_custom_target( oracle-audit
@@ -804,7 +830,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
          library-table-reference gal-display-options-reference page-info-reference
-         kicad-oracle )
+         common-gal-reference kicad-oracle )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -864,13 +890,15 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       # The common/gal adapter's archive follows every accepted archive.
+                       common-gal-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
 target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
-                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} )
+                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
 add_test( NAME oracle-md5-inputs

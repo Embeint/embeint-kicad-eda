@@ -77,6 +77,12 @@ pub enum GalError {
     /// A string the evaluation builds could not be allocated (the reference would throw
     /// `std::bad_alloc`).
     Alloc,
+    /// The reference throws `std::length_error` (a `std::vector` larger than its `max_size()`);
+    /// `what` is the exception's message.
+    Length {
+        /// `what()` of the exception libstdc++ throws.
+        what: &'static str,
+    },
 }
 
 /// The result of a COLOR4D body.

@@ -2,12 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Controls never enter the successful public corpus.
 
-Each control of common.gal.application.ui.p001 is a malformed request or an input whose C++
-evaluation is undefined (or above the port's hue loop bound): a double converted to unsigned
-char or unsigned out of range, FromHSV's never-ending hue loop or out-of-range (int) conversion,
-a signed overflow in FindNearestLegacyColor, an EDA_COLOR_T outside its range. The C++ adapter
-must refuse each one with exactly the recorded error before the real call, and so must Rust,
-with either host configuration. With --rust only, the Rust side is checked alone.
+Each control of common.gal.application.ui.p001 is a malformed request, an input whose C++
+evaluation is undefined, or a harness limit. Undefined: a double converted to unsigned char or
+unsigned out of range, FromHSV's never-ending hue loop or out-of-range (int) conversion, a signed
+overflow in FindNearestLegacyColor, an EDA_COLOR_T outside its range, an Unsubscribe without a
+subscription list, an RgbToRgba loop outside its buffers after an allocation of at most 1 MiB, and
+wxImage::Scale's int overflows (ResampleBoxPrecalc, the hot-spot product). Harness limits: the
+hue loop bound, the fixture's image size and an RgbToRgba allocation between 1 MiB and 2^56 bytes
+(std::bad_alloc or an undefined loop, depending on memory). The C++ adapter must refuse each one with exactly the recorded error before the
+undefined operation, and so must Rust, with either host configuration. With --rust only, the
+Rust side is checked alone.
 """
 import argparse
 import json

@@ -3,7 +3,8 @@
 //! antialiasing, snapping and crosshair options a GAL canvas draws with, and their observers.
 //!
 //! The constructor and `NotifyChanged` are defined in `common/gal/gal_display_options.cpp`
-//! (unit `common.gal.application.ui.p001`) and defer there. The inline `SetCursorMode` and
+//! (unit `common.gal.application.ui.p001`), ported in [`crate::gal_display_options_source`]
+//! ([`GalDisplayOptions::new`], [`GalDisplayOptions::notify_changed`]). The inline `SetCursorMode` and
 //! `GetCursorMode` and the empty virtual destructors are implemented here; the
 //! `UTIL::OBSERVABLE<GAL_DISPLAY_OPTIONS_OBSERVER>` base is the accepted
 //! [`kicad_core::observable_template::Observable`].
@@ -11,7 +12,7 @@
 use kicad_core::observable::{ObservableArena, ObservableError};
 use kicad_core::observable_template::Observable;
 
-use crate::headers::{int_enum, unported, HeaderResult, COMMON_GAL_UNIT};
+use crate::headers::int_enum;
 
 int_enum! {
     /// `KIGFX::GRID_STYLE`: the grid style.
@@ -61,9 +62,9 @@ pub trait GalDisplayOptionsObserver {
 
 /// `KIGFX::GAL_DISPLAY_OPTIONS`.
 ///
-/// Its only constructor is defined in `common/gal/gal_display_options.cpp`, so
-/// [`GalDisplayOptions::new`] defers; [`GalDisplayOptions::from_members`] builds an object
-/// with every member given explicitly (a fixture, not the reference constructor).
+/// Its only constructor is defined in `common/gal/gal_display_options.cpp`
+/// ([`GalDisplayOptions::new`]); [`GalDisplayOptions::from_members`] builds an object with every
+/// member given explicitly (a fixture, not the reference constructor).
 #[must_use = "GalDisplayOptions holds an Observable; destroy it with GalDisplayOptions::destroy"]
 pub struct GalDisplayOptions {
     /// The `UTIL::OBSERVABLE<GAL_DISPLAY_OPTIONS_OBSERVER>` base.
@@ -126,18 +127,6 @@ impl core::fmt::Debug for GalDisplayOptions {
 }
 
 impl GalDisplayOptions {
-    /// `GAL_DISPLAY_OPTIONS()`.
-    ///
-    /// # Errors
-    /// [`crate::HeaderError::Unported`]: defined in `common/gal/gal_display_options.cpp`.
-    pub fn new() -> HeaderResult<Self> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::GAL_DISPLAY_OPTIONS::GAL_DISPLAY_OPTIONS
-        unported(
-            "KIGFX::GAL_DISPLAY_OPTIONS::GAL_DISPLAY_OPTIONS",
-            COMMON_GAL_UNIT,
-        )
-    }
-
     /// An object with an empty (null) observer list and every member given explicitly.
     pub fn from_members(members: GalDisplayOptionsMembers) -> Self {
         Self {
@@ -179,15 +168,6 @@ impl GalDisplayOptions {
     /// `GetCursorMode() const`: `m_crossHairMode`.
     pub fn get_cursor_mode(&self) -> CrossHairMode {
         self.m_cross_hair_mode
-    }
-
-    /// `NotifyChanged()`.
-    ///
-    /// # Errors
-    /// [`crate::HeaderError::Unported`]: defined in `common/gal/gal_display_options.cpp`.
-    pub fn notify_changed(&mut self) -> HeaderResult<()> {
-        // UNPORTED(common.gal.application.ui.p001): KIGFX::GAL_DISPLAY_OPTIONS::NotifyChanged
-        unported("KIGFX::GAL_DISPLAY_OPTIONS::NotifyChanged", COMMON_GAL_UNIT)
     }
 
     /// `~GAL_DISPLAY_OPTIONS()`: the empty body, then the observable base's destructor, which

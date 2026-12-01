@@ -101,6 +101,7 @@ impl From<GalError> for Error {
                 Self::Invalid(format!("unexpected refusal: {operation}"))
             }
             GalError::Alloc => Self::Invalid("allocation refused".into()),
+            GalError::Length { what } => Self::Invalid(format!("unexpected length_error: {what}")),
         }
     }
 }
