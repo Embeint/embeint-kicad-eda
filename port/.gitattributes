@@ -135,3 +135,6 @@ oracle/fixtures/include-pure-p003-controls.jsonl text eol=lf
 # The library_manager.h header corpus and controls: --check compares exact bytes on every host.
 cases/include.libraries.application.ui.p001.jsonl text eol=lf
 oracle/fixtures/library-manager-controls.jsonl text eol=lf
+# The include.application.pure.p001 corpus and controls: --check compares exact bytes on every host.
+cases/include.application.pure.p001.jsonl text eol=lf
+oracle/fixtures/include-pure-p001-controls.jsonl text eol=lf

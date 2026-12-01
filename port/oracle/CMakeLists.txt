@@ -381,6 +381,21 @@ target_compile_options( eda-item-reference PRIVATE -ffunction-sections -fdata-se
 target_link_libraries( eda-item-reference PUBLIC properties-reference view-reference kimath
                        nlohmann_json )
 set( EDA_ITEM_REFERENCE_WHOLE "$<LINK_LIBRARY:WHOLE_ARCHIVE,eda-item-reference>" )
+# The genuine pinned common/array_axis.cpp, common/array_options.cpp and common/increment.cpp,
+# unchanged, for the include.application.pure.p001 header adapter: ARRAY_AXIS's constructor and
+# members, which the inline ARRAY_GRID_OPTIONS and ARRAY_CIRCULAR_OPTIONS constructors call, the
+# overrides of those options (their vtables are keyed to array_options.cpp, whose RotatePoint is
+# kimath's) and increment.cpp's AlphabeticFromIndex, which ARRAY_AXIS::GetItemNumber calls. No
+# other archive compiles them. Each function is its own section, so the final link keeps only
+# what the adapter reaches; the archive links the vendored nlohmann_json target like the other
+# reference archives.
+add_library( array-options-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/array_axis.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/array_options.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/increment.cpp" )
+target_include_directories( array-options-reference PUBLIC "${CMAKE_BINARY_DIR}" )
+target_compile_options( array-options-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
@@ -901,6 +916,22 @@ set( LIBRARY_MANAGER_P001_SHIM "${ORACLE_OVERLAY}/shims/library_manager_p001.cpp
 list( REMOVE_ITEM ORACLE_SHIMS "${LIBRARY_MANAGER_P001_SHIM}" )
 set_source_files_properties( "${LIBRARY_MANAGER_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
                              "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include" )
+# The include.application.pure.p001 header adapter (3d_enums.h, array_axis.h, array_options.h,
+# base_set.h, base_units.h, board_design_settings_defaults.h, config_map.h and their siblings)
+# follows every previously qualified object, the include/libraries library_manager.h adapter
+# included, so none of its weak template copies (wxString, std::optional, std::vector, VECTOR2,
+# EDA_ANGLE, dynamic_bitset, JSON helpers) is selected ahead of an earlier adapter's; its
+# array-options-reference archive is linked after every earlier archive.
+# reference/include_pure_p001_defaults.cpp compiles build_version.h, clipboard.h and common.h with
+# the declarations that carry default arguments renamed and defines only the renamed recording
+# functions; reference/include_pure_p001_formatter.cpp compiles column_formatter.h with REPORTER and
+# COLUMN_FORMATTER renamed and defines only the renamed REPORTER's Report( const KI_ERROR& ) (no
+# genuine symbol of common/build_version.cpp, clipboard.cpp, common.cpp, column_formatter.cpp or
+# reporter.cpp).
+set( INCLUDE_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/include_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${INCLUDE_PURE_P001_SHIM}" )
+set( INCLUDE_PURE_P001_PROBES "${ORACLE_OVERLAY}/reference/include_pure_p001_defaults.cpp"
+     "${ORACLE_OVERLAY}/reference/include_pure_p001_formatter.cpp" )
 # Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -957,7 +988,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${INCLUDE_API_P001_SHIM}"
                 # After the include/api header adapter (INCLUDE_API_P001_SHIM).
                 "${INCLUDE_PURE_P003_SHIM}" ${INCLUDE_PURE_P003_PROBES}
-                "${LIBRARY_MANAGER_P001_SHIM}" )
+                "${LIBRARY_MANAGER_P001_SHIM}"
+                # After the include/libraries library_manager.h adapter (LIBRARY_MANAGER_P001_SHIM).
+                "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES} )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -973,6 +1006,8 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        # After json-schema-validator-reference: the p003 second ki::any module.
                        "${INCLUDE_PURE_P003_ANY_MODULE}"
                        library-manager-reference
+                       # After library-manager-reference: the include.application.pure.p001 archive.
+                       array-options-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
@@ -1046,7 +1081,8 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          library-table-reference gal-display-options-reference page-info-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
-         library-manager-reference eda-item-reference kicad-oracle
+         library-manager-reference array-options-reference
+         eda-item-reference kicad-oracle
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1105,7 +1141,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${INCLUDE_API_P001_SHIM}"
                 # After the include/api header adapter (INCLUDE_API_P001_SHIM).
                 "${INCLUDE_PURE_P003_SHIM}" ${INCLUDE_PURE_P003_PROBES}
-                "${LIBRARY_MANAGER_P001_SHIM}" )
+                "${LIBRARY_MANAGER_P001_SHIM}"
+                # After the include/libraries library_manager.h adapter (LIBRARY_MANAGER_P001_SHIM).
+                "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES} )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1121,6 +1159,8 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        # After json-schema-validator-reference: the p003 second ki::any module.
                        "${INCLUDE_PURE_P003_ANY_MODULE}"
                        library-manager-reference
+                       # After library-manager-reference: the include.application.pure.p001 archive.
+                       array-options-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )

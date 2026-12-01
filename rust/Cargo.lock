@@ -1046,6 +1046,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-base"
+version = "0.1.0"
+dependencies = [
+ "kicad-core",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-base-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-base",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-include-pure"
 version = "0.1.0"
 dependencies = [
@@ -1665,6 +1685,7 @@ dependencies = [
 name = "kicad-view"
 version = "0.1.0"
 dependencies = [
+ "kicad-include-base",
  "kicad-map-helpers",
  "kicad-math",
  "kicad-rtree",

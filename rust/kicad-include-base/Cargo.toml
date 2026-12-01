@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-include-base"
+description = "Portable port of KiCad's include/ 3d_enums.h, array_axis.h, array_options.h, base_set.h, base_units.h, board_design_settings_defaults.h, build_version.h, clipboard.h, column_formatter.h, common.h, config_map.h and their sibling headers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# alg::lexicographical_compare_three_way (BASE_SET::compare and operator<).
+kicad-core = { path = "../kicad-core" }
+# wxString (array_axis.h, array_options.h, build_version.h, clipboard.h, column_formatter.h,
+# common.h).
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+# EDA_ANGLE and VECTOR2I (array_options.h), and the base_units.h port (kicad_math::base_units).
+kicad-math = { path = "../kicad-math" }
