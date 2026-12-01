@@ -71,7 +71,10 @@ pub fn parse_idf_layer(_token: &[u8], _layer: &mut IdfLayer) -> Result<bool, Idf
 }
 
 /// `bool WriteLayersText( std::ostream& aBoardFile, IDF3::IDF_LAYER aLayer )`.
-pub fn write_layers_text<S: ?Sized>(_board_file: &mut S, _layer: IdfLayer) -> Result<bool, IdfError> {
+pub fn write_layers_text<S: ?Sized>(
+    _board_file: &mut S,
+    _layer: IdfLayer,
+) -> Result<bool, IdfError> {
     // UNPORTED(common.io.idf.application.thin.replacement.p001): IDF3::WriteLayersText
     unported("IDF3::WriteLayersText", IDF_COMMON_UNIT)
 }

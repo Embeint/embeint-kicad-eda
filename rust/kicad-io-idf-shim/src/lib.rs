@@ -163,6 +163,16 @@ fn read_segment(v: &Value) -> Result<IdfSegment, String> {
         radius: decode_bits(get(v, "radius")?)?,
     })
 }
+fn read_nullable_segment(v: &Value) -> Result<Option<IdfSegment>, String> {
+    if v.is_null() {
+        Ok(None)
+    } else {
+        read_segment(v).map(Some)
+    }
+}
+fn nullable_segment(s: &Option<Box<IdfSegment>>) -> Value {
+    s.as_deref().map(segment).unwrap_or(Value::Null)
+}
 fn segment(s: &IdfSegment) -> Value {
     json!({"angle": bits(s.angle), "center": point(&s.center), "end": point(&s.end_point),
            "offset": bits(s.offset_angle), "radius": bits(s.radius),
@@ -206,9 +216,9 @@ enum Step {
     Back,
     Iterate,
     EndDistance,
-    SetFront(IdfSegment),
-    SetBack(IdfSegment),
-    SetAt(usize, IdfSegment),
+    SetFront(Option<IdfSegment>),
+    SetBack(Option<IdfSegment>),
+    SetAt(usize, Option<IdfSegment>),
     Clear,
     Reconstruct,
 }
@@ -231,7 +241,7 @@ fn read_step(v: &Value) -> Result<Step, String> {
         "reconstruct" => plain(Step::Reconstruct),
         "set_front" | "set_back" => {
             keys(v, &["op", "segment"])?;
-            let s = read_segment(get(v, "segment")?)?;
+            let s = read_nullable_segment(get(v, "segment")?)?;
             Ok(if name == "set_front" {
                 Step::SetFront(s)
             } else {
@@ -241,7 +251,7 @@ fn read_step(v: &Value) -> Result<Step, String> {
         "set_at" => {
             keys(v, &["op", "index", "segment"])?;
             let index = integer(v, "index", 0, LIMIT as i64)?;
-            let s = read_segment(get(v, "segment")?)?;
+            let s = read_nullable_segment(get(v, "segment")?)?;
             Ok(Step::SetAt(
                 usize::try_from(index).map_err(|_| "integer out of range: index")?,
                 s,
@@ -252,7 +262,7 @@ fn read_step(v: &Value) -> Result<Step, String> {
 }
 
 fn state(o: &mut IdfOutline) -> Value {
-    let segments: Vec<Value> = o.begin().map(|s| segment(s)).collect();
+    let segments: Vec<Value> = o.begin().map(|s| nullable_segment(s)).collect();
     json!({"dir": bits(o.dir()), "segments": segments})
 }
 
@@ -273,7 +283,7 @@ fn run_outline(v: &Obj) -> Result<Value, Error> {
             .try_reserve_exact(list.len())
             .map_err(|_| "too many segments")?;
         for s in list {
-            segments.push(Box::new(read_segment(s)?));
+            segments.push(read_nullable_segment(s)?.map(Box::new));
         }
         members = Some((dir, segments));
     }
@@ -294,18 +304,18 @@ fn run_outline(v: &Obj) -> Result<Value, Error> {
         match step {
             Step::Size => value = json!(o.size()),
             Step::Empty => value = json!(o.empty()),
-            Step::Front => value = segment(o.front()?),
-            Step::Back => value = segment(o.back()?),
-            Step::Iterate => value = Value::Array(o.begin().map(|s| segment(s)).collect()),
+            Step::Front => value = nullable_segment(o.front()?),
+            Step::Back => value = nullable_segment(o.back()?),
+            Step::Iterate => value = Value::Array(o.begin().map(|s| nullable_segment(s)).collect()),
             Step::EndDistance => {
                 let end = o.end().len();
                 value = json!(o.begin().len().saturating_sub(end));
             }
-            Step::SetFront(s) => *o.front()? = Box::new(s),
-            Step::SetBack(s) => *o.back()? = Box::new(s),
+            Step::SetFront(s) => *o.front()? = s.map(Box::new),
+            Step::SetBack(s) => *o.back()? = s.map(Box::new),
             Step::SetAt(index, s) => {
                 let slot = o.begin().nth(index).ok_or(UNDEFINED)?;
-                *slot = Box::new(s);
+                *slot = s.map(Box::new);
             }
             Step::Clear => o.clear(),
             Step::Reconstruct => drop(core::mem::replace(&mut o, IdfOutline::new())),
@@ -363,6 +373,16 @@ fn run(input: &Value) -> Result<Value, Error> {
         "outline" => run_outline(v),
         "drill_owner" => run_drill_owner(v),
         "board_error" => run_board_error(v),
+        "drill_construct" => {
+            keys(v, &["op"])?;
+            let drill = IdfDrillData::new()?;
+            Ok(json!({"owner": drill.get_drill_owner().0}))
+        }
+        "board_construct" => {
+            keys(v, &["op"])?;
+            let board = BoardOutline::<()>::new()?;
+            Ok(json!({"error": hex_bytes(board.get_error())}))
+        }
         _ => Err("unknown operation".into()),
     }
 }

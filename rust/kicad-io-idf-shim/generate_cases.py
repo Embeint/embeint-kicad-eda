@@ -300,6 +300,22 @@ def build():
               'too many bytes')
     malformed('board-error-extra', {'op': 'board_error', 'errormsg': '', 'x': 0},
               'unexpected or missing field')
+    # Additive coverage: a reference-returning accessor may store nullptr. Deleting it is
+    # defined, and reading the pointer (without dereference) must return null.
+    case('outline-null-segments', outline({'dir': hexbits(-0.0), 'segments': [None, seg, None]},
+         [simple('front'), simple('back'), simple('iterate'),
+          {'op': 'set_front', 'segment': seg}, {'op': 'set_back', 'segment': None},
+          {'op': 'set_at', 'index': 1, 'segment': None}, simple('iterate'), simple('clear')]))
+    case('outline-null-only', outline({'dir': hexbits(1.0), 'segments': [None]},
+         [simple('front'), simple('back'), simple('size'), simple('reconstruct')]))
+    # The C++ oracle executes real constructors. Rust reaches their actual-owner
+    # deferrals; these are deliberately separate from fixture getter comparisons.
+    case('drill-constructor-deferred', {'op': 'drill_construct'})
+    case('board-constructor-deferred', {'op': 'board_construct'})
+    malformed('board-construct-extra', {'op': 'board_construct', 'errormsg': ''},
+              'unexpected or missing field')
+    malformed('drill-construct-extra', {'op': 'drill_construct', 'owner': 0},
+              'unexpected or missing field')
     return cases, controls
 
 

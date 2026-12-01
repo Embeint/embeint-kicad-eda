@@ -31,6 +31,7 @@ use crate::{unported, IdfError, IDF_OUTLINES_P001_UNIT, IDF_OUTLINES_P002_UNIT};
 #[allow(dead_code)]
 pub struct BoardOutline<P> {
     errormsg: Vec<u8>,
+    #[allow(clippy::vec_box)] // DelOutline compares stable pointer identities.
     outlines: Vec<Box<IdfOutline>>,
     owner: KeyOwner,
     outline_type: OutlineType,
@@ -141,6 +142,7 @@ impl<P> BoardOutline<P> {
     }
 
     /// `bool AddOutline( IDF_OUTLINE* aOutline )`.
+    #[allow(clippy::boxed_local)] // The future body transfers the owning C++ pointer.
     pub fn add_outline(&mut self, _outline: Box<IdfOutline>) -> Result<bool, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p001): BOARD_OUTLINE::AddOutline
         unported("BOARD_OUTLINE::AddOutline", IDF_OUTLINES_P001_UNIT)
@@ -295,6 +297,7 @@ impl<P> BoardOutline<P> {
     }
 
     /// `bool addOutline( IDF_OUTLINE* aOutline )` (protected, no ownership check).
+    #[allow(clippy::boxed_local)] // The future body transfers the owning C++ pointer.
     pub fn add_outline_unchecked(&mut self, _outline: Box<IdfOutline>) -> Result<bool, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p001): BOARD_OUTLINE::addOutline
         unported("BOARD_OUTLINE::addOutline", IDF_OUTLINES_P001_UNIT)
@@ -362,13 +365,19 @@ impl<P> OtherOutline<P> {
     /// `virtual bool SetOutlineIdentifier( const std::string& aUniqueID )`.
     pub fn set_outline_identifier(&mut self, _unique_id: &[u8]) -> Result<bool, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p001): OTHER_OUTLINE::SetOutlineIdentifier
-        unported("OTHER_OUTLINE::SetOutlineIdentifier", IDF_OUTLINES_P001_UNIT)
+        unported(
+            "OTHER_OUTLINE::SetOutlineIdentifier",
+            IDF_OUTLINES_P001_UNIT,
+        )
     }
 
     /// `virtual const std::string& GetOutlineIdentifier( void )`.
     pub fn get_outline_identifier(&mut self) -> Result<&[u8], IdfError> {
         // UNPORTED(common.io.idf.application.ui.p001): OTHER_OUTLINE::GetOutlineIdentifier
-        unported("OTHER_OUTLINE::GetOutlineIdentifier", IDF_OUTLINES_P001_UNIT)
+        unported(
+            "OTHER_OUTLINE::GetOutlineIdentifier",
+            IDF_OUTLINES_P001_UNIT,
+        )
     }
 
     /// `virtual bool SetSide( IDF3::IDF_LAYER aSide )`.
@@ -716,7 +725,10 @@ impl<P> Idf3CompOutline<P> {
     /// `IDF3_COMP_OUTLINE( IDF3_BOARD* aParent )`.
     pub fn new(_parent: Option<P>) -> Result<Self, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p002): IDF3_COMP_OUTLINE::IDF3_COMP_OUTLINE
-        unported("IDF3_COMP_OUTLINE::IDF3_COMP_OUTLINE", IDF_OUTLINES_P002_UNIT)
+        unported(
+            "IDF3_COMP_OUTLINE::IDF3_COMP_OUTLINE",
+            IDF_OUTLINES_P002_UNIT,
+        )
     }
 
     /// A fixture standing in for the deferred constructor. Not a constructor port.
@@ -749,13 +761,19 @@ impl<P> Idf3CompOutline<P> {
     /// `bool SetComponentClass( IDF3::COMP_TYPE aCompClass )`.
     pub fn set_component_class(&mut self, _comp_class: CompType) -> Result<bool, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p002): IDF3_COMP_OUTLINE::SetComponentClass
-        unported("IDF3_COMP_OUTLINE::SetComponentClass", IDF_OUTLINES_P002_UNIT)
+        unported(
+            "IDF3_COMP_OUTLINE::SetComponentClass",
+            IDF_OUTLINES_P002_UNIT,
+        )
     }
 
     /// `IDF3::COMP_TYPE GetComponentClass( void )`.
     pub fn get_component_class(&mut self) -> Result<CompType, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p002): IDF3_COMP_OUTLINE::GetComponentClass
-        unported("IDF3_COMP_OUTLINE::GetComponentClass", IDF_OUTLINES_P002_UNIT)
+        unported(
+            "IDF3_COMP_OUTLINE::GetComponentClass",
+            IDF_OUTLINES_P002_UNIT,
+        )
     }
 
     /// `void SetGeomName( const std::string& aGeomName )`.
@@ -791,7 +809,10 @@ impl<P> Idf3CompOutline<P> {
     /// `bool CreateDefaultOutline( const std::string &aGeom, const std::string &aPart )`.
     pub fn create_default_outline(&mut self, _geom: &[u8], _part: &[u8]) -> Result<bool, IdfError> {
         // UNPORTED(common.io.idf.application.ui.p002): IDF3_COMP_OUTLINE::CreateDefaultOutline
-        unported("IDF3_COMP_OUTLINE::CreateDefaultOutline", IDF_OUTLINES_P002_UNIT)
+        unported(
+            "IDF3_COMP_OUTLINE::CreateDefaultOutline",
+            IDF_OUTLINES_P002_UNIT,
+        )
     }
 
     /// `void readProperties( std::istream& aLibFile )` (private).

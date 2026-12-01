@@ -25,7 +25,7 @@ pub const SEGMENT_MATCH_RADIUS: f64 = 1e-3;
 ///
 /// Its constructor, destructor and `what()` are out of line. The destructor's body is empty;
 /// Rust's drop glue releases `message`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct IdfErrorException {
     /// `message`.
     pub message: Vec<u8>,
@@ -52,7 +52,7 @@ impl IdfErrorException {
 }
 
 /// `IDF_NOTE`: an entry in the NOTE section of an IDF file.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, PartialEq)]
 // The private members are read and written by the deferred out-of-line bodies.
 #[allow(dead_code)]
 pub struct IdfNote {
@@ -142,7 +142,7 @@ impl IdfNote {
 }
 
 /// `IDF_DRILL_DATA`: a drilled hole.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, PartialEq)]
 // The private members are read and written by the deferred out-of-line bodies.
 #[allow(dead_code)]
 pub struct IdfDrillData {
@@ -270,7 +270,11 @@ impl IdfDrillData {
     }
 
     /// `void write( std::ostream& aBoardFile, IDF3::IDF_UNIT aBoardUnit )` (private).
-    pub fn write<S: ?Sized>(&mut self, _board_file: &mut S, _board_unit: IdfUnit) -> Result<(), IdfError> {
+    pub fn write<S: ?Sized>(
+        &mut self,
+        _board_file: &mut S,
+        _board_unit: IdfUnit,
+    ) -> Result<(), IdfError> {
         // UNPORTED(common.io.idf.application.thin.replacement.p001): IDF_DRILL_DATA::write
         unported("IDF_DRILL_DATA::write", IDF_COMMON_UNIT)
     }
@@ -406,12 +410,12 @@ impl IdfSegment {
 /// `IDF_OUTLINE`: a sequence of segments and the winding accumulator.
 ///
 /// `std::list<IDF_SEGMENT*> outline` owns its segments (the destructor and `Clear` delete
-/// them); it is a `Vec<Box<IdfSegment>>` here. The implicit C++ copy constructor would copy
+/// them); it is a `Vec<Option<Box<IdfSegment>>>` here. The implicit C++ copy constructor would copy
 /// the owning pointers and delete each twice, so no `Clone` is provided.
 #[derive(Debug)]
 pub struct IdfOutline {
     dir: f64,
-    outline: Vec<Box<IdfSegment>>,
+    outline: Vec<Option<Box<IdfSegment>>>,
 }
 
 impl IdfOutline {
@@ -426,7 +430,7 @@ impl IdfOutline {
     /// A fixture setting the private members `dir` and `outline` of a constructed outline,
     /// as the oracle adapter does through member access. Not a C++ member and not a port of
     /// `push`, which also checks continuity and accumulates `dir`.
-    pub fn from_members(dir: f64, outline: Vec<Box<IdfSegment>>) -> Self {
+    pub fn from_members(dir: f64, outline: Vec<Option<Box<IdfSegment>>>) -> Self {
         Self { dir, outline }
     }
 
@@ -472,7 +476,7 @@ impl IdfOutline {
 
     /// `IDF_SEGMENT*& front()` (inline, ported): the first element, which the caller may
     /// replace. `std::list::front` of an empty list is undefined.
-    pub fn front(&mut self) -> Result<&mut Box<IdfSegment>, IdfError> {
+    pub fn front(&mut self) -> Result<&mut Option<Box<IdfSegment>>, IdfError> {
         self.outline.first_mut().ok_or(IdfError::Undefined {
             operation: "IDF_OUTLINE::front of an empty outline",
         })
@@ -480,7 +484,7 @@ impl IdfOutline {
 
     /// `IDF_SEGMENT*& back()` (inline, ported): the last element, which the caller may
     /// replace. `std::list::back` of an empty list is undefined.
-    pub fn back(&mut self) -> Result<&mut Box<IdfSegment>, IdfError> {
+    pub fn back(&mut self) -> Result<&mut Option<Box<IdfSegment>>, IdfError> {
         self.outline.last_mut().ok_or(IdfError::Undefined {
             operation: "IDF_OUTLINE::back of an empty outline",
         })
@@ -488,18 +492,19 @@ impl IdfOutline {
 
     /// `std::list<IDF_SEGMENT*>::iterator begin()` (inline, ported): the elements from
     /// `begin()` up to `end()`, in order, each of which the caller may replace or modify.
-    pub fn begin(&mut self) -> core::slice::IterMut<'_, Box<IdfSegment>> {
+    pub fn begin(&mut self) -> core::slice::IterMut<'_, Option<Box<IdfSegment>>> {
         self.outline.iter_mut()
     }
 
     /// `std::list<IDF_SEGMENT*>::iterator end()` (inline, ported): the past-the-end position,
     /// an empty range at the tail.
-    pub fn end(&mut self) -> core::slice::IterMut<'_, Box<IdfSegment>> {
+    pub fn end(&mut self) -> core::slice::IterMut<'_, Option<Box<IdfSegment>>> {
         let len = self.outline.len();
         self.outline.get_mut(len..).unwrap_or_default().iter_mut()
     }
 
     /// `bool push( IDF_SEGMENT* item )`.
+    #[allow(clippy::boxed_local)] // The future body transfers the owning C++ pointer.
     pub fn push(&mut self, _item: Box<IdfSegment>) -> Result<bool, IdfError> {
         // UNPORTED(common.io.idf.application.thin.replacement.p001): IDF_OUTLINE::push
         unported("IDF_OUTLINE::push", IDF_COMMON_UNIT)

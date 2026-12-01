@@ -38,14 +38,13 @@
 //!
 //! # Representation
 //!
-//! `std::string` is a byte vector (`Vec<u8>`): it may hold any byte, NUL included. An owning
-//! `IDF_SEGMENT*` or `IDF_OUTLINE*` in a `std::list` is a `Box` in a `Vec`: every genuine path
-//! that adds one dereferences it first (`IDF_OUTLINE::push` reads `item->IsCircle()`), so no
-//! list holds a null pointer, and `delete` of each element front to back is the `Vec`'s drop
-//! order. The `IDF3_BOARD*` parent of an outline (`idf_parser.h`, unit
-//! `common.io.idf.application.pure.p002`) is a type parameter supplied by that port. Stream
-//! parameters (`std::istream&`, `std::ostream&`) of deferred members are type parameters too:
-//! the owners of those bodies choose the stream model.
+//! `std::string` is a byte vector (`Vec<u8>`): it may hold any byte, NUL included.
+//! `IDF_OUTLINE` owns a vector of optional boxed segments: the public pointer references
+//! and iterators may store null, which `Clear` must delete harmlessly. Fixtures transfer
+//! preallocated storage; portable access and cleanup bodies allocate nothing. Live aliases
+//! to an owning segment are constrained by Rust borrowing. The `IDF3_BOARD*` parent is a
+//! type parameter supplied by its owner; deferred stream operations are generic over the
+//! future host stream model.
 
 pub mod common;
 pub mod helpers;

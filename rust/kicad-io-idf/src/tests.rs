@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use crate::common::{IdfDrillData, IdfOutline, IdfPoint, IdfSegment, MIN_ANG};
 use crate::idf3::{KeyHoletype, KeyOwner, KeyPlating, KeyRefdes, OutlineType};
 use crate::outlines::{BoardOutline, BoardOutlineMembers, RouteOutline};
 use crate::{IdfError, IDF_COMMON_UNIT, IDF_OUTLINES_P001_UNIT, IDF_OUTLINES_P002_UNIT};
 
-fn segment(tag: f64) -> Box<IdfSegment> {
-    Box::new(IdfSegment {
+fn segment(tag: f64) -> Option<Box<IdfSegment>> {
+    Some(Box::new(IdfSegment {
         start_point: IdfPoint::with_xy(tag, -tag),
         end_point: IdfPoint::with_xy(tag + 1.0, tag),
         center: IdfPoint::new(),
         angle: 0.0,
         offset_angle: 0.0,
         radius: 0.0,
-    })
+    }))
 }
 
 #[test]
@@ -40,17 +45,20 @@ fn outline_container_members() {
 
     let mut o = IdfOutline::from_members(2.5, vec![segment(1.0), segment(2.0), segment(3.0)]);
     assert_eq!(o.size(), 3);
-    assert_eq!(o.front().unwrap().start_point.x, 1.0);
-    assert_eq!(o.back().unwrap().start_point.x, 3.0);
+    assert_eq!(o.front().unwrap().as_ref().unwrap().start_point.x, 1.0);
+    assert_eq!(o.back().unwrap().as_ref().unwrap().start_point.x, 3.0);
     *o.front().unwrap() = segment(9.0);
-    o.back().unwrap().angle = 45.0;
-    let xs: Vec<f64> = o.begin().map(|s| s.start_point.x).collect();
+    o.back().unwrap().as_mut().unwrap().angle = 45.0;
+    let xs: Vec<f64> = o
+        .begin()
+        .map(|s| s.as_ref().unwrap().start_point.x)
+        .collect();
     assert_eq!(xs, [9.0, 2.0, 3.0]);
     assert_eq!(o.end().count(), 0);
     for s in o.begin() {
-        s.radius = 7.0;
+        s.as_mut().unwrap().radius = 7.0;
     }
-    assert!(o.begin().all(|s| s.radius == 7.0));
+    assert!(o.begin().all(|s| s.as_ref().unwrap().radius == 7.0));
     o.clear();
     assert!(o.empty());
     assert_eq!(o.dir().to_bits(), 0);
@@ -88,11 +96,17 @@ fn getters_return_members() {
 fn deferrals_name_their_owners() {
     assert_eq!(
         IdfPoint::new().calc_distance(&IdfPoint::new()),
-        Err(IdfError::Unported { upstream: "IDF_POINT::CalcDistance", unit: IDF_COMMON_UNIT })
+        Err(IdfError::Unported {
+            upstream: "IDF_POINT::CalcDistance",
+            unit: IDF_COMMON_UNIT
+        })
     );
     assert_eq!(
         crate::helpers::get_owner_string(KeyOwner::ECAD),
-        Err(IdfError::Unported { upstream: "IDF3::GetOwnerString", unit: IDF_COMMON_UNIT })
+        Err(IdfError::Unported {
+            upstream: "IDF3::GetOwnerString",
+            unit: IDF_COMMON_UNIT
+        })
     );
     assert!(matches!(
         BoardOutline::<()>::new(),
@@ -117,10 +131,16 @@ fn deferrals_name_their_owners() {
     let mut route = RouteOutline::from_members(base, crate::idf3::IdfLayer::LYR_ALL);
     assert_eq!(
         route.get_layers(),
-        Err(IdfError::Unported { upstream: "ROUTE_OUTLINE::GetLayers", unit: IDF_OUTLINES_P002_UNIT })
+        Err(IdfError::Unported {
+            upstream: "ROUTE_OUTLINE::GetLayers",
+            unit: IDF_OUTLINES_P002_UNIT
+        })
     );
     let mut o = IdfOutline::new();
-    assert!(matches!(o.push(segment(0.0)), Err(IdfError::Unported { .. })));
+    assert!(matches!(
+        o.push(segment(0.0).unwrap()),
+        Err(IdfError::Unported { .. })
+    ));
     assert!(o.empty());
 }
 
