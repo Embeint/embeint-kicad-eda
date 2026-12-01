@@ -151,3 +151,13 @@ oracle/fixtures/shape-file-io-controls.jsonl text eol=lf
 # IDF corpus generation checks exact LF bytes on every host.
 cases/common.io.idf.application.pure.p001.jsonl text eol=lf
 oracle/fixtures/io-idf-p001-controls.jsonl text eol=lf
+
+# The shape_line_chain.cpp p001 generator compares raw bytes on every host.
+cases/libs.kimath.src.geometry.shape_line_chain.application.ui.p001.jsonl text eol=lf
+oracle/fixtures/shape-line-chain-source-p001-controls.jsonl text eol=lf
+
+# Rewired header callers also check corpus and control bytes without normalization.
+cases/libs.kimath.include.geometry.application.ui.p004.jsonl text eol=lf
+oracle/fixtures/shape-line-chain-controls.jsonl text eol=lf
+cases/libs.kimath.include.geometry.application.ui.p005.jsonl text eol=lf
+oracle/fixtures/shape-poly-set-headers-controls.jsonl text eol=lf

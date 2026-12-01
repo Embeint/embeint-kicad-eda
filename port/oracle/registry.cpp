@@ -97,6 +97,7 @@ void RegisterIncludeSettingsP001( REGISTRY& aRegistry );
 void RegisterIncludePureP005( REGISTRY& aRegistry );
 void RegisterShapeFileIo( REGISTRY& aRegistry );
 void RegisterIoIdfP001( REGISTRY& aRegistry );
+void RegisterShapeLineChainSourceP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -216,6 +217,7 @@ REGISTRY MakeRegistry()
     RegisterIncludePureP005( registry );
     RegisterShapeFileIo( registry );
     RegisterIoIdfP001( registry );
+    RegisterShapeLineChainSourceP001( registry );
     return registry;
 }
 #endif

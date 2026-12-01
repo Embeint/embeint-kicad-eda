@@ -38,6 +38,7 @@ on:
       - port/goldens/evidence/common.io.idf.application.pure.p001*
       - port/units/common.io.idf.application.pure.p001.toml
       - .github/workflows/rust-io-idf-live.yml
+      # Further inputs of this job the derivation cannot see.
       # unittest's --pattern spelling is not followed by the trigger derivation.
       - port/oracle/test_prepare.py
       # verify_report imports the shared policy after adding port/tools to sys.path.

@@ -269,54 +269,39 @@ fn arc_assignment_follows_the_vector_capacity_branches() {
 }
 
 #[test]
-fn deferred_out_of_line_calls_keep_earlier_effects() {
+fn out_of_line_calls_reach_the_ported_bodies() {
+    // mergeFirstLastPointIfNeeded (shape_line_chain.cpp p001) drops the repeated last point.
     let mut c = chain(&[(0, 0), (1, 0), (0, 0)]);
-    assert_eq!(
-        c.set_closed(true),
-        Err(unported(
-            "SHAPE_LINE_CHAIN::mergeFirstLastPointIfNeeded",
-            SHAPE_LINE_CHAIN_P001_UNIT
-        ))
-    );
+    assert_eq!(c.set_closed(true), Ok(()));
     assert!(c.is_closed());
-    assert_eq!(c.segment_count(), 3);
-    assert_eq!(
-        c.csegment(0),
-        Err(unported(
-            "SHAPE_LINE_CHAIN::Segment",
-            SHAPE_LINE_CHAIN_P001_UNIT
-        ))
-    );
+    assert_eq!(c.cpoints(), &[v(0, 0), v(1, 0)]);
+    assert_eq!(c.segment_count(), 2);
+    assert_eq!(c.csegment(0), Ok(Seg::with_index(v(0, 0), v(1, 0), 0)));
+    assert_eq!(c.csegment(1), Ok(Seg::with_index(v(1, 0), v(0, 0), 1)));
     assert_eq!(c.get_segment(0), c.csegment(0));
+    // An index outside the segments reaches the wxCHECK, whose production handler defers.
     assert_eq!(
-        c.remove(1),
-        Err(unported(
-            "SHAPE_LINE_CHAIN::Remove(int, int)",
-            SHAPE_LINE_CHAIN_P001_UNIT
-        ))
+        c.csegment(2),
+        Err(unported("wxOnAssert", SHAPE_LINE_CHAIN_P001_UNIT))
     );
+    assert_eq!(c.remove(1), Ok(()));
+    assert_eq!(c.cpoints(), &[v(0, 0)]);
+    assert!(c.is_closed());
     // IsSharedPt (shape_line_chain.cpp p002) is ported: a plain point's first index, and an
     // index outside the shapes is undefined.
     assert_eq!(c.arc_index(0), Ok(-1));
     assert_eq!(c.reversed_arc_index(9), Err(ShapeError::Undefined));
-    assert_eq!(
-        c.distance(v(0, 0), false),
-        Err(unported(
-            "SHAPE_LINE_CHAIN_BASE::SquaredDistance",
-            SHAPE_LINE_CHAIN_P001_UNIT
-        ))
-    );
+    // A closed one-point chain has one degenerate segment.
+    assert_eq!(c.distance(v(0, 0), false), Ok(0));
+    assert_eq!(c.distance(v(3, 4), false), Ok(5));
     assert_eq!(c.amend_arc_start(0, v(1, 1)), Err(ShapeError::Undefined));
     assert_eq!(c.amend_arc_end(0, v(1, 1)), Err(ShapeError::Undefined));
     let mut arcs =
         ShapeLineChain::with_members(vec![v(0, 0)], vec![(0, -1)], vec![ShapeArc::new()], false);
-    assert_eq!(
+    assert!(!matches!(
         arcs.amend_arc_end(0, v(1, 1)),
-        Err(unported(
-            "SHAPE_LINE_CHAIN::amendArc",
-            SHAPE_LINE_CHAIN_P001_UNIT
-        ))
-    );
+        Err(ShapeError::Unported { .. })
+    ));
     // Clone (shape_line_chain.cpp p002) is ported: the copy keeps every point and the flag.
     let copy = c.clone_shape().ok().flatten();
     let copy = copy

@@ -76,6 +76,8 @@ pub const WX_CHECK_COLLIDE: WxCheck = WxCheck {
 /// Why a shape index operation produced no value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShapeIndexError {
+    /// A dependency storage reservation failed; no undefined evaluation is claimed.
+    Allocation,
     /// The pinned C++ evaluation is undefined for this input.
     Undefined,
     /// A dependency call (or the host assertion handler) that is not ported.
@@ -93,6 +95,7 @@ impl From<ShapeError> for ShapeIndexError {
     fn from(error: ShapeError) -> Self {
         match error {
             ShapeError::Undefined => Self::Undefined,
+            ShapeError::Allocation => Self::Allocation,
             ShapeError::Unported { upstream, unit } => Self::Unported { upstream, unit },
         }
     }

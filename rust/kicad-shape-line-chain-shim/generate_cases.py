@@ -15,11 +15,13 @@ distances below 2^46 the list cases use), what the COW R-tree's insertion arithm
 Tree) and the iterator positions. No host libm function and no float arithmetic is evaluated, so
 the output is identical on every host.
 
-A script stops at its first call the Rust port defers (a call into shape_line_chain.cpp,
-shape_arc.cpp or shape_collisions.cpp): such a case is compared by neither program beyond the
-deferral, but the oracle still evaluates it inside its verified domain. A control marked
-"rust_unported" is undefined only after such a call: the oracle refuses it and Rust defers to the
-recorded owner first.
+A script stops at its first call the Rust port deferred when the script was generated (a call
+into shape_line_chain.cpp, shape_arc.cpp or shape_collisions.cpp): such a case is compared by
+neither program beyond the deferral, but the oracle still evaluates it inside its verified domain.
+A control marked "rust_unported" is undefined only after such a call: the oracle refuses it and
+Rust defers to the recorded owner first. shape_line_chain.cpp p001 is now ported (PORTED): the
+scripts still stop at its calls, every program unchanged, and a stop there is classified as a
+compared case (or a control Rust refuses directly) instead of a deferral.
 
 Generation never depends on the classification. The random scripts were generated when
 IsSharedPt (shape_line_chain.cpp p002) was deferred, and a script ended at its first
@@ -71,6 +73,10 @@ class Budget(Exception):
 class Drop(Exception):
     """A candidate whose oracle outcome depends on an unmodelled result (a later exact
     collision); it is not emitted."""
+
+
+# Owners of calls a script stopped at that the Rust port no longer defers.
+PORTED = ('libs.kimath.src.geometry.shape_line_chain.application.ui.p001',)
 
 
 class Deferred(Exception):
@@ -402,8 +408,8 @@ class Corpus:
         """Run the model replay: a case, a deferred case or a control."""
         try:
             replay()
-        except Deferred:
-            return self.case(name, inp, True)
+        except Deferred as e:
+            return self.case(name, inp, e.owner['unit'] not in PORTED)
         except Undefined:
             return self.control(name, inp, UNDEFINED)
         except Outside:
@@ -411,9 +417,9 @@ class Corpus:
         except Budget:
             return self.control(name, inp, BUDGET)
         except OutsideAfter as e:
-            return self.control(name, inp, OUTSIDE, e.owner)
+            return self.control(name, inp, OUTSIDE, None if e.owner['unit'] in PORTED else e.owner)
         except UndefinedAfter as e:
-            return self.control(name, inp, UNDEFINED, e.owner)
+            return self.control(name, inp, UNDEFINED, None if e.owner['unit'] in PORTED else e.owner)
         except Drop:
             return None
         self.case(name, inp)
@@ -1330,6 +1336,15 @@ def generate():
     gen_list(c, rng)
     gen_list_pairs(c, rng)
     gen_malformed(c)
+    # Continue through bodies formerly deferred to p001, then read the mutated header state.
+    c.case('p001-wired-closed-remove-distance', {'op': 'chain', 'steps': [
+        *[{'call': 'append', 'a': 0, 'point': p} for p in [[0, 0], [20, 0], [20, 20], [0, 0]]],
+        {'call': 'set_closed', 'a': 0, 'closed': True},
+        {'call': 'get_segment', 'a': 0, 'index': 2},
+        {'call': 'remove', 'a': 0, 'index': 1},
+        {'call': 'distance', 'a': 0, 'point': [10, 0], 'outline_only': True},
+        {'call': 'cpoints', 'a': 0}, {'call': 'cshapes', 'a': 0},
+        {'call': 'set_closed', 'a': 0, 'closed': False}, {'call': 'segment_count', 'a': 0}]})
     return c
 
 
@@ -1344,9 +1359,9 @@ def main():
     c = generate()
     outputs = {CASES: lines_text(c.cases), CONTROLS: lines_text(c.controls)}
     if args.check:
-        # Compare lines: Git may check the LF blobs out with CRLF endings (core.autocrlf).
+        # Compare raw LF bytes on every host (port/.gitattributes).
         def current(p):
-            return p.read_bytes().replace(b'\r\n', b'\n') if p.exists() else None
+            return p.read_bytes() if p.exists() else None
         stale = [str(p.relative_to(ROOT)) for p, text in outputs.items() if current(p) != text.encode()]
         if stale:
             raise SystemExit(f'stale generated files: {stale}')

@@ -56,6 +56,9 @@ pub struct SelectionAreaMembers {
 fn shape_error(error: ShapeError) -> ViewError {
     match error {
         ShapeError::Unported { upstream, unit } => ViewError::Unported { upstream, unit },
+        ShapeError::Allocation => ViewError::ResourceLimit {
+            operation: "SHAPE_LINE_CHAIN copy assignment",
+        },
         _ => ViewError::Undefined {
             operation: "SHAPE_LINE_CHAIN copy assignment",
         },

@@ -1645,6 +1645,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-shape-line-chain-source-p001-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-shape-line-chain-source-shim"
 version = "0.1.0"
 dependencies = [

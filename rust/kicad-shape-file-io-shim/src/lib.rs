@@ -42,6 +42,7 @@ const PATH_DEPTH: usize = 4;
 const CONTENT_BYTES: usize = 1024;
 
 enum Error {
+    Allocation,
     Invalid(String),
     Unported {
         upstream: &'static str,
@@ -62,6 +63,7 @@ impl From<ShapeError> for Error {
     fn from(e: ShapeError) -> Self {
         match e {
             ShapeError::Undefined => Self::Invalid(UNDEFINED.into()),
+            ShapeError::Allocation => Self::Allocation,
             ShapeError::Unported { upstream, unit } => Self::Unported { upstream, unit },
         }
     }
@@ -609,6 +611,7 @@ pub fn dispatch(line: &str) -> Value {
     }
     match run(&request["input"]) {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
+        Err(Error::Allocation) => failure(unit, case, "resource_error", "allocation failed"),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {
             upstream,

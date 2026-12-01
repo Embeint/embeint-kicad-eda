@@ -113,6 +113,9 @@ pub mod shape_index;
 pub mod shape_index_list;
 pub mod shape_line_chain;
 pub mod shape_line_chain_source;
+pub mod shape_line_chain_source_p001;
+#[cfg(test)]
+mod shape_line_chain_source_p001_tests;
 #[cfg(test)]
 mod shape_line_chain_source_tests;
 #[cfg(test)]

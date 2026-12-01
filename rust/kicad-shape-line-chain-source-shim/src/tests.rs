@@ -17,21 +17,29 @@ fn area_and_state_of_a_closed_square() {
 }
 
 #[test]
-fn deferrals_and_their_domains() {
+fn rewired_calls_and_their_domains() {
+    // CheckClearance reaches Segment (shape_line_chain.cpp p001, ported) inside the domain.
     let reply = dispatch(&request(json!({
         "chains": [{"points": [[0, 0], [10, 0]]}],
         "calls": [{"call": "check_clearance", "a": 0, "point": [1, 1], "dist": 2}]
     })));
-    assert_eq!(reply["error"]["kind"], json!("unported"));
-    assert_eq!(
-        reply["error"]["unit"],
-        json!("libs.kimath.src.geometry.shape_line_chain.application.ui.p001")
-    );
+    assert_eq!(reply["result"]["replies"][0], json!(true));
     let reply = dispatch(&request(json!({
         "chains": [{"points": [[0, 0], [10, 0]]}],
         "calls": [{"call": "check_clearance", "a": 0, "point": [2000000, 1], "dist": 2}]
     })));
     assert_eq!(reply["error"]["message"], json!(OUTSIDE));
+    // A one-point chain's NearestPoint reaches Segment's wxCHECK: the production wxOnAssert
+    // defers.
+    let reply = dispatch(&request(json!({
+        "chains": [{"points": [[3, 4]]}],
+        "calls": [{"call": "nearest_point", "a": 0, "point": [0, 0]}]
+    })));
+    assert_eq!(reply["error"]["upstream"], json!("wxOnAssert"));
+    assert_eq!(
+        reply["error"]["unit"],
+        json!("libs.kimath.src.geometry.shape_line_chain.application.ui.p001")
+    );
 }
 
 #[test]
@@ -98,14 +106,7 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
     let p001 = "libs.kimath.src.geometry.shape_line_chain.application.ui.p001";
     let sps = "libs.kimath.src.geometry.shape_poly_set.application.ui.p001";
     let expected: BTreeMap<(String, String), usize> = [
-        (p001, "SHAPE_LINE_CHAIN::Segment", 334),
-        (
-            p001,
-            "SHAPE_LINE_CHAIN::Intersect(const SHAPE_LINE_CHAIN&, INTERSECTIONS&, bool, BOX2I*)",
-            49,
-        ),
-        (p001, "SHAPE_LINE_CHAIN::Split(const VECTOR2I&, bool)", 40),
-        (p001, "SHAPE_LINE_CHAIN::Remove(int, int)", 6),
+        (p001, "wxOnAssert", 49),
         (sps, "SHAPE_POLY_SET::AddOutline", 116),
         (sps, "SHAPE_POLY_SET::OffsetLineChain", 9),
     ]
@@ -113,7 +114,7 @@ fn public_cases_succeed_or_defer_to_their_actual_owners() {
     .map(|(u, s, n)| ((u.to_string(), s.to_string()), n))
     .collect();
     assert_eq!(deferred, expected);
-    assert_eq!(ok, 1638);
+    assert_eq!(ok, 2019);
 }
 
 #[test]
