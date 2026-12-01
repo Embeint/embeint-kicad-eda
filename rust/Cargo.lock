@@ -1340,6 +1340,7 @@ name = "kicad-properties"
 version = "0.1.0"
 dependencies = [
  "kicad-gal",
+ "kicad-include-pure-p005",
  "kicad-map-helpers",
  "kicad-math",
 ]

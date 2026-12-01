@@ -10,6 +10,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# ORIGIN_TRANSFORMS::COORD_TYPES_T, owned by include.application.pure.p005 (include/origin_transforms.h).
+kicad-include-pure-p005 = { path = "../kicad-include-pure-p005" }
 kicad-gal = { path = "../kicad-gal" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
 kicad-math = { path = "../kicad-math" }
