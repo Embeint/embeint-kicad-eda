@@ -1336,6 +1336,15 @@ def generate():
     gen_list(c, rng)
     gen_list_pairs(c, rng)
     gen_malformed(c)
+    # Continue through bodies formerly deferred to p001, then read the mutated header state.
+    c.case('p001-wired-closed-remove-distance', {'op': 'chain', 'steps': [
+        *[{'call': 'append', 'a': 0, 'point': p} for p in [[0, 0], [20, 0], [20, 20], [0, 0]]],
+        {'call': 'set_closed', 'a': 0, 'closed': True},
+        {'call': 'get_segment', 'a': 0, 'index': 2},
+        {'call': 'remove', 'a': 0, 'index': 1},
+        {'call': 'distance', 'a': 0, 'point': [10, 0], 'outline_only': True},
+        {'call': 'cpoints', 'a': 0}, {'call': 'cshapes', 'a': 0},
+        {'call': 'set_closed', 'a': 0, 'closed': False}, {'call': 'segment_count', 'a': 0}]})
     return c
 
 
@@ -1350,9 +1359,9 @@ def main():
     c = generate()
     outputs = {CASES: lines_text(c.cases), CONTROLS: lines_text(c.controls)}
     if args.check:
-        # Compare lines: Git may check the LF blobs out with CRLF endings (core.autocrlf).
+        # Compare raw LF bytes on every host (port/.gitattributes).
         def current(p):
-            return p.read_bytes().replace(b'\r\n', b'\n') if p.exists() else None
+            return p.read_bytes() if p.exists() else None
         stale = [str(p.relative_to(ROOT)) for p, text in outputs.items() if current(p) != text.encode()]
         if stale:
             raise SystemExit(f'stale generated files: {stale}')

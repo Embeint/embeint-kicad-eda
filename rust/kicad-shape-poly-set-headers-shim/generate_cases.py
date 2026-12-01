@@ -1566,6 +1566,12 @@ def generate():
     bound_distance_programs(c)
     cache_programs(c)
     displaced_forwarder_programs(c)
+    # SetClosed reaches p001 before these further accesses and mutation.
+    c.add('p001-wired-closed-outline-append', [
+        {'op': 'add_polygon', 'set': 0, 'contours': [{'points': [[0, 0], [20, 0], [20, 20]], 'closed': True}]},
+        {'op': 'coutline', 'set': 0, 'index': 0},
+        {'op': 'outline_append', 'set': 0, 'index': 0, 'point': [0, 20]},
+        {'op': 'coutline', 'set': 0, 'index': 0}, {'op': 'outline_count', 'set': 0}], 'case')
     return c
 
 
@@ -1581,8 +1587,8 @@ def main():
     outputs = [(CASES, lines_text(c.cases)), (CONTROLS, lines_text(c.controls))]
     if args.check:
         for path, text in outputs:
-            current = path.read_text(encoding='utf-8').splitlines() if path.exists() else None
-            if current != text.splitlines():
+            current = path.read_bytes() if path.exists() else None
+            if current != text.encode('utf-8'):
                 raise SystemExit(f'{path} is not the generator output')
         print('generated files are current')
         return

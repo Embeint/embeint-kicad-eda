@@ -238,8 +238,16 @@ impl ShapeLineChain {
     /// each arc is copied by the out-of-line `SHAPE_ARC` copy constructor. The vector copy
     /// constructor allocates exactly `size()` elements.
     pub fn copy_of(shape: &ShapeLineChain) -> ShapeResult<Self> {
-        let points = shape.points.clone();
-        let shapes = shape.shapes.clone();
+        let mut points = Vec::new();
+        points
+            .try_reserve_exact(shape.points.len())
+            .map_err(|_| ShapeError::Undefined)?;
+        points.extend_from_slice(&shape.points);
+        let mut shapes = Vec::new();
+        shapes
+            .try_reserve_exact(shape.shapes.len())
+            .map_err(|_| ShapeError::Undefined)?;
+        shapes.extend_from_slice(&shape.shapes);
         let arcs = Self::copy_arcs(&shape.arcs)?;
         Ok(Self {
             points,
@@ -258,8 +266,16 @@ impl ShapeLineChain {
     /// copyable, so only their values are observable; `m_arcs` follows [`Self::assign_arcs`].
     /// At a deferral in the arcs the points and shapes are assigned and the later members are not.
     pub fn assign_from(&mut self, other: &ShapeLineChain) -> ShapeResult<()> {
-        self.points.clone_from(&other.points);
-        self.shapes.clone_from(&other.shapes);
+        self.points
+            .try_reserve_exact(other.points.len().saturating_sub(self.points.len()))
+            .map_err(|_| ShapeError::Undefined)?;
+        self.points.clear();
+        self.points.extend_from_slice(&other.points);
+        self.shapes
+            .try_reserve_exact(other.shapes.len().saturating_sub(self.shapes.len()))
+            .map_err(|_| ShapeError::Undefined)?;
+        self.shapes.clear();
+        self.shapes.extend_from_slice(&other.shapes);
         self.assign_arcs(&other.arcs)?;
 
         self.accuracy = other.accuracy;
@@ -302,6 +318,9 @@ impl ShapeLineChain {
                 arc.assign_from(from);
             }
             let copies = Self::copy_arcs(tail)?;
+            self.arcs
+                .try_reserve_exact(copies.len())
+                .map_err(|_| ShapeError::Undefined)?;
             self.arcs.extend(copies);
         }
         Ok(())

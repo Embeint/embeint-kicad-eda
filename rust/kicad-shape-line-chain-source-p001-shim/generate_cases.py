@@ -25,8 +25,7 @@ deferred call (the production wxOnAssert of a failed wxCHECK or wxASSERT) that t
 passes before reaching the undefined operation its guard refuses. compare_controls.py then checks
 that the oracle refuses every control exactly as recorded and Rust refuses (or defers) so too.
 
---check compares lines, so a checkout that converted the committed LF files to CRLF still compares
-their content; the files are written, and committed, with LF endings (.gitattributes).
+--check compares raw bytes, including LF endings enforced by .gitattributes.
 """
 import argparse
 import json

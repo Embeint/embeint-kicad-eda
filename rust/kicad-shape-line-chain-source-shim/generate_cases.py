@@ -960,6 +960,11 @@ def generate():
                                     'self_intersecting', 'base_point_inside', 'area', 'format'])
     gen_random(c, 'deferring', 500, FINAL)
     gen_malformed(c)
+    c.add('p001-wired-split-continuation', {'chains': [
+        {'points': [[0, 0], [10, 0], [20, 0], [30, 0]]}, {'points': []}, {'points': []}, {'points': []}],
+        'calls': [{'call': 'split', 'a': 0, 'start': [5, 0], 'end': [25, 0], 'pre': 1, 'mid': 2, 'post': 3},
+                  {'call': 'point_along', 'a': 2, 'length': 7},
+                  {'call': 'check_clearance', 'a': 3, 'point': [28, 1], 'dist': 2}]}, 'case')
     return c
 
 
