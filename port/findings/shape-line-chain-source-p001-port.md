@@ -26,8 +26,11 @@ is compiled once in kimath. Existing archive ordering and Pgm stand-ins are pres
 
 The raw `git show <pin>:libs/kimath/src/geometry/shape_line_chain.cpp` SHA-256 is
 `35e4eb44a585ddd211a59dc8fa890bd628281ea2ea3b6a07c107cf9e067db2a8` (confirmed against the inspected
-source bytes). The rebuilt local oracle SHA-256 is
-`b6e7bec1f63cb6270f892b283ad9e973b816b53e10a2574431348ef925226324`.
+source bytes). The rebuilt local oracle ELF SHA-256 is
+`7658008d95fb4939394db7419cbc951fcf23823e3b87bfad38639cae8eabc4e6`.
+The difftest report's oracle executable hash
+`b6e7bec1f63cb6270f892b283ad9e973b816b53e10a2574431348ef925226324` identifies the shell wrapper
+that sets the hosted GLIBC_TUNABLES/libm preload and executes that ELF, not the ELF itself.
 GCC13 disassembly confirms Length's per-arc integer64-to-double addition and truncation back to
 integer64; no reassociation across arcs is used. Sqrt uses the scalar square-root instruction;
 trigonometric/libm callees use the accepted reference backend. The build audit verifies strict FP.
