@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-preview-items"
+description = "Portable port of KiCad's include/preview_items header bodies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+kicad-gal = { path = "../kicad-gal" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-math = { path = "../kicad-math" }
+kicad-view = { path = "../kicad-view" }

@@ -21,6 +21,13 @@ deferral, but the oracle still evaluates it inside its verified domain. A contro
 "rust_unported" is undefined only after such a call: the oracle refuses it and Rust defers to the
 recorded owner first.
 
+Generation never depends on the classification. The random scripts were generated when
+IsSharedPt (shape_line_chain.cpp p002) was deferred, and a script ended at its first
+ArcIndex or reversedArcIndex call; that cut is frozen (FROZEN_STOPS), so wiring IsSharedPt
+reclassifies those programs (defined, or undefined for an index outside the shapes) without
+rewriting them or any later one. The "chain-edge-arc-index-continued-*" scripts reach the
+continuation after the call.
+
 --check verifies the committed files equal the generator output. It compares lines, so a
 checkout that converted the committed LF files to CRLF (core.autocrlf) still compares their
 content; the files are written, and committed, with LF endings (.gitattributes).
@@ -456,6 +463,8 @@ INLINE_CALLS = ['append', 'append', 'append', 'append_xy', 'append_dup', 'set_wi
 DEFERRING_CALLS = ['set_closed', 'remove', 'csegment', 'get_segment', 'arc_index',
                    'reversed_arc_index', 'distance']
 UNDEFINED_CALLS = ['arc', 'amend_arc_start', 'amend_arc_end']
+# Calls a random script ended at when it was generated (the calls then deferred to IsSharedPt).
+FROZEN_STOPS = ('arc_index', 'reversed_arc_index')
 
 
 def chain_step(rng, chains, call):
@@ -568,9 +577,9 @@ def chain_step(rng, chains, call):
         step['segment'] = rng.choice([0, max(0, n - 1), n, n + 3, 2**64 - 1])
 
         def replay():
+            # IsSharedPt is false outside the shapes, then m_shapes[aSegment] is read.
             if step['segment'] >= n:
-                raise UndefinedAfter('SHAPE_LINE_CHAIN::IsSharedPt', P002)
-            raise Deferred('IsSharedPt', P002)
+                raise Undefined()
         return step, replay
     if call == 'distance':
         step['point'] = pt(rng, rng.choice([100, DOMAIN, DOMAIN * 4]))
@@ -612,6 +621,8 @@ def gen_chains(corpus, rng):
                 replay()
             except Exception as e:  # noqa: BLE001 - classification
                 outcome = e
+                break
+            if step['call'] in FROZEN_STOPS:
                 break
         inp = {'op': 'chain', 'steps': steps}
 
@@ -693,8 +704,20 @@ def gen_chain_edges(corpus):
            UndefinedAfter('SHAPE_LINE_CHAIN_BASE::SquaredDistance', P001))
     script('distance-two', [ap(0, [3, 4]), ap(0, [5, 4]), {'call': 'distance', 'a': 0, 'point': [0, 0],
                                                             'outline_only': False}], Deferred('d', P001))
-    script('arc-index-empty', [{'call': 'arc_index', 'a': 0, 'segment': 0}],
-           UndefinedAfter('SHAPE_LINE_CHAIN::IsSharedPt', P002))
+    script('arc-index-empty', [{'call': 'arc_index', 'a': 0, 'segment': 0}], Undefined())
+    # The continuation after ArcIndex / reversedArcIndex, unreachable while IsSharedPt deferred.
+    script('arc-index-continued-0', [ap(0, [1, 2]), ap(0, [3, 4]), {'call': 'arc_index', 'a': 0, 'segment': 1},
+                                     {'call': 'reversed_arc_index', 'a': 0, 'segment': 0}, ap(0, [5, 6]),
+                                     {'call': 'arc_index', 'a': 0, 'segment': 2}, {'call': 'cshapes', 'a': 0},
+                                     {'call': 'point_count', 'a': 0}])
+    script('arc-index-continued-1', [ap(1, [-7, 8]), {'call': 'copy', 'a': 0, 'src': 1},
+                                     {'call': 'reversed_arc_index', 'a': 0, 'segment': 0},
+                                     {'call': 'arc_index', 'a': 1, 'segment': 0}, ap(0, [-7, 8], allow_duplication=True),
+                                     {'call': 'reversed_arc_index', 'a': 0, 'segment': 1}, {'call': 'cpoints', 'a': 0}])
+    script('arc-index-continued-past-end', [ap(0, [1, 2]), {'call': 'arc_index', 'a': 0, 'segment': 0},
+                                            {'call': 'reversed_arc_index', 'a': 0, 'segment': 1}], Undefined())
+    script('arc-index-continued-max', [ap(0, [1, 2]), {'call': 'reversed_arc_index', 'a': 0, 'segment': 0},
+                                       {'call': 'arc_index', 'a': 0, 'segment': 2**64 - 1}], Undefined())
     script('arc-empty', [{'call': 'arc', 'a': 0, 'index': 0}], Undefined())
 
 

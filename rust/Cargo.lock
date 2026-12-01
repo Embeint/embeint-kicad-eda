@@ -1314,10 +1314,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-preview-items"
+version = "0.1.0"
+dependencies = [
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-view",
+]
+
+[[package]]
+name = "kicad-preview-items-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-preview-items",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-properties"
 version = "0.1.0"
 dependencies = [
+ "kicad-gal",
  "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-properties-p001-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-math",
+ "kicad-properties",
+ "serde_json",
 ]
 
 [[package]]
@@ -1446,6 +1479,15 @@ dependencies = [
  "kicad-difftest",
  "kicad-math",
  "kicad-rtree-cow-packed",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-shape-line-chain-source-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
  "serde_json",
 ]
 
