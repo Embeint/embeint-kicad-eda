@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-include-pure"
+description = "Portable port of KiCad's include/ frame_type.h, gr_basic.h, hash_eda.h, hashtables.h, hotkeys_basic.h, id.h, increment.h, item_realignment.h, json_common.h, ki_any.h and their sibling headers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# KIGFX::COLOR4D (gr_basic.h) and KIGFX::GAL_DISPLAY_OPTIONS (gal_display_options_common.h).
+kicad-gal = { path = "../kicad-gal" }
+# wxUniChar (json_common.h's libc++ char_traits specialisation).
+kicad-core-json = { path = "../kicad-core-json" }
+# wxString (hotkeys_basic.h, increment.h, json_conversions.h).
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+# EDA_ANGLE and VECTOR2I (item_realignment.h, gr_basic.h).
+kicad-math = { path = "../kicad-math" }

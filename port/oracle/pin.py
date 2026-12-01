@@ -53,4 +53,5 @@ SOURCE_PATHS = (
     "common/gal/bitmap_texture.cpp", "common/gal/cursors.cpp", "resources/bitmaps_png/cursors",
     "common/stroke_params.keywords",
     "common/api/serializable.cpp",
+    "thirdparty/json_schema_validator", "common/json_schema_validator.cpp",
 )

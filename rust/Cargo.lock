@@ -1046,6 +1046,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-include-pure"
+version = "0.1.0"
+dependencies = [
+ "kicad-core-json",
+ "kicad-gal",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-include-pure-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-core-json",
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-include-pure",
+ "kicad-map-helpers",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-include-thin"
 version = "0.1.0"
 dependencies = [
