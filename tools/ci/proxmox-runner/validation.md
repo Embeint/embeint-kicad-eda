@@ -5,29 +5,17 @@ This infrastructure change starts from product `main` at
 `04ad4449043a8af3f6d8530deb9f2124e08c450b`. It does not import the open
 reference-environment, hash, arithmetic or golden changes from port PRs.
 
-## Inventory and access
+## Build host
 
-Authorized SSH and the read-only Proxmox cluster inventory found these existing
-build machines. Values below are configured virtual resources; ballooning means
-guest-observed memory can be smaller. No VM was created, resized or restarted.
+The runner was installed as an additional, resource-limited Ubuntu 24.04 container on an
+existing build VM, beside that VM's existing runner service, which was preserved. No VM was
+created, resized or restarted. The build host inventory (virtual machines, their resources,
+runner registrations and access notes) is not kept in this repository; it is held as a CI
+secret.
 
-| Existing VM | Configured resources | Existing registration | Disposition |
-| --- | --- | --- | --- |
-| 101 `runner-htf-v2-02` | x86_64, 4 vCPU, 7000 MiB, 60 GiB disk; Ubuntu 26.04 guest | `Embeint/Embeint-HTF-V2`, `proxmox-htf-v2-02` | Additional resource-limited Ubuntu 24.04 KiCad container; original registration preserved |
-| 102 `runner-personal-01` | x86_64, 4 vCPU, 7000 MiB, 60 GiB disk; Ubuntu 26.04 guest | `Karl-VonRichter/open-cad`, `proxmox-personal-01` | Preserved; guest reported only 2 GiB RAM at inspection |
-| 106 `runner-infuse-01` | x86_64, 6 vCPU, 12 GiB, 300 GiB disk | No repository runner exposed by `Embeint/infuse-sdk` API | Preserved; guest agent unavailable and direct SSH inaccessible from this Mac |
-| 2006 `github-actions-runner` | x86_64, 3 vCPU, 8000 MiB, 32 GiB disk; Ubuntu 24.04 guest | `Embeint/Embeint-HTF-V2`, `proxmox-htf-v2` | Preserved; only 8.7 GiB free at inspection |
-
-Both HTF registrations reported `online`, `busy=false` before installation; no
-`Runner.Worker` process was present on the selected VM. The selected guest had
-38 GiB free disk and over 3 GiB available RAM. Existing Docker containers and
-runner services were left running. The AgentFleet deployment host/runner and
-Windows/WSL/Rancher were not used.
-
-The KiCad repository originally exposed zero runners. Org-wide runner and group
-APIs returned 403 for the current OAuth scope. Repository admin permission and
-existing authorized SSH were sufficient to create a separate repository runner;
-no OAuth scopes, org permissions or other repository registrations were changed.
+The KiCad repository originally exposed zero runners. A separate repository runner was
+created with repository admin permission and a short-lived registration token; no OAuth
+scopes, organisation permissions or other repository registrations were changed.
 
 ## Isolation verification
 
@@ -54,8 +42,8 @@ The initially installed local image digest was
 `sha256:c14de9f90e9d70f0f725e66b169b9b08f9e6dab7b6c3afdfc8fd7d547c1dd608`.
 `kicad-ci.service` was enabled on the build VM only. Docker inspect/cgroup checks
 confirmed no privileged mode, no published ports, two named volumes, memory.max
-2684354560 and cpu.max `200000 100000`. The host's HTF service remained active;
-its registration and the second HTF runner remained online and idle at setup.
+2684354560 and cpu.max `200000 100000`. The host's existing runner service remained
+active, online and idle at setup.
 The installed admission hook also refused a simulated PR event inside the running
 container. Repository runner API confirmed the single custom label, online state,
 and name `proxmox-kicad-isolated-01` before opt-in was enabled.
@@ -124,7 +112,7 @@ named volumes and checking no `Runner.Worker` was active. The recreated containe
 These first queued jobs included reconnection/scheduler delay after image
 replacement. After both completed, the final container's idle-only service stop
 took **1 second**, then it restarted with the retained registration/caches. The
-original HTF service remained active; Docker reported `OOMKilled=false`. Final
+existing runner service remained active; Docker reported `OOMKilled=false`. Final
 image tests repeated public HTTPS success, private/CGNAT/host-gateway refusal and
 Python execution with `LD_LIBRARY_PATH` absent. Subsequent commits change evidence
 and documentation only; the two routing workflows and installed image are the
