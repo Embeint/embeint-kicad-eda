@@ -37,6 +37,10 @@ pub const BITS_PER_BLOCK: u64 = 64;
 /// The default argument of `BASE_SET( size_t size = 64 )`.
 pub const DEFAULT_SIZE: u64 = 64;
 
+/// The undefined operation of `ParseHex` with `aStart` at the start of its buffer: the
+/// `aStart - 1` it forms before its loop points before the array ([expr.add]).
+pub const PARSE_HEX_BEFORE_BUFFER: &str = "BASE_SET::ParseHex forms aStart - 1 before the buffer";
+
 const OUT_OF_BLOCKS: Error = Error::Undefined {
     operation: "sul::dynamic_bitset block access out of range",
 };
@@ -409,39 +413,67 @@ impl BaseSet {
     }
 
     /// `int ParseHex( const std::string& str )`: `ParseHex( str.c_str(), static_cast<int>(
-    /// str.length() ) )`. A length beyond `INT_MAX` converts to a negative count, refused as
-    /// the second overload refuses it.
+    /// str.length() ) )`. `c_str()` points at the start of the string's buffer, so the
+    /// `aStart - 1` the parser forms on every call is undefined and every call is refused (see
+    /// [`BaseSet::parse_hex`]).
     pub fn parse_hex_str(&mut self, s: &[u8]) -> Result<i32> {
         self.parse_hex(s, s.len() as i32)
     }
 
-    /// `int ParseHex( const char* aStart, int aCount )` reading the caller's buffer `bytes`
-    /// (whose first byte `aStart` points at). It reads `bytes[aCount - 1]` down to `bytes[0]`,
-    /// so a count beyond the buffer is undefined and refused; so is a negative count, whose
-    /// `aStart + aCount - 1` points before the buffer by more than the `aStart - 1` every call
-    /// forms (see `port/upstream-issues/base-set-parse-hex-before-begin-pointer.md`).
-    ///
-    /// Parsing stops at the first non-hex byte (which is consumed) except `_`, or once every
-    /// bit is assigned. The return is the number of bytes consumed; when positive, the parsed
-    /// bits replace this set's.
+    /// `int ParseHex( const char* aStart, int aCount )` with `aStart` at the first byte of the
+    /// caller's buffer `bytes`. A negative count or one beyond the buffer is refused as a
+    /// pointer outside the buffer; any other count is refused because the parser forms `aStart
+    /// - 1` before its loop ([expr.add]; see
+    /// `port/upstream-issues/base-set-parse-hex-before-begin-pointer.md`). The overload is
+    /// defined only for an `aStart` inside a larger array: [`BaseSet::parse_hex_at`].
     pub fn parse_hex(&mut self, bytes: &[u8], count: i32) -> Result<i32> {
         if count < 0 || usize::try_from(count).map_or(true, |n| n > bytes.len()) {
             return Err(Error::Undefined {
                 operation: "BASE_SET::ParseHex pointer outside the buffer",
             });
         }
+        self.parse_hex_at(bytes, 0, count)
+    }
+
+    /// `int ParseHex( const char* aStart, int aCount )` with `aStart = &buffer[start]`, inside
+    /// the array `buffer` (which has no terminator). The pointers are modelled as offsets from
+    /// `buffer[0]`: `rstart = start + aCount - 1` and `rend = start - 1`. Forming either outside
+    /// `[0, buffer.len()]`, or reading outside `buffer`, is undefined and refused; `start == 0`
+    /// is the before-the-buffer `aStart - 1` ([`PARSE_HEX_BEFORE_BUFFER`]).
+    ///
+    /// Parsing stops at the first non-hex byte (which is consumed) except `_`, or once every
+    /// bit is assigned. The return is the number of bytes consumed; when positive, the parsed
+    /// bits replace this set's.
+    pub fn parse_hex_at(&mut self, buffer: &[u8], start: usize, count: i32) -> Result<i32> {
+        let outside = Error::Undefined {
+            operation: "BASE_SET::ParseHex pointer outside the buffer",
+        };
+        let len = i64::try_from(buffer.len()).map_err(|_| outside)?;
+        let start = i64::try_from(start).map_err(|_| outside)?;
+        if start > len {
+            return Err(outside);
+        }
+        if start == 0 {
+            return Err(Error::Undefined {
+                operation: PARSE_HEX_BEFORE_BUFFER,
+            });
+        }
+        // rstart = aStart + aCount - 1 and rend = aStart - 1.
+        let first = start + i64::from(count) - 1;
+        if first < 0 || first > len {
+            return Err(outside);
+        }
+        let mut rstart = first;
+        let rend = start - 1;
+
         let mut tmp = BaseSet::new(self.size())?;
-        // rstart = aStart + aCount - 1 and rend = aStart - 1, as offsets from aStart.
-        let start = i64::from(count) - 1;
-        let mut rstart = start;
-        let rend: i64 = -1;
         // static_cast<const int>( size() ): modular.
         let bitcount = self.size() as i32;
         let mut nibble_ndx: i32 = 0;
         while rstart > rend {
             let byte = usize::try_from(rstart)
                 .ok()
-                .and_then(|i| bytes.get(i).copied())
+                .and_then(|i| buffer.get(i).copied())
                 .ok_or(Error::Undefined {
                     operation: "BASE_SET::ParseHex pointer outside the buffer",
                 })?;
@@ -478,7 +510,7 @@ impl BaseSet {
             nibble_ndx += 1;
         }
         // static_cast<int>( aStart + aCount - 1 - rstart ).
-        let byte_count = (start - rstart) as i32;
+        let byte_count = (first - rstart) as i32;
         if byte_count > 0 {
             *self = tmp;
         }

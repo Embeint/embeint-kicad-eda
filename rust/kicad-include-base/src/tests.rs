@@ -82,19 +82,35 @@ fn formatting_and_parsing() {
     let s = set_of(10, &[0, 4, 9]);
     assert_eq!(s.fmt_bin().unwrap(), "10|0001_0001");
     assert_eq!(s.fmt_hex().unwrap(), "211");
+    // aStart inside a larger array (one byte before it, which is never read).
     let mut t = BaseSet::new(10).unwrap();
-    assert_eq!(t.parse_hex_str(b"2_11").unwrap(), 4);
+    assert_eq!(t.parse_hex_at(b"f2_11", 1, 4).unwrap(), 4);
     assert_eq!(t, s);
     // The terminating non-hex byte is consumed.
     let mut u = BaseSet::new(10).unwrap();
-    assert_eq!(u.parse_hex_str(b"zz1").unwrap(), 2);
+    assert_eq!(u.parse_hex_at(b"1zz1", 1, 3).unwrap(), 2);
     assert_eq!(u.blocks(), &[1]);
     // Nothing consumed leaves the set unchanged.
     let mut v = set_of(10, &[3]);
-    assert_eq!(v.parse_hex_str(b"").unwrap(), 0);
+    assert_eq!(v.parse_hex_at(b"1", 1, 0).unwrap(), 0);
     assert_eq!(v.blocks(), &[8]);
+    // A negative count reaching no further back than aStart - 1's array start is defined.
+    assert_eq!(v.parse_hex_at(b"111", 2, -1).unwrap(), 0);
+    assert!(v.parse_hex_at(b"111", 2, -2).is_err());
+    // Reading beyond the buffer, or aStart beyond it.
+    assert!(v.parse_hex_at(b"111", 2, 2).is_err());
+    assert!(v.parse_hex_at(b"111", 4, 0).is_err());
+    // aStart at the start of the buffer: every call forms aStart - 1 before it.
+    let before = Error::Undefined {
+        operation: crate::base_set::PARSE_HEX_BEFORE_BUFFER,
+    };
+    assert_eq!(v.parse_hex_str(b"2_11"), Err(before));
+    assert_eq!(v.parse_hex_str(b""), Err(before));
+    assert_eq!(v.parse_hex(b"12", 1), Err(before));
+    assert_ne!(v.parse_hex(b"12", 3), Err(before));
     assert!(v.parse_hex(b"12", 3).is_err());
     assert!(v.parse_hex(b"12", -1).is_err());
+    assert_eq!(v.blocks(), &[8]);
 }
 
 #[test]
