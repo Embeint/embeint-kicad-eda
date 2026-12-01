@@ -654,6 +654,97 @@ def build():
         {'do': 'safe_cast', 'slot': None}]}, 'unexpected or missing field')
     malformed('property-slot-float', {'op': 'property', 'steps': [
         new_holder, {'do': 'size', 'slot': 0.5}]}, 'integer out of range')
+
+    # copies of a stored value ------------------------------------------------------------
+    # Appended after the original corpus, which they leave unchanged. "counted" is a value
+    # whose copy constructor increments a counter of the request; "copies" reads and resets
+    # it. SetProperty moves an rvalue in (no copy), GetProperty copies once (any_cast),
+    # GetPropertyOr copies twice when the key holds a T (`return *aValue;` copies again) and
+    # moves its default otherwise, and a holder copy copies every stored value once. The
+    # mixin's members, direct or through GetPropertyHolder(), copy as the holder does.
+    copies = {'do': 'copies'}
+    key, other, missing = hexbytes(b'k'), hexbytes(b'i'), hexbytes(b'missing')
+
+    def counted(v):
+        return {'type': 'counted', 'v': v}
+
+    def reads(slot, via=None, has_type_step=True):
+        extra = {'via': via} if via is not None else {}
+        steps = [
+            {'do': 'get', 'slot': slot, 'key': key, 'type': 'counted', **extra}, copies,
+            {'do': 'get_or', 'slot': slot, 'key': key, 'value': counted(-1), **extra}, copies,
+            {'do': 'get_or', 'slot': slot, 'key': missing, 'value': counted(3), **extra}, copies,
+            {'do': 'get', 'slot': slot, 'key': missing, 'type': 'counted', **extra}, copies,
+            {'do': 'get_or', 'slot': slot, 'key': other, 'value': counted(4), **extra}, copies,
+            {'do': 'get', 'slot': slot, 'key': other, 'type': 'counted', **extra}, copies,
+            {'do': 'get', 'slot': slot, 'key': key, 'type': 'int', **extra}, copies,
+            {'do': 'get_or', 'slot': slot, 'key': key, 'value': {'type': 'int', 'v': 9}, **extra},
+            copies]
+        if has_type_step:
+            steps.append({'do': 'has_type', 'slot': slot, 'key': key, 'type': 'counted', **extra})
+        return steps
+
+    case('property-copies-holder', {'op': 'property', 'steps': [
+        new_holder, copies,
+        {'do': 'set', 'slot': 0, 'key': key, 'value': counted(7)}, copies,
+        {'do': 'set', 'slot': 0, 'key': other, 'value': {'type': 'int', 'v': 5}},
+        *reads(0),
+        {'do': 'type', 'slot': 0, 'key': key},
+        {'do': 'set_typed', 'slot': 0, 'key': hexbytes(b'typed'), 'value': counted(8)}, copies,
+        {'do': 'get_or', 'slot': 0, 'key': hexbytes(b'typed'), 'value': counted(0)}, copies,
+        {'do': 'copy', 'from': 0}, copies,
+        {'do': 'get', 'slot': 1, 'key': key, 'type': 'counted'}, copies,
+        new_holder, {'do': 'copy_assign', 'to': 2, 'from': 0}, copies,
+        {'do': 'move', 'from': 0}, copies,
+        {'do': 'move_assign', 'to': 1, 'from': 3}, copies,
+        *reads(1),
+        {'do': 'set', 'slot': 1, 'key': key, 'value': counted(11)}, copies,
+        {'do': 'get_or', 'slot': 1, 'key': key, 'value': counted(12)}, copies,
+        {'do': 'remove', 'slot': 1, 'key': key}, copies,
+        {'do': 'state', 'slot': 1}, {'do': 'state', 'slot': 2}]})
+    case('property-copies-mixin', {'op': 'property', 'steps': [
+        new_mixin,
+        {'do': 'set', 'slot': 0, 'key': key, 'value': counted(7)}, copies,
+        {'do': 'set', 'slot': 0, 'key': other, 'value': {'type': 'int', 'v': 5}},
+        *reads(0),
+        *reads(0, 'holder'),
+        *reads(0, 'const_holder'),
+        {'do': 'type', 'slot': 0, 'via': 'const_holder', 'key': key},
+        {'do': 'set_typed', 'slot': 0, 'via': 'holder', 'key': key, 'value': counted(21)}, copies,
+        {'do': 'get_or', 'slot': 0, 'key': key, 'value': counted(0)}, copies,
+        {'do': 'copy', 'from': 0}, copies,
+        {'do': 'get_or', 'slot': 1, 'key': key, 'value': counted(0)}, copies,
+        new_mixin, {'do': 'copy_assign', 'to': 2, 'from': 1}, copies,
+        {'do': 'move', 'from': 1}, copies,
+        {'do': 'get', 'slot': 3, 'key': key, 'type': 'counted'}, copies,
+        {'do': 'delete', 'slot': 0}, copies,
+        {'do': 'state', 'slot': 2, 'via': 'const_holder'}]})
+    # A std::any holding a counted value: storing it moves the contents (no copy), and the
+    # held value is copied as a T, or with the std::any when the holder is copied.
+    case('property-copies-any', {'op': 'property', 'steps': [
+        new_holder, new_mixin,
+        {'do': 'set', 'slot': 0, 'key': key, 'value': {'type': 'any', 'v': counted(6)}}, copies,
+        {'do': 'type', 'slot': 0, 'key': key},
+        {'do': 'has_type', 'slot': 0, 'key': key, 'type': 'any'},
+        {'do': 'get', 'slot': 0, 'key': key, 'type': 'counted'}, copies,
+        {'do': 'get', 'slot': 0, 'key': key, 'type': 'any'}, copies,
+        {'do': 'get_or', 'slot': 0, 'key': key, 'value': counted(1)}, copies,
+        {'do': 'get_or', 'slot': 0, 'key': key, 'value': {'type': 'any', 'v': counted(2)}}, copies,
+        {'do': 'get_or', 'slot': 0, 'key': missing, 'value': {'type': 'any', 'v': counted(3)}},
+        copies,
+        {'do': 'copy', 'from': 0}, copies,
+        {'do': 'set', 'slot': 1, 'key': key, 'value': {'type': 'any', 'v': counted(5)}}, copies,
+        {'do': 'get_or', 'slot': 1, 'key': key, 'value': counted(1)}, copies,
+        {'do': 'get', 'slot': 1, 'key': key, 'type': 'counted'}, copies,
+        {'do': 'get_or', 'slot': 1, 'via': 'holder', 'key': key, 'value': counted(1)}, copies,
+        {'do': 'copy', 'from': 1}, copies,
+        {'do': 'set', 'slot': 0, 'key': key, 'value': {'type': 'any', 'v': None}}, copies,
+        {'do': 'get_or', 'slot': 0, 'key': key, 'value': counted(4)}, copies]})
+    malformed('property-copies-extra', {'op': 'property', 'steps': [
+        new_holder, {'do': 'copies', 'slot': 0}]}, 'unexpected or missing field')
+    malformed('property-counted-value', {'op': 'property', 'steps': [
+        new_holder, {'do': 'set', 'slot': 0, 'key': '', 'value': counted(2**31)}]},
+              'integer out of range')
     return cases, controls
 
 

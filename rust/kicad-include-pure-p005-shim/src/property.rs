@@ -2,7 +2,8 @@
 //! The `property` request: a program over heap `PROPERTY_HOLDER` and `PROPERTY_MIXIN` objects,
 //! mirroring `PropertyStep` of `port/oracle/shims/include_pure_p005.cpp`. A step on a deleted
 //! object, `SafeCast`/`SafeDelete` of a mixin and `SafeDelete` of a mixin's holder are undefined
-//! and refused.
+//! and refused. The "counted" value type ([`Counted`], the adapter's `COUNTED`) counts its copy
+//! constructions in a per-request counter, which the "copies" step reads and resets.
 
 use crate::{
     at, boolean, bytes, double, field, float, hex, hex_bytes, hex_f32, int, int64, keys, list,
@@ -10,9 +11,47 @@ use crate::{
 };
 use kicad_include_pure_p005::property_holder::{PropertyHolder, PropertyMixin};
 use kicad_include_pure_p005::std_any::{
-    any_cast_ref, AnyAssign, CStrPtr, CopyConstructible, StdAny, StdString, StdType, Void,
+    any_cast_ref, AnyAssign, AnyValue, CStrPtr, CopyConstructible, StdAny, StdString, StdType, Void,
 };
 use serde_json::{json, Value};
+use std::cell::Cell;
+use std::rc::Rc;
+
+/// The copy count of a request's "counted" values.
+type Copies = Rc<Cell<u64>>;
+
+/// `COUNTED` of the adapter: an `int` whose copy constructor increments the request's counter
+/// (its move constructor is defaulted, which a Rust move is).
+struct Counted {
+    value: i32,
+    copies: Copies,
+}
+
+impl StdType for Counted {
+    /// `typeid( include_pure_p005::COUNTED )`.
+    const TYPE_NAME: &'static [u8] = b"N17include_pure_p0057COUNTEDE";
+}
+
+impl CopyConstructible for Counted {
+    /// `COUNTED( const COUNTED& )`: `++*copies`.
+    fn copy(&self) -> kicad_include_pure_p005::Result<Self> {
+        self.copies.set(self.copies.get().wrapping_add(1));
+        Ok(Self {
+            value: self.value,
+            copies: self.copies.clone(),
+        })
+    }
+}
+
+impl AnyValue for Counted {}
+
+impl AnyAssign for Counted {
+    /// `any = COUNTED&&`: the value is moved into the `std::any`.
+    fn assign_to(self, target: &mut StdAny) -> kicad_include_pure_p005::Result<()> {
+        *target = StdAny::from_value(self);
+        Ok(())
+    }
+}
 
 /// The value types of the property requests.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -27,6 +66,7 @@ enum Vt {
     CStr,
     Any,
     Void,
+    Counted,
 }
 
 fn type_of(name: &Value, allow_void: bool) -> Res<Vt> {
@@ -41,6 +81,7 @@ fn type_of(name: &Value, allow_void: bool) -> Res<Vt> {
         "cstr" => Vt::CStr,
         "any" => Vt::Any,
         "void" if allow_void => Vt::Void,
+        "counted" => Vt::Counted,
         _ => return Err("unknown type".into()),
     })
 }
@@ -56,9 +97,10 @@ enum Typed {
     String(StdString),
     CStr(CStrPtr),
     Any(StdAny),
+    Counted(Counted),
 }
 
-fn parse_typed(kind: Vt, v: &Value) -> Res<Typed> {
+fn parse_typed(kind: Vt, v: &Value, copies: &Copies) -> Res<Typed> {
     Ok(match kind {
         Vt::Bool => Typed::Bool(boolean(v)?),
         Vt::Int => Typed::Int(int(v)?),
@@ -68,6 +110,10 @@ fn parse_typed(kind: Vt, v: &Value) -> Res<Typed> {
         Vt::Float => Typed::Float(float(v)?),
         Vt::String => Typed::String(StdString::from_bytes(&bytes(v)?)?),
         Vt::CStr => Typed::CStr(CStrPtr::from_bytes(&bytes(v)?)?),
+        Vt::Counted => Typed::Counted(Counted {
+            value: int(v)?,
+            copies: copies.clone(),
+        }),
         Vt::Any | Vt::Void => {
             // std::any: null or a typed non-any value.
             if v.is_null() {
@@ -78,7 +124,7 @@ fn parse_typed(kind: Vt, v: &Value) -> Res<Typed> {
             if inner == Vt::Any {
                 return Err("unknown type".into());
             }
-            Typed::Any(match parse_typed(inner, at(v, "v"))? {
+            Typed::Any(match parse_typed(inner, at(v, "v"), copies)? {
                 Typed::Bool(x) => StdAny::from_value(x),
                 Typed::Int(x) => StdAny::from_value(x),
                 Typed::Unsigned(x) => StdAny::from_value(x),
@@ -88,16 +134,17 @@ fn parse_typed(kind: Vt, v: &Value) -> Res<Typed> {
                 Typed::String(x) => StdAny::from_value(x),
                 Typed::CStr(x) => StdAny::from_value(x),
                 Typed::Any(x) => x,
+                Typed::Counted(x) => StdAny::from_value(x),
             })
         }
     })
 }
 
 /// `{"type": name, "v": value}`.
-fn with_value(v: &Value) -> Res<Typed> {
+fn with_value(v: &Value, copies: &Copies) -> Res<Typed> {
     keys(v, &["type", "v"])?;
     let kind = type_of(at(v, "type"), false)?;
-    parse_typed(kind, at(v, "v"))
+    parse_typed(kind, at(v, "v"), copies)
 }
 
 fn encode_any(value: &StdAny) -> Res<Value> {
@@ -128,6 +175,9 @@ fn encode_any(value: &StdAny) -> Res<Value> {
     if let Some(x) = any_cast_ref::<CStrPtr>(value)? {
         return Ok(json!({"type": "cstr", "v": hex_bytes(&x.0)}));
     }
+    if let Some(x) = any_cast_ref::<Counted>(value)? {
+        return Ok(json!({"type": "counted", "v": x.value}));
+    }
     Err(Error::Execution("a std::any of an unknown type".into()))
 }
 
@@ -141,6 +191,7 @@ fn encode(value: &Typed) -> Value {
         Typed::Float(v) => json!({"type": "float", "v": hex_f32(*v)}),
         Typed::String(v) => json!({"type": "string", "v": hex_bytes(&v.0)}),
         Typed::CStr(v) => json!({"type": "cstr", "v": hex_bytes(&v.0)}),
+        Typed::Counted(v) => json!({"type": "counted", "v": v.value}),
         Typed::Any(v) => match encode_any(v) {
             Ok(inner) => json!({"type": "any", "v": inner}),
             Err(_) => Value::Null,
@@ -174,6 +225,7 @@ fn set_typed<H: Holderish>(holder: &mut H, key: &[u8], value: Typed) -> Res<Valu
         Typed::String(v) => holder.set(key, v),
         Typed::CStr(v) => holder.set(key, v),
         Typed::Any(v) => holder.set(key, v),
+        Typed::Counted(v) => holder.set(key, v),
     }
 }
 
@@ -188,6 +240,7 @@ fn get_typed<H: Holderish>(holder: &H, key: &[u8], kind: Vt) -> Res<Value> {
         Vt::String => holder.get::<StdString>(key)?.map(Typed::String),
         Vt::CStr => holder.get::<CStrPtr>(key)?.map(Typed::CStr),
         Vt::Any | Vt::Void => holder.get::<StdAny>(key)?.map(Typed::Any),
+        Vt::Counted => holder.get::<Counted>(key)?.map(Typed::Counted),
     };
     match found {
         Some(value) => encode_checked(&value),
@@ -206,6 +259,7 @@ fn get_or_typed<H: Holderish>(holder: &H, key: &[u8], default: Typed) -> Res<Val
         Typed::String(v) => Typed::String(holder.get_or(key, v)?),
         Typed::CStr(v) => Typed::CStr(holder.get_or(key, v)?),
         Typed::Any(v) => Typed::Any(holder.get_or(key, v)?),
+        Typed::Counted(v) => Typed::Counted(holder.get_or(key, v)?),
     };
     encode_checked(&value)
 }
@@ -223,6 +277,7 @@ fn holder_has_type(holder: &PropertyHolder, key: &[u8], kind: Vt) -> Res<bool> {
         Vt::CStr => holder.has_property_of_type::<CStrPtr>(key)?,
         Vt::Any => holder.has_property_of_type::<StdAny>(key)?,
         Vt::Void => holder.has_property_of_type::<Void>(key)?,
+        Vt::Counted => holder.has_property_of_type::<Counted>(key)?,
     })
 }
 
@@ -239,6 +294,7 @@ fn mixin_has_type(mixin: &PropertyMixin, key: &[u8], kind: Vt) -> Res<bool> {
         Vt::CStr => mixin.has_property_of_type::<CStrPtr>(key)?,
         Vt::Any => mixin.has_property_of_type::<StdAny>(key)?,
         Vt::Void => mixin.has_property_of_type::<Void>(key)?,
+        Vt::Counted => mixin.has_property_of_type::<Counted>(key)?,
     })
 }
 
@@ -383,6 +439,7 @@ fn holder_step(
     step: &Value,
     base: &[&str],
     mutable: Option<&mut PropertyHolder>,
+    copies: &Copies,
 ) -> Res<Value> {
     let fields = |extra: &[&str]| -> Res<()> {
         let all: Vec<&str> = base.iter().chain(extra.iter()).copied().collect();
@@ -393,7 +450,7 @@ fn holder_step(
             fields(&["key", "value"])?;
             let holder = writable(mutable)?;
             let key = bytes(at(step, "key"))?;
-            let value = with_value(at(step, "value"))?;
+            let value = with_value(at(step, "value"), copies)?;
             if what == "set" {
                 set_typed(&mut HolderSet(holder), &key, value)
             } else {
@@ -415,7 +472,13 @@ fn holder_step(
 }
 
 /// The read-only holder operations.
-fn holder_read(what: &str, step: &Value, base: &[&str], holder: &PropertyHolder) -> Res<Value> {
+fn holder_read(
+    what: &str,
+    step: &Value,
+    base: &[&str],
+    holder: &PropertyHolder,
+    copies: &Copies,
+) -> Res<Value> {
     let fields = |extra: &[&str]| -> Res<()> {
         let all: Vec<&str> = base.iter().chain(extra.iter()).copied().collect();
         keys(step, &all)
@@ -430,7 +493,7 @@ fn holder_read(what: &str, step: &Value, base: &[&str], holder: &PropertyHolder)
         "get_or" => {
             fields(&["key", "value"])?;
             let key = bytes(at(step, "key"))?;
-            let value = with_value(at(step, "value"))?;
+            let value = with_value(at(step, "value"), copies)?;
             Ok(json!({"r": get_or_typed(&HolderRead(holder), &key, value)?}))
         }
         "has" => {
@@ -490,24 +553,25 @@ fn holder_member(
     base: &[&str],
     mutable: Option<&mut PropertyHolder>,
     read: Option<&PropertyHolder>,
+    copies: &Copies,
 ) -> Res<Value> {
     if matches!(what, "set" | "set_typed" | "remove" | "clear") {
-        return holder_step(what, step, base, mutable);
+        return holder_step(what, step, base, mutable, copies);
     }
     match (mutable, read) {
-        (Some(holder), _) => holder_read(what, step, base, holder),
-        (None, Some(holder)) => holder_read(what, step, base, holder),
+        (Some(holder), _) => holder_read(what, step, base, holder, copies),
+        (None, Some(holder)) => holder_read(what, step, base, holder, copies),
         (None, None) => Err(missing()),
     }
 }
 
 /// The `PROPERTY_MIXIN` convenience members.
-fn mixin_step(what: &str, step: &Value, mixin: &mut PropertyMixin) -> Res<Value> {
+fn mixin_step(what: &str, step: &Value, mixin: &mut PropertyMixin, copies: &Copies) -> Res<Value> {
     match what {
         "set" => {
             keys(step, &["do", "slot", "key", "value"])?;
             let key = bytes(at(step, "key"))?;
-            let value = with_value(at(step, "value"))?;
+            let value = with_value(at(step, "value"), copies)?;
             set_typed(&mut MixinOps(mixin), &key, value)
         }
         "get" => {
@@ -519,7 +583,7 @@ fn mixin_step(what: &str, step: &Value, mixin: &mut PropertyMixin) -> Res<Value>
         "get_or" => {
             keys(step, &["do", "slot", "key", "value"])?;
             let key = bytes(at(step, "key"))?;
-            let value = with_value(at(step, "value"))?;
+            let value = with_value(at(step, "value"), copies)?;
             Ok(json!({"r": get_or_typed(&MixinOps(mixin), &key, value)?}))
         }
         "has" => {
@@ -540,7 +604,7 @@ fn mixin_step(what: &str, step: &Value, mixin: &mut PropertyMixin) -> Res<Value>
     }
 }
 
-fn property_step(slots: &mut Vec<Slot>, step: &Value) -> Res<Value> {
+fn property_step(slots: &mut Vec<Slot>, step: &Value, copies: &Copies) -> Res<Value> {
     let what = string(field(step, "do")?)?;
     match what {
         "new" => {
@@ -659,6 +723,11 @@ fn property_step(slots: &mut Vec<Slot>, step: &Value) -> Res<Value> {
             slot.alive = false;
             return Ok(json!({ "r": result }));
         }
+        "copies" => {
+            // The copies of "counted" values since the start or the last "copies" step.
+            keys(step, &["do"])?;
+            return Ok(json!({ "r": copies.replace(0) }));
+        }
         "delete" => {
             keys(step, &["do", "slot"])?;
             let index = live(slots, at(step, "slot"))?;
@@ -687,11 +756,11 @@ fn property_step(slots: &mut Vec<Slot>, step: &Value) -> Res<Value> {
         return match via {
             "holder" => {
                 let holder = slot.mixin_mut()?.get_property_holder_mut();
-                holder_member(what, step, &base, Some(holder), None)
+                holder_member(what, step, &base, Some(holder), None, copies)
             }
             "const_holder" => {
                 let holder = slot.mixin_ref()?.get_property_holder();
-                holder_member(what, step, &base, None, Some(holder))
+                holder_member(what, step, &base, None, Some(holder), copies)
             }
             _ => Err("unknown via".into()),
         };
@@ -700,9 +769,16 @@ fn property_step(slots: &mut Vec<Slot>, step: &Value) -> Res<Value> {
     let index = live(slots, at(step, "slot"))?;
     let slot = slot_at(slots, index)?;
     if slot.mixin {
-        return mixin_step(what, step, slot.mixin_mut()?);
+        return mixin_step(what, step, slot.mixin_mut()?, copies);
     }
-    holder_member(what, step, &["do", "slot"], Some(slot.holder_mut()?), None)
+    holder_member(
+        what,
+        step,
+        &["do", "slot"],
+        Some(slot.holder_mut()?),
+        None,
+        copies,
+    )
 }
 
 pub(crate) fn property(input: &Value) -> Res<Value> {
@@ -710,8 +786,9 @@ pub(crate) fn property(input: &Value) -> Res<Value> {
     let steps = list(at(input, "steps"))?;
     let mut slots = Vec::new();
     let mut results = Vec::new();
+    let copies = Copies::default();
     for step in steps {
-        results.push(property_step(&mut slots, step)?);
+        results.push(property_step(&mut slots, step, &copies)?);
     }
     Ok(json!({ "results": results }))
 }

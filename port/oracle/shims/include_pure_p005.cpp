@@ -30,7 +30,8 @@
 //   deleted object, SafeCast/SafeDelete of a PROPERTY_MIXIN (read and deleted as another type)
 //   and SafeDelete of a mixin's holder (a subobject) are undefined and refused. The bucket count
 //   of the private m_properties is read through a member pointer named in an explicit
-//   instantiation, so no header is altered.
+//   instantiation, so no header is altered. The "counted" value type (COUNTED) counts its copy
+//   constructions in a per-request counter, which the "copies" step reads and resets.
 //
 // Doubles are 16 lower-case hex digits of their bits, floats 8; byte strings are hex; wxStrings
 // are arrays of wchar_t units.
@@ -1125,6 +1126,26 @@ json RDividerEq( const json& aInput )
 // ---------------------------------------------------------------------------------------------
 // PROPERTY_HOLDER and PROPERTY_MIXIN
 
+/// A value whose copy constructor increments a counter of the request ("counted"): the
+/// copies the headers make of a stored value are observed. The move constructor is defaulted.
+struct COUNTED
+{
+    COUNTED( int aValue, long long* aCopies ) : value( aValue ), copies( aCopies ) {}
+
+    COUNTED( const COUNTED& aOther ) : value( aOther.value ), copies( aOther.copies )
+    {
+        ++*copies;
+    }
+
+    COUNTED( COUNTED&& ) noexcept = default;
+    COUNTED& operator=( const COUNTED& ) = delete;
+    COUNTED& operator=( COUNTED&& ) = delete;
+
+    int        value;
+    long long* copies;
+};
+
+
 /// The value types of the property requests, by name.
 enum class VT
 {
@@ -1137,7 +1158,8 @@ enum class VT
     STRING,
     CSTR,
     ANY,
-    VOID
+    VOID,
+    COUNTED
 };
 
 
@@ -1165,6 +1187,8 @@ VT TypeOf( const json& aName, bool aAllowVoid )
         return VT::ANY;
     else if( aAllowVoid && name == "void" )
         return VT::VOID;
+    else if( name == "counted" )
+        return VT::COUNTED;
 
     Fail( "unknown type" );
 }
@@ -1186,17 +1210,23 @@ void WithType( VT aType, FUNCTION&& aFunction )
     case VT::CSTR: aFunction.template operator()<const char*>(); break;
     case VT::ANY: aFunction.template operator()<std::any>(); break;
     case VT::VOID: aFunction.template operator()<void>(); break;
+    case VT::COUNTED: aFunction.template operator()<COUNTED>(); break;
     }
 }
 
 
-/// The NUL-terminated strings "cstr" values point to, alive for the whole case.
-using CSTRINGS = std::deque<std::string>;
+/// The values of a case: the NUL-terminated strings "cstr" values point to, alive for the whole
+/// case, and the copy count of its "counted" values.
+struct VALUES
+{
+    std::deque<std::string> strings;
+    long long               copies = 0;
+};
 
 
 /// Parse a value of the type it names. An "any" holds a non-any value or nothing.
 template <typename T>
-T ParseTyped( const json& aValue, CSTRINGS& aStrings )
+T ParseTyped( const json& aValue, VALUES& aValues )
 {
     if constexpr( std::is_same_v<T, bool> )
         return Bool( aValue );
@@ -1214,8 +1244,12 @@ T ParseTyped( const json& aValue, CSTRINGS& aStrings )
         return Bytes( aValue );
     else if constexpr( std::is_same_v<T, const char*> )
     {
-        aStrings.push_back( Bytes( aValue ) );
-        return aStrings.back().c_str();
+        aValues.strings.push_back( Bytes( aValue ) );
+        return aValues.strings.back().c_str();
+    }
+    else if constexpr( std::is_same_v<T, COUNTED> )
+    {
+        return COUNTED( Int( aValue ), &aValues.copies );
     }
     else
     {
@@ -1234,7 +1268,7 @@ T ParseTyped( const json& aValue, CSTRINGS& aStrings )
                   [&]<typename U>()
                   {
                       if constexpr( !std::is_void_v<U> && !std::is_same_v<U, std::any> )
-                          held = ParseTyped<U>( aValue["v"], aStrings );
+                          held = ParseTyped<U>( aValue["v"], aValues );
                   } );
         return held;
     }
@@ -1243,7 +1277,7 @@ T ParseTyped( const json& aValue, CSTRINGS& aStrings )
 
 /// Call aFunction with the parsed typed value {"type": name, "v": value}.
 template <typename FUNCTION>
-void WithValue( const json& aValue, CSTRINGS& aStrings, FUNCTION&& aFunction )
+void WithValue( const json& aValue, VALUES& aValues, FUNCTION&& aFunction )
 {
     Keys( aValue, { "type", "v" } );
     VT type = TypeOf( aValue["type"], false );
@@ -1252,7 +1286,7 @@ void WithValue( const json& aValue, CSTRINGS& aStrings, FUNCTION&& aFunction )
               [&]<typename T>()
               {
                   if constexpr( !std::is_void_v<T> )
-                      aFunction( ParseTyped<T>( aValue["v"], aStrings ) );
+                      aFunction( ParseTyped<T>( aValue["v"], aValues ) );
               } );
 }
 
@@ -1279,6 +1313,8 @@ json EncodeTyped( const T& aValue )
         return json{ { "type", "string" }, { "v", HexBytes( aValue.data(), aValue.size() ) } };
     else if constexpr( std::is_same_v<T, const char*> )
         return json{ { "type", "cstr" }, { "v", HexBytes( aValue, std::strlen( aValue ) ) } };
+    else if constexpr( std::is_same_v<T, COUNTED> )
+        return json{ { "type", "counted" }, { "v", aValue.value } };
     else
         return json{ { "type", "any" }, { "v", EncodeAny( aValue ) } };
 }
@@ -1293,7 +1329,7 @@ json EncodeAny( const std::any& aValue )
     bool found = false;
 
     for( VT type : { VT::BOOL, VT::INT, VT::UNSIGNED, VT::LONGLONG, VT::DOUBLE, VT::FLOAT,
-                     VT::STRING, VT::CSTR } )
+                     VT::STRING, VT::CSTR, VT::COUNTED } )
     {
         WithType( type,
                   [&]<typename T>()
@@ -1328,7 +1364,7 @@ struct SLOT
 struct PROGRAM
 {
     std::vector<SLOT> slots;
-    CSTRINGS          strings;
+    VALUES            values;
 
     ~PROGRAM()
     {
@@ -1390,7 +1426,7 @@ json HolderStep( PROGRAM& aProgram, const std::string& aWhat, const json& aStep,
         const std::string key = Bytes( aStep["key"] );
         bool              result = false;
 
-        WithValue( aStep["value"], aProgram.strings,
+        WithValue( aStep["value"], aProgram.values,
                    [&]( auto&& aValue )
                    {
                        using T = std::decay_t<decltype( aValue )>;
@@ -1426,7 +1462,7 @@ json HolderStep( PROGRAM& aProgram, const std::string& aWhat, const json& aStep,
         const std::string key = Bytes( aStep["key"] );
         json              result;
 
-        WithValue( aStep["value"], aProgram.strings,
+        WithValue( aStep["value"], aProgram.values,
                    [&]( auto&& aValue )
                    {
                        using T = std::decay_t<decltype( aValue )>;
@@ -1520,7 +1556,7 @@ json MixinStep( PROGRAM& aProgram, const std::string& aWhat, const json& aStep,
         Keys( aStep, { "do", "slot", "key", "value" } );
         const std::string key = Bytes( aStep["key"] );
 
-        WithValue( aStep["value"], aProgram.strings,
+        WithValue( aStep["value"], aProgram.values,
                    [&]( auto&& aValue )
                    {
                        using T = std::decay_t<decltype( aValue )>;
@@ -1552,7 +1588,7 @@ json MixinStep( PROGRAM& aProgram, const std::string& aWhat, const json& aStep,
         const std::string key = Bytes( aStep["key"] );
         json              result;
 
-        WithValue( aStep["value"], aProgram.strings,
+        WithValue( aStep["value"], aProgram.values,
                    [&]( auto&& aValue )
                    {
                        using T = std::decay_t<decltype( aValue )>;
@@ -1700,6 +1736,14 @@ json PropertyStep( PROGRAM& aProgram, const json& aStep )
             slot.alive = false;
 
         return json{ { "r", result } };
+    }
+    else if( what == "copies" )
+    {
+        // The copies of "counted" values since the start or the last "copies" step.
+        Keys( aStep, { "do" } );
+        long long copies = aProgram.values.copies;
+        aProgram.values.copies = 0;
+        return json{ { "r", copies } };
     }
     else if( what == "delete" )
     {
