@@ -99,6 +99,26 @@ program. The base trait dispatch reaches the chain override and genuine TRI inst
 base body. Portable collection growth in these bodies and shared append/copy paths is fallible;
 there is no unsafe code or caller-count panic placeholder.
 
-The focused native tests, clippy with warnings denied and MSRV1.85 workspace/all-target check pass.
-Portable wasm replay and final policy checks are recorded in the PR when complete; no hosted
-reference result is implied by these local diagnostics.
+The focused native tests, fmt, clippy with warnings denied and MSRV1.85 workspace/all-target
+check pass. Locked Cargo metadata passes for both rust/ and port/glibc-libm/wasm. Unit/source
+accounting, all 74 live workflow filters, golden-change policy against origin/rust, all four
+verify_report validations, and actionlint pass.
+
+The portable workspace build (`check_goldens_policy.py --wasm`) and all four import-free wasm
+replays pass at `9c8525d198`, which has the same runtime implementation as `17a2c37ae4`:
+
+| Replay | Public cases plus controls |
+| --- | ---: |
+| p001 source | 4072 |
+| p002 source | 2724 |
+| p004 header | 5809 |
+| p005 header | 5679 |
+| Total | 18284 |
+
+Every reply, including typed deferrals and refusals, equals newly executed native Rust output.
+The replay uses Node22.22.1 / V8 12.4.254.21-node.35, with no wasm host imports. A Bash wrapper
+records exit 0; the first PowerShell redirection presented ordinary cargo stderr as a
+NativeCommandError despite successful builds/replays, so that shell status was checked explicitly.
+No hosted reference pass is implied by these local diagnostics. The owned WSL build tree and
+Windows rust/target are removed after verification; reports, native replies, provenance and wasm
+artifacts are retained in the task's temporary evidence directory.
