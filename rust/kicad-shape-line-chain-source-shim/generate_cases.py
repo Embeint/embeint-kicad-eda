@@ -988,7 +988,7 @@ def main():
     else:
         for p, text in outputs.items():
             p.write_bytes(text.encode())
-    print(f'{len(c.cases)} public cases ({c.deferred} expected to defer), {len(c.controls)} controls')
+    print(f'{len(c.cases)} public cases, {len(c.controls)} controls (deferrals measured by the live shim)')
 
 
 if __name__ == '__main__':
