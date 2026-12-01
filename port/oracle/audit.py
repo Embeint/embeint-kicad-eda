@@ -344,6 +344,32 @@ def check_serializable_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual serializable-reference archive")
 
 
+LIBRARY_MANAGER_REFERENCE_SOURCES = ("common/libraries/library_manager.cpp",)
+LIBRARY_MANAGER_UNREACHABLE = "reference/library_manager_unreachable.cpp"
+
+
+def check_library_manager_reference(commands, link_commands, source, overlay):
+    """Require the unchanged pinned library_manager.cpp of the include/libraries library_manager.h
+    adapter (the genuine LIBRARY_MANAGER and LIBRARY_MANAGER_ADAPTER constructors, destructors and
+    vtable), with only the fail-closed Pgm(), SETTINGS_MANAGER::Prj() and
+    ExpandEnvVarSubstitutions beside it, compiled and linked."""
+    required = {source / path for path in LIBRARY_MANAGER_REFERENCE_SOURCES}
+    required.add(overlay / LIBRARY_MANAGER_UNREACHABLE)
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/library-manager-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual library-manager-reference compilation: " + repr(required ^ compiled))
+    if (overlay / LIBRARY_MANAGER_UNREACHABLE).read_text(encoding="utf-8").count("std::abort()") != 3:
+        raise ValueError("library_manager_unreachable.cpp must fail closed")
+    if any(Path(entry["file"]) == source / LIBRARY_MANAGER_REFERENCE_SOURCES[0] and not any(
+            "CMakeFiles/library-manager-reference.dir/" in token for token in entry["arguments"])
+            for entry in commands):
+        raise ValueError("library_manager.cpp is compiled only by library-manager-reference")
+    if not any("-o kicad-oracle" in command and "liblibrary-manager-reference.a" in command
+               for command in link_commands):
+        raise ValueError("Oracle does not link the actual library-manager-reference archive")
+
+
 KINNG_SHIMS = ("shims/kinng_include_p001.cpp", "shims/kinng_src_p001.cpp")
 KINNG_RECORDED = "reference/kinng_recorded.cpp"
 
@@ -427,7 +453,8 @@ def audit(build, source, overlay):
         for target in ("core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                       "page-info-reference", "common-gal-reference", "serializable-reference", "kicad-oracle"):
+                       "page-info-reference", "common-gal-reference", "serializable-reference",
+                       "library-manager-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -438,7 +465,8 @@ def audit(build, source, overlay):
     if targets != {"core", "clipper2", "kimath", "fmt", "iec60664-reference", "resistor-reference",
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
-                   "page-info-reference", "common-gal-reference", "serializable-reference", "kicad-oracle"}:
+                   "page-info-reference", "common-gal-reference", "serializable-reference",
+                       "library-manager-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -465,6 +493,7 @@ def audit(build, source, overlay):
     check_kiplatform_wxgtk_ui_reference(commands, overlay, source)
     check_common_gal_reference(commands, link_commands, source, overlay)
     stroke_params_generated = check_include_thin_p004(commands, build, source, overlay)
+    check_library_manager_reference(commands, link_commands, source, overlay)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}
     result = {

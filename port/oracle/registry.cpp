@@ -91,6 +91,7 @@ void RegisterCoreUtf8P001( REGISTRY& aRegistry );
 void RegisterIncludeThinP004( REGISTRY& aRegistry );
 void RegisterIncludeApiP001( REGISTRY& aRegistry );
 void RegisterIncludePureP003( REGISTRY& aRegistry );
+void RegisterLibraryManagerP001( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -191,6 +192,7 @@ REGISTRY MakeRegistry()
     RegisterIncludeThinP004( registry );
     RegisterIncludeApiP001( registry );
     RegisterIncludePureP003( registry );
+    RegisterLibraryManagerP001( registry );
     return registry;
 }
 

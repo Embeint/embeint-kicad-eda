@@ -21,7 +21,9 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_common_gal_reference, COMMON_GAL_REFERENCE_SOURCES,
                    COMMON_GAL_CURSOR_SOURCES, COMMON_GAL_PGM_DEFERRED, WXGTK_UI_SHIM,
                    check_include_thin_p004, INCLUDE_THIN_P004_SHIM,
-                   check_serializable_reference, SERIALIZABLE_REFERENCE_SOURCES)
+                   check_serializable_reference, SERIALIZABLE_REFERENCE_SOURCES,
+                   check_library_manager_reference, LIBRARY_MANAGER_REFERENCE_SOURCES,
+                   LIBRARY_MANAGER_UNREACHABLE)
 from pin import KICAD_PIN, SOURCE_PATHS
 
 
@@ -196,6 +198,34 @@ class Guards(unittest.TestCase):
             check_serializable_reference(substitute, link, source)
         with self.assertRaisesRegex(ValueError, "archive"):
             check_serializable_reference(commands, ["g++ -o kicad-oracle"], source)
+
+    def test_library_manager_requires_the_pinned_source_and_archive(self):
+        source = Path("/reference")
+        with tempfile.TemporaryDirectory() as directory:
+            overlay = Path(directory)
+            unreachable = overlay / LIBRARY_MANAGER_UNREACHABLE
+            unreachable.parent.mkdir(parents=True)
+            unreachable.write_text("std::abort();\n" * 3, encoding="utf-8")
+            files = [source / path for path in LIBRARY_MANAGER_REFERENCE_SOURCES] + [unreachable]
+            commands = [{"file": str(path), "arguments": [
+                "g++", "-o", "CMakeFiles/library-manager-reference.dir/object.o"]} for path in files]
+            link = ["g++ -o kicad-oracle liblibrary-manager-reference.a"]
+            check_library_manager_reference(commands, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_library_manager_reference(commands[:-1], link, source, overlay)
+            substitute = commands + [{"file": "/overlay/library_manager.cpp", "arguments": [
+                "g++", "-o", "CMakeFiles/library-manager-reference.dir/extra.o"]}]
+            with self.assertRaisesRegex(ValueError, "compilation"):
+                check_library_manager_reference(substitute, link, source, overlay)
+            twice = commands + [{"file": str(files[0]), "arguments": [
+                "g++", "-o", "CMakeFiles/kicad-oracle.dir/object.o"]}]
+            with self.assertRaisesRegex(ValueError, "compiled only"):
+                check_library_manager_reference(twice, link, source, overlay)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                check_library_manager_reference(commands, ["g++ -o kicad-oracle"], source, overlay)
+            unreachable.write_text("std::abort();\nreturn {};\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fail closed"):
+                check_library_manager_reference(commands, link, source, overlay)
 
     @unittest.skipUnless(shutil.which("cmake"), "CMake regenerates the fixture lexer")
     def test_generated_reader_source_is_regenerated_and_byte_checked(self):

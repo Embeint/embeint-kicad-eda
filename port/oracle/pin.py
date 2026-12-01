@@ -54,4 +54,5 @@ SOURCE_PATHS = (
     "common/stroke_params.keywords",
     "common/api/serializable.cpp",
     "thirdparty/json_schema_validator", "common/json_schema_validator.cpp",
+    "common/libraries/library_manager.cpp", "thirdparty/thread-pool",
 )

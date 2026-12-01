@@ -1281,6 +1281,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-library-manager-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-io",
+ "kicad-libraries",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-line-source-shim"
 version = "0.1.0"
 dependencies = [
