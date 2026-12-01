@@ -170,6 +170,10 @@ class Sim:
         self.rust = None
 
     def defer(self, d):
+        # shape_line_chain.cpp p001 is ported: its calls no longer defer in Rust, which continues
+        # exactly as the replay models.
+        if d[1] == SLC1:
+            return
         if self.rust is None:
             self.rust = {'upstream': d[0], 'unit': d[1]}
 

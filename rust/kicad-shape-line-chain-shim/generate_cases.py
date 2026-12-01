@@ -15,11 +15,13 @@ distances below 2^46 the list cases use), what the COW R-tree's insertion arithm
 Tree) and the iterator positions. No host libm function and no float arithmetic is evaluated, so
 the output is identical on every host.
 
-A script stops at its first call the Rust port defers (a call into shape_line_chain.cpp,
-shape_arc.cpp or shape_collisions.cpp): such a case is compared by neither program beyond the
-deferral, but the oracle still evaluates it inside its verified domain. A control marked
-"rust_unported" is undefined only after such a call: the oracle refuses it and Rust defers to the
-recorded owner first.
+A script stops at its first call the Rust port deferred when the script was generated (a call
+into shape_line_chain.cpp, shape_arc.cpp or shape_collisions.cpp): such a case is compared by
+neither program beyond the deferral, but the oracle still evaluates it inside its verified domain.
+A control marked "rust_unported" is undefined only after such a call: the oracle refuses it and
+Rust defers to the recorded owner first. shape_line_chain.cpp p001 is now ported (PORTED): the
+scripts still stop at its calls, every program unchanged, and a stop there is classified as a
+compared case (or a control Rust refuses directly) instead of a deferral.
 
 Generation never depends on the classification. The random scripts were generated when
 IsSharedPt (shape_line_chain.cpp p002) was deferred, and a script ended at its first
@@ -71,6 +73,10 @@ class Budget(Exception):
 class Drop(Exception):
     """A candidate whose oracle outcome depends on an unmodelled result (a later exact
     collision); it is not emitted."""
+
+
+# Owners of calls a script stopped at that the Rust port no longer defers.
+PORTED = ('libs.kimath.src.geometry.shape_line_chain.application.ui.p001',)
 
 
 class Deferred(Exception):
@@ -402,8 +408,8 @@ class Corpus:
         """Run the model replay: a case, a deferred case or a control."""
         try:
             replay()
-        except Deferred:
-            return self.case(name, inp, True)
+        except Deferred as e:
+            return self.case(name, inp, e.owner['unit'] not in PORTED)
         except Undefined:
             return self.control(name, inp, UNDEFINED)
         except Outside:
@@ -411,9 +417,9 @@ class Corpus:
         except Budget:
             return self.control(name, inp, BUDGET)
         except OutsideAfter as e:
-            return self.control(name, inp, OUTSIDE, e.owner)
+            return self.control(name, inp, OUTSIDE, None if e.owner['unit'] in PORTED else e.owner)
         except UndefinedAfter as e:
-            return self.control(name, inp, UNDEFINED, e.owner)
+            return self.control(name, inp, UNDEFINED, None if e.owner['unit'] in PORTED else e.owner)
         except Drop:
             return None
         self.case(name, inp)
