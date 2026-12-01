@@ -9,6 +9,7 @@ on:
       - rust/kicad-boost-random/**
       - rust/kicad-core-json/**
       - rust/kicad-core-ui-shim/**
+      - rust/kicad-core-utf8/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-font/**

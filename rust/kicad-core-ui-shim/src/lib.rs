@@ -6,10 +6,12 @@
 //!
 //! The production `wxOnAssert` is a typed `unported` deferral naming this unit (reached by
 //! `within_wrapped_range` with a wrap that is not positive, `MULTIVECTOR::operator[]` with a type
-//! out of range, and `wxString::ToUTF8` with a code above U+10FFFF); `--assert-host=returning`
-//! supplies a recording handler that returns, as wx's default handler does in the reference
-//! process, so each continuation is compared too. Members `utf8.cpp` defines defer to
-//! `libs.core.application.ui.p001`.
+//! out of range, `wxString::ToUTF8` with a code above U+10FFFF, and in the UTF8 scripts by the
+//! genuine `utf8.cpp` bodies: `uni_forward` with a result on an invalid sequence and the strict
+//! encoder of the wxString and wchar_t conversions); `--assert-host=returning` supplies a
+//! recording handler that returns, as wx's default handler does in the reference process, so
+//! each continuation is compared too. The members `utf8.cpp` defines are the accepted port of
+//! `libs.core.application.ui.p001` (`kicad_core::utf8_source` and `kicad_core_utf8`).
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,
@@ -258,7 +260,8 @@ impl Assertions {
             .push(json!(["assert", file, line, function, condition, message]));
     }
 
-    /// `wxOnAssert` for the headers of `kicad_core`.
+    /// `wxOnAssert` for the headers of `kicad_core` and the `utf8.cpp` bodies the UTF8 scripts
+    /// call (whose assertions name `utf8.cpp` or `strconv.cpp`).
     pub(crate) fn on_assert(&self, at: &WxAssert) -> Result<(), UiHeaderError> {
         match self.host {
             AssertHost::Deferred => ui_header::deferred_assert(at),
@@ -296,7 +299,7 @@ fn run(input: &Value, options: Options) -> Res<Value> {
     let host = Assertions::new(options.assert_host, assertions.clone());
     let mut result = match op {
         "multivector" => mv::run(input, options.assert_host)?,
-        "utf8" => utf8_ops::run(input)?,
+        "utf8" => utf8_ops::run(input, &host)?,
         "run_on_pair" => algo::run_on_pair(input)?,
         "adjacent_pairs" | "for_all_pairs" => algo::pairs(input, op == "for_all_pairs")?,
         "contains" => algo::contains(input)?,

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-core-utf8"
+description = "Portable port of KiCad libs/core/utf8.cpp: the UTF8 members that convert through wxWidgets or write to a std::ostream"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# UTF8 itself, its uni_forward and IsUTF8 (kicad_core::utf8, kicad_core::utf8_source).
+kicad-core = { path = "../kicad-core" }
+# wxConvUTF8's strict encoder and wxString::utf8_str (kicad_font::wx_conv).
+kicad-font = { path = "../kicad-font" }
+# wxString and wxConvUTF8's strict decoder (kicad_map_helpers::wx_string).
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+# The accepted std::ostream model (kicad_wx_stl_compat::ostream).
+kicad-wx-stl-compat = { path = "../kicad-wx-stl-compat" }

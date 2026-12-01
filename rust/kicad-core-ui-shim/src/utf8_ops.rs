@@ -4,14 +4,17 @@
 use std::collections::BTreeMap;
 use std::ffi::CStr;
 
-use kicad_core::ui_header::UiResult;
+use kicad_core::ui_header::{UiResult, WxAssert};
 use kicad_core::utf8::{StringId, UniIter, Utf8};
+use kicad_core_utf8::Utf8Wx;
 use kicad_map_helpers::wx_string::{WChar, WxString};
+use kicad_wx_stl_compat::ostream::{CallContext, OStream, StreamBuf};
 use serde_json::{json, Value};
 
 use crate::{
     check_keys, field, hex_bytes, integer_in, narrow, read_array, read_bool, read_hex, read_i32,
-    read_id, read_int, read_text, read_u64, undefined, Error, Res, MAX_ITEMS, MAX_STEPS,
+    read_id, read_int, read_text, read_u64, undefined, Assertions, Error, Res, MAX_ITEMS,
+    MAX_STEPS,
 };
 
 /// The C string a `const char*` built from these bytes reads: up to the first NUL.
@@ -45,23 +48,20 @@ struct UIter {
     valid: bool,
 }
 
-/// The `UTF8::uni_forward` callee the `uni_iter` bodies run: [`Utf8::uni_forward`] (deferred) in
-/// production; tests pass a stand-in to exercise the continuation after it.
-pub(crate) type Forward = fn(&[u8], bool) -> UiResult<(i32, Option<u32>)>;
-
 /// A script string's identity: its id, never reused in one script (a destroyed string keeps it).
 fn identity(id: i64) -> Res<StringId> {
     Ok(StringId(u64::try_from(id).map_err(|_| "invalid id")?))
 }
 
-struct Script {
+struct Script<'h> {
     events: Vec<Value>,
     strings: BTreeMap<i64, Option<Utf8>>,
     iters: BTreeMap<i64, UIter>,
-    forward: Forward,
+    /// The `wxOnAssert` of `utf8.cpp`'s bodies (`uni_forward` with a result, the strict encoder).
+    host: &'h Assertions,
 }
 
-impl Script {
+impl Script<'_> {
     fn text(&self, step: &Value, name: &str) -> Res<i64> {
         let id = read_id(step, name)?;
         match self.strings.get(&id) {
@@ -123,6 +123,11 @@ impl Script {
         self.events.push(event);
     }
 
+    /// The `wxOnAssert` the genuine `utf8.cpp` bodies call.
+    fn on_assert(host: &Assertions) -> impl FnMut(&WxAssert) -> UiResult<()> + '_ {
+        |at: &WxAssert| host.on_assert(at)
+    }
+
     fn step(&mut self, step: &Value) -> Res<()> {
         let call = read_text(step, "call")?;
         match call {
@@ -154,12 +159,13 @@ impl Script {
                     "wxstring" | "wchar" => {
                         check_keys(step, &["call", "s", "from", "units"])?;
                         let units = wide_of(field(step, "units")?)?;
+                        let mut on_assert = Self::on_assert(self.host);
                         if from == "wxstring" {
-                            Utf8::from_wx_string(
-                                &WxString::from_units(&units).map_err(|_| "allocation failed")?,
-                            )?
+                            let text =
+                                WxString::from_units(&units).map_err(|_| "allocation failed")?;
+                            Utf8::from_wx_string(&text, &mut on_assert)?
                         } else {
-                            Utf8::from_wchar(&units)?
+                            Utf8::from_wchar(&units, &mut on_assert)?
                         }
                     }
                     _ => return Err("unknown constructor".into()),
@@ -217,18 +223,24 @@ impl Script {
                     return undefined("uni_iter steps past the end");
                 }
                 let s = self.get(owner)?;
-                let mut forward = self.forward;
                 let mut it = record.it;
                 let uid = read_id(step, "u")?;
                 if post {
-                    let before = s.post_increment_with(&mut it, &mut forward)?;
+                    let before = s.post_increment(&mut it)?;
                     self.store(read_id(step, "v")?, before, Some(owner));
                     self.store(uid, it, Some(owner));
                 } else if stepping {
-                    s.increment_with(&mut it, &mut forward)?;
+                    s.increment(&mut it)?;
                     self.store(uid, it, Some(owner));
                 } else {
-                    let code = s.code_point_with(&it, &mut forward)?;
+                    // As the adapter: operator* and operator-> return a result uni_forward left
+                    // unwritten for an invalid sequence (count 0), which is refused first.
+                    if s.forward_count(&it)? == 0 {
+                        return undefined(
+                            "reading the uninitialized result uni_forward did not store",
+                        );
+                    }
+                    let code = s.code_point(&it, &mut Self::on_assert(self.host))?;
                     self.push(json!(["code", code]));
                 }
                 return Ok(());
@@ -270,7 +282,11 @@ impl Script {
                 let bytes = read_hex(field(step, "bytes")?, "bytes")?;
                 let want = read_bool(step, "result")?;
                 let buffer = c_string(&bytes)?;
-                let (count, result) = (self.forward)(&buffer, want)?;
+                let (count, result) = if want {
+                    Utf8::uni_forward(&buffer, Some(&mut Self::on_assert(self.host)))?
+                } else {
+                    Utf8::uni_forward(&buffer, None)?
+                };
                 // The adapter's `unsigned result = 0` is reported when a result was asked for.
                 let result = if want {
                     json!(result.unwrap_or(0))
@@ -283,8 +299,9 @@ impl Script {
             "is_utf8" => {
                 check_keys(step, &["call", "bytes"])?;
                 let bytes = read_hex(field(step, "bytes")?, "bytes")?;
-                kicad_core::utf8::is_utf8(as_cstr(&c_string(&bytes)?)?)?;
-                return Err("IsUTF8 returned".into());
+                let value = kicad_core::utf8_source::is_utf8(as_cstr(&c_string(&bytes)?)?)?;
+                self.push(json!(["is_utf8", value]));
+                return Ok(());
             }
             _ => {}
         }
@@ -313,18 +330,17 @@ impl Script {
                         self.get_mut(sid)?.clear();
                         return Ok(());
                     }
-                    "wx_str" => {
-                        s.wx_str()?;
-                        return Err("wx_str returned".into());
-                    }
-                    "to_wxstring" => {
-                        s.to_wx_string()?;
-                        return Err("operator wxString returned".into());
-                    }
+                    "wx_str" => json!(["wx", s.wx_str()?.units()]),
+                    "to_wxstring" => json!(["wx", s.to_wx_string()?.units()]),
                     _ => {
-                        let mut stream = ();
-                        kicad_core::utf8::write_to_stream(&mut stream, s)?;
-                        return Err("operator<< returned".into());
+                        // std::ostringstream out; out << s;
+                        let buffer =
+                            StreamBuf::new(None, false).map_err(|_| "stream buffer refused")?;
+                        let mut out = OStream::new(buffer);
+                        kicad_core_utf8::insert(&mut out, s, CallContext::NORMAL).map_err(|e| {
+                            Error::Invalid(format!("unexpected stream outcome: {e:?}"))
+                        })?;
+                        json!(["stream", hex_bytes(out.host().bytes())])
                     }
                 };
                 self.push(event);
@@ -435,16 +451,18 @@ impl Script {
                 check_keys(step, &["call", "s", "w"])?;
                 let w: u32 = narrow(read_int(step, "w", 0, u32::MAX.into())?)?;
                 self.mutate(sid);
-                self.get_mut(sid)?.append_unicode(w)?;
-                return Err("operator+=( unsigned ) returned".into());
+                let host = self.host;
+                self.get_mut(sid)?
+                    .append_unicode(w, &mut Self::on_assert(host))?;
             }
             "assign_wxstring" => {
                 check_keys(step, &["call", "s", "units"])?;
                 let units = wide_of(field(step, "units")?)?;
                 self.mutate(sid);
                 let text = WxString::from_units(&units).map_err(|_| "allocation failed")?;
-                self.get_mut(sid)?.assign_wx_string(&text)?;
-                return Err("operator=( wxString ) returned".into());
+                let host = self.host;
+                self.get_mut(sid)?
+                    .assign_wx_string(&text, &mut Self::on_assert(host))?;
             }
             "substr" => {
                 let size = step.as_object().map_or(0, serde_json::Map::len);
@@ -474,19 +492,15 @@ impl Script {
     }
 }
 
-pub(crate) fn run(input: &Value) -> Res<Value> {
-    run_with(input, Utf8::uni_forward)
-}
-
-/// [`run`] with the `uni_forward` callee supplied.
-pub(crate) fn run_with(input: &Value, forward: Forward) -> Res<Value> {
+/// The script, with the genuine `utf8.cpp` bodies and `host` as their `wxOnAssert`.
+pub(crate) fn run(input: &Value, host: &Assertions) -> Res<Value> {
     check_keys(input, &["op", "steps"])?;
     let steps = read_array(input, "steps", MAX_STEPS)?;
     let mut script = Script {
         events: Vec::new(),
         strings: BTreeMap::new(),
         iters: BTreeMap::new(),
-        forward,
+        host,
     };
     for step in steps {
         script.step(step)?;

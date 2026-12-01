@@ -4,5 +4,5 @@ const module=await WebAssembly.compile(readFileSync(process.argv[2]));
 if(WebAssembly.Module.imports(module).length)throw new Error('runtime probe has host imports');
 const instance=await WebAssembly.instantiate(module,{});
 const code=instance.exports.main(0,0);
-if(code!==0)throw new Error(`wasm color4d.cpp parity failed: ${code}`);
-console.log(`Every color4d.cpp case and control agrees with newly executed native Rust replies (including refusals) in import-free wasm; Node ${process.version}, V8 ${process.versions.v8}`);
+if(code!==0)throw new Error(`wasm common/gal p001 parity failed: ${code}`);
+console.log(`Every common/gal p001 case and control agrees with newly executed native Rust replies (including refusals) in import-free wasm; Node ${process.version}, V8 ${process.versions.v8}`);

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "kicad-gal"
-description = "Portable port of KiCad's include/gal headers (COLOR4D, the compositor, cursor, display option and print interfaces) and common/gal/color4d.cpp"
+description = "Portable port of KiCad's include/gal headers (COLOR4D, the compositor, cursor, display option and print interfaces) and common/gal/color4d.cpp, bitmap_texture.cpp, cursors.cpp and gal_display_options.cpp"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# DPI_SCALING::GetDefaultScaleFactor (common/dpi_scaling.cpp), which GAL_DISPLAY_OPTIONS() calls.
+kicad-common = { path = "../kicad-common" }
 kicad-core = { path = "../kicad-core" }
 kicad-hash = { path = "../kicad-hash" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
