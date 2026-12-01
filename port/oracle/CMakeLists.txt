@@ -1048,8 +1048,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 # After the include/libraries library_manager.h adapter (LIBRARY_MANAGER_P001_SHIM).
                 "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES}
                 "${INCLUDE_SETTINGS_P001_SHIM}"
-                # After PROPERTIES_P001_SHIM (the include/properties property.h and variant
-                # header adapter).
+                # After the include/settings application header adapter (INCLUDE_SETTINGS_P001_SHIM).
                 "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}"
                 "${SHAPE_FILE_IO_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
@@ -1206,8 +1205,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 # After the include/libraries library_manager.h adapter (LIBRARY_MANAGER_P001_SHIM).
                 "${INCLUDE_PURE_P001_SHIM}" ${INCLUDE_PURE_P001_PROBES}
                 "${INCLUDE_SETTINGS_P001_SHIM}"
-                # After PROPERTIES_P001_SHIM (the include/properties property.h and variant
-                # header adapter).
+                # After the include/settings application header adapter (INCLUDE_SETTINGS_P001_SHIM).
                 "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}"
                 "${SHAPE_FILE_IO_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
