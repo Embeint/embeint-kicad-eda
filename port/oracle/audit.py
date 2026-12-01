@@ -234,6 +234,25 @@ def check_properties_reference(commands, link_commands, source):
         raise ValueError("Oracle does not link the actual properties-reference archive")
 
 
+EDA_ITEM_REFERENCE_SOURCES = ("common/eda_item.cpp",)
+
+
+def check_eda_item_reference(commands, link_commands, source):
+    """Require the unchanged pinned common/eda_item.cpp, a reference dependency whose static
+    initialiser registers EDA_ITEM with the property system, compiled in its own archive and
+    linked whole into kicad-oracle (nothing references the object, so a normal archive link
+    would drop it and its initialiser)."""
+    required = {source / path for path in EDA_ITEM_REFERENCE_SOURCES}
+    compiled = {Path(entry["file"]) for entry in commands if any(
+        "CMakeFiles/eda-item-reference.dir/" in token for token in entry["arguments"])}
+    if compiled != required:
+        raise ValueError("Missing actual eda-item-reference compilation: " + repr(required ^ compiled))
+    # CMake's WHOLE_ARCHIVE feature: -Wl,--push-state,--whole-archive <archive> -Wl,--pop-state.
+    if not any("-o kicad-oracle " in command and "--whole-archive" in command
+               and "libeda-item-reference.a" in command for command in link_commands):
+        raise ValueError("Oracle does not link the whole eda-item-reference archive")
+
+
 PROPERTIES_BASELINE_TARGETS = {
     # The properties bootstrap executable: the driver, the subset registry and its adapter only.
     "oracle-properties-bootstrap": ("main.cpp", "protocol.cpp", "registry.cpp",
@@ -405,6 +424,7 @@ def audit(build, source, overlay):
     check_page_info_reference(commands, link_commands, source, overlay)
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
+    check_eda_item_reference(commands, link_commands, source)
     bootstrap_link = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "oracle-properties-bootstrap"],
         text=True).splitlines()

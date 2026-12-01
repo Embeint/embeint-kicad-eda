@@ -278,6 +278,23 @@ target_compile_options( page-info-reference PRIVATE -ffunction-sections -fdata-s
 target_link_libraries( page-info-reference PUBLIC properties-reference kimath fmt::fmt
                        nlohmann_json )
 
+# The genuine pinned common/eda_item.cpp, unchanged, as a reference dependency: its static
+# initialiser registers EDA_ITEM, its Type property and ENUM_MAP<KICAD_T> with the genuine property
+# system, as in KiCad, so every EDA_ITEM-based unit can be compared without a second oracle. No
+# unit ports it yet and nothing references the object, so the executables link it whole, after
+# every other archive (its weak copies are never selected ahead of an earlier object's). Each
+# function is its own section, so the final link keeps only the static initialiser and what it
+# reaches (the EDA_ITEM type info, PROPERTY_ENUM<EDA_ITEM, KICAD_T> and the KICAD_T wxAny
+# conversion). eda_group.h, which it includes, lives in common/. The property adapters observe the
+# registry relative to this initialised state (port/findings/properties-baseline-harness.md).
+add_library( eda-item-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/eda_item.cpp" )
+target_include_directories( eda-item-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/common"
+                            "${CMAKE_BINARY_DIR}" )
+target_compile_options( eda-item-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( eda-item-reference PUBLIC properties-reference view-reference kimath
+                       nlohmann_json )
+set( EDA_ITEM_REFERENCE_WHOLE "$<LINK_LIBRARY:WHOLE_ARCHIVE,eda-item-reference>" )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
@@ -766,7 +783,8 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       "${EDA_ITEM_REFERENCE_WHOLE}" )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -802,8 +820,9 @@ target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS
 #   and properties_baseline/, and links only the properties foundation: properties-reference and
 #   what that archive needs, never an EDA_ITEM-derived source.
 # - oracle-properties-probe: the include/properties adapters (the same files kicad-oracle compiles)
-#   with a probe class registered at static initialisation and a harness-only lookup and leak
-#   control unit; test_properties_baseline.py requires its replies to equal kicad-oracle's.
+#   with a probe class registered at static initialisation, the pinned eda_item.cpp as in
+#   kicad-oracle, and a harness-only lookup and leak control unit; test_properties_baseline.py
+#   requires its replies to equal kicad-oracle's.
 add_executable( oracle-properties-bootstrap main.cpp protocol.cpp registry.cpp
                 properties_baseline/properties_p002_bootstrap.cpp
                 properties_baseline/instance_guard.cpp )
@@ -817,7 +836,7 @@ add_executable( oracle-properties-probe main.cpp protocol.cpp registry.cpp "${PR
 target_compile_definitions( oracle-properties-probe PRIVATE ORACLE_SUBSET_REGISTRY )
 target_include_directories( oracle-properties-probe PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( oracle-properties-probe PRIVATE kimath nlohmann_json properties-reference
-                       font-reference )
+                       font-reference "${EDA_ITEM_REFERENCE_WHOLE}" )
 target_link_options( oracle-properties-probe PRIVATE -Wl,--gc-sections )
 add_dependencies( kicad-oracle oracle-properties-probe )
 
@@ -834,7 +853,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard font-reference
          kiplatform-unix-ui-reference io-base-reference view-reference properties-reference
          library-table-reference gal-display-options-reference page-info-reference
-         kicad-oracle oracle-properties-bootstrap oracle-properties-probe )
+         eda-item-reference kicad-oracle oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
 
@@ -894,7 +913,8 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
-                       gal-display-options-reference page-info-reference )
+                       gal-display-options-reference page-info-reference
+                       "${EDA_ITEM_REFERENCE_WHOLE}" )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -930,7 +950,8 @@ add_test( NAME oracle-properties-bootstrap
             "$<TARGET_FILE:oracle-properties-bootstrap>" )
 add_test( NAME oracle-properties-baseline
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_baseline.py"
-            --oracle "$<TARGET_FILE:kicad-oracle>" --probe "$<TARGET_FILE:oracle-properties-probe>" )
+            --oracle "$<TARGET_FILE:kicad-oracle>" --probe "$<TARGET_FILE:oracle-properties-probe>"
+            --expect-eda-item )
 set_tests_properties( oracle-properties-bootstrap oracle-properties-baseline PROPERTIES TIMEOUT 120 )
 
 add_test( NAME oracle-vector-inputs

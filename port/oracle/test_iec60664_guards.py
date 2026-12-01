@@ -10,7 +10,7 @@ from unittest.mock import patch
 from audit import (audit, FONT_REFERENCE_SOURCES, INCLUDE_UI_P010_UNREACHABLE,
                    IO_BASE_REFERENCE_SOURCES, KIPLATFORM_UNIX_UI_SOURCES,
                    PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES,
-                   PROPERTIES_BASELINE_TARGETS)
+                   PROPERTIES_BASELINE_TARGETS, EDA_ITEM_REFERENCE_SOURCES)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
@@ -28,7 +28,8 @@ OTHER_ARCHIVES = ("libresistor-reference.a", "libfmt.a", "libcalculator-reader-r
                   "libkiplatform-unix-reference.a", "libsexpr-reference.a", "libfont-reference.a",
                   "libkiplatform-unix-ui-reference.a", "-Wl,--wrap=g_file_trash",
                   "libio-base-reference.a", "libproperties-reference.a",
-                  "libpage-info-reference.a")
+                  "libpage-info-reference.a",
+                  "-Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive")
 
 
 class CalculatorReferenceGuards(unittest.TestCase):
@@ -54,6 +55,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
                      for path in KIPLATFORM_UNIX_UI_SOURCES]
         compiled += [("io-base-reference", source / path) for path in IO_BASE_REFERENCE_SOURCES]
         compiled += [("properties-reference", source / path) for path in PROPERTIES_REFERENCE_SOURCES]
+        compiled += [("eda-item-reference", source / path) for path in EDA_ITEM_REFERENCE_SOURCES]
         unreachable = overlay / INCLUDE_UI_P010_UNREACHABLE
         unreachable.write_text("std::abort();\n", encoding="utf-8")
         compiled += [("page-info-reference", source / path)
@@ -73,10 +75,11 @@ class CalculatorReferenceGuards(unittest.TestCase):
         (build / "compile_commands.json").write_text(json.dumps(database), encoding="utf-8")
         pinned = ((relative,) + RESISTOR_SOURCES + READER_SOURCES + KIPLATFORM_SOURCES + SEXPR_SOURCES
                   + FONT_REFERENCE_SOURCES + KIPLATFORM_UNIX_UI_SOURCES + IO_BASE_REFERENCE_SOURCES
-                  + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES)
+                  + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES
+                  + EDA_ITEM_REFERENCE_SOURCES)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
-        link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle libkimath.a"
+        link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle  libkimath.a"
         if archive:
             link += " libiec60664-reference.a"
         link += " " + " ".join(OTHER_ARCHIVES)
@@ -122,6 +125,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
                              16 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
                              + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES)
                              + len(PAGE_INFO_REFERENCE_SOURCES) + 1
+                             + len(EDA_ITEM_REFERENCE_SOURCES)
                              + sum(len(paths) for paths in PROPERTIES_BASELINE_TARGETS.values()))
             self.assertIn("libiec60664-reference.a", record["build_commands"][0])
 

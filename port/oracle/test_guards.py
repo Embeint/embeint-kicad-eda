@@ -18,6 +18,7 @@ from audit import (audit, check_flags, verify_source, check_resistor_reference,
                    check_properties_reference, PROPERTIES_REFERENCE_SOURCES,
                    check_page_info_reference, PAGE_INFO_REFERENCE_SOURCES,
                    check_properties_baseline, PROPERTIES_BASELINE_TARGETS,
+                   check_eda_item_reference, EDA_ITEM_REFERENCE_SOURCES,
                    INCLUDE_UI_P010_UNREACHABLE, verify_reader_generated)
 from pin import KICAD_PIN, SOURCE_PATHS
 
@@ -118,6 +119,25 @@ class Guards(unittest.TestCase):
             check_properties_reference(substitute, link, source)
         with self.assertRaisesRegex(ValueError, "archive"):
             check_properties_reference(commands, ["g++ -o kicad-oracle"], source)
+
+    def test_eda_item_requires_the_pinned_source_and_whole_archive(self):
+        source = Path("/reference")
+        commands = [{"file": str(source / path), "arguments": [
+            "g++", "-o", "CMakeFiles/eda-item-reference.dir/object.o"]}
+            for path in EDA_ITEM_REFERENCE_SOURCES]
+        link = ["g++ -o kicad-oracle  libkimath.a -Wl,--whole-archive libeda-item-reference.a "
+                "-Wl,--no-whole-archive"]
+        check_eda_item_reference(commands, link, source)
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_eda_item_reference([], link, source)
+        substitute = commands + [{"file": "/overlay/eda_item.cpp", "arguments": [
+            "g++", "-o", "CMakeFiles/eda-item-reference.dir/extra.o"]}]
+        with self.assertRaisesRegex(ValueError, "compilation"):
+            check_eda_item_reference(substitute, link, source)
+        for bad in ("g++ -o kicad-oracle  libkimath.a libeda-item-reference.a",
+                    "g++ -o oracle-properties-probe  -Wl,--whole-archive libeda-item-reference.a"):
+            with self.subTest(link=bad), self.assertRaisesRegex(ValueError, "whole"):
+                check_eda_item_reference(commands, [bad], source)
 
     def test_properties_baseline_executables_compile_and_link_only_their_closure(self):
         overlay = Path("/overlay")
