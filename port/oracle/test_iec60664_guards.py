@@ -13,7 +13,7 @@ from audit import (audit, COMMON_GAL_PGM_DEFERRED, COMMON_GAL_REFERENCE_SOURCES,
                    LIBRARY_MANAGER_REFERENCE_SOURCES, LIBRARY_MANAGER_UNREACHABLE,
                    PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES,
                    SERIALIZABLE_REFERENCE_SOURCES, PROPERTIES_BASELINE_TARGETS,
-                   EDA_ITEM_REFERENCE_SOURCES)
+                   EDA_ITEM_REFERENCE_SOURCES, IO_IDF_REFERENCE_SOURCES)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
@@ -35,7 +35,7 @@ OTHER_ARCHIVES = ("libresistor-reference.a", "libfmt.a", "libcalculator-reader-r
                   "libio-base-reference.a", "libproperties-reference.a",
                   "libpage-info-reference.a", "libcommon-gal-reference.a",
                   "libserializable-reference.a",
-                  "liblibrary-manager-reference.a",
+                  "liblibrary-manager-reference.a", "libio-idf-reference.a",
                   "-Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive")
 
 
@@ -79,6 +79,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
         compiled += [("library-manager-reference", source / path)
                      for path in LIBRARY_MANAGER_REFERENCE_SOURCES]
         compiled.append(("library-manager-reference", manager_unreachable))
+        compiled += [("io-idf-reference", source / path) for path in IO_IDF_REFERENCE_SOURCES]
         if reference:
             compiled.append(("iec60664-reference",
                              overlay / "iec60664.cpp" if substitute else source / relative))
@@ -96,7 +97,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
                   + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES
                   + COMMON_GAL_REFERENCE_SOURCES + SERIALIZABLE_REFERENCE_SOURCES
                   + LIBRARY_MANAGER_REFERENCE_SOURCES
-                  + EDA_ITEM_REFERENCE_SOURCES)
+                  + EDA_ITEM_REFERENCE_SOURCES + IO_IDF_REFERENCE_SOURCES)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
         link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle  libkimath.a"
@@ -148,7 +149,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
                              + len(COMMON_GAL_REFERENCE_SOURCES)
                              + len(SERIALIZABLE_REFERENCE_SOURCES)
                              + len(LIBRARY_MANAGER_REFERENCE_SOURCES) + 1
-                             + len(EDA_ITEM_REFERENCE_SOURCES)
+                             + len(EDA_ITEM_REFERENCE_SOURCES) + len(IO_IDF_REFERENCE_SOURCES)
                              + sum(len(paths) for paths in PROPERTIES_BASELINE_TARGETS.values()))
             self.assertIn("libiec60664-reference.a", record["build_commands"][0])
 
@@ -157,7 +158,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
                        "kiplatform-unix-reference", "sexpr-reference", "font-reference",
                        "kiplatform-unix-ui-reference", "io-base-reference",
                        "page-info-reference", "common-gal-reference", "serializable-reference",
-                       "library-manager-reference"):
+                       "library-manager-reference", "io-idf-reference"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as directory, \
                     self.assertRaisesRegex(ValueError, "Unexpected reference target closure"):
                 self.run_audit(Path(directory), omit=(target,))

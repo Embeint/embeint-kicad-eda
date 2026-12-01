@@ -988,14 +988,28 @@ set_source_files_properties( "${INCLUDE_PURE_P005_PROBE}" PROPERTIES INCLUDE_DIR
 # the kimath archive.
 set( SHAPE_FILE_IO_P001_SHIM "${ORACLE_OVERLAY}/shims/shape_file_io_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_FILE_IO_P001_SHIM}" )
+# The IDF header adapter follows shape_file_io_p001.cpp in both executables. Its
+# fixture constructors come from these unchanged pinned sources, compiled exactly once.
+set( IO_IDF_P001_SHIM "${ORACLE_OVERLAY}/shims/io_idf_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${IO_IDF_P001_SHIM}" )
+set_source_files_properties( "${IO_IDF_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${KICAD_REFERENCE_SOURCE}/common" )
+add_library( io-idf-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/io/idf/idf_common.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/io/idf/idf_helpers.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/io/idf/idf_outlines.cpp" )
+target_include_directories( io-idf-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/common"
+                           "${KICAD_REFERENCE_SOURCE}/libs/kimath/include" )
+target_link_libraries( io-idf-reference PUBLIC nlohmann_json font-reference )
+target_compile_options( io-idf-reference PRIVATE -ffunction-sections -fdata-sections )
 # The shape_line_chain.cpp p001 source adapter follows every previously qualified object, the
-# shape_file_io.cpp source adapter included, so none of its weak template
+# IDF header adapter included, so none of its weak template
 # copies (VECTOR2, SEG, BOX2, SHAPE_ARC, SHAPE_LINE_CHAIN, SHAPE_POLY_SET, Clipper2's Point64,
 # std::sort, JSON helpers) is selected ahead of an earlier adapter's. It compiles no reference
 # source: shape_line_chain.cpp is in the kimath archive.
 set( SHAPE_LINE_CHAIN_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}" )
-# Its undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
+# Clipper2's undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
 # does not replace the genuine archive's code, which produces every reply.
@@ -1058,6 +1072,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 # After the include/settings application header adapter (INCLUDE_SETTINGS_P001_SHIM).
                 "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}"
                 "${SHAPE_FILE_IO_P001_SHIM}"
+                # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
+                "${IO_IDF_P001_SHIM}"
+                # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
                 "${SHAPE_LINE_CHAIN_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -1076,6 +1093,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
+                       io-idf-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
@@ -1150,7 +1168,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
          library-manager-reference array-options-reference
-         eda-item-reference kicad-oracle
+         eda-item-reference io-idf-reference kicad-oracle
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1216,6 +1234,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 # After the include/settings application header adapter (INCLUDE_SETTINGS_P001_SHIM).
                 "${INCLUDE_PURE_P005_SHIM}" "${INCLUDE_PURE_P005_PROBE}"
                 "${SHAPE_FILE_IO_P001_SHIM}"
+                # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
+                "${IO_IDF_P001_SHIM}"
+                # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
                 "${SHAPE_LINE_CHAIN_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -1234,6 +1255,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
+                       io-idf-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
