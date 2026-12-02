@@ -16,10 +16,11 @@ host-mounted macOS/Windows checkout can be substantially slower.
 ## Build and live checks
 
 Build the image locally. Publishing it is a separate action; internal images use
-the development registry namespace. Set `QUALIFICATION_REGISTRY` to the development
-registry host, which is not recorded in this repository.
+the development registry namespace. Supply the registry host through the local
+`QUALIFICATION_REGISTRY` environment variable.
 
 ```sh
+: "${QUALIFICATION_REGISTRY:?Set QUALIFICATION_REGISTRY to the development registry host}"
 docker build -t "$QUALIFICATION_REGISTRY/embeint-kicad/qualification:local" \
     tools/live_schematic_mcp/qualification
 ```
