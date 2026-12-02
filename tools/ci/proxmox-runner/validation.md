@@ -9,9 +9,9 @@ reference-environment, hash, arithmetic or golden changes from port PRs.
 
 The runner was installed as an additional, resource-limited Ubuntu 24.04 container on an
 existing build VM, beside that VM's existing runner service, which was preserved. No VM was
-created, resized or restarted. The build host inventory (virtual machines, their resources,
-runner registrations and access notes) is not kept in this repository; it is held as a CI
-secret.
+created, resized or restarted. This record omits the build host inventory, resource
+allocations, unrelated runner registrations and access notes. Keep operational inventory
+in private infrastructure documentation.
 
 The KiCad repository originally exposed zero runners. A separate repository runner was
 created with repository admin permission and a short-lived registration token; no OAuth
