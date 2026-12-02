@@ -11,6 +11,7 @@ import check_live_triggers as triggers
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = 'port/tools/shared_oracle_jobs.json'
 COMMON = (MANIFEST, 'port/tools/plan_shared_oracle.py', 'port/tools/shared_oracle.py',
+          'port/tools/install_oracle_runtime.sh',
           'port/tools/test_shared_oracle.py', 'port/tools/test_plan_shared_oracle.py',
           'port/tools/check_live_triggers.py',
           '.github/workflows/rust-shared-oracle-live.yml')
