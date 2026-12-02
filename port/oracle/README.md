@@ -93,6 +93,16 @@ so reruns preserve earlier evidence without duplicate uploads. Consumers retain
 every original Rust check, live exact
 comparison, refusal continuation and optional import-free wasm replay.
 
+The producer and consumers also run `port/tools/install_oracle_runtime.sh`
+after installing their development dependencies. Explicit install requests
+refresh Expat, Kerberos and libssh runtime packages that apt otherwise leaves
+at sufficiently recent runner-image versions. Qualification run 46797262081
+found different bytes at identical paths for those six libraries across its
+Ubuntu runners. This refresh does not exempt them or any other library from
+the exact hash comparison; further image/repository drift still fails with an
+explicit difference report and no installed oracle. The failed report includes
+`runtime_verified: false` and is retained by the normal artifact upload.
+
 The individual `rust-*-check.yml` workflows retain `workflow_dispatch`: running
 one manually builds and audits its own oracle with the original commands. The
 batch itself can also be dispatched to qualify all members. When all 29 members

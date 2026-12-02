@@ -99,6 +99,19 @@ class SelectionTest(unittest.TestCase):
                 self.assertEqual(len(artifacts), 1)
                 self.assertIn('${{ github.run_attempt }}', artifacts[0])
 
+    def test_producer_and_every_consumer_refresh_the_observed_drifting_runtime(self):
+        workflows = [entry['workflow'] for entry in self.jobs.values()]
+        workflows.append('.github/workflows/rust-shared-oracle-live.yml')
+        for workflow in workflows:
+            text = (ROOT / workflow).read_text()
+            with self.subTest(workflow=workflow):
+                self.assertEqual(text.count('bash port/tools/install_oracle_runtime.sh'), 1)
+                self.assertLess(text.index('bash port/tools/install_oracle_runtime.sh'),
+                                text.index('bash port/oracle/build.sh'))
+        script = (ROOT / 'port/tools/install_oracle_runtime.sh').read_text()
+        self.assertEqual(t.apt_errors(script), [])
+        self.assertIn('libexpat1 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssh-4', script)
+
 
 class ReusableTraversalTest(unittest.TestCase):
     def test_missing_unsafe_and_cyclic_local_calls_are_errors(self):
