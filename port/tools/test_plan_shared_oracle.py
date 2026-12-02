@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Selection and migration regressions against accepted original workflows."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import unittest
+from unittest import mock
+
+import check_live_triggers as t
+import plan_shared_oracle as p
+
+ROOT = p.ROOT
+
+
+class SelectionTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.jobs = json.loads((ROOT / p.MANIFEST).read_text())
+        cls.context = t.context(ROOT)
+        cls.derived = {}
+        for name, entry in cls.jobs.items():
+            text = (ROOT / entry['workflow']).read_text()
+            paths, errors = t.derive(ROOT, entry['workflow'], text, *cls.context)
+            if errors:
+                raise ValueError(errors)
+            cls.derived[entry['workflow']] = (paths, [])
+
+    def select(self, paths, branch='rust', manual=False):
+        # Cache the expensive graph derivation, while exercising real graph results.
+        with mock.patch.object(t, 'context', return_value=self.context), mock.patch.object(t, 'derive',
+                side_effect=lambda root, workflow, *args: (list(self.derived[workflow][0]), [])):
+            return p.select(ROOT, paths, branch, manual)
+
+    def test_unrelated_changes_and_other_base_branch_select_nothing(self):
+        self.assertFalse(any(self.select(['README.md']).values()))
+        self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
+
+    def test_common_policy_changes_and_manual_select_every_member(self):
+        for path in p.COMMON:
+            with self.subTest(path=path):
+                self.assertTrue(all(self.select([path]).values()))
+        self.assertTrue(all(self.select([], manual=True).values()))
+
+    def test_isolated_corpus_does_not_run_unrelated_units(self):
+        path = 'port/cases/libs.kimath.src.geometry.circle.application.ui.p001.jsonl'
+        selected = self.select([path])
+        self.assertTrue(selected['circle'])
+        self.assertFalse(selected['api-headers'])
+        self.assertLess(sum(selected.values()), len(self.jobs))
+
+    def test_renamed_workflow_and_common_harness_select_required_checks(self):
+        for name, entry in self.jobs.items():
+            self.assertTrue(self.select([entry['workflow']])[name])
+            self.assertTrue(self.select([entry['original_workflow']])[name])
+        self.assertTrue(all(self.select(['port/oracle/build.sh']).values()))
+
+    def test_every_original_input_is_still_selected(self):
+        # Fixed accepted base, never origin/rust: this is a migration regression.
+        # Git's raw blobs avoid workstation EOL projections of those workflows.
+        base = 'a33930e49ae6a36fef36dabbed8c604c6727b67b'
+        files = self.context[0]
+        for name, entry in self.jobs.items():
+            original = subprocess.check_output(['git', 'show', base + ':' + entry['original_workflow']], cwd=ROOT).decode()
+            patterns = [path for path, _ in t.filter_block(original.splitlines(keepends=True))[2]]
+            current = self.derived[entry['workflow']][0] + entry['extra_paths'] + [entry['original_workflow']]
+            for path in files:
+                if any(t.matches(pattern, path) for pattern in patterns):
+                    with self.subTest(unit=name, path=path):
+                        self.assertTrue(any(t.matches(pattern, path) for pattern in current))
+
+    def test_existing_validation_commands_are_unchanged(self):
+        base = 'a33930e49ae6a36fef36dabbed8c604c6727b67b'
+        for name, entry in self.jobs.items():
+            old = subprocess.check_output(['git', 'show', base + ':' + entry['original_workflow']], cwd=ROOT).decode()
+            new = (ROOT / entry['workflow']).read_text()
+            # Compare every original run block, including Rust checks, build fallback,
+            # comparisons, controls and optional wasm. Added install is separate.
+            for block in re.findall(r'^        run: \|\n((?:          .*\n|\n)+)', old, re.M):
+                with self.subTest(unit=name):
+                    self.assertIn(block, new)
+
+    def test_all_members_wait_for_one_producer_and_receive_its_checksum(self):
+        text = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        self.assertEqual(text.count('bash port/oracle/build.sh'), 1)
+        for name, entry in self.jobs.items():
+            self.assertIn('uses: ./' + entry['workflow'], text)
+        self.assertEqual(text.count('needs: [plan, oracle]'), len(self.jobs))
+        self.assertEqual(text.count('oracle_checksum: ${{ needs.oracle.outputs.checksum }}'), len(self.jobs))
+        self.assertEqual(text.count('oracle_attempt: ${{ needs.oracle.outputs.attempt }}'), len(self.jobs))
+        self.assertEqual(text.count('oracle_artifact: ${{ needs.oracle.outputs.artifact }}'), len(self.jobs))
+
+
+class ReusableTraversalTest(unittest.TestCase):
+    def test_missing_unsafe_and_cyclic_local_calls_are_errors(self):
+        root = ROOT
+        for path in ('missing.yml', '../outside.yml'):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                t.reusable_jobs(root, '.github/workflows/a.yml', 'jobs:\n  call:\n    uses: ./.github/workflows/' + path + '\n')
+        text = 'jobs:\n  call:\n    uses: ./.github/workflows/rust-shared-oracle-live.yml\n'
+        with mock.patch.object(Path, 'read_text', return_value=text), self.assertRaisesRegex(ValueError, 'cyclic'):
+            t.reusable_jobs(root, '.github/workflows/rust-shared-oracle-live.yml', text)
+
+
+if __name__ == '__main__':
+    unittest.main()

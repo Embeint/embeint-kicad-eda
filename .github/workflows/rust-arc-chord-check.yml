@@ -1,0 +1,88 @@
+name: Rust arc chord parameters live validation
+on:
+  workflow_call:
+    inputs:
+      oracle_artifact:
+        required: true
+        type: string
+      oracle_attempt:
+        required: true
+        type: string
+      oracle_checksum:
+        required: true
+        type: string
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arc-chord-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-arc-chord-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-arc-chord-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-arc-chord-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-math --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-arc-chord-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-arc-chord-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        if: inputs.oracle_artifact == ''
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/arc-chord-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/arc-chord-stage" "$PWD/port/oracle" "$RUNNER_TEMP/arc-chord-native"
+      - name: Download same-run audited oracle
+        if: inputs.oracle_artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.oracle_artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: inputs.oracle_artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ inputs.oracle_attempt }}
+          SHARED_CHECKSUM: ${{ inputs.oracle_checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/arc-chord-native" --stage "$RUNNER_TEMP/arc-chord-stage"
+      - name: Compare every public case and separate undefined-domain controls
+        run: |
+          out="$RUNNER_TEMP/arc-chord-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit libs.kimath.src.geometry.arc_chord_params.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-arc-chord-shim" \
+            --report "$out/compare.json"
+          python3 rust/kicad-arc-chord-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-arc-chord-shim"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: arc-chord-live-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/arc-chord-native/compare.json
+            ${{ runner.temp }}/arc-chord-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/arc-chord-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/arc-chord-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/arc-chord-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/arc-chord-stage/source-manifest.json
+            ${{ runner.temp }}/arc-chord-native/shared-oracle-verification.json
+          retention-days: 14

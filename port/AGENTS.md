@@ -188,6 +188,15 @@ when the request changes one of the inputs the job builds, runs or reads.
 - both `.gitattributes` files, each unit's case, golden, golden evidence and
   unit record, and the workflow itself.
 
+The shared-oracle batch follows local reusable `rust-*-check.yml` workflows when
+deriving its filter. Its planner selects each member from that member's derived
+inputs and explicit extras in `port/tools/shared_oracle_jobs.json`; preserve
+branch admission and all comparisons, controls and wasm steps when migrating a
+job. Compatible members use one audited binary from the same workflow run and
+commit, with the producing attempt and checksum bound by job outputs. A failed
+verification must fail, never silently rebuild or use another artifact. See
+`port/oracle/README.md` for the transport contract and standalone manual runs.
+
 Write a new unit's workflow with a `pull_request` `paths:` list naming at least
 the workflow itself, then run `python port/tools/check_live_triggers.py --write`
 to generate its filter. Keep an input the derivation cannot see as an extra entry

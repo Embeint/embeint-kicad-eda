@@ -10,24 +10,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_live_triggers as triggers
 
 ROOT = triggers.ROOT
-WORKFLOW = ROOT / triggers.WORKFLOWS / "rust-trigo-live.yml"
+WORKFLOW = ROOT / triggers.WORKFLOWS / "rust-shared-oracle-live.yml"
 
 # Inputs a job compiles or runs that cargo metadata and the job text alone do not show
 # (review of PR #129): each must be derived, so dropping it from the filter fails.
 SOURCE_LEVEL_INPUTS = {
     # #[path] module of the vector and util-box shims the job names and tests.
-    "rust-arc-construction-live.yml": ["rust/kicad-math-util-shim/src/kimath_log.rs"],
+    "rust-shared-oracle-live.yml": [
+        "rust/kicad-math-util-shim/src/kimath_log.rs",
+        "rust/kicad-hash-shim/src/operations.rs",
+        "port/cases/libs.kimath.include.application.pure.p001.jsonl"],
     # cargo test -p kicad-ellipse-shim: its #[path] module and embedded corpus.
     "rust-core-app-include-live.yml": [
         "rust/kicad-math-util-shim/src/kimath_log.rs",
         "port/cases/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl"],
-    # clippy --all-targets -p kicad-hash builds examples/wasm_parity.rs, which includes both.
-    "rust-bezier-curves-live.yml": [
-        "rust/kicad-hash-shim/src/operations.rs",
-        "port/cases/libs.kimath.include.application.pure.p001.jsonl"],
-    "rust-transform-live.yml": [
-        "rust/kicad-hash-shim/src/operations.rs",
-        "port/cases/libs.kimath.include.application.pure.p001.jsonl"],
     # The job runs bootstrap_west.py and west update; the bootstrap reads the next two,
     # west update reads west.yml.
     "rust-header-hash-live.yml": [
