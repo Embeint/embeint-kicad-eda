@@ -31,6 +31,7 @@ on:
       - port/oracle/verify_archive.py
       - port/oracle/fixtures/io-idf-p001-controls.jsonl
       - port/oracle/shims/io_idf_p001.cpp
+      - port/oracle/test_prepare.py
       - .gitattributes
       - port/.gitattributes
       - port/cases/common.io.idf.application.pure.p001.jsonl
@@ -39,8 +40,6 @@ on:
       - port/units/common.io.idf.application.pure.p001.toml
       - .github/workflows/rust-io-idf-live.yml
       # Further inputs of this job the derivation cannot see.
-      # unittest's --pattern spelling is not followed by the trigger derivation.
-      - port/oracle/test_prepare.py
       # verify_report imports the shared policy after adding port/tools to sys.path.
       - port/tools/check_goldens_policy.py
   workflow_dispatch:

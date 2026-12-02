@@ -1,0 +1,239 @@
+{
+  "api-headers": {
+    "workflow": ".github/workflows/rust-api-headers-check.yml",
+    "original_workflow": ".github/workflows/rust-api-headers-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "arc-chord": {
+    "workflow": ".github/workflows/rust-arc-chord-check.yml",
+    "original_workflow": ".github/workflows/rust-arc-chord-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "arc-construction": {
+    "workflow": ".github/workflows/rust-arc-construction-check.yml",
+    "original_workflow": ".github/workflows/rust-arc-construction-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "bezier-curves": {
+    "workflow": ".github/workflows/rust-bezier-curves-check.yml",
+    "original_workflow": ".github/workflows/rust-bezier-curves-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "circle": {
+    "workflow": ".github/workflows/rust-circle-check.yml",
+    "original_workflow": ".github/workflows/rust-circle-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "ellipse": {
+    "workflow": ".github/workflows/rust-ellipse-check.yml",
+    "original_workflow": ".github/workflows/rust-ellipse-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "font": {
+    "workflow": ".github/workflows/rust-font-check.yml",
+    "original_workflow": ".github/workflows/rust-font-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "gal-pure": {
+    "workflow": ".github/workflows/rust-gal-pure-check.yml",
+    "original_workflow": ".github/workflows/rust-gal-pure-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "geometry": {
+    "workflow": ".github/workflows/rust-geometry-check.yml",
+    "original_workflow": ".github/workflows/rust-geometry-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "geometry-pure": {
+    "workflow": ".github/workflows/rust-geometry-pure-check.yml",
+    "original_workflow": ".github/workflows/rust-geometry-pure-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "grid-geometry": {
+    "workflow": ".github/workflows/rust-grid-geometry-check.yml",
+    "original_workflow": ".github/workflows/rust-grid-geometry-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "half-line-source": {
+    "workflow": ".github/workflows/rust-half-line-source-check.yml",
+    "original_workflow": ".github/workflows/rust-half-line-source-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "io-base": {
+    "workflow": ".github/workflows/rust-io-base-check.yml",
+    "original_workflow": ".github/workflows/rust-io-base-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "line-source": {
+    "workflow": ".github/workflows/rust-line-source-check.yml",
+    "original_workflow": ".github/workflows/rust-line-source-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "preview-items": {
+    "workflow": ".github/workflows/rust-preview-items-check.yml",
+    "original_workflow": ".github/workflows/rust-preview-items-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "seg": {
+    "workflow": ".github/workflows/rust-seg-check.yml",
+    "original_workflow": ".github/workflows/rust-seg-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "sexpr": {
+    "workflow": ".github/workflows/rust-sexpr-check.yml",
+    "original_workflow": ".github/workflows/rust-sexpr-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "shape-arc": {
+    "workflow": ".github/workflows/rust-shape-arc-check.yml",
+    "original_workflow": ".github/workflows/rust-shape-arc-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "shape-file-io": {
+    "workflow": ".github/workflows/rust-shape-file-io-check.yml",
+    "original_workflow": ".github/workflows/rust-shape-file-io-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "shape-headers": {
+    "workflow": ".github/workflows/rust-shape-headers-check.yml",
+    "original_workflow": ".github/workflows/rust-shape-headers-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "shape-line-chain": {
+    "workflow": ".github/workflows/rust-shape-line-chain-check.yml",
+    "original_workflow": ".github/workflows/rust-shape-line-chain-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "shape-line-chain-source": {
+    "workflow": ".github/workflows/rust-shape-line-chain-source-check.yml",
+    "original_workflow": ".github/workflows/rust-shape-line-chain-source-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/oracle/reference/geometry_unreachable_config.cpp"
+    ]
+  },
+  "shape-poly-set-headers": {
+    "workflow": ".github/workflows/rust-shape-poly-set-headers-check.yml",
+    "original_workflow": ".github/workflows/rust-shape-poly-set-headers-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/oracle/reference/geometry_unreachable_config.cpp",
+      "port/oracle/kimath_log.h"
+    ]
+  },
+  "snap-headers": {
+    "workflow": ".github/workflows/rust-snap-headers-check.yml",
+    "original_workflow": ".github/workflows/rust-snap-headers-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "transform": {
+    "workflow": ".github/workflows/rust-transform-check.yml",
+    "original_workflow": ".github/workflows/rust-transform-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "transform-trs": {
+    "workflow": ".github/workflows/rust-transform-trs-check.yml",
+    "original_workflow": ".github/workflows/rust-transform-trs-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "trigo-header": {
+    "workflow": ".github/workflows/rust-trigo-header-check.yml",
+    "original_workflow": ".github/workflows/rust-trigo-header-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "trigo": {
+    "workflow": ".github/workflows/rust-trigo-check.yml",
+    "original_workflow": ".github/workflows/rust-trigo-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "util-box": {
+    "workflow": ".github/workflows/rust-util-box-check.yml",
+    "original_workflow": ".github/workflows/rust-util-box-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  }
+}

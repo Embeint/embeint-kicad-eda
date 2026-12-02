@@ -95,7 +95,7 @@ PY_PART = re.compile(r"""["']([\w./-]+)["']""")
 PY_IMPORT = re.compile(r"^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([\w.]+(?:[ \t]*,[ \t]*[\w.]+)*))",
                        re.M)
 # unittest discovery: the job runs every matching test module in the directory.
-DISCOVER = re.compile(r"unittest\s+discover\b[^\n]*?-s\s+(\S+)[^\n]*?-p\s+['\"]?([^'\"\s]+)")
+DISCOVER = re.compile(r"unittest\s+discover\b[^\n]*?-s\s+(\S+)[^\n]*?(?:-p\s+|--pattern[ =]+)['\"]?([^'\"\s]+)")
 # A job path with a shell variable in it, such as rust/$shim/compare_controls.py.
 VARIABLE_PATH = re.compile(r"(?:port|rust)/[\w./${}-]*\$[\w./${}-]*")
 # Files a tool the job runs reads implicitly, from the working directory.
@@ -406,9 +406,30 @@ def job_text(text):
     return text[match.end():] if match else ""
 
 
+def reusable_jobs(root, workflow_rel, text, stack=()):
+    """Follow same-commit local reusable workflows, rejecting missing/cyclic calls."""
+    if workflow_rel in stack:
+        raise ValueError("cyclic reusable workflow: " + workflow_rel)
+    job = job_text(text)
+    children = []
+    for child in re.findall(r"^    uses: \./(\S+)\s*$", job, re.M):
+        if (not re.fullmatch(r"\.github/workflows/[\w-]+\.yml", child)
+                or not (root / child).is_file()):
+            raise ValueError("invalid or missing reusable workflow: " + child)
+        children.append(child)
+        nested, paths = reusable_jobs(root, child, (root / child).read_text(encoding="utf-8"),
+                                      (*stack, workflow_rel))
+        job += "\n" + nested
+        children.extend(paths)
+    return job, children
+
+
 def derive(root, workflow_rel, text, files, packages, all_units):
     """The derived filter for one workflow: ordered paths and problems found."""
-    job = job_text(text)
+    try:
+        job, child_workflows = reusable_jobs(root, workflow_rel, text)
+    except ValueError as error:
+        return [], [str(error)]
     errors = []
     units = sorted(unit for unit in all_units if mentions_unit(job, (unit,)))
     if not units:
@@ -454,7 +475,7 @@ def derive(root, workflow_rel, text, files, packages, all_units):
     for unit in units:
         records += [f"port/cases/{unit}.jsonl", f"port/goldens/{unit}.jsonl",
                     f"port/goldens/evidence/{unit}*", f"port/units/{unit}.toml"]
-    records.append(workflow_rel)
+    records += [workflow_rel] + sorted(set(child_workflows))
     other = [path for path in other if not any(matches(pattern, path) for pattern in records)]
     paths = (crate_patterns + list(CARGO) + uncovered(other) + replay + uncovered(harness)
              + uncovered(sorted(own)) + uncovered(records))

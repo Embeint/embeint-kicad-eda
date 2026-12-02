@@ -61,6 +61,53 @@ If caching the entire dedicated work root instead, use an exact key including
 the compiler/package identities and absolute source/build paths, no fallback
 restore key. The mandatory source/flag audit still runs. Do not cache the lock.
 
+## Shared live validation build
+
+`rust-shared-oracle-live.yml` groups 29 jobs with identical Ubuntu 24.04 package
+lists and build/runtime settings. Its planner derives each reusable unit's
+inputs using `check_live_triggers.py`, retaining explicit extras and original
+`rust` branch admission in `port/tools/shared_oracle_jobs.json`. Only affected
+members run; changes to the common transport or planner select all members.
+Local reusable calls are included in the batch's derived PR path filter. The
+global `rust-port` gate and jobs with other build profiles remain independent.
+
+One producer exports raw pinned Git bytes, runs the existing source/flags audit,
+builds the genuine oracle and runs every CTest. It packages the ELF, embedded
+provenance sidecar, compile commands, binary checksum, reference archive and
+manifest, actual compiled-source hashes and CTest log. There is no cross-commit
+cache or stored numerical result in this transport.
+
+Each consumer downloads the artifact only after its producer succeeds. Before
+publishing the original unit's oracle paths, `port/tools/shared_oracle.py`
+verifies the producer checksum, commit/run/producing-attempt identity, exact
+archive membership and payload bytes, complete raw pinned source export,
+compiled-source bindings, clean current overlay, embedded provenance, strict FP
+flags, GCC 13.3/x86_64, glibc 2.39, wxWidgets 3.2.4 and SSE2 tunables. Resolved
+shared-library bytes must equal the producer's; custom loader paths/preloads are
+refused. A profile or library update needs explicit qualification, not a fallback.
+Validation failure fails the job. An unchanged same-run consumer rerun uses the
+producer's original attempt/artifact/checksum outputs; rerunning the producer
+creates a new attempt artifact. Consumers save the verified bundle identity
+alongside their own reports, and retain every original Rust check, live exact
+comparison, refusal continuation and optional import-free wasm replay.
+
+The individual `rust-*-check.yml` workflows retain `workflow_dispatch`: running
+one manually builds and audits its own oracle with the original commands. The
+batch itself can also be dispatched to qualify all members. When all 29 members
+are selected, this removes 28 duplicate C++ builds; hosted timings are still
+needed to measure elapsed-time savings. It does not remove per-job dependency
+setup or Rust compilation. Keep this change draft until hosted producer/consumer
+qualification and a separate review pass.
+
+Tests (synthetic transport fixtures are not numerical oracle evidence):
+
+```bash
+python3 -m unittest discover -s port/tools --pattern test_shared_oracle.py
+python3 -m unittest discover -s port/tools --pattern test_plan_shared_oracle.py
+python3 -m unittest discover -s port/tools --pattern test_check_live_triggers.py
+python3 port/tools/check_live_triggers.py
+```
+
 ## Windows checkout and WSL
 
 Run Git/export in Windows, where the worktree's Git metadata is valid:
