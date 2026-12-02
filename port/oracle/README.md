@@ -88,7 +88,9 @@ refused. A profile or library update needs explicit qualification, not a fallbac
 Validation failure fails the job. An unchanged same-run consumer rerun uses the
 producer's original attempt/artifact/checksum outputs; rerunning the producer
 creates a new attempt artifact. Consumers save the verified bundle identity
-alongside their own reports, and retain every original Rust check, live exact
+alongside their own reports. Report artifact names include the consumer attempt
+so reruns preserve earlier evidence without duplicate uploads. Consumers retain
+every original Rust check, live exact
 comparison, refusal continuation and optional import-free wasm replay.
 
 The individual `rust-*-check.yml` workflows retain `workflow_dispatch`: running

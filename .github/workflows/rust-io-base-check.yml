@@ -87,7 +87,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: io-base-live-${{ github.run_id }}
+          name: io-base-live-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/io-base-native/check.json
             ${{ runner.temp }}/io-base-native/oracle-build/oracle-provenance.json

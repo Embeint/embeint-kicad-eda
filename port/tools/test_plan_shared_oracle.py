@@ -90,6 +90,15 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(text.count('oracle_attempt: ${{ needs.oracle.outputs.attempt }}'), len(self.jobs))
         self.assertEqual(text.count('oracle_artifact: ${{ needs.oracle.outputs.artifact }}'), len(self.jobs))
 
+    def test_consumer_report_artifacts_preserve_each_run_attempt(self):
+        for name, entry in self.jobs.items():
+            text = (ROOT / entry['workflow']).read_text()
+            artifacts = [value for value in re.findall(r'^          name: (.+)$', text, re.M)
+                         if 'github.run_id' in value]
+            with self.subTest(unit=name):
+                self.assertEqual(len(artifacts), 1)
+                self.assertIn('${{ github.run_attempt }}', artifacts[0])
+
 
 class ReusableTraversalTest(unittest.TestCase):
     def test_missing_unsafe_and_cyclic_local_calls_are_errors(self):

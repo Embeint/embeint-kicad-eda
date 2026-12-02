@@ -94,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: font-live-${{ github.run_id }}
+          name: font-live-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/font-native/compare.json
             ${{ runner.temp }}/font-native/compare-returning-assert.json
