@@ -94,6 +94,23 @@ class TransportTest(unittest.TestCase):
                 s.install(self.archive, self.checksum, work, stage, self.identity)
             self.assertFalse((work / 'oracle-build').exists())
             self.assertFalse(stage.exists())
+            if failure == 'library':
+                evidence = json.loads((work / 'shared-oracle-verification.json').read_text())
+                self.assertFalse(evidence['runtime_verified'])
+                self.assertEqual(evidence['library_differences'],
+                                 {'lib': {'producer': 'abc', 'consumer': 'different'}})
+
+    def test_runtime_difference_report_includes_missing_and_extra_libraries(self):
+        work, stage = self.root / 'consumer', self.root / 'stage'
+        with mock.patch.object(s, 'validate_payload', return_value={'extra-lib': 'def'}):
+            with self.assertRaisesRegex(ValueError, 'extra-lib'):
+                s.install(self.archive, self.checksum, work, stage, self.identity)
+        report = json.loads((work / 'shared-oracle-verification.json').read_text())
+        self.assertEqual(report['library_differences'], {
+            'lib': {'producer': 'abc', 'consumer': None},
+            'extra-lib': {'producer': None, 'consumer': 'def'}})
+        self.assertFalse(report['runtime_verified'])
+        self.assertFalse((work / 'oracle-build').exists())
 
 
 class ProvenanceTest(unittest.TestCase):
