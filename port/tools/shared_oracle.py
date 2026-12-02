@@ -188,14 +188,23 @@ def install(archive, checksum, work, stage, identity, root=ROOT):
     folder = work / 'shared-payload'
     metadata = unpack(archive, checksum, folder, identity)
     libraries = validate_payload(folder, root, identity['head'])
+    expected = metadata['libraries']
+    differences = {path: {'producer': expected.get(path), 'consumer': libraries.get(path)}
+                   for path in sorted(set(expected) | set(libraries))
+                   if expected.get(path) != libraries.get(path)}
+    verification = {**metadata, 'runtime_verified': not differences,
+                    'consumer_libraries': libraries, 'library_differences': differences}
+    # Save refusal evidence at the path already uploaded by every unit. This
+    # does not publish a usable oracle and the false verdict must stay explicit.
+    (work / 'shared-oracle-verification.json').write_text(json.dumps(verification, indent=2) + '\n')
     if libraries != metadata['libraries']:
-        raise ValueError('consumer runtime library bytes differ from producer')
+        raise ValueError('consumer runtime library bytes differ from producer: '
+                         + json.dumps(differences, sort_keys=True))
     # Publish paths only after every transport/source/runtime check passed.
     shutil.copytree(folder / 'oracle-build', work / 'oracle-build')
     stage.mkdir(parents=True, exist_ok=False)
     for name in ('source-manifest.json', 'reference.tar'):
         shutil.copyfile(folder / name, stage / name)
-    (work / 'shared-oracle-verification.json').write_text(json.dumps(metadata, indent=2) + '\n')
 
 
 def main():
