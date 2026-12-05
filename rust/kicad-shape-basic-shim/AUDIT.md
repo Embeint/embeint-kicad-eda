@@ -1,5 +1,12 @@
 # p006 header body audit
 
+The later guard-logging correction and current 2128-program evidence are in
+`port/findings/shape-basic-guard-logging-correction.md`. Preflight-only evaluations
+pause recording, then restore it before the actual operation. Six newly covered
+defined rotations reach the precise math-util wxOnAssert host boundary; current
+counts are 1999 exact and 129 deferred. No portable body or original case/control
+changed. The original compiled/caller evidence below remains historical.
+
 Unit `libs.kimath.include.geometry.application.ui.p006`, source pin
 `4cf939778df04d2b747bb2c4714fc5014a7565c7`, accepted base
 `1b978f35ff2ab348a979addeb03dfd33517fb099`. Scope is exactly 66 owned definitions:

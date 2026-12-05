@@ -23,8 +23,7 @@ fn corpus_has_only_results_or_actual_dependency_deferrals() {
                     || reply["error"]["unit"] == kicad_math::shape_rect::SOURCE_UNIT
                     || reply["error"]["upstream"]
                         == "GetArcToSegmentCount(int, int, const EDA_ANGLE&)"
-                    || (reply["error"]["unit"]
-                        == "libs.kimath.src.math.util.application.ui.p001"
+                    || (reply["error"]["unit"] == "libs.kimath.src.math.util.application.ui.p001"
                         && reply["error"]["upstream"] == "wxOnAssert")
             );
             deferred += 1;
