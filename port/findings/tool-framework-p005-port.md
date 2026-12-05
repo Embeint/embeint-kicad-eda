@@ -42,7 +42,7 @@ requests: 388 fixture results and 24 real source-owner deferrals; separately
 followups. Twelve controls include three compile-time ill-formed expressions.
 These counts are not C++ comparison evidence.
 
-All 610 public/probe/control replies were genuinely replayed in import-free
+All 622 public/probe/control/continuation replies were genuinely replayed in import-free
 wasm using official portable Windows Node v22.22.1, V8
 12.4.254.21-node.35. The Node zip was verified against the published
 SHASUMS256 entry

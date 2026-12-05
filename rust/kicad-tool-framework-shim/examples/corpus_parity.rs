@@ -8,13 +8,16 @@ const CONTROLS: &str = include_str!("../../../port/oracle/fixtures/tool-framewor
 const NATIVE: &str = include_str!(env!("KICAD_TOOL_FRAMEWORK_WASM_REFERENCE"));
 fn main() -> Result<(), String> {
     let mut reference = NATIVE.lines();
-    let controls = CONTROLS
+    let followup = CASES
         .lines()
-        .map(|l| -> Result<String, String> {
-            let v: Value = serde_json::from_str(l).map_err(|e| e.to_string())?;
-            Ok(v["request"].to_string())
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+        .next()
+        .ok_or("missing successful continuation")?;
+    let mut controls = Vec::new();
+    for line in CONTROLS.lines() {
+        let v: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        controls.push(v["request"].to_string());
+        controls.push(followup.to_owned());
+    }
     for request in CASES
         .lines()
         .chain(PROBES.lines())

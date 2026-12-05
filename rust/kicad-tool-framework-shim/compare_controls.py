@@ -49,9 +49,9 @@ def main():
         for req, native, portable in zip(requests, oracle, rust):
             assert native == portable, (req, native, portable)
     if args.native_reference:
-        # The wasm example replays public + probes + controls (followups are replayed
-        # above on both native processes; the wasm public corpus contains the same one).
-        selected = rust[:offset] + rust[offset::2]
+        # Replay the identical ordered program in wasm, including a successful
+        # same-process continuation immediately after every refused control.
+        selected = rust
         args.native_reference.write_bytes(''.join(json.dumps(r, separators=(',', ':')) + '\n'
                                                for r in selected).encode())
     result = dict(public_cases=len(public), public_compared=sum('result' in r for r in rust[:len(public)]),

@@ -146,6 +146,6 @@ denied, six tests, Rust 1.85 core check, locked metadata, deterministic generato
 portable wasm compilation and import-free native/wasm replay. At this stage:
 412 public requests = 388 state-fixture results + 24 real source-owner deferrals;
 186 separate diagnostic requests; 12 controls (three compile-time ill-formed)
-plus 12 same-process successful followups. These are Rust/native-vs-wasm counts,
+plus 12 same-process successful followups in native and wasm. These are Rust/native-vs-wasm counts,
 not C++ qualification. Actual C++/CTest/compile instantiations and exact-tree
 target-host evidence remain pending. Unit status stays partial.
