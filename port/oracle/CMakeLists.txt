@@ -1009,6 +1009,9 @@ target_compile_options( io-idf-reference PRIVATE -ffunction-sections -fdata-sect
 # source: shape_line_chain.cpp is in the kimath archive.
 set( SHAPE_LINE_CHAIN_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+# p006 is last in both executables, preserving all earlier weak-header and archive selection.
+set( SHAPE_BASIC_P006_SHIM "${ORACLE_OVERLAY}/shims/kimath_include_geometry_p006.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_BASIC_P006_SHIM}" )
 # Clipper2's undefined-behaviour replay: the adapter's request evaluation compiled against the pinned,
 # unmodified clipper.engine.cpp, clipper.offset.cpp and clipper.rectclip.cpp (renamed
 # namespace) with UBSan in trap mode and _GLIBCXX_ASSERTIONS, run only in a forked child. It
@@ -1075,7 +1078,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
-                "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+                "${SHAPE_LINE_CHAIN_P001_SHIM}" "${SHAPE_BASIC_P006_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -1119,7 +1122,7 @@ set( ORACLE_LOCALE_WRAPS -Wl,--wrap=setlocale )
 set( ORACLE_COLOUR_WRAPS -Wl,--wrap=_ZN8wxColour10FromStringERK8wxString )
 target_link_options( kicad-oracle PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
-                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} )
+                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} -Wl,--wrap=_Znwm )
 
 # The property registry baseline (port/findings/properties-baseline-harness.md). kicad-oracle keeps
 # KiCad's genuine static initialisers, so the include/properties adapter observes the registry
@@ -1237,7 +1240,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
-                "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+                "${SHAPE_LINE_CHAIN_P001_SHIM}" "${SHAPE_BASIC_P006_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1264,7 +1267,7 @@ if( ORACLE_WAYLAND_CLIENT_FOUND )
 endif()
 target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLOCK_WRAPS}
                      ${KIPLATFORM_UNIX_UI_WRAPS} ${ORACLE_LOCALE_WRAPS}
-                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} )
+                     ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} -Wl,--wrap=_Znwm )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
 add_test( NAME oracle-md5-inputs
@@ -1404,3 +1407,8 @@ if( KINNG_SOURCES )
     add_test( NAME oracle-kinng-destructor-order COMMAND oracle-kinng-destructor-order )
     set_tests_properties( oracle-kinng-destructor-order PROPERTIES TIMEOUT 60 )
 endif()
+
+add_test( NAME oracle-shape-basic-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_shape_basic_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-shape-basic-inputs PROPERTIES TIMEOUT 120 )

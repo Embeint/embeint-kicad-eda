@@ -1,0 +1,117 @@
+name: Rust p006 shape headers live validation
+on:
+  workflow_call:
+    inputs:
+      oracle_artifact:
+        required: true
+        type: string
+      oracle_attempt:
+        required: true
+        type: string
+      oracle_checksum:
+        required: true
+        type: string
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shape-basic-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-shape-basic-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-shape-basic-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-shape-basic-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-math --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-shape-basic-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-shape-basic-shim -p kicad-difftest -j2
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-shape-headers-shim -p kicad-shape-arc-shim -p kicad-shape-line-chain-shim -p kicad-shape-poly-set-headers-shim -p kicad-shape-line-chain-source-p001-shim -p kicad-shape-line-chain-source-shim -j2
+      - name: Build genuine pinned own-library oracle
+        if: inputs.oracle_artifact == ''
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/shape-basic-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/shape-basic-stage" "$PWD/port/oracle" "$RUNNER_TEMP/shape-basic-native"
+      - name: Download same-run audited oracle
+        if: inputs.oracle_artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.oracle_artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: inputs.oracle_artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ inputs.oracle_attempt }}
+          SHARED_CHECKSUM: ${{ inputs.oracle_checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/shape-basic-native" --stage "$RUNNER_TEMP/shape-basic-stage"
+      - name: Compare every public case and separate undefined-domain controls
+        run: |
+          out="$RUNNER_TEMP/shape-basic-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit libs.kimath.include.geometry.application.ui.p006 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-basic-shim" \
+            --report "$out/compare.json"
+          python3 rust/kicad-shape-basic-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-basic-shim"
+      - name: Replay accepted shape callers unchanged with the unarmed allocator wrapper
+        run: |
+          out="$RUNNER_TEMP/shape-basic-native"
+          for spec in \
+            'libs.kimath.include.geometry.application.ui.p003:kicad-shape-headers-shim' \
+            'libs.kimath.src.geometry.shape_arc.application.ui.p001:kicad-shape-arc-shim' \
+            'libs.kimath.include.geometry.application.ui.p004:kicad-shape-line-chain-shim' \
+            'libs.kimath.include.geometry.application.ui.p005:kicad-shape-poly-set-headers-shim' \
+            'libs.kimath.src.geometry.shape_line_chain.application.ui.p001:kicad-shape-line-chain-source-p001-shim' \
+            'libs.kimath.src.geometry.shape_line_chain.application.ui.p002:kicad-shape-line-chain-source-shim'; do
+            unit="${spec%%:*}"
+            shim="${spec#*:}"
+            rust/target/debug/kicad-difftest compare --partial --unit "$unit" --root "$PWD" \
+              --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/$shim" \
+              --report "$out/$shim-compare.json"
+          done
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/shape-basic-native"
+          python3 -c "import json,sys; [print(json.dumps(json.loads(l)[k])) for l in open(sys.argv[1]) for k in ('request','followup')]" \
+            port/oracle/fixtures/shape-basic-controls.jsonl > "$out/controls.jsonl"
+          cat port/cases/libs.kimath.include.geometry.application.ui.p006.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-shape-basic-shim > "$out/rust-native.jsonl"
+          export KICAD_SHAPE_BASIC_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-shape-basic-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-shape-basic-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: shape-basic-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/shape-basic-native/*compare.json
+            ${{ runner.temp }}/shape-basic-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/shape-basic-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/shape-basic-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/shape-basic-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/shape-basic-stage/source-manifest.json
+            ${{ runner.temp }}/shape-basic-native/shared-oracle-verification.json
+          retention-days: 14

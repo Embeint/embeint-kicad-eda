@@ -45,9 +45,11 @@ on:
       - rust/kicad-sexpr-shim/**
       - rust/kicad-sexpr/**
       - rust/kicad-shape-arc-shim/**
+      - rust/kicad-shape-basic-shim/**
       - rust/kicad-shape-file-io-shim/**
       - rust/kicad-shape-headers-shim/**
       - rust/kicad-shape-line-chain-shim/**
+      - rust/kicad-shape-line-chain-source-p001-shim/**
       - rust/kicad-shape-line-chain-source-shim/**
       - rust/kicad-shape-poly-set-headers-shim/**
       - rust/kicad-snap-shim/**
@@ -111,10 +113,12 @@ on:
       - port/oracle/fixtures/seg-controls.jsonl
       - port/oracle/fixtures/sexpr-controls.jsonl
       - port/oracle/fixtures/shape-arc-controls.jsonl
+      - port/oracle/fixtures/shape-basic-controls.jsonl
       - port/oracle/fixtures/shape-file-io-controls.jsonl
       - port/oracle/fixtures/shape-headers-controls.jsonl
       - port/oracle/fixtures/shape-line-chain-controls.jsonl
       - port/oracle/fixtures/shape-line-chain-source-controls.jsonl
+      - port/oracle/fixtures/shape-line-chain-source-p001-controls.jsonl
       - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
       - port/oracle/fixtures/snap-headers-controls.jsonl
       - port/oracle/fixtures/transform-controls.jsonl
@@ -139,6 +143,7 @@ on:
       - port/oracle/shims/kimath_include_geometry_p003.cpp
       - port/oracle/shims/kimath_include_geometry_p004.cpp
       - port/oracle/shims/kimath_include_geometry_p005.cpp
+      - port/oracle/shims/kimath_include_geometry_p006.cpp
       - port/oracle/shims/kimath_src_arc_chord_params.cpp
       - port/oracle/shims/kimath_src_arc_construction.cpp
       - port/oracle/shims/kimath_src_bezier_curves.cpp
@@ -146,12 +151,14 @@ on:
       - port/oracle/shims/kimath_src_ellipse.cpp
       - port/oracle/shims/kimath_src_seg.cpp
       - port/oracle/shims/kimath_src_shape_arc.cpp
+      - port/oracle/shims/kimath_src_shape_line_chain_p001.cpp
       - port/oracle/shims/kimath_src_shape_line_chain_p002.cpp
       - port/oracle/shims/kimath_src_transform.cpp
       - port/oracle/shims/libs_sexpr.cpp
       - port/oracle/shims/line_source_p001.cpp
       - port/oracle/shims/preview_items_p001.cpp
       - port/oracle/shims/shape_arc_guard.h
+      - port/oracle/shims/shape_basic_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
       - port/oracle/shims/transform_trs_p001.cpp
@@ -159,6 +166,7 @@ on:
       - port/oracle/shims/trigo_source_p001.cpp
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
+      - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
@@ -208,6 +216,10 @@ on:
       - port/goldens/libs.kimath.include.geometry.application.ui.p005.jsonl
       - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p005*
       - port/units/libs.kimath.include.geometry.application.ui.p005.toml
+      - port/cases/libs.kimath.include.geometry.application.ui.p006.jsonl
+      - port/goldens/libs.kimath.include.geometry.application.ui.p006.jsonl
+      - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p006*
+      - port/units/libs.kimath.include.geometry.application.ui.p006.toml
       - port/cases/libs.kimath.include.math.application.ui.p001.jsonl
       - port/goldens/libs.kimath.include.math.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.include.math.application.ui.p001*
@@ -260,6 +272,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.shape_file_io.application.pure.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.shape_file_io.application.pure.p001*
       - port/units/libs.kimath.src.geometry.shape_file_io.application.pure.p001.toml
+      - port/cases/libs.kimath.src.geometry.shape_line_chain.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.shape_line_chain.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.shape_line_chain.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.shape_line_chain.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.shape_line_chain.application.ui.p002.jsonl
       - port/goldens/libs.kimath.src.geometry.shape_line_chain.application.ui.p002.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.shape_line_chain.application.ui.p002*
@@ -307,6 +323,7 @@ on:
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
       - .github/workflows/rust-shape-arc-check.yml
+      - .github/workflows/rust-shape-basic-check.yml
       - .github/workflows/rust-shape-file-io-check.yml
       - .github/workflows/rust-shape-headers-check.yml
       - .github/workflows/rust-shape-line-chain-check.yml
@@ -609,6 +626,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['util-box']
     uses: ./.github/workflows/rust-util-box-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  shape-basic:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['shape-basic']
+    uses: ./.github/workflows/rust-shape-basic-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

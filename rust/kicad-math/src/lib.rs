@@ -109,6 +109,7 @@ pub mod shape_ellipse;
 pub mod shape_file_io;
 #[cfg(test)]
 mod shape_file_io_tests;
+pub mod shape_header_alloc;
 pub mod shape_index;
 pub mod shape_index_list;
 pub mod shape_line_chain;
@@ -124,6 +125,9 @@ pub mod shape_poly_set;
 #[cfg(test)]
 mod shape_poly_set_tests;
 pub mod shape_poly_tri_index;
+pub mod shape_rect;
+pub mod shape_segment;
+pub mod shape_simple;
 #[cfg(test)]
 mod shape_tests;
 pub mod transform_trs;
