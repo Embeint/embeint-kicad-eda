@@ -27,7 +27,7 @@ namespace
 {
 using oracle::JSON;
 using namespace KIGFX::PREVIEW;
-constexpr const char* UNIT = "include.preview_items.application.pure.p001";
+constexpr const char* PREVIEW_PURE_UNIT = "include.preview_items.application.pure.p001";
 constexpr const char* INVALID = "invalid preview input";
 constexpr const char* UNDEFINED = "undefined preview header operation";
 
@@ -160,7 +160,7 @@ void guardEnd( const TWO_POINT_GEOMETRY_MANAGER& m, const VECTOR2I& end )
     int delta[2];
     for( int axis = 0; axis < 2; ++axis )
     {
-        const int64_t d = int64_t( end[axis] ) - m.GetOrigin()[axis];
+        const int64_t d = int64_t( axis == 0 ? end.x : end.y ) - ( axis == 0 ? m.GetOrigin().x : m.GetOrigin().y );
         if( d < INT_MIN || d > INT_MAX || d == INT_MIN )
             undefined();
         delta[axis] = int( d );
@@ -169,7 +169,8 @@ void guardEnd( const TWO_POINT_GEOMETRY_MANAGER& m, const VECTOR2I& end )
                                                               : GetVectorSnapped90( VECTOR2I( delta[0], delta[1] ) );
     for( int axis = 0; axis < 2; ++axis )
     {
-        const int64_t sum = int64_t( snapped[axis] ) + m.GetOrigin()[axis];
+        const int64_t sum =
+                int64_t( axis == 0 ? snapped.x : snapped.y ) + ( axis == 0 ? m.GetOrigin().x : m.GetOrigin().y );
         if( sum < INT_MIN || sum > INT_MAX )
             undefined();
     }
@@ -181,7 +182,8 @@ JSON twoState( const TWO_POINT_GEOMETRY_MANAGER& m, bool mirror )
     {
         for( int axis = 0; axis < 2; ++axis )
         {
-            const int64_t d = int64_t( m.GetEnd()[axis] ) - m.GetOrigin()[axis];
+            const int64_t d = int64_t( axis == 0 ? m.GetEnd().x : m.GetEnd().y )
+                              - ( axis == 0 ? m.GetOrigin().x : m.GetOrigin().y );
             if( d < INT_MIN || d > INT_MAX )
                 undefined();
         }
@@ -445,6 +447,6 @@ namespace oracle
 {
 void RegisterPreviewItemsPureP001( REGISTRY& r )
 {
-    r.Add( UNIT, "include/preview_items/*.h", isolated );
+    r.Add( PREVIEW_PURE_UNIT, "include/preview_items/*.h", isolated );
 }
 } // namespace oracle

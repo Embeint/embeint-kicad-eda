@@ -10,7 +10,7 @@ from audit import verify_source, check_flags
 
 SOURCES=tuple('common/preview_items/'+name+'.cpp' for name in
               ('arc_geom_manager','bezier_geom_manager','ellipse_geom_manager',
-               'polygon_geom_manager','simple_overlay_item'))
+               'polygon_geom_manager','simple_overlay_item')) + ('common/kiid.cpp',)
 
 
 def main():
@@ -39,7 +39,7 @@ def main():
         previous=[i for i,t in enumerate(tokens) if 'libeda-item-reference.a' in t]
         own=next(i for i,t in enumerate(tokens) if 'libpreview-items-pure-reference.a' in t)
         assert previous and max(previous)<own,tokens
-    print('Raw pin verified; five sources compiled uniquely, unchanged; final adapter/reference closure in both executables')
+    print('Raw pin verified; five preview sources and KIID prerequisite compiled uniquely, unchanged; final adapter/reference closure in both executables')
 
 
 if __name__=='__main__':main()

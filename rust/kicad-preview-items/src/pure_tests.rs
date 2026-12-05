@@ -13,6 +13,19 @@ use kicad_math::Vector2;
 use kicad_view::view_item::{ViewItem, ViewItemBase};
 
 #[test]
+fn named_math_leader_modes_convert_without_changing_raw_values() {
+    use kicad_math::geometry_utils::LeaderMode as Named;
+    for (named, raw) in [(Named::Direct, 0), (Named::Deg45, 1), (Named::Deg90, 2)] {
+        assert_eq!(LeaderMode::from(named), LeaderMode(raw));
+    }
+    assert_eq!(ArcDrawMode::CENTER_START_END.0, 0);
+    assert_eq!(ArcDrawMode::START_END_MID.0, 1);
+    assert_eq!(ArcDrawMode::START_END_CENTER.0, 2);
+    assert_eq!(ArcDrawMode::TANGENT.0, 3);
+    assert_eq!(ArcDrawMode::START_DIR_END.0, 4);
+}
+
+#[test]
 fn reset_keeps_coordinates_and_snap_for_the_next_origin() {
     let mut m = TwoPointGeometryManager::new();
     m.set_origin(Vector2::new(5, 7));

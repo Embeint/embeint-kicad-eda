@@ -1030,8 +1030,12 @@ add_library( preview-items-pure-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/preview_items/bezier_geom_manager.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/preview_items/ellipse_geom_manager.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/preview_items/polygon_geom_manager.cpp"
-    "${KICAD_REFERENCE_SOURCE}/common/preview_items/simple_overlay_item.cpp" )
+    "${KICAD_REFERENCE_SOURCE}/common/preview_items/simple_overlay_item.cpp"
+    # Real EDA_ITEM construction reaches KIID(), even when no UUID is observed by ViewBBox.
+    "${KICAD_REFERENCE_SOURCE}/common/kiid.cpp" )
 target_compile_options( preview-items-pure-reference PRIVATE -ffunction-sections -fdata-sections )
+target_include_directories( preview-items-pure-reference PRIVATE
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" )
 target_link_libraries( preview-items-pure-reference PUBLIC kimath nlohmann_json )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
