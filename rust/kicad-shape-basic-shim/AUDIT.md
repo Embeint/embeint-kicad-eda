@@ -188,3 +188,13 @@ and attempt-qualified artifact uploads. Its new-member manifest entry intentiona
 historical original_workflow, using the accepted infrastructure's new-member contract. Status
 remains partial without a golden: precise dependency deferrals, physical-OOM host qualification,
 nonempty Shape* collision qualification and final-head reference runtime/review gates remain.
+
+## B?zier caller allocator guard
+
+The p006 scalar-new interposition reaches the accepted B?zier target binary.
+Its NaN-order analyzer now proves the unarmed wrapper path (initial false BSS
+flag, zero comparison, cold branch and exact allocator tail jump) before using
+the existing allocator call semantics. All four functions match the unchanged
+operand-order record; eight wrapped and six original unwrapped mutation checks
+pass. Source bodies, inputs and reference records are unchanged. See
+port/findings/shape-basic-bezier-allocation-guard.md. Final live CI/review pending.

@@ -1,0 +1,19 @@
+{
+  "baseline_reviewed_head": "f3d9c9206a6ca849920d219917af1c31c78fac01",
+  "failed_hosted_run": 47477866501,
+  "failure": "B?zier NaN-order guard rejected newly interposed __wrap__Znwm allocator callee",
+  "wrapped_target_elf_sha256": "cbe22e58a0329cc583dc40a46021989ecd675a4751a3f33cb4d814cb3db353ee",
+  "plain_target_elf_sha256": "fec45bfab90321e806ce418014df24e09c655c12c2b06c60d2648b6190f8d0d9",
+  "bound_functions_match_unchanged_record": 4,
+  "wrapped_self_test_classifications": 8,
+  "plain_self_test_classifications": 6,
+  "new_negative_mutations": [
+    "inverted allocator arm branch",
+    "tail jump to byte one of real allocator"
+  ],
+  "guard_proof": "initial false writable BSS flag; cmpb zero; jne cold failure path; direct tailjmp to exact real operator new entry; no argument/FP/memory mutation on unarmed path",
+  "native_cpp_rust_cases_controls_unchanged": true,
+  "new_numerical_replay_or_native_build": false,
+  "qualification": "assembly proof on saved hosted target ELFs; independent guard review and final-head complete live CI pending",
+  "reference_sites_raw_git_sha256": "d6ca6eb3c4cc659788f39b315fa71dc0e9a9f25e2d96f3c81e1d4759842267fe"
+}

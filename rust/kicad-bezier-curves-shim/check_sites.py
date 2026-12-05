@@ -550,12 +550,13 @@ def stack_offset(addr):
 
 
 class Machine:
-    def __init__(self, elf, function, roles, returns, body):
+    def __init__(self, elf, function, roles, returns, body, callee_aliases=None):
         self.elf = elf
         self.function = function
         self.roles = roles
         self.returns = returns
         self.body = body
+        self.callee_aliases = callee_aliases or {}
         self.index = {ins.addr: i for i, ins in enumerate(body)}
         self.paths = []
         self.flow()
@@ -886,6 +887,7 @@ class Machine:
     def call(self, st, ins, i):
         _, name = self.target(ins)
         name = symbol_name(name)
+        name = self.callee_aliases.get(name, name)
         spec = CALLEES.get(name)
         if spec is None:
             raise Fail(f'{self.function}: unknown callee {name}')
@@ -1234,12 +1236,53 @@ def render(function, paths):
     return out
 
 
+def allocation_aliases(binary, bodies):
+    """Verify p006's unarmed forwarding path before interpreting it as operator new.
+
+    The p006 harness arms failure only inside its scoped Clone probe, with native
+    continuation checks protecting disarming. Bezier requests do not arm it. Bind
+    the initial false BSS flag and every instruction on the unarmed path: only a
+    byte comparison and conditional branch may precede the real allocator tail
+    jump. In particular no argument register, FP register or memory is changed.
+    Unknown wrappers and any changed forwarding path remain failures.
+    """
+    if not any(ins.mnemonic == 'call' and len(ins.operands) == 1
+               and (target := TARGET.fullmatch(ins.operands[0]))
+               and target.group(2) == '__wrap__Znwm'
+               for body in bodies.values() for ins in body):
+        return {}
+    body = [ins for ins in disassemble(binary, '__wrap__Znwm')
+            if not (ins.text.startswith(NOPS) or ins.mnemonic in NOPS)]
+    if len(body) != 3:
+        raise Fail('allocator wrapper: changed forwarding path')
+    check, branch, forward = body
+    flag = TARGET.fullmatch(check.comment or '')
+    cold = TARGET.fullmatch(branch.operands[0]) if len(branch.operands) == 1 else None
+    real = TARGET.fullmatch(forward.operands[0]) if len(forward.operands) == 1 else None
+    if (check.mnemonic != 'cmpb' or len(check.operands) != 2
+            or check.operands[0] not in ('$0', '$0x0')
+            or not re.fullmatch(r'-?0x[0-9a-f]+\(%rip\)', check.operands[1])
+            or flag is None or flag.group(2) != 'shape_basic_allocation::fail'
+            or branch.mnemonic != 'jne' or cold is None or cold.group(2) != '__wrap__Znwm.cold'
+            or forward.mnemonic != 'jmp' or real is None
+            or real.group(2) not in ('operator new(unsigned long)', 'operator new(unsigned long)@plt')):
+        raise Fail('allocator wrapper: unverified flag or real allocator forwarding')
+    # BSS is initialized to zero by the loader. A different initial state or
+    # storage section needs a new derivation rather than an implicit assumption.
+    section = Elf(binary).section(int(flag.group(1), 16))
+    if section[1] != 8 or not section[2] & 1:
+        raise Fail('allocator wrapper: failure flag is not initially false BSS')
+    return {'__wrap__Znwm': 'operator new(unsigned long)'}
+
+
 def analyse(binary, shift=0, listings=None):
     elf = Elf(binary, shift)
+    bodies = {function: parse_listing(listings[function], function) if listings
+              else disassemble(binary, function) for function, _, _ in FUNCTIONS}
+    aliases = allocation_aliases(binary, bodies)
     out = []
     for function, roles, returns in FUNCTIONS:
-        body = parse_listing(listings[function], function) if listings else disassemble(binary, function)
-        out.extend(render(function, Machine(elf, function, roles, returns, body).run()))
+        out.extend(render(function, Machine(elf, function, roles, returns, bodies[function], aliases).run()))
     return '\n'.join(out) + '\n'
 
 
@@ -1281,6 +1324,20 @@ def mutate_p1_to_p2(binary, elf, data):
     reg = int(ins.operands[1][4:])
     patch(data, elf, ins.addr, bytes([0x66, 0x0f, 0x10, 0x41 | reg << 3, 0x10]),
           bytes([0x66, 0x0f, 0x10, 0x41 | reg << 3, 0x20]))
+
+
+def mutate_allocator_branch(binary, elf, data):
+    body, i = find(binary, '__wrap__Znwm', r'jne .*')
+    patch(data, elf, body[i].addr, bytes.fromhex('0f85'), bytes.fromhex('0f84'))
+
+
+def mutate_allocator_target(binary, elf, data):
+    body, i = find(binary, '__wrap__Znwm', r'jmp .*')
+    at = file_offset(elf, body[i].addr)
+    if data[at] != 0xe9:
+        raise Fail('self-test: allocator forwarding is not a direct near jump')
+    offset = struct.unpack_from('<i', data, at + 1)[0]
+    struct.pack_into('<i', data, at + 1, offset + 1)
 
 
 def mutate_centre_order(binary, elf, data):
@@ -1371,13 +1428,18 @@ def self_test(binary):
     if compare(genuine, str(binary)) is not None:
         raise SystemExit('self-test: the given binary does not match the record')
     results = check_prefix_parsing()
-    with tempfile.TemporaryDirectory() as tmp:
-        for name, mutate, must_match in [('P1 load made a P2 load in eval', mutate_p1_to_p2, False),
+    mutations = [('P1 load made a P2 load in eval', mutate_p1_to_p2, False),
                                          ('Center + point made point + Center', mutate_centre_order, False),
                                          ('xmm5 and xmm6 exchanged in thirdControlPointDeviation',
                                           mutate_swap_registers, True),
                                          ('data16 movsd store inserted before the cubic eval return',
-                                          mutate_data16_store, False)]:
+                                          mutate_data16_store, False)]
+    if allocation_aliases(binary, {f: disassemble(binary, f) for f, _, _ in FUNCTIONS}):
+        mutations += [('allocator arm branch inverted', mutate_allocator_branch, False),
+                      ('allocator tail jump enters the real allocator at byte one',
+                       mutate_allocator_target, False)]
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, mutate, must_match in mutations:
             copy = Path(tmp) / 'kicad-oracle'
             shutil.copyfile(binary, copy)
             data = bytearray(copy.read_bytes())
