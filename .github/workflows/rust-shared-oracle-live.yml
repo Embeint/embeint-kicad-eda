@@ -131,6 +131,7 @@ on:
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
+      - port/oracle/reference/tool_framework_calls.cpp
       - port/oracle/shims/color4d_p001.cpp
       - port/oracle/shims/gal_pure_p001.cpp
       - port/oracle/shims/geometry_headers.cpp
@@ -159,12 +160,14 @@ on:
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
+      - port/oracle/shims/tool_framework_names.h
       - port/oracle/shims/tool_framework_p005.cpp
       - port/oracle/shims/transform_trs_p001.cpp
       - port/oracle/shims/trigo_header_p001.cpp
       - port/oracle/shims/trigo_source_p001.cpp
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
+      - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/vector-invalid-inputs.json

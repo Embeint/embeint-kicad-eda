@@ -116,7 +116,11 @@ constructor/backend substitutions and needs no GUI execution.
 
 The CMake adapter is last in BOTH kicad-oracle and oracle-dispatch-test. Earlier
 archive/link/registration order is unchanged. No additional native library or
-reference source archive is needed: this is compatible with the common shared
+reference source archive is needed. A separate adapter-local renamed callback
+TU, `reference/tool_framework_calls.cpp`, preserves the real out-of-line
+PushTool/PopTool call boundary with IPO disabled; it precedes the adapter in
+both executables. It is diagnostic instrumentation, never a co-port of those
+source-owned methods. This is compatible with the common shared
 oracle profile. Shared transport retains run/head/producer-attempt/checksum,
 raw-source, overlay and exact runtime-library verification.
 
@@ -146,11 +150,56 @@ validation; this does not turn inventory readiness into callee availability.
 
 ## Qualification status
 
-Windows source/light checks currently pass: scoped fmt, clippy with warnings
-denied, seven tests, Rust 1.85 core check, locked metadata, deterministic generator,
-portable wasm compilation and import-free native/wasm replay. At this stage:
-413 public requests = 388 state-fixture results + 25 real source-owner deferrals;
-194 separate diagnostic requests; 12 controls (three compile-time ill-formed)
-plus 12 same-process successful followups in native and wasm. These are Rust/native-vs-wasm counts,
-not C++ qualification. The first genuine native compile found member-pointer/wxWindow harness errors, then the full-call explicit-reference assumption failed the new CTest. Both findings are corrected without changing the pin or dropping input: original 412 public and 186 diagnostic programs are exact unchanged prefixes; the former false-refusal request is retained unchanged as an ordinary diagnostic probe, and a genuinely ill-formed reference-COMMIT* expression replaces that refusal. Actual final C++/CTest/compile instantiations and exact-tree
-target-host evidence remain pending. Unit status stays partial.
+The final local native checkpoint is commit
+`9528632abfefe32a33053100b4ddc6ba51987a56`, tree
+`bcb5248dc27fbf14c725db60a7ffc9cfbf46b734`. It merges only accepted
+origin/rust `00d721e0b2e5feb2a8dd6133785c1906219f3d70`; that accepted
+planner/docs delta changes no compiled C++ inputs. A clean raw export at this
+checkpoint verifies all 1,280 blobs; 354 compilations pass the strict-FP audit.
+Final full build and **31/31 CTests** pass, including **26 positive / nine
+ill-formed genuine unrenamed header compilations**, assembly evidence of the
+TOOL_ACTION constructor/action-overload fallback, and the process regression.
+
+The live C++ comparison has **413 public requests: 388 fixture comparisons,
+25 precise source-owner deferrals, zero failures**, no extra replies or
+unprocessed cases. Separately, **194 diagnostic programs** and **12 controls
+with 12 immediate successful continuations** compare exactly. The original
+412 public and 186 diagnostic programs remain unchanged prefixes; the former
+false expression refusal is retained unchanged as an ordinary diagnostic
+request. Compile-time ill-formed expressions are distinct from runtime UB.
+The same **631 ordered requests** execute in import-free wasm against these
+new native Rust replies, using Node 22.22.1 / V8 12.4.254.21-node.35.
+
+The initial failed diagnostic stream had 694 replies for 631 requests and is
+retained with its hash. An unexpected child exception escaped into inherited
+stdin dispatch. Adapter-local catch paths now exit that child with failure;
+the parent throws a genuine native failure. The actual-process regression
+injects an unexpected throw, requires exactly one failure, and then requires
+exactly one clean reply for each of two succeeding requests. No shared
+isolation code changes, output dropping or generic exception-to-result
+conversion are involved. Separate callback compilation restores the actual
+noexcept boundary: pop throws terminate before event member destruction;
+nested termination stops outer cleanup. The portable typed Terminate path
+preserves that measured order. Boundary-instrumentation unwind is still
+labelled separately and does not qualify normal post-callee behavior.
+
+Accepted KiAny callers rerun against this same binary: 817 cases, 804 compared,
+13 deferred; vector: 12,230 cases, 11,799 compared, 431 deferred. Both have zero
+failures. KiAny's 108 controls pass on both programs; vector's 30 UB controls,
+30 following successes and 12 malformed-input controls pass on both. Final
+accepted-caller searches still find no implemented caller of this unit.
+
+Windows scoped fmt/clippy-Dwarnings, seven tests, MSRV 1.85 core+shim check,
+locked metadata and generator pass. Accepted shared planner/native-member
+tests (12), transport tests (14), trigger tests (16), all 47 derived workflow
+filters, actionlint, unit accounting and golden policy pass. Evidence and
+full compile diagnostics are in `validation/2026-12-05-native-9528632a/`;
+binaries, full provenance, raw manifest, native replies and failed stream are
+retained in the dedicated Linux root named there. Subsequent evidence/docs
+and derived-trigger changes do not modify compiled C++ or Rust bodies.
+
+Actual native tools are GCC 15.2 / glibc 2.43 / wxWidgets 3.2.9, Rust 1.99.1;
+these are **local diagnostic results**, not the GCC 13.3 / glibc 2.39 /
+wxWidgets 3.2.4 target qualification. Hosted final-tree qualification and
+independent review remain pending. Native constructors and source methods
+remain unavailable. Unit status stays partial, without a golden.
