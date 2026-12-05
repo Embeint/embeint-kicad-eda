@@ -4,28 +4,7 @@
 // adapter-local. No native public constructor or backend is replaced. *_probe
 // requests are a separate diagnostic corpus, never production oracle successes.
 // Private access uses explicit-instantiation member pointers, without editing the pin.
-#define TOOL_MANAGER ORACLE_TOOL_P005_MANAGER
-#define TOOLS_HOLDER ORACLE_TOOL_P005_HOLDER
-#define TOOL_MENU ORACLE_TOOL_P005_MENU
-#define ZOOM_MENU ORACLE_TOOL_P005_ZOOM
-#define TOOL_EVENT ORACLE_TOOL_P005_EVENT
-#define TOOL_EVENT_LIST ORACLE_TOOL_P005_EVENT_LIST
-#define TOOL_ACTION ORACLE_TOOL_P005_ACTION
-#define SELECTION ORACLE_TOOL_P005_SELECTION
-#define ACTION_MENU ORACLE_TOOL_P005_ACTION_MENU
-#define CONDITIONAL_MENU ORACLE_TOOL_P005_CONDITIONAL_MENU
-#define TOOL_INTERACTIVE ORACLE_TOOL_P005_INTERACTIVE
-#define SELECTION_CONDITIONS ORACLE_TOOL_P005_SELECTION_CONDITIONS
-#define SCOPED_TOOL_PUSHER ORACLE_TOOL_P005_PUSHER
-#define TOOL_BASE ORACLE_TOOL_P005_BASE
-#define TOOL_STATE_FUNC ORACLE_TOOL_P005_STATE_FUNC
-#define TOOL_ACTION_GROUP ORACLE_TOOL_P005_ACTION_GROUP
-#define TOOL_ACTION_ARGS ORACLE_TOOL_P005_ACTION_ARGS
-#define OPT_TOOL_EVENT ORACLE_TOOL_P005_OPT_EVENT
-#define ACTION_MANAGER ORACLE_TOOL_P005_ACTION_MANAGER
-#define ACTION_CONDITIONS ORACLE_TOOL_P005_ACTION_CONDITIONS
-#define SELECTION_CONDITION ORACLE_TOOL_P005_SELECTION_CONDITION
-#define SELECTION_BOOL ORACLE_TOOL_P005_SELECTION_BOOL
+#include "tool_framework_names.h"
 
 #include "registry.h"
 #include <wx/window.h>
@@ -703,6 +682,8 @@ JSON Actions( const JSON& v, bool diagnostic )
     }
     return { { "qualification", "diagnostic dependency seam" }, { "results", results }, { "events", ctx.events } };
 }
+void PushBoundary( const TOOL_EVENT& event );
+void PopBoundary( const TOOL_EVENT& event );
 JSON EventData( const TOOL_EVENT& event )
 {
     const auto& payload = ki::any_cast<const EVENT_PAYLOAD&>( event.*Get( EventParam{} ) );
@@ -747,7 +728,7 @@ JSON PusherBody( const JSON& v, TOOL_EVENT& event, HOLDER& holder )
         throw;
     }
 }
-JSON Pusher( const JSON& v, bool diagnostic )
+JSON Pusher( const JSON& v, bool diagnostic, bool unexpectedChildThrow = false )
 {
     Keys( v, { "op", "event", "null_holder", "copy_fail", "push_fail", "pop_fail", "body_fail", "nested" } );
     const auto& data = v.at( "event" );
@@ -777,6 +758,9 @@ JSON Pusher( const JSON& v, bool diagnostic )
         int fds[2];
         if( pipe( fds ) != 0 )
             throw std::runtime_error( "pusher pipe failed" );
+        std::cout.flush();
+        std::cerr.flush();
+        std::fflush( nullptr );
         pid_t pid = fork();
         if( pid < 0 )
             throw std::runtime_error( "pusher fork failed" );
@@ -803,21 +787,41 @@ JSON Pusher( const JSON& v, bool diagnostic )
                         }
                         _exit( 71 );
                     } );
-            auto result = PusherBody( v, event, holder );
-            auto bytes = JSON{
-                { "qualification", "diagnostic dependency seam" }, { "outcome", result }, { "events", ctx.events }
-            }.dump();
-            const char* next = bytes.data();
-            size_t      left = bytes.size();
-            while( left )
+            try
             {
-                ssize_t written = write( fds[1], next, left );
-                if( written <= 0 )
-                    _exit( 72 );
-                next += written;
-                left -= written;
+                // Adapter-only actual-process regression; never a body result.
+                if( unexpectedChildThrow )
+                    throw std::runtime_error( "injected unexpected child exception" );
+                auto result = PusherBody( v, event, holder );
+                auto bytes = JSON{
+                    { "qualification", "diagnostic dependency seam" }, { "outcome", result }, { "events", ctx.events }
+                }.dump();
+                const char* next = bytes.data();
+                size_t      left = bytes.size();
+                while( left )
+                {
+                    ssize_t written = write( fds[1], next, left );
+                    if( written <= 0 )
+                        _exit( 72 );
+                    next += written;
+                    left -= written;
+                }
+                _exit( 70 );
             }
-            _exit( 70 );
+            catch( const std::exception& error )
+            {
+                auto diagnostic = JSON{
+                    { "native_child_exception", error.what() },
+                    { "events", ctx.events },
+                    { "nothrow_pusher", std::is_nothrow_destructible_v<SCOPED_TOOL_PUSHER> }
+                }.dump();
+                ssize_t written = write( fds[1], diagnostic.data(), diagnostic.size() );
+                _exit( written == static_cast<ssize_t>( diagnostic.size() ) ? 73 : 72 );
+            }
+            catch( ... )
+            {
+                _exit( 74 );
+            }
         }
         close( fds[1] );
         std::string bytes;
@@ -829,7 +833,7 @@ JSON Pusher( const JSON& v, bool diagnostic )
         int status = 0;
         if( waitpid( pid, &status, 0 ) != pid || !WIFEXITED( status )
             || ( WEXITSTATUS( status ) != 70 && WEXITSTATUS( status ) != 71 ) )
-            throw std::runtime_error( "pusher child failed" );
+            throw std::runtime_error( "pusher child failed: " + bytes );
         return JSON::parse( bytes );
     }
     auto result = PusherBody( v, event, holder );
@@ -961,6 +965,8 @@ JSON RunOwned( const JSON& v )
         return Actions( v, op == "actions_probe" );
     if( op == "pusher_fixture" || op == "pusher_probe" )
         return Pusher( v, op == "pusher_probe" );
+    if( op == "pusher_child_failure_probe" )
+        return Pusher( v, true, true );
     if( op == "zoom_fixture" || op == "zoom_probe" )
         return Zoom( v, op == "zoom_probe" );
     if( op == "construct" )
@@ -1081,7 +1087,7 @@ void TOOLS_HOLDER::UnregisterUIUpdateHandler( const TOOL_ACTION& )
 {
     throw std::logic_error( "unreachable action unhandler" );
 }
-void TOOLS_HOLDER::PushTool( const TOOL_EVENT& event )
+void tool_p005::PushBoundary( const TOOL_EVENT& event )
 {
     using namespace tool_p005;
     auto& c = *context;
@@ -1091,7 +1097,7 @@ void TOOLS_HOLDER::PushTool( const TOOL_EVENT& event )
     if( c.pushFail )
         throw THROWN( "push" );
 }
-void TOOLS_HOLDER::PopTool( const TOOL_EVENT& event )
+void tool_p005::PopBoundary( const TOOL_EVENT& event )
 {
     using namespace tool_p005;
     auto& c = *context;
