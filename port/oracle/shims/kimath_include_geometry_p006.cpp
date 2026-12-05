@@ -46,7 +46,7 @@ namespace
 {
 using oracle::JSON;
 using namespace shape_basic_guard;
-constexpr const char* UNIT = "libs.kimath.include.geometry.application.ui.p006";
+constexpr const char* P006_UNIT = "libs.kimath.include.geometry.application.ui.p006";
 
 void keys( const JSON& v, std::initializer_list<const char*> required,
            std::initializer_list<const char*> optional = {} )
@@ -654,6 +654,6 @@ namespace oracle
 {
 void RegisterShapeBasicHeaders( REGISTRY& registry )
 {
-    registry.Add( UNIT, "shape_rect.h, shape_segment.h, shape_simple.h", kimath_log::Logged<run> );
+    registry.Add( P006_UNIT, "shape_rect.h, shape_segment.h, shape_simple.h", kimath_log::Logged<run> );
 }
 }
