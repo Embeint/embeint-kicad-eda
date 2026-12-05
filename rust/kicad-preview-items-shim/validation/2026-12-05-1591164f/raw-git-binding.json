@@ -1,0 +1,12 @@
+{
+  "compiled_head": "1591164fc3da6aedf192f5d3c4d2002e5d6d88ac",
+  "compiled_tree": "1cca19604ef06425bed663784b98080fbca2445b",
+  "native_windows_git_used": true,
+  "raw_source_git_blobs_verified": 1286,
+  "raw_overlay_git_blobs_verified": 271,
+  "no_filtered_source_archive": true,
+  "embedded_provenance_equals_disk_report": true,
+  "preserved_evidence_tar_sha256": "74518b3515b64c74e39bc84f258bfa77face467a5063b0e0cc241ecd50c26d6e",
+  "oracle_provenance_sha256": "bad720940d3d101c01de4220ff680bc93be887aa12da442817373b3bb60c5ec1",
+  "source_manifest_sha256": "c67772db5aca0baa570d8d0b85902df3bd1d03066c2818b37c4601cca1638740"
+}

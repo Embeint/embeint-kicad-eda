@@ -1,0 +1,728 @@
+{
+  "unit": "include.preview_items.application.ui.p001",
+  "status": "green",
+  "action": "compare",
+  "mode": "partial",
+  "cases": 176,
+  "compared": 176,
+  "deferred": 0,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "outcomes": [
+    {
+      "case": "constants",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--1",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--7",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-100",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--2147483648",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--2147483647",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-2147483647",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-2147483646",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-2006614012",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--1508003372",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--1317866430",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-1841692293",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape--1161443545",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-1660500233",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-1407315060",
+      "outcome": "compared"
+    },
+    {
+      "case": "geom-shape-1466947952",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-empty",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-initial-queries",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-advance-and-clamp",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-max-zero",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-rejected-regress-default",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-rejected-unlocked-default",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-rejected-regress-true",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-rejected-unlocked-true",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-rejected-regress-false",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-rejected-unlocked-false",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-remove-at-zero",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-remove-sequence",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-reset-midway",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-changed-flag",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-extreme-points",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-negative-max-unlocked",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-negative-max-kept",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-000",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-002",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-003",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-007",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-008",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-009",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-011",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-013",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-014",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-015",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-016",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-017",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-018",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-019",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-020",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-021",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-023",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-024",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-025",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-026",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-027",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-028",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-029",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-031",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-032",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-033",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-035",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-036",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-039",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-040",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-041",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-042",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-043",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-044",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-045",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-046",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-047",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-048",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-049",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-050",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-051",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-052",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-053",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-054",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-055",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-056",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-057",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-058",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-059",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-060",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-061",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-062",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-063",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-065",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-066",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-067",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-068",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-069",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-070",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-071",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-072",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-073",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-075",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-077",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-078",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-079",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-080",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-081",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-082",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-083",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-085",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-086",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-087",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-088",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-090",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-091",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-092",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-093",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-094",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-096",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-097",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-098",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-099",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-100",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-102",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-103",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-104",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-105",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-107",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-108",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-109",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-110",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-111",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-112",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-113",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-114",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-115",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-116",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-117",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-118",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-119",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-120",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-122",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-124",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-125",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-126",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-127",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-128",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-129",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-130",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-131",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-132",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-133",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-134",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-135",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-136",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-138",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-139",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-140",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-141",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-142",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-145",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-146",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-147",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-149",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-151",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-152",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-153",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-154",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-155",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-156",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-157",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-158",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-random-159",
+      "outcome": "compared"
+    },
+    {
+      "case": "multistep-limit",
+      "outcome": "compared"
+    }
+  ],
+  "cases_sha256": "e0e2a477391520770fc8cf58bebe56140fdb29b12c1eb6b1e910468bb6d9e592",
+  "oracle_output_sha256": "8b74ec9cfc3bb514f1d6d341013f92232f21053cb765c93710a10474388b2dc0",
+  "rust_output_sha256": "c27d793799ab007d463b54a51d22d0d4d646bf8951228c3b4a2e8f53eedaf2dd",
+  "oracle_sha256": "948be57d172a3431348a5cc9cd818ac453d61c5fe18285bc9831775333ff84a3",
+  "rust_sha256": "1744c9aade7e980577d33dfdc37ade89ce510780190eba81eee46fa4b485c763"
+}
