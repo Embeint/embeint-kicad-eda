@@ -13,3 +13,4 @@ publish.workspace = true
 # UTF8 (libs/core/include/core/utf8.h) for the library property maps.
 kicad-core = { path = "../kicad-core" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-hash = { path = "../kicad-hash" }
