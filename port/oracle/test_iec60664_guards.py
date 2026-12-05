@@ -89,6 +89,10 @@ class CalculatorReferenceGuards(unittest.TestCase):
         if reference:
             compiled.append(("iec60664-reference",
                              overlay / "iec60664.cpp" if substitute else source / relative))
+        source_adapter = overlay / "shims/properties_source_p002.cpp"
+        source_adapter.parent.mkdir(parents=True)
+        source_adapter.write_text("// synthetic fixture adapter; no behavioural evidence\n", encoding="utf-8")
+        compiled += [(target, source_adapter) for target in ("kicad-oracle", "oracle-dispatch-test")]
         database = [{"file": str(path), "arguments": [
             "g++", "-fno-fast-math", "-ffp-contract=off", "-c", str(path),
             "-o", f"CMakeFiles/{target}.dir/impl.cpp.o"]}
@@ -106,7 +110,8 @@ class CalculatorReferenceGuards(unittest.TestCase):
                   + EDA_ITEM_REFERENCE_SOURCES + IO_IDF_REFERENCE_SOURCES + common_sources)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
-        link = "g++ -fno-fast-math -ffp-contract=off -o kicad-oracle  libkimath.a"
+        link = ("g++ -fno-fast-math -ffp-contract=off shims/kimath_src_shape_line_chain_p001.cpp.o "
+                "shims/properties_source_p002.cpp.o -o kicad-oracle libkimath.a libproperties-reference.a")
         if archive:
             link += " libiec60664-reference.a"
         link += " CMakeFiles/kicad-oracle.dir/shims/common_io_p001.cpp.o " + " ".join(OTHER_ARCHIVES)
@@ -156,7 +161,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
             build = self.run_audit(Path(directory))
             record = json.loads((build / "oracle-provenance.json").read_text(encoding="utf-8"))
             self.assertEqual(len(record["compile_commands"]),
-                             21 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
+                             23 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
                              + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES)
                              + len(PAGE_INFO_REFERENCE_SOURCES) + 1
                              + len(COMMON_GAL_REFERENCE_SOURCES)

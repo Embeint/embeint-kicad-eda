@@ -23,9 +23,8 @@
 //! - `optional_variant`: constructs one `STD_OPTIONAL_*_VARIANT_DATA` and runs its getters;
 //! - `variant_factory`: `VariantDataFactory` on a `wxAny`.
 //!
-//! Every member defined outside the headers defers (`move_assign` and `reset` steps, both
-//! `TypeCast`s, the variant constructors, `UNITS_PROVIDER`'s constructor), while the oracle
-//! runs the genuine pinned definitions. A request whose evaluation is undefined (a call
+//! The manager and optional-variant source bodies are implemented. UNITS_PROVIDER's
+//! constructor retains its actual owner deferral; the oracle calls the genuine pinned code. A request whose evaluation is undefined (a call
 //! through a null `UNITS_PROVIDER*`, `wxAny::As<T>` of a value of another type) is refused with
 //! `invalid_input` "undefined property operation". Doubles are their IEEE bits as 16
 //! lower-case hex digits, floats as 8, 64-bit identities and hashes as 16.
@@ -61,6 +60,7 @@ use kicad_properties::type_id::{hash_bytes, hash_code, type_info_name};
 use kicad_properties::wx_any::WxAny;
 use kicad_properties::{EdaItemId, PropertiesError, WxString, UNIT};
 use serde_json::{json, Map, Value};
+mod source;
 
 /// Most steps in one program (shared with the C++ adapter).
 pub const LIMIT: usize = 64;
@@ -187,6 +187,9 @@ impl From<PropertiesError> for Error {
     fn from(e: PropertiesError) -> Self {
         match e {
             PropertiesError::Unported { upstream, unit } => Self::Unported { upstream, unit },
+            PropertiesError::Exception { kind, message } => {
+                Self::Invalid(format!("{kind}: {message}"))
+            }
             PropertiesError::Undefined { .. } => Self::Invalid(UNDEFINED.into()),
             // The request bounds keep every allocation small; report one verbatim so that it
             // can never pass for a reference result.
@@ -956,10 +959,17 @@ pub fn dispatch(line: &str) -> Value {
             "expected unit, case, input object",
         );
     }
-    if unit != UNIT {
+    if unit != UNIT && unit != source::SOURCE_UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    let result = if unit == source::SOURCE_UNIT {
+        object(&request["input"])
+            .map_err(Error::from)
+            .and_then(source::run)
+    } else {
+        run(&request["input"])
+    };
+    match result {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {

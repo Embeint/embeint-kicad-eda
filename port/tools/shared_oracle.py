@@ -24,9 +24,12 @@ from pin import KICAD_PIN, SOURCE_PATHS
 
 PROFILE = 'ubuntu2404-gcc13-wx324-sse2-v1'
 TUNABLES = 'glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F'
-PAYLOAD = ('oracle-build/kicad-oracle', 'oracle-build/oracle-provenance.json',
-           'oracle-build/compile_commands.json', 'oracle-build/binary.sha256',
-           'source-manifest.json', 'reference.tar', 'ctest.log', 'compiled-bindings.json')
+EXECUTABLES = ('oracle-build/kicad-oracle', 'oracle-build/oracle-properties-bootstrap',
+               'oracle-build/oracle-properties-probe')
+BUILD_PAYLOAD = EXECUTABLES + ('oracle-build/oracle-provenance.json',
+                              'oracle-build/compile_commands.json', 'oracle-build/binary.sha256')
+PAYLOAD = BUILD_PAYLOAD + ('source-manifest.json', 'reference.tar', 'ctest.log',
+                          'compiled-bindings.json')
 MAX_BYTES = 256 * 1024 * 1024
 
 
@@ -126,10 +129,28 @@ def validate_payload(folder, root, head):
     if (os.environ.get('GLIBC_TUNABLES') != TUNABLES or os.environ.get('LD_LIBRARY_PATH', '')
             or os.environ.get('LD_PRELOAD', '')):
         raise ValueError('incompatible oracle runtime environment')
-    embedded = json.loads(subprocess.check_output([str(binary), '--provenance'], text=True))
-    if embedded != provenance:
-        raise ValueError('embedded oracle provenance differs')
-    return runtime_libraries(binary)
+    libraries = {}
+    for name in EXECUTABLES:
+        executable = folder / name
+        if not executable.is_file():
+            raise ValueError('oracle executable is missing: ' + name)
+        embedded = json.loads(subprocess.check_output([str(executable), '--provenance'], text=True))
+        if embedded != provenance:
+            raise ValueError('embedded oracle provenance differs: ' + name)
+        resolved = runtime_libraries(executable)
+        if any(path in libraries and libraries[path] != digest for path, digest in resolved.items()):
+            raise ValueError('oracle runtime library changed between executable checks')
+        libraries.update(resolved)
+    return libraries
+
+
+def stage_build_payload(work, folder):
+    for name in BUILD_PAYLOAD:
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(work / name, path)
+    for name in EXECUTABLES:
+        (folder / name).chmod(0o755)
 
 
 def context(head, run_id, attempt):
@@ -180,7 +201,8 @@ def unpack(archive_path, expected_hash, destination, identity):
         path = destination / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    (destination / 'oracle-build/kicad-oracle').chmod(0o755)
+    for name in EXECUTABLES:
+        (destination / name).chmod(0o755)
     return metadata
 
 
@@ -224,11 +246,7 @@ def main():
     if args.action == 'create':
         folder = args.work / 'shared-payload'
         folder.mkdir()
-        for name in PAYLOAD[:4]:
-            path = folder / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(args.work / name, path)
-        (folder / 'oracle-build/kicad-oracle').chmod(0o755)
+        stage_build_payload(args.work, folder)
         for name in ('source-manifest.json', 'reference.tar'):
             shutil.copyfile(args.stage / name, folder / name)
         shutil.copyfile(args.work / 'oracle-build/Testing/Temporary/LastTest.log', folder / 'ctest.log')

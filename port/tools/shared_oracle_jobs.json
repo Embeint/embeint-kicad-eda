@@ -39,16 +39,6 @@
     ],
     "extra_paths": []
   },
-  "common-io": {
-    "workflow": ".github/workflows/rust-common-io-check.yml",
-    "branches": [
-      "rust"
-    ],
-    "extra_paths": [
-      "port/oracle/test_common_io_liveness.cpp",
-      "port/oracle/test_common_io_liveness.py"
-    ]
-  },
   "ellipse": {
     "workflow": ".github/workflows/rust-ellipse-check.yml",
     "original_workflow": ".github/workflows/rust-ellipse-live.yml",
@@ -254,6 +244,23 @@
     "extra_paths": [
       "port/oracle/shims/tool_framework_include/tool/action_menu.h",
       "port/oracle/shims/tool_framework_include/tool/conditional_menu.h"
+    ]
+  },
+  "properties-source": {
+    "workflow": ".github/workflows/rust-properties-source-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "common-io": {
+    "workflow": ".github/workflows/rust-common-io-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/oracle/test_common_io_liveness.cpp",
+      "port/oracle/test_common_io_liveness.py"
     ]
   }
 }

@@ -1,0 +1,59 @@
+{
+  "oracle_sha256": "24aa0bbc39e8ae74c59537a00fc050f439ffc130462def1e70d86f22420e2fad",
+  "compiled_cpp_overlay_unchanged": true,
+  "original_public_and_control_prefixes_unchanged": true,
+  "source": {
+    "exact": 10193,
+    "deferred": 98
+  },
+  "source_controls_followups": {
+    "exact": 62
+  },
+  "review_minimal": {
+    "exact": 6
+  },
+  "review_independent": {
+    "exact": 11126,
+    "deferred": 98
+  },
+  "p002": {
+    "exact": 2235,
+    "deferred": 786,
+    "controls": 388,
+    "original_rust_replies_unchanged": true
+  },
+  "p001": {
+    "exact": 1901,
+    "deferred": 235,
+    "controls": 172,
+    "original_rust_replies_unchanged": true
+  },
+  "bootstrap": {
+    "exact": 16
+  },
+  "wasm_reference_requests": 10369,
+  "runtime": "diagnostic GCC15.2/glibc2.43/wx3.2.9; unchanged saved ELF; no C++ rebuild",
+  "artifacts": {
+    "kicad-properties-shim.exe": "b1047bd40fb65584bfe0a9237681592de3e9ad42e8d46139860b3857a7cc0bae",
+    "source_corpus_parity.wasm": "fd94fbd8f0c7687b4c83dfa05be089bf45665499f124553eaafc6773cff15df8",
+    "rust-native.stdout.jsonl": "cc1e1b88744336ee81307a6c0768b5393ba06f2d9288f7afa16b64c149e397b9",
+    "wasm-requests.jsonl": "b1f6051e2fcaf881bdff1c01f35b5da07027b4f36676c9b61886f7e37685ca63",
+    "ordered-controls.jsonl": "eef45c4da6186e1183f2e7d6c9ee6bcaccb81209daf0552fb8b32a8147c467d5",
+    "validate.py": "dbb60b991f1b3343060d7b41458a8832f490a6db1024da22725db6b03477e9a8"
+  },
+  "validation": {
+    "rust_tests": "16 library,6 p001 shim,7 p002 shim,4 corpus tests passed",
+    "fmt": "passed",
+    "clippy": "scoped --all-targets -D warnings passed",
+    "msrv": "1.85.0 scoped core+shim check passed",
+    "generator": "10291cases/31controls check passed",
+    "source_audit": "5tests passed",
+    "controls_script": "31controls+31 immediate followups passed in both genuine C++ and Rust; separate baseline",
+    "wasm": "10369 import-free replies exact; Rust1.99.1 Node22.22.1/V8 12.4.254.21-node.35",
+    "ctest": "historical30/30 before correction, not rerun; compiled C++ unchanged",
+    "qualification": "diagnostic only; target GCC13.3/glibc2.39/wx3.2.4 and independent corrected review pending",
+    "live_filters": "all47 passed",
+    "unit_accounting": "passed",
+    "actionlint": "1.7.12 source workflow passed"
+  }
+}

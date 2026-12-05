@@ -13,6 +13,8 @@ publish.workspace = true
 portable = false
 
 [dependencies]
+kicad-math = { path = "../kicad-math" }
+kicad-gal = { path = "../kicad-gal" }
 kicad-properties = { path = "../kicad-properties" }
 kicad-difftest = { path = "../kicad-difftest" }
 serde_json.workspace = true
@@ -22,4 +24,8 @@ live-wasm = []
 
 [[example]]
 name = "corpus_parity"
+required-features = ["live-wasm"]
+
+[[example]]
+name = "source_corpus_parity"
 required-features = ["live-wasm"]

@@ -1,0 +1,48 @@
+{
+  "baseline_probe_requests": 5758,
+  "bootstrap_compared": 8,
+  "caller_p001": {
+    "cases": 2136,
+    "compared": 1901,
+    "deferred": 235,
+    "failures": 0
+  },
+  "caller_p002": {
+    "cases": 3021,
+    "compared": 2235,
+    "deferred": 786,
+    "failures": 0
+  },
+  "compared": 9903,
+  "controls_passed": [
+    22,
+    388,
+    172,
+    8
+  ],
+  "ctest_passed": 30,
+  "deferred": 98,
+  "failures": 0,
+  "files": {
+    "binary.sha256": "2feec0759c985d7a5255fd4d1f17f4f8a8a2154621aa890b782baaef783cb1d2",
+    "common.properties.application.ui.p002.compare.json": "182d43ccb293febffa04908ecd1d793a304efa572376aa8af354c16f244b9cd8",
+    "compile_commands.json": "2f544aa88de16a5b005cad9288b1443211e9886ed6dedede7da5e857026b12b8",
+    "final-native.log": "5ea9b240416f63b70fa6cdec63da913944e794fdb747a5cd9dcb2492edc0a861",
+    "include.properties.application.ui.p001.compare.json": "24e1a467280a3cff51ec70797733ad426781f66c805f6537a3846fbb259448dd",
+    "include.properties.application.ui.p002.compare.json": "6b07168c94466dec8b276db18fe1ceffa577be27c74fed77a35564c390d6f102",
+    "kicad-oracle": "24aa0bbc39e8ae74c59537a00fc050f439ffc130462def1e70d86f22420e2fad",
+    "oracle-dispatch-test": "ba3a2e452be26599642993397226bca9f580cda87f3c4331eff5b461715cad1d",
+    "oracle-properties-bootstrap": "ddc9e234351f208c409910e7d80788c3ef264dd8f67b5ec0224bcc17e1aaee9a",
+    "oracle-properties-probe": "d01fe921831b3141f0374a9388fc4b99df19d1631efc9b9362eb2b209db1b977",
+    "oracle-provenance.json": "b5f6a1324a58dd3dcc69663735045da5dec3b442849b92123a8f489cbe377b7b",
+    "rust-native.jsonl": "8744a5793537b1dd36be259ba17975abdfa407f15ee9b42b30fe0bf3bdda6507",
+    "source-manifest.json": "03ed717200c2338f2f76a7a33584ca9f1da3512c9349ba1ee87ec04c0fa33973",
+    "source_corpus_parity.wasm": "0a58ed5cb567fd54aa344cf30baed24d4669e5db0ec68daab021b1a7485baad6"
+  },
+  "implementation_head": "73316fc24c25a4eefbbe46579e7e7a85548657cd",
+  "implementation_tree": "8a35bdf97edefd77553d5dd78556aacd5e4ae153",
+  "leak_controls_detected": 20,
+  "qualification": "diagnostic local GCC15.2/glibc2.43/wx3.2.9; target GCC13.3/glibc2.39/wx3.2.4 pending",
+  "source_cases": 10001,
+  "wasm_replayed": 10039
+}

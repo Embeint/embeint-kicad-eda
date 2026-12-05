@@ -260,6 +260,7 @@ def check_io_base_reference(commands, link_commands, source):
 
 PROPERTIES_REFERENCE_SOURCES = (
     "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
+    "common/properties/wx_any_utils.cpp", "common/kiid.cpp",
     "common/eda_units.cpp", "common/origin_transforms.cpp",
     "common/properties/color4d_variant.cpp", "common/properties/eda_angle_variant.cpp")
 
@@ -274,6 +275,52 @@ def check_properties_reference(commands, link_commands, source):
     if not any("-o kicad-oracle" in command and "libproperties-reference.a" in command
                for command in link_commands):
         raise ValueError("Oracle does not link the actual properties-reference archive")
+
+
+def check_properties_source(commands, links, source, overlay):
+    """One genuine copy of each owned/reference dependency; source adapter precedes the new unit in BOTH drivers.
+
+    kiid.cpp supplies only the fixture's required KIID::KIID(const std::string&) closure.
+    It is a reference dependency, not an owned Rust body or replacement library symbol.
+    """
+    paths = {source / path for path in (
+        "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
+        "common/properties/wx_any_utils.cpp", "common/kiid.cpp")}
+    for path in paths:
+        entries = [c for c in commands if Path(c["file"]) == path]
+        if len(entries) != 1 or not any("CMakeFiles/properties-reference.dir/" in a
+                                       for a in entries[0]["arguments"]):
+            raise ValueError("Property source must compile once in genuine archive: " + str(path))
+    adapter = overlay / "shims/properties_source_p002.cpp"
+    for executable in ("kicad-oracle", "oracle-dispatch-test"):
+        rows = [c for c in commands if Path(c["file"]) == adapter and any(
+            "CMakeFiles/" + executable + ".dir/" in a for a in c["arguments"])]
+        if len(rows) != 1:
+            raise ValueError("Property source adapter missing/duplicated in " + executable)
+        final = [line for line in links if "-o " + executable + " " in line]
+        if len(final) != 1:
+            raise ValueError("Missing property source driver link: " + executable)
+        line = final[0]
+        token = "shims/properties_source_p002.cpp.o"
+        if line.count(token) != 1 or line.index("shims/kimath_src_shape_line_chain_p001.cpp.o") > line.index(token):
+            raise ValueError("Property source adapter must follow accepted adapters")
+        # The accepted property adapter precedes the newly integrated adapter in both drivers.
+        following = [t for t in shlex.split(line.split(token, 1)[1])
+                     if "shims/" in t and t.endswith(".cpp.o")]
+        if len(following) != 1 or not following[0].endswith("/shims/common_io_p001.cpp.o"):
+            raise ValueError("Property source adapter must precede the integrated common_io_p001.cpp adapter")
+        archives = [t for t in shlex.split(line) if t.endswith("libproperties-reference.a")]
+        # CMake's accepted transitive closure repeats this SAME archive after eda-item-reference;
+        # preserve those earlier link positions. There is one compiled body and archive identity.
+        if len(archives) != 2 or len(set(archives)) != 1:
+            raise ValueError("Property source driver must retain one genuine archive identity")
+    # An adapter defines its registration and fixture functions only; owned bodies are never
+    # pasted into it, included by it, renamed or replaced by a successful fixture operation.
+    text = adapter.read_text(encoding="utf-8-sig")
+    for symbol in ("PROPERTY_MANAGER::RegisterType(", "PROPERTY_MANAGER::Rebuild(",
+                   "STD_OPTIONAL_INT_VARIANT_DATA::Eq(", "bool KiWxAnyEquals("):
+        if symbol in text:
+            raise ValueError("Adapter replaces a genuine property body: " + symbol)
 
 
 EDA_ITEM_REFERENCE_SOURCES = ("common/eda_item.cpp",)
@@ -604,6 +651,10 @@ def audit(build, source, overlay):
     check_serializable_reference(commands, link_commands, source)
     check_kinng_reference(commands, link_commands, overlay)
     check_properties_reference(commands, link_commands, source)
+    property_dispatch_links = subprocess.check_output(
+        ["ninja", "-C", str(build), "-t", "commands", "oracle-dispatch-test"],
+        text=True).splitlines()
+    check_properties_source(commands, link_commands + property_dispatch_links, source, overlay)
     check_eda_item_reference(commands, link_commands, source)
     bootstrap_link = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "oracle-properties-bootstrap"],

@@ -224,6 +224,8 @@ target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 add_library( properties-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/properties/property_mgr.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/properties/std_optional_variants.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/properties/wx_any_utils.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/kiid.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/eda_units.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/origin_transforms.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/properties/color4d_variant.cpp"
@@ -1026,6 +1028,9 @@ target_include_directories( clipper2-include-p002-guard PRIVATE "${ORACLE_OVERLA
 target_link_libraries( clipper2-include-p002-guard PRIVATE clipper2 nlohmann_json )
 target_compile_options( clipper2-include-p002-guard PRIVATE -fsanitize=undefined
     -fsanitize=float-cast-overflow -fno-sanitize=vptr ${RECTCLIP_TRAP} -D_GLIBCXX_ASSERTIONS )
+# Keep the accepted property adapter immediately before the newly integrated adapter.
+set( PROPERTIES_SOURCE_P002_SHIM "${ORACLE_OVERLAY}/shims/properties_source_p002.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_SOURCE_P002_SHIM}" )
 # Append this adapter after every accepted adapter in both executables.
 set( COMMON_IO_P001_SHIM "${ORACLE_OVERLAY}/shims/common_io_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_IO_P001_SHIM}" )
@@ -1104,6 +1109,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
                 "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}"
+                "${PROPERTIES_SOURCE_P002_SHIM}"
+
                 "${COMMON_IO_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -1270,6 +1277,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
                 "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}"
+                "${PROPERTIES_SOURCE_P002_SHIM}"
+
                 "${COMMON_IO_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -1448,6 +1457,8 @@ if( KINNG_SOURCES )
     set_tests_properties( oracle-kinng-destructor-order PROPERTIES TIMEOUT 60 )
 endif()
 
+add_test( NAME oracle-properties-source-audit
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_source_audit.py" )
 # A liveness test in its own owned process: never dispatch a nonterminating
 # directory+ignore-whitespace request through the corpus oracle.
 add_executable( oracle-common-io-liveness test_common_io_liveness.cpp )

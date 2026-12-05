@@ -15,7 +15,7 @@ use crate::type_id::{
     global_class_name, hash_bytes, hash_code, type_hash, type_info_name, TYPE_INFO_HASH_SEED,
 };
 use crate::wx_any::WxAny;
-use crate::{literal, PropertiesError, PropertiesResult, PROPERTIES_CPP_UNIT, UNITS_PROVIDER_UNIT};
+use crate::{literal, PropertiesError, PropertiesResult, UNITS_PROVIDER_UNIT};
 
 type Recorded = Vec<WxAssert>;
 
@@ -70,9 +70,7 @@ fn instance_constructs_once_with_the_private_constructor_state() {
     assert_eq!(manager.class_count(), 0);
     assert_eq!(manager.listener_type_count(), 0);
     let cast = manager.type_cast_mut(None, 1, 2);
-    assert!(
-        matches!(cast, Err(PropertiesError::Unported { unit, .. }) if unit == PROPERTIES_CPP_UNIT)
-    );
+    assert_eq!(cast, Ok(None));
 }
 
 #[test]
@@ -84,7 +82,7 @@ fn subscription_move_clears_only_the_handle() {
     let d = PropertyListenerSubscription::new();
     assert_eq!((d.type_id(), d.handle()), (0, 0));
     let mut slot = PropertyManagerSlot::new();
-    assert!(b.destroy(slot.instance()).is_err());
+    assert!(b.destroy(slot.instance()).is_ok());
 }
 
 #[test]
@@ -194,8 +192,11 @@ fn error_formats() -> PropertiesResult<()> {
 
 #[test]
 fn optional_variant_bodies() -> PropertiesResult<()> {
-    assert!(StdOptionalIntVariantData::new().is_err());
-    assert!(StdOptionalIntVariantData::variant_data_factory(&WxAny::OptionalInt(Some(1))).is_err());
+    assert_eq!(StdOptionalIntVariantData::new()?.opt_value(), None);
+    assert_eq!(
+        StdOptionalIntVariantData::variant_data_factory(&WxAny::OptionalInt(Some(1)))?.opt_value(),
+        Some(1)
+    );
     assert!(matches!(
         StdOptionalDoubleVariantData::variant_data_factory(&WxAny::OptionalInt(Some(1))),
         Err(PropertiesError::Undefined { .. })
