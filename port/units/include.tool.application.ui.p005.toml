@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["include/tool/tool_manager.h:1:699", "include/tool/tool_menu.h:1:114", "include/tool/tools_holder.h:1:217", "include/tool/zoom_menu.h:1:48"]
 wx_class = "UI"
+
+[difftest]
+rust_package = "kicad-tool-framework-shim"
+rust_binary = "kicad-tool-framework-shim"
