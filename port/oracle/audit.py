@@ -278,7 +278,7 @@ def check_properties_reference(commands, link_commands, source):
 
 
 def check_properties_source(commands, links, source, overlay):
-    """One genuine copy of each owned/reference dependency; source adapter is last in BOTH drivers.
+    """One genuine copy of each owned/reference dependency; source adapter precedes the new unit in BOTH drivers.
 
     kiid.cpp supplies only the fixture's required KIID::KIID(const std::string&) closure.
     It is a reference dependency, not an owned Rust body or replacement library symbol.
@@ -304,8 +304,11 @@ def check_properties_source(commands, links, source, overlay):
         token = "shims/properties_source_p002.cpp.o"
         if line.count(token) != 1 or line.index("shims/kimath_src_shape_line_chain_p001.cpp.o") > line.index(token):
             raise ValueError("Property source adapter must follow accepted adapters")
-        if any("shims/" in t and t.endswith(".cpp.o") for t in line.split(token, 1)[1].split()):
-            raise ValueError("Property source adapter is not the last shim object")
+        # The accepted property adapter precedes the newly integrated adapter in both drivers.
+        following = [t for t in shlex.split(line.split(token, 1)[1])
+                     if "shims/" in t and t.endswith(".cpp.o")]
+        if len(following) != 1 or not following[0].endswith("/shims/common_io_p001.cpp.o"):
+            raise ValueError("Property source adapter must precede the integrated common_io_p001.cpp adapter")
         archives = [t for t in shlex.split(line) if t.endswith("libproperties-reference.a")]
         # CMake's accepted transitive closure repeats this SAME archive after eda-item-reference;
         # preserve those earlier link positions. There is one compiled body and archive identity.
@@ -540,6 +543,51 @@ def check_io_idf_reference(commands, link_commands, source):
         raise ValueError("Oracle must link io-idf-reference")
 
 
+COMMON_IO_WRAPPED_SYMBOLS = (
+    '_ZN18wxFFileInputStreamC1ERK8wxStringS2_', '_ZN18wxFFileInputStreamD1Ev',
+    '_ZNK18wxFFileInputStream4IsOkEv', '_ZNK13wxInputStream3EofEv',
+    '_ZNK18wxFFileInputStream9GetLengthEv', '_ZN13wxInputStream5SeekIEl10wxSeekMode',
+    '_ZN13wxInputStream4ReadEPvm', '_ZN13wxInputStream7ReadAllEPvm',
+    '_ZN17wxTextInputStream8ReadLineEv', '_ZN8wxString4TrimEb',
+)
+
+
+def check_common_io_reference(commands, links, source, overlay, build):
+    required = {source / 'common/io/csv.cpp', source / 'common/io/io_utils.cpp'}
+    for path in required:
+        entries = [e for e in commands if Path(e['file']) == path]
+        if len(entries) != 1 or not any('CMakeFiles/common-io-reference.dir/' in t for t in entries[0]['arguments']):
+            raise ValueError('CSV/I/O source must compile unchanged exactly once: ' + str(path))
+    links = links + subprocess.check_output(
+        ['ninja', '-C', str(build), '-t', 'commands', 'oracle-dispatch-test'], text=True).splitlines()
+    for command in links:
+        check_flags(shlex.split(command))
+    adapter = str(overlay / 'shims/common_io_p001.cpp')
+    for target in ('kicad-oracle', 'oracle-dispatch-test'):
+        selected = sorted(set(c for c in links if '-o ' + target + ' ' in c))
+        if len(selected) != 1 or selected[0].count('libcommon-io-reference.a') != 1:
+            raise ValueError('Missing unique genuine CSV/I/O archive link: ' + target)
+        tokens = shlex.split(selected[0])
+        objects = [t for t in tokens if '/shims/' in t and t.endswith('.o')]
+        if not objects or not objects[-1].endswith('/shims/common_io_p001.cpp.o'):
+            raise ValueError('CSV/I/O adapter must follow accepted adapters: ' + target)
+        for symbol in COMMON_IO_WRAPPED_SYMBOLS:
+            if tokens.count('-Wl,--wrap=' + symbol) != 1:
+                raise ValueError('Missing unique forwarding CSV/I/O host binding: ' + symbol)
+    if sum(e['file'] == adapter for e in commands) != 2:
+        raise ValueError('Missing CSV/I/O adapter in both executables')
+    probe = str(overlay / 'test_common_io_liveness.cpp')
+    if sum(e['file'] == probe for e in commands) != 1:
+        raise ValueError('Missing genuine source-bound CSV/I/O liveness probe')
+    probe_commands = subprocess.check_output(
+        ['ninja', '-C', str(build), '-t', 'commands', 'oracle-common-io-liveness'], text=True).splitlines()
+    for command in probe_commands:
+        check_flags(shlex.split(command))
+    if not any('-o oracle-common-io-liveness ' in c and c.count('libcommon-io-reference.a') == 1
+               for c in probe_commands):
+        raise ValueError('Liveness probe must link the genuine CSV/I/O archive')
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -567,7 +615,7 @@ def audit(build, source, overlay):
                        "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                        "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
                        "page-info-reference", "common-gal-reference", "serializable-reference",
-                       "library-manager-reference", "io-idf-reference", "kicad-oracle"):
+                       "library-manager-reference", "io-idf-reference", "common-io-reference", "kicad-oracle"):
             if any("CMakeFiles/" + target + ".dir/" in token for token in tokens):
                 if (target == "iec60664-reference" and path != source /
                         "pcb_calculator/calculator_panels/iec60664.cpp"):
@@ -579,7 +627,7 @@ def audit(build, source, overlay):
                    "calculator-reader-reference", "kiplatform-unix-reference", "sexpr-reference",
                    "font-reference", "kiplatform-unix-ui-reference", "io-base-reference",
                    "page-info-reference", "common-gal-reference", "serializable-reference",
-                       "library-manager-reference", "io-idf-reference", "kicad-oracle"}:
+                       "library-manager-reference", "io-idf-reference", "common-io-reference", "kicad-oracle"}:
         raise ValueError("Unexpected reference target closure: " + repr(targets))
     link_commands = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "kicad-oracle"], text=True).splitlines()
@@ -618,6 +666,7 @@ def audit(build, source, overlay):
     check_common_gal_reference(commands, link_commands, source, overlay)
     stroke_params_generated = check_include_thin_p004(commands, build, source, overlay)
     check_library_manager_reference(commands, link_commands, source, overlay)
+    check_common_io_reference(commands, link_commands, source, overlay, build)
     check_io_idf_reference(commands, link_commands, source)
     overlay_files = {p.relative_to(overlay).as_posix(): sha(p) for p in sorted(overlay.rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"}

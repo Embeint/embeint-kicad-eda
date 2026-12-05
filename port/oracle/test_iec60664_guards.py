@@ -13,7 +13,8 @@ from audit import (audit, COMMON_GAL_PGM_DEFERRED, COMMON_GAL_REFERENCE_SOURCES,
                    LIBRARY_MANAGER_REFERENCE_SOURCES, LIBRARY_MANAGER_UNREACHABLE,
                    PAGE_INFO_REFERENCE_SOURCES, PROPERTIES_REFERENCE_SOURCES,
                    SERIALIZABLE_REFERENCE_SOURCES, PROPERTIES_BASELINE_TARGETS,
-                   EDA_ITEM_REFERENCE_SOURCES, IO_IDF_REFERENCE_SOURCES)
+                   EDA_ITEM_REFERENCE_SOURCES, IO_IDF_REFERENCE_SOURCES,
+                   COMMON_IO_WRAPPED_SYMBOLS)
 
 
 # The integrated oracle also compiles the resistor, reader, kiplatform Unix, sexpr, font,
@@ -35,7 +36,7 @@ OTHER_ARCHIVES = ("libresistor-reference.a", "libfmt.a", "libcalculator-reader-r
                   "libio-base-reference.a", "libproperties-reference.a",
                   "libpage-info-reference.a", "libcommon-gal-reference.a",
                   "libserializable-reference.a",
-                  "liblibrary-manager-reference.a", "libio-idf-reference.a",
+                  "liblibrary-manager-reference.a", "libio-idf-reference.a", "libcommon-io-reference.a",
                   "-Wl,--whole-archive libeda-item-reference.a -Wl,--no-whole-archive")
 
 
@@ -80,6 +81,11 @@ class CalculatorReferenceGuards(unittest.TestCase):
                      for path in LIBRARY_MANAGER_REFERENCE_SOURCES]
         compiled.append(("library-manager-reference", manager_unreachable))
         compiled += [("io-idf-reference", source / path) for path in IO_IDF_REFERENCE_SOURCES]
+        common_sources = ('common/io/csv.cpp', 'common/io/io_utils.cpp')
+        compiled += [('common-io-reference', source / path) for path in common_sources]
+        for target in ('kicad-oracle', 'oracle-dispatch-test'):
+            compiled.append((target, overlay / 'shims/common_io_p001.cpp'))
+        compiled.append(('oracle-common-io-liveness', overlay / 'test_common_io_liveness.cpp'))
         if reference:
             compiled.append(("iec60664-reference",
                              overlay / "iec60664.cpp" if substitute else source / relative))
@@ -101,14 +107,15 @@ class CalculatorReferenceGuards(unittest.TestCase):
                   + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES
                   + COMMON_GAL_REFERENCE_SOURCES + SERIALIZABLE_REFERENCE_SOURCES
                   + LIBRARY_MANAGER_REFERENCE_SOURCES
-                  + EDA_ITEM_REFERENCE_SOURCES + IO_IDF_REFERENCE_SOURCES)
+                  + EDA_ITEM_REFERENCE_SOURCES + IO_IDF_REFERENCE_SOURCES + common_sources)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
         link = ("g++ -fno-fast-math -ffp-contract=off shims/kimath_src_shape_line_chain_p001.cpp.o "
                 "shims/properties_source_p002.cpp.o -o kicad-oracle libkimath.a libproperties-reference.a")
         if archive:
             link += " libiec60664-reference.a"
-        link += " " + " ".join(OTHER_ARCHIVES)
+        link += " CMakeFiles/kicad-oracle.dir/shims/common_io_p001.cpp.o " + " ".join(OTHER_ARCHIVES)
+        link += ' ' + ' '.join('-Wl,--wrap=' + symbol for symbol in COMMON_IO_WRAPPED_SYMBOLS)
 
         bootstrap = ("g++ -fno-fast-math -ffp-contract=off -o oracle-properties-bootstrap "
                      " libproperties-reference.a libkimath.a")
@@ -116,10 +123,12 @@ class CalculatorReferenceGuards(unittest.TestCase):
         def output(args, **_kwargs):
             if args[0] != "ninja":
                 return "test-toolchain"
-            if args[-1] == "oracle-properties-bootstrap":
+            if args[-1] == 'oracle-properties-bootstrap':
                 return bootstrap
-            if args[-1] == "oracle-dispatch-test":
-                return link.replace("-o kicad-oracle ", "-o oracle-dispatch-test ")
+            if args[-1] == 'oracle-dispatch-test':
+                return link.replace('-o kicad-oracle ', '-o oracle-dispatch-test ')
+            if args[-1] == 'oracle-common-io-liveness':
+                return 'g++ -fno-fast-math -ffp-contract=off -o oracle-common-io-liveness libcommon-io-reference.a'
             return link
 
         return build, source, overlay, manifest, output
@@ -152,7 +161,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
             build = self.run_audit(Path(directory))
             record = json.loads((build / "oracle-provenance.json").read_text(encoding="utf-8"))
             self.assertEqual(len(record["compile_commands"]),
-                             18 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
+                             23 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
                              + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES)
                              + len(PAGE_INFO_REFERENCE_SOURCES) + 1
                              + len(COMMON_GAL_REFERENCE_SOURCES)

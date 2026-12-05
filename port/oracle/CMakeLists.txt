@@ -1010,7 +1010,7 @@ target_compile_options( io-idf-reference PRIVATE -ffunction-sections -fdata-sect
 # std::sort, JSON helpers) is selected ahead of an earlier adapter's. It compiles no reference
 # source: shape_line_chain.cpp is in the kimath archive.
 set( SHAPE_LINE_CHAIN_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p001.cpp" )
-list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}" "${COMMON_IO_P001_SHIM}" )
 # Preserve the accepted tool adapter before newly integrated adapters in both
 # executables. Its foreign GUI interfaces and renamed boundaries stay TU-local.
 set( TOOL_FRAMEWORK_P005_SHIM "${ORACLE_OVERLAY}/shims/tool_framework_p005.cpp" )
@@ -1028,9 +1028,29 @@ target_include_directories( clipper2-include-p002-guard PRIVATE "${ORACLE_OVERLA
 target_link_libraries( clipper2-include-p002-guard PRIVATE clipper2 nlohmann_json )
 target_compile_options( clipper2-include-p002-guard PRIVATE -fsanitize=undefined
     -fsanitize=float-cast-overflow -fno-sanitize=vptr ${RECTCLIP_TRAP} -D_GLIBCXX_ASSERTIONS )
-# Source adapter is last in both executables; do not disturb accepted weak/link bindings.
+# Keep the accepted property adapter immediately before the newly integrated adapter.
 set( PROPERTIES_SOURCE_P002_SHIM "${ORACLE_OVERLAY}/shims/properties_source_p002.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_SOURCE_P002_SHIM}" )
+# Append this adapter after every accepted adapter in both executables.
+set( COMMON_IO_P001_SHIM "${ORACLE_OVERLAY}/shims/common_io_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_IO_P001_SHIM}" )
+set_source_files_properties( "${COMMON_IO_P001_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+                             "${KICAD_REFERENCE_SOURCE}/common" )
+set( COMMON_IO_WRAPPED_SYMBOLS
+    _ZN18wxFFileInputStreamC1ERK8wxStringS2_ _ZN18wxFFileInputStreamD1Ev
+    _ZNK18wxFFileInputStream4IsOkEv _ZNK13wxInputStream3EofEv
+    _ZNK18wxFFileInputStream9GetLengthEv _ZN13wxInputStream5SeekIEl10wxSeekMode
+    _ZN13wxInputStream4ReadEPvm _ZN13wxInputStream7ReadAllEPvm
+    _ZN17wxTextInputStream8ReadLineEv _ZN8wxString4TrimEb )
+foreach( symbol IN LISTS COMMON_IO_WRAPPED_SYMBOLS )
+    list( APPEND COMMON_IO_WRAPS "-Wl,--wrap=${symbol}" )
+endforeach()
+add_library( common-io-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/io/csv.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/io/io_utils.cpp" )
+target_include_directories( common-io-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/thirdparty/rapidcsv"
+                           "${KICAD_REFERENCE_SOURCE}/libs/kimath/include" )
+
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1089,7 +1109,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
                 "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}"
-                "${PROPERTIES_SOURCE_P002_SHIM}" )
+                "${PROPERTIES_SOURCE_P002_SHIM}"
+
+                "${COMMON_IO_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -1107,10 +1129,11 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
-                       io-idf-reference
+                       io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
+target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -1182,7 +1205,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
          library-manager-reference array-options-reference
-         eda-item-reference io-idf-reference kicad-oracle
+         eda-item-reference io-idf-reference common-io-reference kicad-oracle
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1254,7 +1277,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
                 "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}"
-                "${PROPERTIES_SOURCE_P002_SHIM}" )
+                "${PROPERTIES_SOURCE_P002_SHIM}"
+
+                "${COMMON_IO_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1272,10 +1297,11 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
-                       io-idf-reference
+                       io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}" )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
+target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
 endif()
@@ -1433,3 +1459,14 @@ endif()
 
 add_test( NAME oracle-properties-source-audit
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_source_audit.py" )
+# A liveness test in its own owned process: never dispatch a nonterminating
+# directory+ignore-whitespace request through the corpus oracle.
+add_executable( oracle-common-io-liveness test_common_io_liveness.cpp )
+target_include_directories( oracle-common-io-liveness PRIVATE "${KICAD_REFERENCE_SOURCE}/common"
+    "${KICAD_REFERENCE_SOURCE}/libs/kimath/include" )
+target_link_libraries( oracle-common-io-liveness PRIVATE common-io-reference nlohmann_json ${wxWidgets_LIBRARIES} )
+add_dependencies( oracle-common-io-liveness oracle-audit )
+add_dependencies( kicad-oracle oracle-common-io-liveness )
+add_test( NAME oracle-common-io-liveness COMMAND "${Python3_EXECUTABLE}"
+    "${ORACLE_OVERLAY}/test_common_io_liveness.py" "$<TARGET_FILE:oracle-common-io-liveness>"
+    --report "${CMAKE_BINARY_DIR}/common-io-liveness.json" )
