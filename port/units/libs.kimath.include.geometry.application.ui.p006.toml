@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["libs/kimath/include/geometry/shape_rect.h:1:254", "libs/kimath/include/geometry/shape_segment.h:1:191", "libs/kimath/include/geometry/shape_simple.h:1:185"]
 wx_class = "UI"
+
+[difftest]
+rust_package = "kicad-shape-basic-shim"
+rust_binary = "kicad-shape-basic-shim"
