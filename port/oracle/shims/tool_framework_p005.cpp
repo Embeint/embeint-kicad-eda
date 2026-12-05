@@ -275,6 +275,7 @@ ACCESS_MEMBER( EventPass, TOOL_EVENT, bool, m_passEvent )
 ACCESS_MEMBER( EventPosition, TOOL_EVENT, bool, m_hasPosition )
 ACCESS_MEMBER( EventForce, TOOL_EVENT, bool, m_forceImmediate )
 ACCESS_MEMBER( EventReactivate, TOOL_EVENT, bool, m_reactivate )
+ACCESS_MEMBER( EventCommand, TOOL_EVENT, std::string, m_commandStr )
 class TOOL_A : public TOOL_BASE
 {
 public:
@@ -284,7 +285,14 @@ public:
     }
     void Reset( RESET_REASON ) override {}
 };
-class TOOL_B : public TOOL_BASE
+class OTHER_BASE
+{
+public:
+    virtual ~OTHER_BASE() = default;
+};
+// The TOOL_BASE subobject is secondary, so the genuine static downcast must
+// adjust the pointer. No reinterpret cast stands in for that header body.
+class TOOL_B : public OTHER_BASE, public TOOL_BASE
 {
 public:
     TOOL_B() :
@@ -317,6 +325,12 @@ struct TOOL_OBJECTS
             if( Pointer( i ) == p )
                 return i;
         throw std::logic_error( "unknown tool identity" );
+    }
+    template <typename T>
+    int DerivedId( T* p )
+    {
+        int id = Id( p );
+        return p && static_cast<void*>( p ) != static_cast<void*>( static_cast<TOOL_BASE*>( p ) ) ? id + 64 : id;
     }
 };
 JSON Environment( TOOL_MANAGER& m )
@@ -430,7 +444,8 @@ JSON ManagerFixture( const JSON& v )
             int  id = it == ( m.*Get( Types{} ) ).end() ? 0 : tools.Id( it->second );
             if( id && ( ( key == 1 && id % 2 == 0 ) || ( key == 2 && id % 2 == 1 ) ) )
                 Fail( "undefined: invalid TOOL_BASE static downcast" );
-            results.push_back( key == 1 ? tools.Id( m.GetTool<TOOL_A>() ) : tools.Id( m.GetTool<TOOL_B>() ) );
+            results.push_back( key == 1 ? tools.DerivedId( m.GetTool<TOOL_A>() )
+                                        : tools.DerivedId( m.GetTool<TOOL_B>() ) );
         }
         else if( op == "menu" )
         {
@@ -650,7 +665,9 @@ JSON Actions( const JSON& v, bool diagnostic )
 JSON EventData( const TOOL_EVENT& event )
 {
     const auto& payload = ki::any_cast<const EVENT_PAYLOAD&>( event.*Get( EventParam{} ) );
-    return { { "command", event.getCommandStr() }, { "commit", Id( event.Commit() ) }, { "parameter", payload.value } };
+    return { { "command", event.*Get( EventCommand{} ) },
+             { "commit", Id( event.Commit() ) },
+             { "parameter", payload.value } };
 }
 JSON PusherBody( const JSON& v, TOOL_EVENT& event, HOLDER& holder )
 {

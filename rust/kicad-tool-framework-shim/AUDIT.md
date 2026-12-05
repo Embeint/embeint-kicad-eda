@@ -40,7 +40,7 @@ inventory is retained; the raw pinned body is the behavior contract.
 | GetCurrentToolId | empty→-1, otherwise **front**, irrespective of registration | empty/nonempty/multiple/negative/absent IDs | none |
 | GetCurrentTool | calls `FindTool(GetCurrentToolId())`, including -1 | production deferral for empty/nonempty active stacks | `TOOL_MANAGER::FindTool(int)`, common.tool.application.ui.p008 |
 | GetCurrentToolState | id-index lookup using current ID; returns mapped value or null | an index entry for -1 is returned even with no active tools; null mapped values retained | no dereference of TOOL_STATE |
-| GetTool<T> | lookup by **pointer identity** of `typeid(T).name()`, static downcast if present; null otherwise | real TOOL_BASE-derived A/B fixtures; a separate string with identical A name does not match; invalid non-null static downcast refused before execution | host supplies RTTI pointer identity and valid derived-object relation; no name hashing/string substitution |
+| GetTool<T> | lookup by **pointer identity** of `typeid(T).name()`, static downcast if present; null otherwise | real TOOL_BASE-derived A/B fixtures (B has a secondary TOOL_BASE subobject and an adjusted derived-pointer identity); a separate string with identical A name does not match; invalid non-null static downcast refused before execution | host supplies RTTI pointer identity, the adjusted derived-pointer identity and valid derived-object relation; no name hashing/string substitution |
 | Tools | fallible copy of registration-order vector | duplicate/null pointers, caller mutation of returned copy leaves original intact | allocation refusal is typed |
 | isRegistered | pointer membership in tool-state map | null key, distinct keys, absent keys; independent of active list | none |
 | IsContextMenuActive | direct flag | true/false fixtures | none |
@@ -80,7 +80,7 @@ By-value arguments represent an already constructed C++ function parameter.
 the moved-from cast temporary dies before dispatch, the contained object dies
 after dispatch even on a throwing callee, and the by-value argument dies last.
 Explicit reference T keeps the reference cast and any copies directly; the
-caller owns the referenced object's lifetime. The default wrappers construct
+caller owns the referenced object's lifetime. Host exception type and complete `what` text are retained through the accepted `Thrown` value. The default wrappers construct
 an empty any, retaining its absence rather than injecting an action's default
 parameter. Numeric/pointer payloads preserve their concrete type.
 
@@ -122,7 +122,7 @@ qualify doRunAction, TOOL_EVENT::init, PushTool, PopTool or native constructors.
 No golden is created. Compile-time ill-formed controls carry `ill-formed:`;
 runtime UB guards carry `undefined:`. Neither is silently counted as a native
 successful operation. Every native control is followed by a successful state
-fixture on the same process. The generator uses a fixed 32-bit LCG and literal
+fixture on the same process. Fixture arrays/step sequences are bounded to 64, strings to 128 bytes, and the identity table to 64 live base-tool objects; these are harness resource bounds, not C++ UB rules. Secondary-base casts return separate derived-pointer identities. The generator uses a fixed 32-bit LCG and literal
 IEEE words, never host libm.
 
 ## Accepted callers and co-ports

@@ -27,7 +27,7 @@ pub const EVENT_SOURCE_UNIT: &str = "common.tool.application.ui.p007";
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Pointer(pub u64);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     Unported {
         upstream: &'static str,
@@ -36,7 +36,7 @@ pub enum Error {
     Undefined(&'static str),
     Resource(&'static str),
     /// A portable host exception. The static tag identifies the host's exception type.
-    Thrown(&'static str),
+    Thrown(kicad_include_pure::ki_any::Thrown),
     /// A throwing noexcept operation, including a destructor during unwinding.
     Terminate,
     /// A C++ overload rejected by enable_if; this is a compile-time diagnostic, not UB.
