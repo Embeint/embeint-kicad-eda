@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["include/preview_items/arc_geom_manager.h:1:233", "include/preview_items/bezier_geom_manager.h:1:98", "include/preview_items/centreline_rect_item.h:1:70", "include/preview_items/draw_context.h:1:146", "include/preview_items/ellipse_geom_manager.h:1:110", "include/preview_items/item_drawing_utils.h:1:55", "include/preview_items/polygon_geom_manager.h:1:204", "include/preview_items/polygon_item.h:1:89", "include/preview_items/preview_utils.h:1:86", "include/preview_items/two_point_geom_manager.h:1:104"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-preview-items-shim"
+rust_binary = "kicad-preview-items-shim"
