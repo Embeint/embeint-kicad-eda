@@ -27,7 +27,11 @@ def select(root, changed, branch, manual=False):
                                             files, packages, units)
         if errors:
             raise ValueError(f'{name}: {errors}')
-        patterns += entry['extra_paths'] + list(COMMON) + [entry['original_workflow']]
+        patterns += entry['extra_paths'] + list(COMMON)
+        # A newly ported unit has no pre-batch workflow. Migration identities
+        # remain inputs for the members that actually have that history.
+        if 'original_workflow' in entry:
+            patterns.append(entry['original_workflow'])
         admitted = any(triggers.matches(pattern, branch) for pattern in entry['branches'])
         selected[name] = manual or (admitted and any(triggers.matches(pattern, path)
                                                    for pattern in patterns for path in changed))
