@@ -165,3 +165,6 @@ oracle/fixtures/shape-poly-set-headers-controls.jsonl text eol=lf
 
 # The property source generator compares exact LF bytes on every host.
 cases/common.properties.application.ui.p002.jsonl text eol=lf
+
+# The CSV/I/O generator compares exact LF bytes on every host.
+cases/common.io.application.ui.p001.jsonl text eol=lf
