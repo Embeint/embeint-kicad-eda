@@ -65,7 +65,6 @@ on:
       - rust/Cargo.lock
       - rust/vendor/**
       - port/AGENTS.md
-      - port/cases/common.io.application.ui.p001.jsonl
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/install_oracle_runtime.sh
@@ -130,6 +129,8 @@ on:
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
       - port/oracle/shims/color4d_p001.cpp
+      - port/oracle/shims/common_io_host.h
+      - port/oracle/shims/common_io_p001.cpp
       - port/oracle/shims/gal_pure_p001.cpp
       - port/oracle/shims/geometry_headers.cpp
       - port/oracle/shims/grid_geometry_p001.cpp
@@ -167,6 +168,10 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.io.application.ui.p001.jsonl
+      - port/goldens/common.io.application.ui.p001.jsonl
+      - port/goldens/evidence/common.io.application.ui.p001*
+      - port/units/common.io.application.ui.p001.toml
       - port/cases/include.api.application.pure.p001.jsonl
       - port/goldens/include.api.application.pure.p001.jsonl
       - port/goldens/evidence/include.api.application.pure.p001*

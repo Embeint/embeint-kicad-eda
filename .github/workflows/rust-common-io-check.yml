@@ -71,6 +71,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/common-io-native"
           python3 rust/kicad-common-io-shim/compare_live.py \
+            --unit common.io.application.ui.p001 \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-io-shim" \
             --out "$out/comparison"
           if [ -f "$out/shared-payload/ctest.log" ]; then

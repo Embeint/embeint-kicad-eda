@@ -29,6 +29,8 @@ def execute(binary,requests):
     return out,run.stderr
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--unit',choices=[UNIT],default=UNIT,
+                   help='explicit owning unit for workflow admission and replay')
     p.add_argument('--oracle',required=True)
     p.add_argument('--rust',required=True)
     p.add_argument('--out',required=True,type=Path)

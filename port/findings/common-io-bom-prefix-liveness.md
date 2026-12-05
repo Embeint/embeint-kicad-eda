@@ -65,3 +65,11 @@ The prior implementation and independent-review evidence remains untouched.
 Reference defect details are in `port/upstream-issues/common-io-prefix-bom-loop.md`;
 no upstream submission was made. This guard family is deliberately precise and
 does not prove liveness for every possible malformed byte string.
+
+Accepted CI infrastructure was merged from `rust` at
+`00d721e0b2e5feb2a8dd6133785c1906219f3d70`. The actual new-member derivation
+then exposed that this reusable job did not name its unit in the job text.
+The job now supplies the explicit, validated owning-unit argument to the same
+full replay driver. Derived filters include the unit, adapter, corpus and
+controls; 12 planner, 14 transport and 16 trigger tests pass. No predecessor
+workflow was invented and no shared planner rule was changed.
