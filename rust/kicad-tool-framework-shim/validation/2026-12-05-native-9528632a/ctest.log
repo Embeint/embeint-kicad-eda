@@ -1,0 +1,67 @@
+Test project /home/karlvonrichter/kicad-port-tool-framework-20261205/oracle-build
+      Start  1: oracle-protocol
+ 1/31 Test  #1: oracle-protocol ...............................   Passed    0.14 sec
+      Start  2: oracle-build-guards
+ 2/31 Test  #2: oracle-build-guards ...........................   Passed    0.15 sec
+      Start  3: oracle-iec60664-build-guards
+ 3/31 Test  #3: oracle-iec60664-build-guards ..................   Passed    0.14 sec
+      Start  4: oracle-dispatch
+ 4/31 Test  #4: oracle-dispatch ...............................   Passed    0.03 sec
+      Start  5: oracle-tool-framework-instantiations
+ 5/31 Test  #5: oracle-tool-framework-instantiations ..........   Passed   69.25 sec
+      Start  6: oracle-tool-framework-child
+ 6/31 Test  #6: oracle-tool-framework-child ...................   Passed    0.06 sec
+      Start  7: oracle-md5-inputs
+ 7/31 Test  #7: oracle-md5-inputs .............................   Passed    0.06 sec
+      Start  8: oracle-iec60664-inputs
+ 8/31 Test  #8: oracle-iec60664-inputs ........................   Passed    0.13 sec
+      Start  9: oracle-resistor-inputs
+ 9/31 Test  #9: oracle-resistor-inputs ........................   Passed    0.05 sec
+      Start 10: oracle-resistor-private-keys
+10/31 Test #10: oracle-resistor-private-keys ..................   Passed    0.12 sec
+      Start 11: oracle-properties-bootstrap
+11/31 Test #11: oracle-properties-bootstrap ...................   Passed    0.12 sec
+      Start 12: oracle-properties-baseline
+12/31 Test #12: oracle-properties-baseline ....................   Passed    1.09 sec
+      Start 13: oracle-vector-inputs
+13/31 Test #13: oracle-vector-inputs ..........................   Passed    0.08 sec
+      Start 14: oracle-math-util-inputs
+14/31 Test #14: oracle-math-util-inputs .......................   Passed    0.08 sec
+      Start 15: oracle-core-p001-inputs
+15/31 Test #15: oracle-core-p001-inputs .......................   Passed    0.13 sec
+      Start 16: oracle-core-include-p001-inputs
+16/31 Test #16: oracle-core-include-p001-inputs ...............   Passed    0.06 sec
+      Start 17: oracle-vector2wx-inputs
+17/31 Test #17: oracle-vector2wx-inputs .......................   Passed    0.06 sec
+      Start 18: oracle-kiplatform-policy-inputs
+18/31 Test #18: oracle-kiplatform-policy-inputs ...............   Passed    0.05 sec
+      Start 19: oracle-kiplatform-unix-p001-inputs
+19/31 Test #19: oracle-kiplatform-unix-p001-inputs ............   Passed    0.07 sec
+      Start 20: oracle-kiplatform-include-p001-inputs
+20/31 Test #20: oracle-kiplatform-include-p001-inputs .........   Passed    0.07 sec
+      Start 21: oracle-kiplatform-unix-ui-p001-inputs
+21/31 Test #21: oracle-kiplatform-unix-ui-p001-inputs .........   Passed    0.06 sec
+      Start 22: oracle-kiplatform-unix-ui-p001-unarmed
+22/31 Test #22: oracle-kiplatform-unix-ui-p001-unarmed ........   Passed    0.03 sec
+      Start 23: oracle-kiplatform-unix-ui-p001-forwarding
+23/31 Test #23: oracle-kiplatform-unix-ui-p001-forwarding .....   Passed    0.21 sec
+      Start 24: oracle-kiplatform-os-common-ui-p001-inputs
+24/31 Test #24: oracle-kiplatform-os-common-ui-p001-inputs ....   Passed    0.12 sec
+      Start 25: oracle-kiplatform-printing-p001-inputs
+25/31 Test #25: oracle-kiplatform-printing-p001-inputs ........   Passed    0.05 sec
+      Start 26: oracle-kiplatform-policy-header-p001-inputs
+26/31 Test #26: oracle-kiplatform-policy-header-p001-inputs ...   Passed    0.06 sec
+      Start 27: oracle-wx-stl-compat-inputs
+27/31 Test #27: oracle-wx-stl-compat-inputs ...................   Passed    0.40 sec
+      Start 28: oracle-kiplatform-wxgtk-p001-inputs
+28/31 Test #28: oracle-kiplatform-wxgtk-p001-inputs ...........   Passed    0.07 sec
+      Start 29: oracle-kinng-inputs
+29/31 Test #29: oracle-kinng-inputs ...........................   Passed    0.10 sec
+      Start 30: oracle-kinng-setcallback-copy
+30/31 Test #30: oracle-kinng-setcallback-copy .................   Passed    0.00 sec
+      Start 31: oracle-kinng-destructor-order
+31/31 Test #31: oracle-kinng-destructor-order .................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 31
+
+Total Test time (real) =  73.06 sec

@@ -66,6 +66,21 @@ class SelectionTest(unittest.TestCase):
                 self.assertFalse(self.select([path], branch='main')['common-io'])
                 self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
 
+    def test_tool_fixture_header_only_changes_run_live_consumer(self):
+        central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]
+        headers = ('port/oracle/shims/tool_framework_include/tool/action_menu.h',
+                   'port/oracle/shims/tool_framework_include/tool/conditional_menu.h')
+        for path in headers:
+            with self.subTest(path=path):
+                self.assertEqual({name for name, yes in self.select([path]).items() if yes},
+                                 {'tool-framework'})
+                self.assertFalse(any(self.select([path], branch='main').values()))
+                self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+                near_match = path + '.bak'
+                self.assertFalse(any(self.select([near_match]).values()))
+                self.assertFalse(any(t.matches(pattern, near_match) for pattern in patterns))
+
     def test_renamed_workflow_and_common_harness_select_required_checks(self):
         for name, entry in self.jobs.items():
             self.assertTrue(self.select([entry['workflow']])[name])

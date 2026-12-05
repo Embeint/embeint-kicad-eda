@@ -15,6 +15,7 @@ on:
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
       - rust/kicad-common/**
+      - rust/kicad-core-json/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
       - rust/kicad-ellipse-shim/**
@@ -29,6 +30,7 @@ on:
       - rust/kicad-hash/**
       - rust/kicad-include-base/**
       - rust/kicad-include-pure-p005/**
+      - rust/kicad-include-pure/**
       - rust/kicad-io-shim/**
       - rust/kicad-io/**
       - rust/kicad-kiplatform-wxgtk/**
@@ -53,6 +55,8 @@ on:
       - rust/kicad-shape-poly-set-headers-shim/**
       - rust/kicad-snap-shim/**
       - rust/kicad-snap/**
+      - rust/kicad-tool-framework-shim/**
+      - rust/kicad-tool-framework/**
       - rust/kicad-transform-shim/**
       - rust/kicad-transform-trs-shim/**
       - rust/kicad-trigo-header-shim/**
@@ -119,6 +123,7 @@ on:
       - port/oracle/fixtures/shape-line-chain-source-controls.jsonl
       - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
       - port/oracle/fixtures/snap-headers-controls.jsonl
+      - port/oracle/fixtures/tool-framework-controls.jsonl
       - port/oracle/fixtures/transform-controls.jsonl
       - port/oracle/fixtures/transform-trs-controls.jsonl
       - port/oracle/fixtures/trigo-controls.jsonl
@@ -128,6 +133,7 @@ on:
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
+      - port/oracle/reference/tool_framework_calls.cpp
       - port/oracle/shims/color4d_p001.cpp
       - port/oracle/shims/common_io_host.h
       - port/oracle/shims/common_io_p001.cpp
@@ -158,6 +164,10 @@ on:
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
+      - port/oracle/shims/tool_framework_include/tool/action_menu.h
+      - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
+      - port/oracle/shims/tool_framework_names.h
+      - port/oracle/shims/tool_framework_p005.cpp
       - port/oracle/shims/transform_trs_p001.cpp
       - port/oracle/shims/trigo_header_p001.cpp
       - port/oracle/shims/trigo_source_p001.cpp
@@ -165,6 +175,8 @@ on:
       - port/oracle/shims/vector.cpp
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
+      - port/oracle/test_tool_framework_child.py
+      - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
@@ -194,6 +206,10 @@ on:
       - port/goldens/include.preview_items.application.ui.p001.jsonl
       - port/goldens/evidence/include.preview_items.application.ui.p001*
       - port/units/include.preview_items.application.ui.p001.toml
+      - port/cases/include.tool.application.ui.p005.jsonl
+      - port/goldens/include.tool.application.ui.p005.jsonl
+      - port/goldens/evidence/include.tool.application.ui.p005*
+      - port/units/include.tool.application.ui.p005.toml
       - port/cases/libs.kimath.include.application.ui.p001.jsonl
       - port/goldens/libs.kimath.include.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.include.application.ui.p001*
@@ -324,6 +340,7 @@ on:
       - .github/workflows/rust-shape-line-chain-source-check.yml
       - .github/workflows/rust-shape-poly-set-headers-check.yml
       - .github/workflows/rust-snap-headers-check.yml
+      - .github/workflows/rust-tool-framework-check.yml
       - .github/workflows/rust-transform-check.yml
       - .github/workflows/rust-transform-trs-check.yml
       - .github/workflows/rust-trigo-check.yml
@@ -620,6 +637,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['util-box']
     uses: ./.github/workflows/rust-util-box-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  tool-framework:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['tool-framework']
+    uses: ./.github/workflows/rust-tool-framework-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

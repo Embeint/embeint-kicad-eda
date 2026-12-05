@@ -1,0 +1,1776 @@
+{
+  "unit": "include.tool.application.ui.p005",
+  "status": "partial",
+  "action": "compare",
+  "mode": "partial",
+  "cases": 413,
+  "compared": 388,
+  "deferred": 25,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "outcomes": [
+    {
+      "case": "manager-state-000",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-001",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-002",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-003",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-004",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-005",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-006",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-007",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-008",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-009",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-010",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-011",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-012",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-013",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-014",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-015",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-016",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-017",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-018",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-019",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-020",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-021",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-022",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-023",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-024",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-025",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-026",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-027",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-028",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-029",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-030",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-031",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-032",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-033",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-034",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-035",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-036",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-037",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-038",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-039",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-040",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-041",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-042",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-043",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-044",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-045",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-046",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-047",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-048",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-049",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-050",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-051",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-052",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-053",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-054",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-055",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-056",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-057",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-058",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-059",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-060",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-061",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-062",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-063",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-064",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-065",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-066",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-067",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-068",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-069",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-070",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-071",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-072",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-073",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-074",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-075",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-076",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-077",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-078",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-079",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-080",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-081",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-082",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-083",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-084",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-085",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-086",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-087",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-088",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-089",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-090",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-091",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-092",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-093",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-094",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-095",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-096",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-097",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-098",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-099",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-100",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-101",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-102",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-103",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-104",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-105",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-106",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-107",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-108",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-109",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-110",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-111",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-112",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-113",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-114",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-115",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-116",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-117",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-118",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-119",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-120",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-121",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-122",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-123",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-124",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-125",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-126",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-127",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-128",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-129",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-130",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-131",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-132",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-133",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-134",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-135",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-136",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-137",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-138",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-139",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-140",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-141",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-142",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-143",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-144",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-145",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-146",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-147",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-148",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-149",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-150",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-151",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-152",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-153",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-154",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-155",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-156",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-157",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-158",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-159",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-160",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-161",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-162",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-163",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-164",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-165",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-166",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-167",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-168",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-169",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-170",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-171",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-172",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-173",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-174",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-175",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-176",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-177",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-178",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-179",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-180",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-181",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-182",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-183",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-184",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-185",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-186",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-187",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-188",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-189",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-190",
+      "outcome": "compared"
+    },
+    {
+      "case": "manager-state-191",
+      "outcome": "compared"
+    },
+    {
+      "case": "current-tool-deferral-192",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::FindTool(int)",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"current-tool-deferral-192\",\"result\":{\"deferred\":{\"args\":{\"id\":-1},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"current-tool-deferral-192\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "current-tool-deferral-193",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::FindTool(int)",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"current-tool-deferral-193\",\"result\":{\"deferred\":{\"args\":{\"id\":-1},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"current-tool-deferral-193\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "current-tool-deferral-194",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::FindTool(int)",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"current-tool-deferral-194\",\"result\":{\"deferred\":{\"args\":{\"id\":7},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"current-tool-deferral-194\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "current-tool-deferral-195",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::FindTool(int)",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"current-tool-deferral-195\",\"result\":{\"deferred\":{\"args\":{\"id\":7},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"current-tool-deferral-195\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::FindTool(int)\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "holder-0196",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0197",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0198",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0199",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0200",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0201",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0202",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0203",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0204",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0205",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0206",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0207",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0208",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0209",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0210",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0211",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0212",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0213",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0214",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0215",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0216",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0217",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0218",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0219",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0220",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0221",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0222",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0223",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0224",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0225",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0226",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0227",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0228",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0229",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0230",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0231",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0232",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0233",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0234",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0235",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0236",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0237",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0238",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0239",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0240",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0241",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0242",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0243",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0244",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0245",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0246",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0247",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0248",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0249",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0250",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0251",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0252",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0253",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0254",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0255",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0256",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0257",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0258",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0259",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0260",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0261",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0262",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0263",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0264",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0265",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0266",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0267",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0268",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0269",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0270",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0271",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0272",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0273",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0274",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0275",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0276",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0277",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0278",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0279",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0280",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0281",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0282",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0283",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0284",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0285",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0286",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0287",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0288",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0289",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0290",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0291",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0292",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0293",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0294",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0295",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0296",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0297",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0298",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0299",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0300",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0301",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0302",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0303",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0304",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0305",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0306",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0307",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0308",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0309",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0310",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0311",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0312",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0313",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0314",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0315",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0316",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0317",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0318",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0319",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0320",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0321",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0322",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0323",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0324",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0325",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0326",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0327",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0328",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0329",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0330",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0331",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0332",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0333",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0334",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0335",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0336",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0337",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0338",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0339",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0340",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0341",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0342",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0343",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0344",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0345",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0346",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0347",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0348",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0349",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0350",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0351",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0352",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0353",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0354",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0355",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0356",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0357",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0358",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0359",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0360",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0361",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0362",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0363",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0364",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0365",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0366",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0367",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0368",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0369",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0370",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0371",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0372",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0373",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0374",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0375",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0376",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0377",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0378",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0379",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0380",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0381",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0382",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0383",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0384",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0385",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0386",
+      "outcome": "compared"
+    },
+    {
+      "case": "holder-0387",
+      "outcome": "compared"
+    },
+    {
+      "case": "submenus-388",
+      "outcome": "compared"
+    },
+    {
+      "case": "submenus-389",
+      "outcome": "compared"
+    },
+    {
+      "case": "submenus-390",
+      "outcome": "compared"
+    },
+    {
+      "case": "submenus-391",
+      "outcome": "compared"
+    },
+    {
+      "case": "construct-TOOL_MANAGER",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::TOOL_MANAGER",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"construct-TOOL_MANAGER\",\"result\":{\"deferred\":{\"args\":{\"class\":\"TOOL_MANAGER\"},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::TOOL_MANAGER\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"no constructor qualification\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"construct-TOOL_MANAGER\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::TOOL_MANAGER\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "construct-TOOLS_HOLDER",
+      "outcome": "deferred",
+      "upstream": "TOOLS_HOLDER::TOOLS_HOLDER",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"construct-TOOLS_HOLDER\",\"result\":{\"deferred\":{\"args\":{\"class\":\"TOOLS_HOLDER\"},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOLS_HOLDER::TOOLS_HOLDER\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"no constructor qualification\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"construct-TOOLS_HOLDER\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOLS_HOLDER::TOOLS_HOLDER\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "construct-TOOL_MENU",
+      "outcome": "deferred",
+      "upstream": "TOOL_MENU::TOOL_MENU",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"construct-TOOL_MENU\",\"result\":{\"deferred\":{\"args\":{\"class\":\"TOOL_MENU\"},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MENU::TOOL_MENU\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"no constructor qualification\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"construct-TOOL_MENU\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MENU::TOOL_MENU\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "construct-ZOOM_MENU",
+      "outcome": "deferred",
+      "upstream": "ZOOM_MENU::ZOOM_MENU",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"construct-ZOOM_MENU\",\"result\":{\"deferred\":{\"args\":{\"class\":\"ZOOM_MENU\"},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"no constructor qualification\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"construct-ZOOM_MENU\",\"error\":{\"kind\":\"unported\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "construct-TOOL_EVENT",
+      "outcome": "deferred",
+      "upstream": "TOOL_EVENT::init",
+      "unit": "common.tool.application.ui.p007",
+      "oracle": "{\"case\":\"construct-TOOL_EVENT\",\"result\":{\"deferred\":{\"args\":{\"class\":\"TOOL_EVENT\"},\"instrumentation_unwind_events\":[],\"prefix_events\":[],\"unit\":\"common.tool.application.ui.p007\",\"upstream\":\"TOOL_EVENT::init\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"no constructor qualification\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"construct-TOOL_EVENT\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_EVENT::init\",\"unit\":\"common.tool.application.ui.p007\"}}"
+    },
+    {
+      "case": "forward-empty-run_name",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-empty-run_name\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":true,\"target\":[\"name\",\"fixture.action\"],\"type\":\"v\",\"value\":null},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"name\",\"fixture.action\"],true,\"v\",null,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-empty-run_name\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-int-run_name",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-int-run_name\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":true,\"target\":[\"name\",\"fixture.action\"],\"type\":\"i\",\"value\":31},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"name\",\"fixture.action\"],true,\"i\",31,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-int-run_name\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-empty-post_name",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-empty-post_name\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":false,\"target\":[\"name\",\"fixture.action\"],\"type\":\"v\",\"value\":null},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"name\",\"fixture.action\"],false,\"v\",null,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-empty-post_name\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-int-post_name",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-int-post_name\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":false,\"target\":[\"name\",\"fixture.action\"],\"type\":\"i\",\"value\":31},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"name\",\"fixture.action\"],false,\"i\",31,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-int-post_name\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-empty-run_action",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-empty-run_action\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":true,\"target\":[\"action\",7],\"type\":\"v\",\"value\":null},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],true,\"v\",null,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-empty-run_action\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-int-run_action",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-int-run_action\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":true,\"target\":[\"action\",7],\"type\":\"i\",\"value\":31},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],true,\"i\",31,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-int-run_action\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-empty-post_action",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-empty-post_action\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":false,\"target\":[\"action\",7],\"type\":\"v\",\"value\":null},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],false,\"v\",null,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-empty-post_action\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-int-post_action",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-int-post_action\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":0,\"now\":false,\"target\":[\"action\",7],\"type\":\"i\",\"value\":31},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],false,\"i\",31,0,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-int-post_action\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-empty-sync",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-empty-sync\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":9,\"now\":true,\"target\":[\"action\",7],\"type\":\"v\",\"value\":null},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],true,\"v\",null,9,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-empty-sync\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-int-sync",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-int-sync\",\"result\":{\"deferred\":{\"args\":{\"api\":false,\"commit\":9,\"now\":true,\"target\":[\"action\",7],\"type\":\"i\",\"value\":31},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],true,\"i\",31,9,false]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-int-sync\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-empty-api",
+      "outcome": "deferred",
+      "upstream": "TOOL_MANAGER::doRunAction",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"forward-empty-api\",\"result\":{\"deferred\":{\"args\":{\"api\":true,\"commit\":9,\"now\":false,\"target\":[\"action\",7],\"type\":\"v\",\"value\":null},\"instrumentation_unwind_events\":[],\"prefix_events\":[[\"dispatch\",[\"action\",7],false,\"v\",null,9,true]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOL_MANAGER::doRunAction\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-empty-api\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_MANAGER::doRunAction\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "pusher-push-deferral",
+      "outcome": "deferred",
+      "upstream": "TOOLS_HOLDER::PushTool",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"pusher-push-deferral\",\"result\":{\"deferred\":{\"args\":{\"event\":{\"command\":\"fixture.tool\",\"commit\":7,\"parameter\":-13}},\"instrumentation_unwind_events\":[[\"destroy_event\",{\"command\":\"fixture.tool\",\"commit\":7,\"parameter\":-13}]],\"prefix_events\":[[\"copy_event\",{\"command\":\"fixture.tool\",\"commit\":7,\"parameter\":-13}],[\"push\",{\"command\":\"fixture.tool\",\"commit\":7,\"parameter\":-13}]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"TOOLS_HOLDER::PushTool\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"pusher-push-deferral\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOLS_HOLDER::PushTool\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "zoom-constructor-deferral-0",
+      "outcome": "deferred",
+      "upstream": "ZOOM_MENU::ZOOM_MENU",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"zoom-constructor-deferral-0\",\"result\":{\"deferred\":{\"args\":{\"parent\":0},\"instrumentation_unwind_events\":[[\"release_failed\"]],\"prefix_events\":[[\"allocate\"],[\"construct_zoom\",0]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"zoom-constructor-deferral-0\",\"error\":{\"kind\":\"unported\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "zoom-constructor-deferral-1",
+      "outcome": "deferred",
+      "upstream": "ZOOM_MENU::ZOOM_MENU",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"zoom-constructor-deferral-1\",\"result\":{\"deferred\":{\"args\":{\"parent\":1},\"instrumentation_unwind_events\":[[\"release_failed\"]],\"prefix_events\":[[\"allocate\"],[\"construct_zoom\",1]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"zoom-constructor-deferral-1\",\"error\":{\"kind\":\"unported\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "zoom-constructor-deferral-64",
+      "outcome": "deferred",
+      "upstream": "ZOOM_MENU::ZOOM_MENU",
+      "unit": "common.tool.application.ui.p008",
+      "oracle": "{\"case\":\"zoom-constructor-deferral-64\",\"result\":{\"deferred\":{\"args\":{\"parent\":64},\"instrumentation_unwind_events\":[[\"release_failed\"]],\"prefix_events\":[[\"allocate\"],[\"construct_zoom\",64]],\"unit\":\"common.tool.application.ui.p008\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"owned header prefix only\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"zoom-constructor-deferral-64\",\"error\":{\"kind\":\"unported\",\"upstream\":\"ZOOM_MENU::ZOOM_MENU\",\"unit\":\"common.tool.application.ui.p008\"}}"
+    },
+    {
+      "case": "forward-reference-name-conversion",
+      "outcome": "deferred",
+      "upstream": "TOOL_ACTION::TOOL_ACTION(string,...)",
+      "unit": "common.tool.application.ui.p007",
+      "oracle": "{\"case\":\"forward-reference-name-conversion\",\"result\":{\"deferred\":{\"args\":{\"flags\":0,\"hotkey\":0,\"icon\":0,\"legacy\":\"\",\"name\":\"fixture.action\",\"scope\":1,\"text\":\"\",\"tooltip\":\"\"},\"instrumentation_unwind_events\":[[\"destroy\",31]],\"prefix_events\":[[\"construct\",31],[\"construct_action\",\"fixture.action\",1,0,\"\",\"\",\"\",0,0]],\"unit\":\"common.tool.application.ui.p007\",\"upstream\":\"TOOL_ACTION::TOOL_ACTION(string,...)\"},\"qualification\":\"unavailable dependency boundary\",\"reference_scope\":\"no constructor qualification\"},\"unit\":\"include.tool.application.ui.p005\"}",
+      "rust": "{\"unit\":\"include.tool.application.ui.p005\",\"case\":\"forward-reference-name-conversion\",\"error\":{\"kind\":\"unported\",\"upstream\":\"TOOL_ACTION::TOOL_ACTION(string,...)\",\"unit\":\"common.tool.application.ui.p007\"}}"
+    }
+  ],
+  "cases_sha256": "03863b15f7f00edf36bdbf6ec712720b099dbf1c06c2eb4e3c173aab7213aa1a",
+  "oracle_output_sha256": "9999714561d7ae0ecb2247cc8c64a158e776dce27838bc85df96be5052c4e42f",
+  "rust_output_sha256": "9374146484846803459cbfa4a901f1998f5602fd8db691d05f25e8940f0cdcc3",
+  "oracle_sha256": "71be798f132d6f62218d1d57509be2e7a645aa04990220f6567c28e8a467b04d",
+  "rust_sha256": "ef3ec15d7ff368382bdf516b5167d726184d6387e72c617e6d876cd91acbb03c"
+}
