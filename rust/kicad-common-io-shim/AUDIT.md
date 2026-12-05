@@ -1,0 +1,91 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# common.io.application.ui.p001
+
+All seven owned bodies are implemented against KiCad pin
+`4cf939778df04d2b747bb2c4714fc5014a7565c7`. Topic base is accepted
+`1b978f35ff2ab348a979addeb03dfd33517fb099`; draft claim is PR #167.
+No moving-upstream source, topic imports or body stubs are used.
+
+| Owned symbol | Complete behavior and successful observation | Remaining qualification |
+| --- | --- | --- |
+| `CSV_WRITER::CSV_WRITER` | Borrow supplied output stream; comma, quote, LF and empty escape defaults. Default output observed. | Host stream implementations beyond tested profile. |
+| `WriteLine` | Original quote replacement, escape containing quotes, delimiter insertion, always quoting, empty row LF, UTF8 explicit length and one Write. Bytes, each OnSysWrite request/count, LastWrite, error and IsOk compared. | Allocation exhaustion is typed, not native bad_alloc injection. |
+| `WriteLines` | Rows in order, including empty rows; continues after short writes because WriteLine ignores stream status. Multi-row writes and reset/followup state compared. | Same host qualification as WriteLine. |
+| `AutoDecodeCSV` | Scan entire wide input for tab before locale conversion; rapidcsv document constructed before clearing existing output; first-row column count; per-row resize, truncate/pad; explicit-length FromUTF8 per cell; return based on first row. Comments, spaces, CR/CRLF, quoted LF, unbalanced/doubled quotes, NUL, locale failures, ragged rows, BOM and 64KiB parser boundary compared. | Other process locales remain host-provided. Fallible conversion tests preserve partial output/exception order. |
+| `fileStartsWithPrefix` | Open with scoped logging suppression, IsOk/Eof order, first ReadLine, Eof-before-empty while test, trim only subsequent lines, StartsWith and close. Actual files/directories/missing paths and exact stream call order compared. | Two retained directory+ignore requests are a **harness nontermination limit**, separately qualified by a bounded process. Target wx3.2.4 qualification pending. |
+| `fileHasBinaryHeader` | Signed length to u64, wrapping offset+header size, signed SeekI argument and boolean result (`-1` continues; zero returns false), zero-filled header buffer, ReadAll and equality, close. Empty headers, seek failures, directories, wrap and partial/EOF reads compared. | Host-specific seek implementations beyond target Linux profile. |
+| `fileHashMMH3` | Open without suppressing logging, construct accepted MMH3 seed `68AF835D`, 1024-byte reads, add positive LastRead chunks in order, break on zero count even without EOF, digest, host locale ToString, close; missing open returns none. Exact digests and read/EOF/status sequences compared through 65536 bytes. | No substitute hash. Multi-gigabyte wrap behavior uses accepted MMH3 but is not allocated in the corpus. |
+
+## Boundaries and supporting code
+
+`kicad_io::common_io` is no_std, forbids unsafe and inherits the crate's denied
+panic/indexing lints. Every owned input-driven allocation uses try_reserve or
+the accepted fallible WxString constructor. Arithmetic reproduces the pinned
+64-bit Linux unsigned wrap explicitly on native and wasm32. No filesystem,
+process, global mutable state or wx object exists in the portable bodies.
+
+`InputFile`, `FileHost`, `OutputStream`, and `CsvConversions` are explicit host
+services, rather than an invented unavailable unit. The file host owns closing
+the file; the writer retains a mutable stream borrow. Read/seek errors are
+stream results/state, not Rust errors; an Err indicates host/resource failure.
+The host supplies wxTextInputStream/wxConvAuto and process locale conversions.
+The accepted std::ostream abstraction is deliberately not substituted for
+wxOutputStream: it has different sentry, locale, retry and error behavior.
+
+The shim's memory host is a test implementation of these services for the
+stated profile. C++ constructs real wxFFileInputStream/wxTextInputStream on a
+new disposable filesystem fixture, and a genuine wxOutputStream subclass that
+records OnSysWrite. Ten linker wrappers forward unchanged wx service calls,
+recording only while this adapter is armed. Inactive calls reach the genuine
+wx functions. The adapter and archive follow every accepted adapter/archive in
+both executables; there is exactly one compilation of each reference source.
+
+Two additive `csv.h` inline setters are minimum co-ports needed to reach the
+owned writer configurations (`common.io.application.thin.replacement.p001` owns that header).
+The canonical shared WxString minimum co-port in kicad-map-helpers gains only
+`WxString::from_utf8_range`: it reuses the existing strict decoder with an
+explicit byte range, retaining NULs and all-or-nothing failure. Existing methods
+and the map-helper owned bodies are unchanged. The canonical type's accepted
+record is `libs.core.include.core.application.thin.replacement.p001`; this
+addition is noted in this unit's notes rather than changing another claim.
+
+`rapidcsv_compat.rs` is a focused compatibility port of rapidcsv 8.87
+ParseCsv/Trim/Unquote with exactly the reached options. It is GPL-3.0-or-later
+AND BSD-3-Clause, with the complete retained notice in
+`rust/kicad-io/src/RAPIDCSV-LICENSE.BSD3` (copied from the pin). It is not a
+new extractor unit or a claim to all rapidcsv functionality. HAS_CODECVT is
+not enabled by the pinned csv.cpp or rapidcsv CMake target, so no UTF16-file
+reopening exception branch exists in this build; there is no catch in the
+owned decoder. The parser's other allocation exceptions propagate as typed
+errors before clearing output. The qualified glibc ctype behavior is ASCII
+space at the byte-parser layer, including its negative-char compatibility.
+
+Harness bounds: at most 131072 items per JSON array, 65536 bytes per file/header,
+65536 cells+units per row-vector fixture. Writer steps and wide strings have
+the array bound. These are explicit adapter resource refusals, not a portable
+definition-domain restriction. Larger inputs remain supported through host
+services and fallible allocation subject to the accepted WxString MAX_UNITS.
+
+## Evidence and honest status
+
+Current diagnostic run: GCC 15.2.0, glibc 2.43, wxWidgets 3.2.9, strict FP
+flags. 1431 public requests, 50 refused controls and 50 successful continuations
+give **1531 exact C++/Rust replies, zero mismatches and zero deferrals**, including
+stream state and ordered events. Reply SHA256 (canonical sorted JSONL):
+`f679e900fae7acbbe8537c63033ce3b58dc8360539254c63b33fbd0bfb82759d`.
+30/30 CTests pass, including the genuine bounded liveness probe.
+
+The identical 1531 fresh C++ replies replay in import-free wasm32, checked by
+Node v22.22.1 / V8 12.4.254.21-node.35. Scoped Windows Rust tests, fmt, clippy
+with warnings denied, portable wasm compilation and Rust 1.85 all-target checks
+pass. Policy and unit-accounting checks pass. Shared trigger/planner validation
+awaits the parent's accepted infrastructure for genuinely new members.
+
+Local provenance records claim commit `2785c2b7a9` with dirty overlay export;
+source hashes bind the actual tested code. It is not clean final-head reference
+qualification. The dedicated local root and external evidence directory are
+retained for independent review. No golden is created, status remains partial.
+Hosted GCC13.3/glibc2.39/wx3.2.4 and separate review must qualify the concrete
+head, including the guard. All 39 accepted shared gates remain registered;
+this member uses the same runtime refresh, checksum/producer-attempt binding
+and attempt-qualified artifacts.

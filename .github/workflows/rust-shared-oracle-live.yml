@@ -13,6 +13,7 @@ on:
       - rust/kicad-bezier-curves-shim/**
       - rust/kicad-boost-random/**
       - rust/kicad-circle-shim/**
+      - rust/kicad-common-io-shim/**
       - rust/kicad-common/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
@@ -294,6 +295,7 @@ on:
       - .github/workflows/rust-arc-construction-check.yml
       - .github/workflows/rust-bezier-curves-check.yml
       - .github/workflows/rust-circle-check.yml
+      - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-ellipse-check.yml
       - .github/workflows/rust-font-check.yml
       - .github/workflows/rust-gal-pure-check.yml
@@ -609,6 +611,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['util-box']
     uses: ./.github/workflows/rust-util-box-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  common-io:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['common-io']
+    uses: ./.github/workflows/rust-common-io-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

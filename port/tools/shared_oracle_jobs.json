@@ -39,6 +39,13 @@
     ],
     "extra_paths": []
   },
+  "common-io": {
+    "workflow": ".github/workflows/rust-common-io-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
   "ellipse": {
     "workflow": ".github/workflows/rust-ellipse-check.yml",
     "original_workflow": ".github/workflows/rust-ellipse-live.yml",
