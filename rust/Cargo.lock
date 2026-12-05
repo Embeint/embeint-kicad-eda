@@ -1693,6 +1693,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-tool-framework"
+version = "0.1.0"
+dependencies = [
+ "kicad-include-pure",
+ "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-tool-framework-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-pure",
+ "kicad-map-helpers",
+ "kicad-math",
+ "kicad-tool-framework",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-transform-shim"
 version = "0.1.0"
 dependencies = [
