@@ -86,7 +86,7 @@ impl ToolManager {
                     .any(|y| x.name == y.name)
             })
         {
-            return Err(Error::Undefined("fixture contains duplicate map keys"));
+            return Err(Error::InvalidState("duplicate map keys"));
         }
         Ok(Self { state })
     }

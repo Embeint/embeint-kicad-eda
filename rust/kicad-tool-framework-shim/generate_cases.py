@@ -120,7 +120,7 @@ def generate():
     for field in ['registered', 'id_index', 'types']:
         s = state(); s[field] = [s[field][0], s[field][0]]
         refuse('duplicate-' + field, dict(op='manager_fixture', state=s, steps=[]),
-               'undefined: fixture contains duplicate map keys')
+               'invalid fixture: duplicate map keys')
     refuse('empty-submenu-front', dict(op='submenus_fixture', owners=[], steps=[dict(op='copy_first')]),
            'undefined: empty submenu front')
     for name in ['run_action', 'post_action']:

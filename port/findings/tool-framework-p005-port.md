@@ -34,7 +34,7 @@ termination, never silently converted into success.
 Initial Windows source/light validation ran as Codex gpt-6.1-sol high in the
 tool-prepared checkout `t3-279e3b03-404571d1054e95ab`, with rustc
 1.99.0 (`b940084d7`, x86_64-pc-windows-msvc, LLVM 23.1.1). Scoped fmt,
-clippy-Dwarnings, five tests, Rust 1.85 core check, locked metadata,
+clippy-Dwarnings, six tests, Rust 1.85 core check, locked metadata,
 deterministic generator and portable wasm compilation pass. Raw export
 verified all 1,280 source blobs. Rust replies currently report 412 public
 requests: 388 fixture results and 24 real source-owner deferrals; separately
