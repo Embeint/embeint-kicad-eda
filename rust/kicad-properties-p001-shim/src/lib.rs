@@ -250,6 +250,9 @@ impl From<PropertiesError> for Error {
     fn from(e: PropertiesError) -> Self {
         match e {
             PropertiesError::Unported { upstream, unit } => Self::Unported { upstream, unit },
+            PropertiesError::Exception { kind, message } => {
+                Self::Invalid(format!("{kind}: {message}"))
+            }
             // The classifier refuses every undefined request before it runs; one reaching here
             // is reported verbatim so that it can never pass for a reference result.
             PropertiesError::Undefined { upstream } => {

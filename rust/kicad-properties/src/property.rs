@@ -1454,22 +1454,19 @@ impl<B: KicadType, D: KicadType + DerivedFrom<B>> TypeCast<B, D> {
     }
 }
 
-// The forward declarations of property_mgr.h are these classes.
-impl<O: KicadType + 'static, T: PropertyValue, B: KicadType + 'static>
-    crate::property_mgr::PropertyBase for TypedProperty<O, T, B>
-{
-}
-impl<O: KicadType + 'static, T: PropertyValue, B: KicadType + 'static>
-    crate::property_mgr::PropertyBase for DummyProperty<O, T, B>
-{
-}
-impl<O: KicadType + 'static, T: PropertyValue, B: KicadType + 'static>
-    crate::property_mgr::PropertyBase for EnumProperty<O, T, B>
-{
-}
+// The manager uses the genuine virtual property interface above.
 impl<B: KicadType, D: KicadType + DerivedFrom<B>> crate::property_mgr::TypeCastBase
     for TypeCast<B, D>
 {
+    fn base_hash(&self) -> TypeId {
+        self.base_hash()
+    }
+    fn derived_hash(&self) -> TypeId {
+        self.derived_hash()
+    }
+    fn cast_const(&self, pointer: Option<ObjectRef>) -> PropertiesResult<Option<ObjectRef>> {
+        self.cast_const(pointer)
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

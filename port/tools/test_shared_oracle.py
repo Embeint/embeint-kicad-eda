@@ -45,6 +45,39 @@ class TransportTest(unittest.TestCase):
         for name in s.PAYLOAD:
             self.assertEqual((self.root / 'received' / name).read_bytes(), (self.payload / name).read_bytes())
 
+    def test_stages_and_installs_all_consumer_executables(self):
+        required = {'oracle-build/kicad-oracle', 'oracle-build/oracle-properties-bootstrap',
+                    'oracle-build/oracle-properties-probe'}
+        self.assertEqual(set(s.EXECUTABLES), required)
+        self.assertTrue(required <= set(s.BUILD_PAYLOAD))
+        staged = self.root / 'staged'
+        s.stage_build_payload(self.payload, staged)
+        for name in s.BUILD_PAYLOAD:
+            self.assertEqual((staged / name).read_bytes(), (self.payload / name).read_bytes())
+        work, stage = self.root / 'consumer', self.root / 'reference-stage'
+        with mock.patch.object(s, 'validate_payload', return_value={'lib': 'abc'}):
+            s.install(self.archive, self.checksum, work, stage, self.identity)
+        for name in required:
+            self.assertEqual((work / name).read_bytes(), (self.payload / name).read_bytes())
+            if os.name != 'nt':
+                self.assertTrue((work / name).stat().st_mode & 0o111)
+
+    def test_refuses_each_missing_or_altered_helper_before_installation(self):
+        original = self.archive.read_bytes()
+        for name in s.EXECUTABLES[1:]:
+            for mutation in ('missing', 'altered'):
+                self.archive.write_bytes(original)
+                if mutation == 'missing':
+                    self.rewrite(lambda entries: [(e, data) for e, data in entries if e.name != name])
+                else:
+                    self.rewrite(lambda entries: [(e, b'altered helper' if e.name == name else data)
+                                                   for e, data in entries])
+                work, stage = self.root / 'refused-consumer', self.root / 'refused-stage'
+                with self.subTest(name=name, mutation=mutation), self.assertRaises(ValueError):
+                    s.install(self.archive, self.checksum, work, stage, self.identity)
+                self.assertFalse((work / 'oracle-build').exists())
+                self.assertFalse(stage.exists())
+
     def test_refuses_wrong_commit_run_attempt_and_profile(self):
         for key, value in [('head', 'b' * 40), ('run_id', '2345'), ('attempt', '3'), ('profile', 'other')]:
             with self.subTest(key=key), self.assertRaises(ValueError):
@@ -135,7 +168,8 @@ class ProvenanceTest(unittest.TestCase):
                            'system_libc_version': 'glibc 2.39', 'wx_version': '3.2.4',
                            'compilers': {'gcc': 'gcc 13.3.0'}, 'compiler_targets': {'gcc': 'x86_64-linux-gnu'}}
         self.write('oracle-build/oracle-provenance.json', self.provenance)
-        (self.root / 'oracle-build/kicad-oracle').write_bytes(b'synthetic executable')
+        for name in s.EXECUTABLES:
+            (self.root / name).write_bytes(('synthetic executable ' + name).encode())
         (self.root / 'oracle-build/binary.sha256').write_text(s.sha(self.root / 'oracle-build/kicad-oracle'))
         for patch in (mock.patch.dict(os.environ, {'GLIBC_TUNABLES': s.TUNABLES, 'LD_LIBRARY_PATH': '', 'LD_PRELOAD': ''}),
                       mock.patch.object(s, 'git', side_effect=lambda root, *args: b'source.cpp\n' if s.KICAD_PIN in args else b'port/oracle/main.cpp\n'),
@@ -153,6 +187,28 @@ class ProvenanceTest(unittest.TestCase):
 
     def test_valid_profile(self):
         self.assertEqual(self.validate(), {'lib': 'sha'})
+
+    def test_checks_every_executable_provenance_and_runtime(self):
+        with mock.patch.object(s, 'runtime_libraries', side_effect=[
+                {'main-lib': 'main'}, {'foundation-lib': 'foundation'},
+                {'main-lib': 'main', 'probe-lib': 'probe'}]) as libraries:
+            self.assertEqual(self.validate(), {'main-lib': 'main',
+                                               'foundation-lib': 'foundation', 'probe-lib': 'probe'})
+        self.assertEqual([call.args[0].name for call in libraries.call_args_list],
+                         [Path(name).name for name in s.EXECUTABLES])
+
+    def test_refuses_each_helper_with_wrong_embedded_provenance(self):
+        for name in s.EXECUTABLES[1:]:
+            def embedded(args, **kwargs):
+                return '{}' if Path(args[0]) == self.root / name else json.dumps(self.provenance)
+            with self.subTest(name=name), mock.patch.object(s.subprocess, 'check_output', side_effect=embedded):
+                with self.assertRaisesRegex(ValueError, 'embedded'):
+                    self.validate()
+
+    def test_refuses_library_change_between_executable_checks(self):
+        with mock.patch.object(s, 'runtime_libraries', side_effect=[{'lib': 'before'}, {'lib': 'after'}]):
+            with self.assertRaisesRegex(ValueError, 'changed between'):
+                self.validate()
 
     def test_refuses_manifest_dirty_incomplete_wrong_pin_and_wrong_head(self):
         original = dict(self.manifest)

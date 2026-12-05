@@ -1,0 +1,35 @@
+{
+  "baseline_reviewed_head": "c912c3c7177ed66fe852515ee4ccf3d07da7fc3e",
+  "failed_hosted_run": 47478111436,
+  "failure": "missing oracle-properties-bootstrap after source/header comparisons and controls passed",
+  "fixed_executables": [
+    "kicad-oracle",
+    "oracle-properties-bootstrap",
+    "oracle-properties-probe"
+  ],
+  "transport_tests": {
+    "windows": 19,
+    "linux": 19
+  },
+  "planner_tests": 12,
+  "trigger_tests": 16,
+  "live_filters": 47,
+  "source_corpus": {
+    "cases": 10291,
+    "exact": 10193,
+    "deferred": 98,
+    "failures": 0,
+    "origin": "hosted run47478111436 before packaging failure"
+  },
+  "diagnostic_staging": {
+    "source_head": "73316fc24c25a4eefbbe46579e7e7a85548657cd",
+    "embedded_provenance_all_equal": true,
+    "bootstrap_cases": 8,
+    "bootstrap_controls": 8,
+    "baseline_requests": 5758,
+    "leak_controls_detected": 20,
+    "runtime": "GCC15.2/glibc2.43/wx3.2.9"
+  },
+  "native_build_or_ctest_rerun": false,
+  "qualification": "independent transport review and final-head hosted producer/consumer qualification pending"
+}

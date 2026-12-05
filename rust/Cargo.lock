@@ -1511,6 +1511,8 @@ name = "kicad-properties-shim"
 version = "0.1.0"
 dependencies = [
  "kicad-difftest",
+ "kicad-gal",
+ "kicad-math",
  "kicad-properties",
  "serde_json",
 ]
