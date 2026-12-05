@@ -11,12 +11,18 @@ import check_live_triggers as t
 import plan_shared_oracle as p
 
 ROOT = p.ROOT
+MIGRATION_SOURCE = 'a33930e49ae6a36fef36dabbed8c604c6727b67b'
+MIGRATION_REGISTRY = '1b978f35ff2ab348a979addeb03dfd33517fb099'
 
 
 class SelectionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.jobs = json.loads((ROOT / p.MANIFEST).read_text())
+        # Freeze the accepted migration membership. Omitting a historical
+        # member's original_workflow must not evade its migration regressions.
+        cls.migrated_jobs = json.loads(subprocess.check_output(
+            ['git', 'show', MIGRATION_REGISTRY + ':' + p.MANIFEST], cwd=ROOT))
         cls.context = t.context(ROOT)
         cls.derived = {}
         for name, entry in cls.jobs.items():
@@ -52,16 +58,40 @@ class SelectionTest(unittest.TestCase):
     def test_renamed_workflow_and_common_harness_select_required_checks(self):
         for name, entry in self.jobs.items():
             self.assertTrue(self.select([entry['workflow']])[name])
-            self.assertTrue(self.select([entry['original_workflow']])[name])
+            if 'original_workflow' in entry:
+                self.assertTrue(self.select([entry['original_workflow']])[name])
         self.assertTrue(all(self.select(['port/oracle/build.sh']).values()))
+
+    def test_historical_members_cannot_discard_migration_identity(self):
+        for name, historical in self.migrated_jobs.items():
+            with self.subTest(unit=name):
+                self.assertIn(name, self.jobs)
+                self.assertEqual(self.jobs[name].get('original_workflow'), historical['original_workflow'])
+
+    def test_new_member_without_migration_history_keeps_selection_and_admission(self):
+        # Reuse an actual job/derived graph as a new manifest member: only the
+        # registry fixture changes, not the dependency paths or selector logic.
+        jobs = {**self.jobs, 'new-member': {
+            key: value for key, value in self.jobs['circle'].items() if key != 'original_workflow'}}
+        original_read = Path.read_text
+        def read_text(path, *args, **kwargs):
+            return json.dumps(jobs) if path == ROOT / p.MANIFEST else original_read(path, *args, **kwargs)
+        corpus = 'port/cases/libs.kimath.src.geometry.circle.application.ui.p001.jsonl'
+        with mock.patch.object(Path, 'read_text', autospec=True, side_effect=read_text):
+            self.assertTrue(self.select([corpus])['new-member'])
+            self.assertTrue(self.select([jobs['new-member']['workflow']])['new-member'])
+            self.assertFalse(self.select(['README.md'])['new-member'])
+            self.assertFalse(self.select([corpus], branch='main')['new-member'])
+            self.assertTrue(self.select([], manual=True)['new-member'])
+            self.assertTrue(self.select(['port/tools/shared_oracle.py'])['new-member'])
 
     def test_every_original_input_is_still_selected(self):
         # Fixed accepted base, never origin/rust: this is a migration regression.
         # Git's raw blobs avoid workstation EOL projections of those workflows.
-        base = 'a33930e49ae6a36fef36dabbed8c604c6727b67b'
         files = self.context[0]
-        for name, entry in self.jobs.items():
-            original = subprocess.check_output(['git', 'show', base + ':' + entry['original_workflow']], cwd=ROOT).decode()
+        for name, historical in self.migrated_jobs.items():
+            entry = self.jobs[name]
+            original = subprocess.check_output(['git', 'show', MIGRATION_SOURCE + ':' + historical['original_workflow']], cwd=ROOT).decode()
             patterns = [path for path, _ in t.filter_block(original.splitlines(keepends=True))[2]]
             current = self.derived[entry['workflow']][0] + entry['extra_paths'] + [entry['original_workflow']]
             for path in files:
@@ -70,9 +100,9 @@ class SelectionTest(unittest.TestCase):
                         self.assertTrue(any(t.matches(pattern, path) for pattern in current))
 
     def test_existing_validation_commands_are_unchanged(self):
-        base = 'a33930e49ae6a36fef36dabbed8c604c6727b67b'
-        for name, entry in self.jobs.items():
-            old = subprocess.check_output(['git', 'show', base + ':' + entry['original_workflow']], cwd=ROOT).decode()
+        for name, historical in self.migrated_jobs.items():
+            entry = self.jobs[name]
+            old = subprocess.check_output(['git', 'show', MIGRATION_SOURCE + ':' + historical['original_workflow']], cwd=ROOT).decode()
             new = (ROOT / entry['workflow']).read_text()
             # Compare every original run block, including Rust checks, build fallback,
             # comparisons, controls and optional wasm. Added install is separate.
