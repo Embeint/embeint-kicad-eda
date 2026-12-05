@@ -68,6 +68,11 @@ lists and build/runtime settings. Its planner derives each reusable unit's
 inputs using `check_live_triggers.py`, retaining explicit extras and original
 `rust` branch admission in `port/tools/shared_oracle_jobs.json`. Only affected
 members run; changes to the common transport or planner select all members.
+New members omit `original_workflow`: that field records an actual pre-batch
+workflow only for migrated members. Migration regressions freeze the original
+membership from accepted `1b978f35ff`, so removing a historical identity cannot
+skip its original-command/input checks. New members still receive every shared
+selection, runtime, transport and artifact check.
 Local reusable calls are included in the batch's derived PR path filter. The
 global `rust-port` gate and jobs with other build profiles remain independent.
 
