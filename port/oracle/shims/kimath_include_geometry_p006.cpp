@@ -334,6 +334,7 @@ void guardBBox( const SHAPE& s, int clearance )
 
 void guardMove( const SHAPE& s, VECTOR2I vector )
 {
+    oracle::kimath_log::PAUSE pause;
     if( auto r = dynamic_cast<const SHAPE_RECT*>( &s ) )
         addI( r->GetPosition(), vector );
     else if( auto g = dynamic_cast<const SHAPE_SEGMENT*>( &s ) )
@@ -431,28 +432,31 @@ JSON apply( std::unique_ptr<SHAPE>& s, const JSON& v, bool fail )
         keys( v, { "call", "angle" }, { "center" } );
         const auto a = angle( v );
         const auto center = v.contains( "center" ) ? point( v, "center" ) : VECTOR2I();
-        if( auto r = dynamic_cast<const SHAPE_RECT*>( s.get() ) )
         {
-            const auto c2 = addI( r->GetPosition(), r->GetSize() );
-            const auto a1 = guardRotate( r->GetPosition(), center, a );
-            const auto a2 = guardRotate( c2, center, a );
-            const auto delta = subI( a2, a1 );
-            if( delta.x == INT_MIN || delta.y == INT_MIN )
-                undefined();
-        }
-        else if( auto g = dynamic_cast<const SHAPE_SEGMENT*>( s.get() ) )
-        {
-            guardRotate( g->GetStart(), center, a );
-            guardRotate( g->GetEnd(), center, a );
-        }
-        else if( auto p = dynamic_cast<const SHAPE_SIMPLE*>( s.get() ) )
-        {
-            for( auto q : p->Vertices().CPoints() )
-                guardRotate( q, center, a );
-            for( const auto& arc : p->Vertices().CArcs() )
-                guardUpdateValues( guardRotate( arc.GetP0(), center, a ),
-                                   guardRotate( arc.GetArcMid(), center, a ),
-                                   guardRotate( arc.GetP1(), center, a ) );
+            oracle::kimath_log::PAUSE pause;
+            if( auto r = dynamic_cast<const SHAPE_RECT*>( s.get() ) )
+            {
+                const auto c2 = addI( r->GetPosition(), r->GetSize() );
+                const auto a1 = guardRotate( r->GetPosition(), center, a );
+                const auto a2 = guardRotate( c2, center, a );
+                const auto delta = subI( a2, a1 );
+                if( delta.x == INT_MIN || delta.y == INT_MIN )
+                    undefined();
+            }
+            else if( auto g = dynamic_cast<const SHAPE_SEGMENT*>( s.get() ) )
+            {
+                guardRotate( g->GetStart(), center, a );
+                guardRotate( g->GetEnd(), center, a );
+            }
+            else if( auto p = dynamic_cast<const SHAPE_SIMPLE*>( s.get() ) )
+            {
+                for( auto q : p->Vertices().CPoints() )
+                    guardRotate( q, center, a );
+                for( const auto& arc : p->Vertices().CArcs() )
+                    guardUpdateValues( guardRotate( arc.GetP0(), center, a ),
+                                       guardRotate( arc.GetArcMid(), center, a ),
+                                       guardRotate( arc.GetP1(), center, a ) );
+            }
         }
         s->Rotate( a, center );
         return nullptr;
@@ -492,7 +496,10 @@ JSON apply( std::unique_ptr<SHAPE>& s, const JSON& v, bool fail )
         {
             keys( v, { "call" } );
             subI( g->GetStart(), g->GetEnd() );
-            I( int64_t( g->GetSeg().Length() ) + g->GetWidth() );
+            {
+                oracle::kimath_log::PAUSE pause;
+                I( int64_t( g->GetSeg().Length() ) + g->GetWidth() );
+            }
             return g->GetTotalLength();
         }
         if( name == "center" )

@@ -202,6 +202,16 @@ def generate():
         add(f'segment-strict-clearance-{p[1]}',segment([0,0],[10,0],1),
             [call('collide_point',point=p,clearance=1,actual=-5,location=[9,9]),
              call('collide_seg',seg={'a':p,'b':p},clearance=1,actual=-7,location=[8,8])])
+    # Defined clamping logs only the real evaluation, never a preflight walk.
+    shapes = [rect([HI, HI], [0, 0]), segment([HI, HI], [HI, HI]), simple([[HI, HI]])]
+    for kind, shape in zip(('rect', 'segment', 'simple'), shapes):
+        for bits in ('4046800000000000', '7ff0000000000000', '7ff8000000000000',
+                     '0000000000000001', '7fefffffffffffff'):
+            add(f'guard-rotation-assertions-{kind}-{bits}', shape,
+                [call('rotate', angle=bits), call('state'), call('clone')])
+    for width in (0, -1):
+        add(f'guard-length-assertions-{width}', segment([0, 0], [HI, HI], width),
+            [call('length'), call('state'), call('clone')])
     return cases, controls
 
 
