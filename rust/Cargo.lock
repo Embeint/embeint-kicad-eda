@@ -1480,8 +1480,10 @@ name = "kicad-preview-items-shim"
 version = "0.1.0"
 dependencies = [
  "kicad-difftest",
+ "kicad-gal",
  "kicad-math",
  "kicad-preview-items",
+ "kicad-view",
  "serde_json",
 ]
 

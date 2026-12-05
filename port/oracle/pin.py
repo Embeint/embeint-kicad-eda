@@ -42,7 +42,7 @@ SOURCE_PATHS = (
     "common/lseq.cpp",
     "libs/kinng/include/kinng.h", "libs/kinng/src/kinng.cpp",
     "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
-    "common/properties/wx_any_utils.cpp", "common/kiid.cpp",
+    "common/properties/wx_any_utils.cpp",
     "common/eda_units.cpp", "common/origin_transforms.cpp",
     "common/properties/color4d_variant.cpp", "common/properties/eda_angle_variant.cpp",
     "libs/kiplatform/port/wxgtk/touchpad.cpp", "libs/kiplatform/port/wxgtk/ui.cpp",
@@ -59,4 +59,8 @@ SOURCE_PATHS = (
     "common/eda_item.cpp", "common/eda_group.h",
     "common/io/idf",
     "common/array_axis.cpp", "common/array_options.cpp", "common/increment.cpp",
+    "common/preview_items/arc_geom_manager.cpp", "common/preview_items/bezier_geom_manager.cpp",
+    "common/preview_items/ellipse_geom_manager.cpp", "common/preview_items/polygon_geom_manager.cpp",
+    "common/preview_items/simple_overlay_item.cpp",
+    "common/kiid.cpp",
 )

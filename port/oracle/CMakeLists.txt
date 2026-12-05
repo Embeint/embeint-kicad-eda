@@ -1028,9 +1028,25 @@ target_include_directories( clipper2-include-p002-guard PRIVATE "${ORACLE_OVERLA
 target_link_libraries( clipper2-include-p002-guard PRIVATE clipper2 nlohmann_json )
 target_compile_options( clipper2-include-p002-guard PRIVATE -fsanitize=undefined
     -fsanitize=float-cast-overflow -fno-sanitize=vptr ${RECTCLIP_TRAP} -D_GLIBCXX_ASSERTIONS )
-# Source adapter is last in both executables; do not disturb accepted weak/link bindings.
+# Keep the accepted property adapter immediately before the newly integrated adapter.
 set( PROPERTIES_SOURCE_P002_SHIM "${ORACLE_OVERLAY}/shims/properties_source_p002.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_SOURCE_P002_SHIM}" )
+# The pure preview adapter is last in both executables; its sole new reference closure is
+# linked after every accepted archive. Native source bodies supply real vtables/constructors,
+# without duplicated references, patched headers or replacement source definitions.
+set( PREVIEW_ITEMS_PURE_P001_SHIM "${ORACLE_OVERLAY}/shims/preview_items_pure_p001.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${PREVIEW_ITEMS_PURE_P001_SHIM}" )
+add_library( preview-items-pure-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/preview_items/arc_geom_manager.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/preview_items/bezier_geom_manager.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/preview_items/ellipse_geom_manager.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/preview_items/polygon_geom_manager.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/preview_items/simple_overlay_item.cpp" )
+# The accepted properties archive owns the one genuine KIID compilation for both closures.
+target_compile_options( preview-items-pure-reference PRIVATE -ffunction-sections -fdata-sections )
+target_include_directories( preview-items-pure-reference PRIVATE
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" )
+target_link_libraries( preview-items-pure-reference PUBLIC properties-reference kimath nlohmann_json )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1089,7 +1105,9 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
                 "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}"
-                "${PROPERTIES_SOURCE_P002_SHIM}" )
+                "${PROPERTIES_SOURCE_P002_SHIM}"
+
+                "${PREVIEW_ITEMS_PURE_P001_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -1109,7 +1127,8 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        array-options-reference
                        io-idf-reference
                        # Linked whole, after every other archive.
-                       "${EDA_ITEM_REFERENCE_WHOLE}" )
+                       "${EDA_ITEM_REFERENCE_WHOLE}"
+                       preview-items-pure-reference )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( kicad-oracle PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )
@@ -1188,6 +1207,10 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
 endforeach()
 
 enable_testing()
+add_test( NAME oracle-preview-items-pure-source-audit
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/check_preview_items_pure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" )
+set_tests_properties( oracle-preview-items-pure-source-audit PROPERTIES TIMEOUT 120 )
 add_test( NAME oracle-protocol
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_protocol.py"
             "$<TARGET_FILE:kicad-oracle>" )
@@ -1254,7 +1277,9 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
                 "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}"
-                "${PROPERTIES_SOURCE_P002_SHIM}" )
+                "${PROPERTIES_SOURCE_P002_SHIM}"
+
+                "${PREVIEW_ITEMS_PURE_P001_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1274,7 +1299,8 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        array-options-reference
                        io-idf-reference
                        # Linked whole, after every other archive.
-                       "${EDA_ITEM_REFERENCE_WHOLE}" )
+                       "${EDA_ITEM_REFERENCE_WHOLE}"
+                       preview-items-pure-reference )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
     target_link_libraries( oracle-dispatch-test PRIVATE PkgConfig::ORACLE_WAYLAND_CLIENT )

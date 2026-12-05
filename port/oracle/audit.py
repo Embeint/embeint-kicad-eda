@@ -278,7 +278,7 @@ def check_properties_reference(commands, link_commands, source):
 
 
 def check_properties_source(commands, links, source, overlay):
-    """One genuine copy of each owned/reference dependency; source adapter is last in BOTH drivers.
+    """One genuine copy of each owned/reference dependency; source adapter precedes the new unit in BOTH drivers.
 
     kiid.cpp supplies only the fixture's required KIID::KIID(const std::string&) closure.
     It is a reference dependency, not an owned Rust body or replacement library symbol.
@@ -304,8 +304,11 @@ def check_properties_source(commands, links, source, overlay):
         token = "shims/properties_source_p002.cpp.o"
         if line.count(token) != 1 or line.index("shims/kimath_src_shape_line_chain_p001.cpp.o") > line.index(token):
             raise ValueError("Property source adapter must follow accepted adapters")
-        if any("shims/" in t and t.endswith(".cpp.o") for t in line.split(token, 1)[1].split()):
-            raise ValueError("Property source adapter is not the last shim object")
+        # The accepted property adapter precedes the newly integrated adapter in both drivers.
+        following = [t for t in shlex.split(line.split(token, 1)[1])
+                     if "shims/" in t and t.endswith(".cpp.o")]
+        if len(following) != 1 or not following[0].endswith("/shims/preview_items_pure_p001.cpp.o"):
+            raise ValueError("Property source adapter must precede the integrated preview_items_pure_p001.cpp adapter")
         archives = [t for t in shlex.split(line) if t.endswith("libproperties-reference.a")]
         # CMake's accepted transitive closure repeats this SAME archive after eda-item-reference;
         # preserve those earlier link positions. There is one compiled body and archive identity.

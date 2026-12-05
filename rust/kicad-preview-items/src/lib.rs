@@ -50,20 +50,27 @@
 
 pub mod anchor_debug;
 pub mod angle_item;
+pub mod arc_geom_manager;
 pub mod assistants;
+pub mod bezier_geom_manager;
 pub mod construction_geom;
+pub mod ellipse_geom_manager;
 pub mod mirror_axis_item;
 pub mod multistep_geom_manager;
+pub mod polygon_geom_manager;
 pub mod ruler_item;
 pub mod selection_area;
 pub mod simple_overlay_item;
 pub mod snap_indicator;
+pub mod two_point_geom_manager;
 
 /// The unit record's `rust_module`: every module of the unit.
 pub mod include_preview_items {
     pub use crate::{
-        anchor_debug, angle_item, assistants, construction_geom, coports, mirror_axis_item,
-        multistep_geom_manager, ruler_item, selection_area, simple_overlay_item, snap_indicator,
+        anchor_debug, angle_item, arc_geom_manager, assistants, bezier_geom_manager,
+        construction_geom, coports, ellipse_geom_manager, mirror_axis_item, multistep_geom_manager,
+        polygon_geom_manager, ruler_item, selection_area, simple_overlay_item, snap_indicator,
+        two_point_geom_manager,
     };
 }
 
@@ -72,6 +79,7 @@ use kicad_view::WxString;
 
 /// This unit's identifier in the port records.
 pub const UNIT: &str = "include.preview_items.application.ui.p001";
+pub const PURE_UNIT: &str = "include.preview_items.application.pure.p001";
 
 /// The unit owning `common/preview_items/anchor_debug.cpp`, `angle_item.cpp`,
 /// `arc_assistant.cpp`, `bezier_assistant.cpp`, `construction_geom.cpp` and
@@ -114,6 +122,19 @@ pub(crate) fn class_name(text: &'static str) -> PreviewResult<WxString> {
 
 /// Minimum co-ports of the constants and enumerations these headers name, owned by other units.
 pub mod coports {
+    /// Minimum type co-port of `include/tool/arc_draw_mode.h`, owned by
+    /// `include.tool.application.ui.p001`. Scoped enum: all underlying int values are valid.
+    /// IncrementArcDrawMode belongs to its owner and is not implemented here.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ArcDrawMode(pub i32);
+
+    impl ArcDrawMode {
+        pub const CENTER_START_END: Self = Self(0);
+        pub const START_END_MID: Self = Self(1);
+        pub const START_END_CENTER: Self = Self(2);
+        pub const TANGENT: Self = Self(3);
+        pub const START_DIR_END: Self = Self(4);
+    }
     /// `GAL_LAYER_ID::LAYER_SELECT_OVERLAY` (`include/layer_ids.h`, unit
     /// `include.application.ui.p009`): `GAL_LAYER_ID_START + 26`.
     pub const LAYER_SELECT_OVERLAY: i32 = 287;
@@ -174,5 +195,7 @@ pub trait PreviewGal {
     ) -> PreviewResult<()>;
 }
 
+#[cfg(test)]
+mod pure_tests;
 #[cfg(test)]
 mod tests;

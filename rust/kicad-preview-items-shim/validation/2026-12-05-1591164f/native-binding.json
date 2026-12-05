@@ -1,0 +1,38 @@
+{
+  "compiled_head": "1591164fc3da6aedf192f5d3c4d2002e5d6d88ac",
+  "compiled_tree": "1cca19604ef06425bed663784b98080fbca2445b",
+  "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "raw_source_count": 1286,
+  "raw_git_archive_sha256": "70bb97c2ecdebd8cd538ff786cc1d2053ebad175f521415eba5c7d353098418c",
+  "elf_sha256": "948be57d172a3431348a5cc9cd818ac453d61c5fe18285bc9831775333ff84a3",
+  "launcher": "none; directly executed genuine ELF",
+  "embedded_provenance_equals_file": true,
+  "all_exported_source_bytes_equal_manifest": true,
+  "all_overlay_bytes_equal_embedded_provenance": true,
+  "runtime_library_count": 146,
+  "runtime_library_bindings_sha256": "24ce6c04db05a3a4806211dae1b1bf97eee179c8eb103beecab53a7b9cde3748",
+  "actual_gcc": {
+    "/usr/bin/g++": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "/usr/bin/gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "actual_glibc": "glibc 2.43",
+  "actual_wx": "3.2.9",
+  "actual_profile": "diagnostic distro, target qualification pending",
+  "glibc_tunables": "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F",
+  "LD_LIBRARY_PATH": "",
+  "LD_PRELOAD": "",
+  "rust_binary_sha256": "1744c9aade7e980577d33dfdc37ade89ce510780190eba81eee46fa4b485c763",
+  "wasm_sha256": "ab5287c22775468ba92d4de6fc8c09b9bbe33c35d70a045e217ae06d0b9d5cb7",
+  "rust_reply_sha256": "b299bb5633e6a27b13cb37903e37da19ef4416f2500f94d40f2e2ae3b1561981",
+  "ctest": "30/30 passed; unique six-source/final-adapter audit included",
+  "pure_cases": {
+    "compared": 995,
+    "deferred": 8,
+    "failed": 0
+  },
+  "accepted_ui_cases": 176,
+  "pure_controls": 69,
+  "ui_controls": 61,
+  "successful_continuations": 69,
+  "native_wasm_rows": 1378
+}

@@ -1,0 +1,14 @@
+{
+  "unit": "include.preview_items.application.pure.p001",
+  "cases": 1003,
+  "compared": 995,
+  "deferred": 8,
+  "failures": 0,
+  "caller_cases": 176,
+  "pure_controls": 69,
+  "caller_controls": 61,
+  "successful_continuations": 69,
+  "replay_rows": 1378,
+  "native_reply_sha256": "b299bb5633e6a27b13cb37903e37da19ef4416f2500f94d40f2e2ae3b1561981",
+  "oracle_executed": true
+}

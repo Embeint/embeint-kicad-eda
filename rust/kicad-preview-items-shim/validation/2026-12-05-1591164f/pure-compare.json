@@ -1,0 +1,4068 @@
+{
+  "unit": "include.preview_items.application.pure.p001",
+  "status": "partial",
+  "action": "compare",
+  "mode": "partial",
+  "cases": 1003,
+  "compared": 995,
+  "deferred": 8,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "outcomes": [
+    {
+      "case": "two-origin-end-reset",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-constructor",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-constructor",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-constructor-False-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-constructor-False-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-constructor-False-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-constructor-True-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-constructor-True-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-constructor-True-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-source-transition-accept",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::ARC_GEOM_MANAGER::acceptPoint",
+      "unit": "common.preview_items.application.ui.p001",
+      "oracle": "{\"case\":\"arc-source-transition-accept\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[11,17],\"max\":3,\"reset\":false,\"step\":1},\"clockwise\":true,\"direction\":[\"0000000000000000\",\"0000000000000000\"],\"direction_click\":false,\"exact\":false,\"mode\":0,\"point\":[0,0],\"point_index\":1,\"preview\":true,\"regresses\":true,\"seed\":false,\"snap\":false,\"solution\":{\"center\":[\"0000000000000000\",\"0000000000000000\"],\"end\":[0,0],\"mid\":[0,0],\"radius\":\"0000000000000000\",\"start\":[0,0],\"valid\":false},\"step\":1},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"arc-source-transition-accept\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.ui.p001\",\"upstream\":\"KIGFX::PREVIEW::ARC_GEOM_MANAGER::acceptPoint\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "arc-source-transition-remove",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::ARC_GEOM_MANAGER::acceptPoint",
+      "unit": "common.preview_items.application.ui.p001",
+      "oracle": "{\"case\":\"arc-source-transition-remove\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[0,0],\"max\":3,\"reset\":true,\"step\":0},\"clockwise\":true,\"direction\":[\"0000000000000000\",\"0000000000000000\"],\"direction_click\":false,\"exact\":false,\"mode\":0,\"point\":[0,0],\"point_index\":0,\"preview\":false,\"regresses\":true,\"seed\":false,\"snap\":false,\"solution\":{\"center\":[\"0000000000000000\",\"0000000000000000\"],\"end\":[0,0],\"mid\":[0,0],\"radius\":\"0000000000000000\",\"start\":[0,0],\"valid\":false},\"step\":0},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"arc-source-transition-remove\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.ui.p001\",\"upstream\":\"KIGFX::PREVIEW::ARC_GEOM_MANAGER::acceptPoint\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "arc-source-transition-reset",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::ARC_GEOM_MANAGER::Reset",
+      "unit": "common.preview_items.application.ui.p001",
+      "oracle": "{\"case\":\"arc-source-transition-reset\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[0,0],\"max\":3,\"reset\":true,\"step\":0},\"clockwise\":true,\"direction\":[\"0000000000000000\",\"0000000000000000\"],\"direction_click\":false,\"exact\":false,\"mode\":0,\"point\":[0,0],\"point_index\":0,\"preview\":false,\"regresses\":true,\"seed\":false,\"snap\":false,\"solution\":{\"center\":[\"0000000000000000\",\"0000000000000000\"],\"end\":[0,0],\"mid\":[0,0],\"radius\":\"0000000000000000\",\"start\":[0,0],\"valid\":false},\"step\":0},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"arc-source-transition-reset\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.ui.p001\",\"upstream\":\"KIGFX::PREVIEW::ARC_GEOM_MANAGER::Reset\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "bezier-source-transition-accept",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::BEZIER_GEOM_MANAGER::acceptPoint",
+      "unit": "common.preview_items.application.pure.p001",
+      "oracle": "{\"case\":\"bezier-source-transition-accept\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[11,17],\"max\":4,\"reset\":false,\"step\":1},\"points\":[[11,17],[11,17],[11,17],[11,17]],\"step\":1},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"bezier-source-transition-accept\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.pure.p001\",\"upstream\":\"KIGFX::PREVIEW::BEZIER_GEOM_MANAGER::acceptPoint\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "bezier-source-transition-remove",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::BEZIER_GEOM_MANAGER::acceptPoint",
+      "unit": "common.preview_items.application.pure.p001",
+      "oracle": "{\"case\":\"bezier-source-transition-remove\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[0,0],\"max\":4,\"reset\":true,\"step\":0},\"points\":[[0,0],[0,0],[0,0],[0,0]],\"step\":0},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"bezier-source-transition-remove\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.pure.p001\",\"upstream\":\"KIGFX::PREVIEW::BEZIER_GEOM_MANAGER::acceptPoint\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "bezier-source-transition-reset",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-source-transition-accept",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::ELLIPSE_GEOM_MANAGER::acceptPoint",
+      "unit": "common.preview_items.application.ui.p001",
+      "oracle": "{\"case\":\"ellipse-source-transition-accept\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[11,17],\"max\":4,\"reset\":false,\"step\":1},\"c1\":[11,17],\"c2\":[11,17],\"end\":\"4076800000000000\",\"radii\":[\"3ff0000000000000\",\"3ff0000000000000\"],\"start\":\"0000000000000000\",\"step\":1},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"ellipse-source-transition-accept\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.ui.p001\",\"upstream\":\"KIGFX::PREVIEW::ELLIPSE_GEOM_MANAGER::acceptPoint\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "ellipse-source-transition-remove",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::ELLIPSE_GEOM_MANAGER::acceptPoint",
+      "unit": "common.preview_items.application.ui.p001",
+      "oracle": "{\"case\":\"ellipse-source-transition-remove\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[0,0],\"max\":4,\"reset\":true,\"step\":0},\"c1\":[0,0],\"c2\":[0,0],\"end\":\"4076800000000000\",\"radii\":[\"3ff0000000000000\",\"3ff0000000000000\"],\"start\":\"0000000000000000\",\"step\":0},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"ellipse-source-transition-remove\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.ui.p001\",\"upstream\":\"KIGFX::PREVIEW::ELLIPSE_GEOM_MANAGER::acceptPoint\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "ellipse-source-transition-reset",
+      "outcome": "deferred",
+      "upstream": "KIGFX::PREVIEW::ELLIPSE_GEOM_MANAGER::Reset",
+      "unit": "common.preview_items.application.ui.p001",
+      "oracle": "{\"case\":\"ellipse-source-transition-reset\",\"result\":{\"base\":{\"changed\":true,\"complete\":false,\"last\":[0,0],\"max\":4,\"reset\":true,\"step\":0},\"c1\":[0,0],\"c2\":[0,0],\"end\":\"4076800000000000\",\"radii\":[\"3ff0000000000000\",\"3ff0000000000000\"],\"start\":\"0000000000000000\",\"step\":0},\"unit\":\"include.preview_items.application.pure.p001\"}",
+      "rust": "{\"case\":\"ellipse-source-transition-reset\",\"error\":{\"kind\":\"unported\",\"unit\":\"common.preview_items.application.ui.p001\",\"upstream\":\"KIGFX::PREVIEW::ELLIPSE_GEOM_MANAGER::Reset\"},\"unit\":\"include.preview_items.application.pure.p001\"}"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--2147483648-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture--1-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-0-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-1-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-3-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-4-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-5-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-False-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "arc-fixture-2147483647-True-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-0-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-1-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-2-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-3-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-4-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-5-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-6-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "bezier-fixture-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "ellipse-fixture-7-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--2147483648-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--2147483648-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--2147483648-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--2147483648-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--1-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--1-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--1-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture--1-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-0-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-0-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-0-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-0-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-1-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-1-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-1-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-1-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-3-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-3-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-3-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-3-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2147483647-False-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2147483647-False-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2147483647-True-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-fixture-2147483647-True-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "polygon-empty",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-8-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-9-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-10-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--2147483648-11-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-8-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-9-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-10-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary--1-11-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-8-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-9-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-10-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-0-11-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-1-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-8-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-9-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-10-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-3-11-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-0-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-0-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-1-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-1-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-2-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-2-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-3-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-3-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-4-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-4-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-5-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-5-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-6-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-6-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-7-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-7-True",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-8-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-9-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-10-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-boundary-2147483647-11-False",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-0",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-1",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-2",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-3",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-4",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-5",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-6",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-7",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-8",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-9",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-10",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-11",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-12",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-13",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-14",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-15",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-16",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-17",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-18",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-19",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-20",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-21",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-22",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-23",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-24",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-25",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-26",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-27",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-28",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-29",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-30",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-31",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-32",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-33",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-34",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-35",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-36",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-37",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-38",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-39",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-40",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-41",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-42",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-43",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-44",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-45",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-46",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-47",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-48",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-49",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-50",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-51",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-52",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-53",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-54",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-55",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-56",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-57",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-58",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-59",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-60",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-61",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-62",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-63",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-64",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-65",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-66",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-67",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-68",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-69",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-70",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-71",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-72",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-73",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-74",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-75",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-76",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-77",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-78",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-79",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-80",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-81",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-82",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-83",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-84",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-85",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-86",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-87",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-88",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-89",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-90",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-91",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-92",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-93",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-94",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-95",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-96",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-97",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-98",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-99",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-100",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-101",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-102",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-103",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-104",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-105",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-106",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-107",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-108",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-109",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-110",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-111",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-112",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-113",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-114",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-115",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-116",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-117",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-118",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-119",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-120",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-121",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-122",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-123",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-124",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-125",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-126",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-127",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-128",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-129",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-130",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-131",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-132",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-133",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-134",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-135",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-136",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-137",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-138",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-139",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-140",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-141",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-142",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-143",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-144",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-145",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-146",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-147",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-148",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-149",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-150",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-151",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-152",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-153",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-154",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-155",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-156",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-157",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-158",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-159",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-160",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-161",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-162",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-163",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-164",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-165",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-166",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-167",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-168",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-169",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-170",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-171",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-172",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-173",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-174",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-175",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-176",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-177",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-178",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-179",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-180",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-181",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-182",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-183",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-184",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-185",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-186",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-187",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-188",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-189",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-190",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-191",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-192",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-193",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-194",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-195",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-196",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-197",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-198",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-199",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-200",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-201",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-202",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-203",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-204",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-205",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-206",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-207",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-208",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-209",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-210",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-211",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-212",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-213",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-214",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-215",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-216",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-217",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-218",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-219",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-220",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-221",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-222",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-223",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-224",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-225",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-226",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-227",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-228",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-229",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-230",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-231",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-232",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-233",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-234",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-235",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-236",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-237",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-238",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-239",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-240",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-241",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-242",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-243",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-244",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-245",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-246",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-247",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-248",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-249",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-250",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-251",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-252",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-253",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-254",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-255",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-256",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-257",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-258",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-259",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-260",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-261",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-262",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-263",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-264",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-265",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-266",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-267",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-268",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-269",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-270",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-271",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-272",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-273",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-274",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-275",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-276",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-277",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-278",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-279",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-280",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-281",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-282",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-283",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-284",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-285",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-286",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-287",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-288",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-289",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-290",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-291",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-292",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-293",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-294",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-295",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-296",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-297",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-298",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-299",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-300",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-301",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-302",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-303",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-304",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-305",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-306",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-307",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-308",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-309",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-310",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-311",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-312",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-313",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-314",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-315",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-316",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-317",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-318",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-319",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-320",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-321",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-322",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-323",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-324",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-325",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-326",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-327",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-328",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-329",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-330",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-331",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-332",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-333",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-334",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-335",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-336",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-337",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-338",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-339",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-340",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-341",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-342",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-343",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-344",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-345",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-346",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-347",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-348",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-349",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-350",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-351",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-352",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-353",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-354",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-355",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-356",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-357",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-358",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-359",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-360",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-361",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-362",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-363",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-364",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-365",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-366",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-367",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-368",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-369",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-370",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-371",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-372",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-373",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-374",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-375",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-376",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-377",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-378",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-379",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-380",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-381",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-382",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-383",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-384",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-385",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-386",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-387",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-388",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-389",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-390",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-391",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-392",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-393",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-394",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-395",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-396",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-397",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-398",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-399",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-400",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-401",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-402",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-403",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-404",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-405",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-406",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-407",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-408",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-409",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-410",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-411",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-412",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-413",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-414",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-415",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-416",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-417",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-418",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-419",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-420",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-421",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-422",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-423",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-424",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-425",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-426",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-427",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-428",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-429",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-430",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-431",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-432",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-433",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-434",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-435",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-436",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-437",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-438",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-439",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-440",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-441",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-442",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-443",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-444",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-445",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-446",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-447",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-448",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-449",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-450",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-451",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-452",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-453",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-454",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-455",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-456",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-457",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-458",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-459",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-460",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-461",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-462",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-463",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-464",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-465",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-466",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-467",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-468",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-469",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-470",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-471",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-472",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-473",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-474",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-475",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-476",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-477",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-478",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-479",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-480",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-481",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-482",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-483",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-484",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-485",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-486",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-487",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-488",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-489",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-490",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-491",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-492",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-493",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-494",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-495",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-496",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-497",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-498",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-499",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-500",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-501",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-502",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-503",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-504",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-505",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-506",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-507",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-508",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-509",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-510",
+      "outcome": "compared"
+    },
+    {
+      "case": "two-program-511",
+      "outcome": "compared"
+    }
+  ],
+  "cases_sha256": "65402dbfd2ac5cde6c0db7e907eab90b77c7d113f56c2cbb21cb040043a29ec6",
+  "oracle_output_sha256": "d6c5c881286442c46039292dc572e17b0f1ea3cac648d20036c2502cd4e8a943",
+  "rust_output_sha256": "437753acf3937b6355f1447f98dccfb826e171cbbc87b59a7b953d79f77e9bf6",
+  "oracle_sha256": "948be57d172a3431348a5cc9cd818ac453d61c5fe18285bc9831775333ff84a3",
+  "rust_sha256": "1744c9aade7e980577d33dfdc37ade89ce510780190eba81eee46fa4b485c763"
+}

@@ -35,6 +35,16 @@ impl MultistepState {
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// Explicit member fixture corresponding to the native harness's member-pointer writes.
+    /// This does not qualify a public constructor or a source-owned state transition.
+    pub fn from_members(changed: bool, last_point: Vector2I, step: i32) -> Self {
+        Self {
+            changed,
+            last_point,
+            step,
+        }
+    }
 }
 
 /// The virtual members of `MULTISTEP_GEOM_MANAGER`. A subclass embeds a [`MultistepState`] and

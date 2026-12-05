@@ -252,5 +252,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "preview-items-pure": {
+    "workflow": ".github/workflows/rust-preview-items-pure-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
