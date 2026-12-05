@@ -1082,6 +1082,7 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
+                "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -1245,6 +1246,7 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
                 "${SHAPE_LINE_CHAIN_P001_SHIM}"
+                "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
                 "${TOOL_FRAMEWORK_P005_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
@@ -1280,6 +1282,10 @@ add_test( NAME oracle-tool-framework-instantiations
             --source "${KICAD_REFERENCE_SOURCE}" --build "${CMAKE_BINARY_DIR}"
             --report "${CMAKE_BINARY_DIR}/tool-framework-instantiations.json" )
 set_tests_properties( oracle-tool-framework-instantiations PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-tool-framework-child
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_tool_framework_child.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-tool-framework-child PROPERTIES TIMEOUT 45 )
 add_test( NAME oracle-md5-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_md5_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )

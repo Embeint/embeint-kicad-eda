@@ -127,11 +127,19 @@ impl<'a, E: EventValue, H: HolderHost<E>> ScopedToolPusher<'a, E, H> {
     }
     pub fn finish(self) -> Result<()> {
         let result = self.holder.pop_tool(&self.event);
-        self.event.destroy_event();
         // C++ destructor is implicitly noexcept(true).
         match result {
-            Ok(()) => Ok(()),
-            Err(Error::Unported { upstream, unit }) => Err(Error::Unported { upstream, unit }),
+            Ok(()) => {
+                self.event.destroy_event();
+                Ok(())
+            }
+            Err(Error::Unported { upstream, unit }) => {
+                // Adapter boundary unwinding is instrumentation, not a returning
+                // native PopTool or a successfully completed destructor.
+                self.event.destroy_event();
+                Err(Error::Unported { upstream, unit })
+            }
+            // The pinned noexcept call boundary terminates before member cleanup.
             Err(_) => Err(Error::Terminate),
         }
     }
