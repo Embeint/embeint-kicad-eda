@@ -1,0 +1,15 @@
+{
+  "compiled_head": "113a2e1e3b8059e8555c7fcf3ebd07ab7b089c20",
+  "compiled_tree": "8aa851f6e3a7173cbbf26f60c07183c1a801c9b8",
+  "raw_native_git_overlay_blobs": 272,
+  "raw_native_git_pinned_blobs": 1280,
+  "raw_reference_tar_sha256": "5ea34be86ceb02849a6442914d37f94118b4c3ae8f0991da5a5e3a0e2925eb74",
+  "native_artifacts_path": "C:\\Users\\KarlVonRichter\\AppData\\Local\\Temp\\shape-basic-validation-20261205\\native-artifacts.tar.gz",
+  "native_artifacts_sha256": "9c16082c02953f4f41201f0b7858548c48ceb1e30c475433af8571fa8e7a49a2",
+  "linux_root": "/home/karlvonrichter/geometry-p006-batch10",
+  "windows_full_evidence": "C:\\Users\\KarlVonRichter\\AppData\\Local\\Temp\\shape-basic-validation-20261205\\native-final",
+  "lock_release": "verified normal acquisition token geometry168-6042d342-20261205 removed owner marker then rmdir succeeded; parent notified immediately",
+  "compiled_runtime_changes_after_source_checkpoint": "none; subsequent commit is audit/record/evidence/workflow checks only",
+  "clone_disassembly_supplement": "clone-disassembly.json and three symbol-range extractions supplement the original artifact bundle; original empty symbol-filter output preserved in Linux evidence",
+  "tracked_disassembly_format": "trailing whitespace normalized only in tracked text copies; raw read-only extraction remains in Windows/native Linux evidence"
+}

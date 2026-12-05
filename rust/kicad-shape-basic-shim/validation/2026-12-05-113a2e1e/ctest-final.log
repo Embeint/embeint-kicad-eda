@@ -1,0 +1,65 @@
+Test project /home/karlvonrichter/geometry-p006-batch10/oracle-build
+      Start  1: oracle-protocol
+ 1/30 Test  #1: oracle-protocol ...............................   Passed    0.15 sec
+      Start  2: oracle-build-guards
+ 2/30 Test  #2: oracle-build-guards ...........................   Passed    0.16 sec
+      Start  3: oracle-iec60664-build-guards
+ 3/30 Test  #3: oracle-iec60664-build-guards ..................   Passed    0.15 sec
+      Start  4: oracle-dispatch
+ 4/30 Test  #4: oracle-dispatch ...............................   Passed    0.02 sec
+      Start  5: oracle-md5-inputs
+ 5/30 Test  #5: oracle-md5-inputs .............................   Passed    0.06 sec
+      Start  6: oracle-iec60664-inputs
+ 6/30 Test  #6: oracle-iec60664-inputs ........................   Passed    0.10 sec
+      Start  7: oracle-resistor-inputs
+ 7/30 Test  #7: oracle-resistor-inputs ........................   Passed    0.05 sec
+      Start  8: oracle-resistor-private-keys
+ 8/30 Test  #8: oracle-resistor-private-keys ..................   Passed    0.11 sec
+      Start  9: oracle-properties-bootstrap
+ 9/30 Test  #9: oracle-properties-bootstrap ...................   Passed    0.12 sec
+      Start 10: oracle-properties-baseline
+10/30 Test #10: oracle-properties-baseline ....................   Passed    1.09 sec
+      Start 11: oracle-vector-inputs
+11/30 Test #11: oracle-vector-inputs ..........................   Passed    0.08 sec
+      Start 12: oracle-math-util-inputs
+12/30 Test #12: oracle-math-util-inputs .......................   Passed    0.07 sec
+      Start 13: oracle-core-p001-inputs
+13/30 Test #13: oracle-core-p001-inputs .......................   Passed    0.13 sec
+      Start 14: oracle-core-include-p001-inputs
+14/30 Test #14: oracle-core-include-p001-inputs ...............   Passed    0.05 sec
+      Start 15: oracle-vector2wx-inputs
+15/30 Test #15: oracle-vector2wx-inputs .......................   Passed    0.06 sec
+      Start 16: oracle-kiplatform-policy-inputs
+16/30 Test #16: oracle-kiplatform-policy-inputs ...............   Passed    0.05 sec
+      Start 17: oracle-kiplatform-unix-p001-inputs
+17/30 Test #17: oracle-kiplatform-unix-p001-inputs ............   Passed    0.06 sec
+      Start 18: oracle-kiplatform-include-p001-inputs
+18/30 Test #18: oracle-kiplatform-include-p001-inputs .........   Passed    0.07 sec
+      Start 19: oracle-kiplatform-unix-ui-p001-inputs
+19/30 Test #19: oracle-kiplatform-unix-ui-p001-inputs .........   Passed    0.08 sec
+      Start 20: oracle-kiplatform-unix-ui-p001-unarmed
+20/30 Test #20: oracle-kiplatform-unix-ui-p001-unarmed ........   Passed    0.03 sec
+      Start 21: oracle-kiplatform-unix-ui-p001-forwarding
+21/30 Test #21: oracle-kiplatform-unix-ui-p001-forwarding .....   Passed    0.22 sec
+      Start 22: oracle-kiplatform-os-common-ui-p001-inputs
+22/30 Test #22: oracle-kiplatform-os-common-ui-p001-inputs ....   Passed    0.13 sec
+      Start 23: oracle-kiplatform-printing-p001-inputs
+23/30 Test #23: oracle-kiplatform-printing-p001-inputs ........   Passed    0.06 sec
+      Start 24: oracle-kiplatform-policy-header-p001-inputs
+24/30 Test #24: oracle-kiplatform-policy-header-p001-inputs ...   Passed    0.06 sec
+      Start 25: oracle-wx-stl-compat-inputs
+25/30 Test #25: oracle-wx-stl-compat-inputs ...................   Passed    0.49 sec
+      Start 26: oracle-kiplatform-wxgtk-p001-inputs
+26/30 Test #26: oracle-kiplatform-wxgtk-p001-inputs ...........   Passed    0.07 sec
+      Start 27: oracle-kinng-inputs
+27/30 Test #27: oracle-kinng-inputs ...........................   Passed    0.09 sec
+      Start 28: oracle-kinng-setcallback-copy
+28/30 Test #28: oracle-kinng-setcallback-copy .................   Passed    0.00 sec
+      Start 29: oracle-kinng-destructor-order
+29/30 Test #29: oracle-kinng-destructor-order .................   Passed    0.00 sec
+      Start 30: oracle-shape-basic-inputs
+30/30 Test #30: oracle-shape-basic-inputs .....................   Passed    0.06 sec
+
+100% tests passed, 0 tests failed out of 30
+
+Total Test time (real) =   3.88 sec

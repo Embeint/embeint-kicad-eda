@@ -1,0 +1,49 @@
+{
+  "compiled_head": "13ac4f27e3415173478940650ae00b3bb9170e11",
+  "compiled_tree": "674f712bd9aaea60de312fbb5a3945d1c7105a48",
+  "overlay_dirty_at_export": false,
+  "oracle_sha256": "466ad6a5cb0c5b42c6faf946affa4ed4f46e1ba3596ccf74825d7cc90c22f377",
+  "public": 2128,
+  "exact": 1999,
+  "deferred": 129,
+  "controls": 57,
+  "successful_followups": 57,
+  "ordered_replies": 2242,
+  "mismatches": 0,
+  "old2111replies_and_control_bytes_unchanged": true,
+  "saturation_probes": 15,
+  "saturation_assertions": "one per Simple point, two per Rect/Segment; no guard evaluations",
+  "independent_extra_exact": 3734,
+  "ctest": "30/30 fresh, includes assertion count/state/Clone regressions",
+  "runtime": {
+    "glibc": "glibc 2.43",
+    "wx": "3.2.9"
+  },
+  "qualification": "diagnostic only; target GCC13.3/glibc2.39/wx3.2.4 and corrected independent review pending",
+  "raw_overlay_git_blobs_verified": 272,
+  "pinned_reference_files": 1280,
+  "pinned_reference_archive_unchanged": true,
+  "embedded_provenance_matches_file": true,
+  "wasm": {
+    "requests": 2242,
+    "imports": 0,
+    "result": "pass",
+    "rust": "1.99.1",
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35"
+  },
+  "checks": "8shimtests,fmt,clippy-Dwarnings,1.85alltargets,generator,47filters pass",
+  "prior_caller_evidence": "six unchanged caller corpora/control reports retained historical, not rerun for adapter-only fix",
+  "artifacts": {
+    "native/kicad-oracle": "466ad6a5cb0c5b42c6faf946affa4ed4f46e1ba3596ccf74825d7cc90c22f377",
+    "native/oracle-provenance.json": "cad22e24eded9464905d3ed09b0e9a4bce57e6e8fa31560b423d1e5ee2b837f3",
+    "native/source-manifest.json": "4e3b776e3a41356f060be51789c23b8548a53446e945f4699e5b5d6b7d5b83e9",
+    "native/ctest.log": "4bda7cbb9e8749bba24341843baec8b82dd0bccbd912561e39066981f9f11803",
+    "kicad-shape-basic-shim.exe": "f5a36012168953013a11256679486bd9cff088109ebaf2cd72e33c80ec094faa",
+    "corpus_parity.wasm": "98e5c1008012450b451f18201bfd8d54129c00582ce557d692dad82b3ae99e86",
+    "oracle-native.jsonl": "947197a7f9ace75d8078a243b260286450a6fb0db8339cca72be8ef84167362a",
+    "rust-native.jsonl": "4a85beec068b4cd137c9c32eff8e11433edc31a06e49e6aacb18987c343c92bc",
+    "validate.py": "dd5c2139b0a29cf9b77c4989cd555c99d85bac84be78a3c2f327aa3e3b26efa4",
+    "build-native.sh": "d69e0db8f691df2aff17048cac9368d40527883adc19bc90500580be3ba4bba0"
+  }
+}
