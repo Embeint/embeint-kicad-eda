@@ -241,7 +241,10 @@
     "branches": [
       "rust"
     ],
-    "extra_paths": []
+    "extra_paths": [
+      "port/oracle/shims/tool_framework_include/tool/action_menu.h",
+      "port/oracle/shims/tool_framework_include/tool/conditional_menu.h"
+    ]
   },
   "shape-basic": {
     "workflow": ".github/workflows/rust-shape-basic-check.yml",

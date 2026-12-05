@@ -256,6 +256,8 @@ on:
       - port/oracle/shims/shape_basic_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
+      - port/oracle/shims/tool_framework_include/tool/action_menu.h
+      - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
       - port/oracle/shims/tool_framework_names.h
       - port/oracle/shims/tool_framework_p005.cpp
       - port/oracle/shims/transform_trs_p001.cpp
