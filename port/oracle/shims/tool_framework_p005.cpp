@@ -28,6 +28,7 @@
 #define SELECTION_BOOL ORACLE_TOOL_P005_SELECTION_BOOL
 
 #include "registry.h"
+#include <wx/window.h>
 #include <tool/tool_manager.h>
 #include <tool/action_manager.h>
 #include <tool/tools_holder.h>
@@ -241,13 +242,14 @@ struct ACCESS
 {
     friend typename Tag::type Get( Tag ) { return member; }
 };
-#define ACCESS_MEMBER( TAG, CLASS, TYPE, MEMBER )                                                                      \
+#define ACCESS_TYPE( TAG, CLASS, TYPE, MEMBER )                                                                        \
     struct TAG                                                                                                         \
     {                                                                                                                  \
         using type = TYPE;                                                                                             \
         friend type Get( TAG );                                                                                        \
     };                                                                                                                 \
     template struct ACCESS<TAG, &CLASS::MEMBER>;
+#define ACCESS_MEMBER( TAG, CLASS, TYPE, MEMBER ) ACCESS_TYPE( TAG, CLASS, TYPE CLASS::*, MEMBER )
 using INDEX = TOOL_MANAGER::ID_STATE_MAP;
 using TYPES = std::map<const char*, TOOL_BASE*>;
 ACCESS_MEMBER( Order, TOOL_MANAGER, std::vector<TOOL_BASE*>, m_toolOrder )
@@ -265,9 +267,9 @@ ACCESS_MEMBER( Cursor, TOOL_MANAGER, VECTOR2D, m_menuCursor )
 ACCESS_MEMBER( MenuActive, TOOL_MANAGER, bool, m_menuActive )
 ACCESS_MEMBER( Warp, TOOL_MANAGER, bool, m_warpMouseAfterContextMenu )
 using REGISTERED = bool ( TOOL_MANAGER::* )( TOOL_BASE* ) const;
-ACCESS_MEMBER( IsRegistered, TOOL_MANAGER, REGISTERED, isRegistered )
+ACCESS_TYPE( IsRegistered, TOOL_MANAGER, REGISTERED, isRegistered )
 using CREATE = ACTION_MENU* (ZOOM_MENU::*) () const;
-ACCESS_MEMBER( Create, ZOOM_MENU, CREATE, create )
+ACCESS_TYPE( Create, ZOOM_MENU, CREATE, create )
 // Event fixtures initialise the genuine header's entire object via its inline
 // constructor and adapter-local init boundary; every copied scalar is defined.
 ACCESS_MEMBER( EventParam, TOOL_EVENT, ki::any, m_param )
@@ -765,7 +767,16 @@ JSON Pusher( const JSON& v, bool diagnostic )
             auto bytes = JSON{
                 { "qualification", "diagnostic dependency seam" }, { "outcome", result }, { "events", ctx.events }
             }.dump();
-            (void) write( fds[1], bytes.data(), bytes.size() );
+            const char* next = bytes.data();
+            size_t      left = bytes.size();
+            while( left )
+            {
+                ssize_t written = write( fds[1], next, left );
+                if( written <= 0 )
+                    _exit( 72 );
+                next += written;
+                left -= written;
+            }
             _exit( 70 );
         }
         close( fds[1] );

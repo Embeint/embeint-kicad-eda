@@ -14,7 +14,8 @@ import shlex
 import subprocess
 import tempfile
 
-PRELUDE = '''#include <tool/tool_manager.h>
+PRELUDE = '''#include <wx/window.h>
+#include <tool/tool_manager.h>
 #include <tool/tools_holder.h>
 #include <commit.h>
 #include <type_traits>
