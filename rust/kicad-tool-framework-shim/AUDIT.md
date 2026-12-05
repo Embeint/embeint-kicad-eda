@@ -1,5 +1,13 @@
 # Tool framework header body audit
 
+The later terminal-host correction is documented in
+`port/findings/tool-framework-terminal-host-correction.md`. `Error::Terminate`
+stops modeled C++ caller destruction/release callbacks across parameter forwarding,
+implicit action conversion, PushTool and zoom construction. Ordinary errors and
+`Unported` instrumentation retain cleanup. Four host-protocol tests cover this
+distinction separately from unchanged 631-request native/wasm and 750 additional
+comparison streams. The compiled-checkpoint evidence below remains historical.
+
 Unit `include.tool.application.ui.p005`, source pin
 `4cf939778df04d2b747bb2c4714fc5014a7565c7`, accepted starting base
 `1b978f35ff2ab348a979addeb03dfd33517fb099`. GPL-3.0-or-later derived

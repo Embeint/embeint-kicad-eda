@@ -187,6 +187,7 @@ impl ToolManager {
             // bind a temporary TOOL_ACTION through its non-explicit string ctor.
             let action = match host.action_from_name(name) {
                 Ok(action) => action,
+                Err(Error::Terminate) => return Err(Error::Terminate),
                 Err(e) => {
                     argument.destroy_argument();
                     return Err(e);

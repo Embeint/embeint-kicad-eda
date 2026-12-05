@@ -38,8 +38,26 @@ enum Storage<T> {
     Inline(Option<T>),
     External(Vec<T>),
 }
-pub struct TypedAny<T: AnyType>(Storage<T>);
+pub struct TypedAny<T: AnyType> {
+    storage: Storage<T>,
+    destroy_on_drop: bool,
+}
 impl<T: AnyType> TypedAny<T> {
+    fn new(storage: Storage<T>) -> Self {
+        Self {
+            storage,
+            destroy_on_drop: true,
+        }
+    }
+    fn invoke<R>(mut self, f: impl FnOnce(&dyn Parameter) -> Result<R>) -> Result<R> {
+        let result = f(&self);
+        // Termination never returns into C++ destruction. Rust backing storage
+        // still releases normally, without invoking the modeled ~T callback.
+        if matches!(result, Err(Error::Terminate)) {
+            self.destroy_on_drop = false;
+        }
+        result
+    }
     fn move_value(value: &mut T) -> Result<T> {
         value.take().map_err(|e| {
             if T::NOTHROW_MOVE {
@@ -51,7 +69,7 @@ impl<T: AnyType> TypedAny<T> {
     }
     fn from_forwarded(value: &mut T, allocator: &mut impl Allocation) -> Result<Self> {
         if use_internal_storage::<T>() {
-            Ok(Self(Storage::Inline(Some(Self::move_value(value)?))))
+            Ok(Self::new(Storage::Inline(Some(Self::move_value(value)?))))
         } else {
             allocator.external_parameter()?;
             let mut storage = Vec::new();
@@ -59,12 +77,14 @@ impl<T: AnyType> TypedAny<T> {
                 .try_reserve_exact(1)
                 .map_err(|_| Error::Resource("ki::any external allocation"))?;
             storage.push(Self::move_value(value)?);
-            Ok(Self(Storage::External(storage)))
+            Ok(Self::new(Storage::External(storage)))
         }
     }
     fn from_reference(value: &T, allocator: &mut impl Allocation) -> Result<Self> {
         if use_internal_storage::<T>() {
-            Ok(Self(Storage::Inline(Some(value.copy().map_err(thrown)?))))
+            Ok(Self::new(Storage::Inline(Some(
+                value.copy().map_err(thrown)?,
+            ))))
         } else {
             allocator.external_parameter()?;
             let mut storage = Vec::new();
@@ -72,7 +92,7 @@ impl<T: AnyType> TypedAny<T> {
                 .try_reserve_exact(1)
                 .map_err(|_| Error::Resource("ki::any external allocation"))?;
             storage.push(value.copy().map_err(thrown)?);
-            Ok(Self(Storage::External(storage)))
+            Ok(Self::new(Storage::External(storage)))
         }
     }
 }
@@ -81,7 +101,7 @@ impl<T: AnyType> Parameter for TypedAny<T> {
         T::TYPE
     }
     fn value(&self) -> Option<&dyn Any> {
-        match &self.0 {
+        match &self.storage {
             Storage::Inline(v) => v.as_ref().map(|v| v as &dyn Any),
             Storage::External(v) => v.first().map(|v| v as &dyn Any),
         }
@@ -89,7 +109,10 @@ impl<T: AnyType> Parameter for TypedAny<T> {
 }
 impl<T: AnyType> Drop for TypedAny<T> {
     fn drop(&mut self) {
-        let value = match &mut self.0 {
+        if !self.destroy_on_drop {
+            return;
+        }
+        let value = match &mut self.storage {
             Storage::Inline(v) => v.take(),
             Storage::External(v) => v.pop(),
         };
@@ -142,10 +165,13 @@ impl<T: AnyType, const C: bool, const P: bool> Argument for ValueArgument<T, C, 
                 temporary.destroy(); // end of the ki::any declaration's full expression
                 match any {
                     Err(e) => Err(e),
-                    Ok(any) => f(&any),
+                    Ok(any) => any.invoke(f),
                 } // any dies before aParam
             }
         };
+        if matches!(result, Err(Error::Terminate)) {
+            return result;
+        }
         self.0.destroy();
         result
     }
@@ -165,6 +191,6 @@ impl<T: AnyType, const C: bool, const P: bool> Argument for ReferenceArgument<'_
         f: impl FnOnce(&dyn Parameter) -> Result<R>,
     ) -> Result<R> {
         let any = TypedAny::from_reference(self.0, allocator)?;
-        f(&any)
+        any.invoke(f)
     }
 }
