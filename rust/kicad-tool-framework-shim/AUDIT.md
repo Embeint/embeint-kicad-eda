@@ -120,7 +120,7 @@ separately counted by the comparison script. `*_probe` results are always
 marked `diagnostic dependency seam`; successful fixture callbacks do **not**
 qualify doRunAction, TOOL_EVENT::init, PushTool, PopTool or native constructors.
 No golden is created. Compile-time ill-formed controls carry `ill-formed:`;
-runtime UB guards carry `undefined:`. Neither is silently counted as a native
+runtime UB guards carry `undefined:`; duplicate-map input is separately an invalid fixture (a C++ map cannot have duplicate keys). Neither is silently counted as a native
 successful operation. Every native control is followed by a successful state
 fixture on the same process. Fixture arrays/step sequences are bounded to 64, strings to 128 bytes, and the identity table to 64 live base-tool objects; these are harness resource bounds, not C++ UB rules. Secondary-base casts return separate derived-pointer identities. The generator uses a fixed 32-bit LCG and literal
 IEEE words, never host libm.
@@ -142,7 +142,7 @@ validation; this does not turn inventory readiness into callee availability.
 ## Qualification status
 
 Windows source/light checks currently pass: scoped fmt, clippy with warnings
-denied, five tests, Rust 1.85 core check, locked metadata, deterministic generator,
+denied, six tests, Rust 1.85 core check, locked metadata, deterministic generator,
 portable wasm compilation and import-free native/wasm replay. At this stage:
 412 public requests = 388 state-fixture results + 24 real source-owner deferrals;
 186 separate diagnostic requests; 12 controls (three compile-time ill-formed)

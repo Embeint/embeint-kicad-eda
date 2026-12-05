@@ -99,6 +99,7 @@ pub trait HolderHost<E: EventValue> {
     }
 }
 impl<E: EventValue> HolderHost<E> for () {}
+impl<S, E: EventValue> HolderHost<E> for ToolsHolder<S> {}
 
 /// Explicit fallible destruction avoids a Rust Drop that loses PopTool's typed error.
 /// The borrow keeps the holder alive, the event is an owned copy, and there is no Clone.

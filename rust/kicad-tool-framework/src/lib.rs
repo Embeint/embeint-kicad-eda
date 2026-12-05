@@ -34,6 +34,8 @@ pub enum Error {
         unit: &'static str,
     },
     Undefined(&'static str),
+    /// The supplied fixture cannot represent an actual C++ container state.
+    InvalidState(&'static str),
     Resource(&'static str),
     /// A portable host exception. The static tag identifies the host's exception type.
     Thrown(kicad_include_pure::ki_any::Thrown),

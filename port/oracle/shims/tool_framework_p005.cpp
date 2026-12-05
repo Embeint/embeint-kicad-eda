@@ -349,7 +349,7 @@ JSON ManagerFixture( const JSON& v )
         ( m.*Get( Order{} ) ).push_back( tools.Pointer( Pointer( p ) ) );
     for( const auto& p : List( s.at( "registered" ) ) )
         if( !( m.*Get( Registered{} ) ).emplace( tools.Pointer( Pointer( p ) ), nullptr ).second )
-            Fail( "undefined: fixture contains duplicate map keys" );
+            Fail( "invalid fixture: duplicate map keys" );
     for( const auto& p : List( s.at( "id_index" ) ) )
     {
         List( p );
@@ -358,7 +358,7 @@ JSON ManagerFixture( const JSON& v )
         using STATE = INDEX::mapped_type;
         auto state = reinterpret_cast<STATE>( static_cast<uintptr_t>( Pointer( p[1] ) ) );
         if( !( m.*Get( Index{} ) ).emplace( Int( p[0], "id" ), state ).second )
-            Fail( "undefined: fixture contains duplicate map keys" );
+            Fail( "invalid fixture: duplicate map keys" );
     }
     static const std::string copiedName = typeid( TOOL_A ).name();
     for( const auto& p : List( s.at( "types" ) ) )
@@ -371,7 +371,7 @@ JSON ManagerFixture( const JSON& v )
             Fail( "integer out of range: type key" );
         const char* name = key == 1 ? typeid( TOOL_A ).name() : key == 2 ? typeid( TOOL_B ).name() : copiedName.c_str();
         if( !( m.*Get( Types{} ) ).emplace( name, tools.Pointer( Pointer( p[1] ) ) ).second )
-            Fail( "undefined: fixture contains duplicate map keys" );
+            Fail( "invalid fixture: duplicate map keys" );
     }
     for( const auto& p : List( s.at( "active" ) ) )
         ( m.*Get( Active{} ) ).push_back( Int( p, "id" ) );

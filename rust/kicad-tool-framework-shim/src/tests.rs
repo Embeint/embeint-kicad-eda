@@ -101,3 +101,37 @@ fn failed_cast_or_allocation_cleans_only_constructed_objects() {
         json!([["construct", 31], ["destroy", 31]])
     );
 }
+
+#[test]
+fn forwarding_keeps_complete_typed_host_failures() -> tool::Result<()> {
+    struct Host;
+    impl ManagerHost for Host {
+        fn do_run_action(
+            &mut self,
+            _: Target<'_>,
+            _: bool,
+            _: &dyn Parameter,
+            _: Pointer,
+            _: bool,
+        ) -> tool::Result<bool> {
+            Err(Error::Thrown(Thrown {
+                kind: "host-type",
+                what: "detailed host context".into(),
+            }))
+        }
+    }
+    let manager = ToolManager::from_state_fixture(empty_state())?;
+    assert_eq!(
+        manager.run_action_parameter(
+            &mut Host,
+            &mut (),
+            Pointer(1),
+            ValueArgument::<Number>(Number(2))
+        ),
+        Err(Error::Thrown(Thrown {
+            kind: "host-type",
+            what: "detailed host context".into()
+        }))
+    );
+    Ok(())
+}

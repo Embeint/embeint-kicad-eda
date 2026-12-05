@@ -75,6 +75,9 @@ fn error(e: Error) -> Value {
         Error::Unported { upstream, unit } => {
             json!({"kind":"unported","upstream":upstream,"unit":unit})
         }
+        Error::InvalidState(m) => {
+            json!({"kind":"invalid_input","message":format!("invalid fixture: {m}")})
+        }
         Error::Undefined(m) => json!({"kind":"invalid_input","message":format!("undefined: {m}")}),
         Error::IllFormed(m) => json!({"kind":"invalid_input","message":format!("ill-formed: {m}")}),
         Error::Resource(m) => json!({"kind":"resource","message":m}),
