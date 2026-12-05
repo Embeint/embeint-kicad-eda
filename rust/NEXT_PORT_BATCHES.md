@@ -1,6 +1,58 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Next Rust port batches
 
+## Current cycle: 5 December 2026
+
+Accepted `rust` is `1b978f35ff2ab348a979addeb03dfd33517fb099`, including
+[shared-oracle CI #166](https://github.com/Embeint/embeint-kicad-eda/pull/166).
+Its exact reviewed/qualified tree is `31e7e4f219a3cd790263b5f6874c26c878879807`:
+all 29 compatible consumers used one verified producer, all 39 aggregate checks
+completed without failure, and the final independent review found no actionable
+issues. Runtime library hashes remain mandatory. Actual CI scheduler reruns
+remain unqualified; the normal producer/consumer run is qualified.
+
+The user requested continued porting and testing in batches after the quota
+reset. Retain the later user-authorized **Codex Sol 6.1, high effort** model for
+implementation and separate reviews; historical Opus assignments below do not
+override that switch. A route/quota failure preserves work and is reported,
+without retry loops or unrequested model/provider substitutions.
+
+Before dispatch, accepted records, all open PRs (only this planning PR), source
+paths/symbols and active threads were reconciled. No implementation remained
+active or interrupted. All four workers have since confirmed execution in their
+tool-prepared isolated checkouts from the exact accepted commit, and published
+their scoped draft claims before implementation:
+
+| Stream | Owned unit | Claim | Owned scope |
+| --- | --- | --- | --- |
+| CSV and file I/O | `common.io.application.ui.p001` | [#167](https://github.com/Embeint/embeint-kicad-eda/pull/167) | `csv.cpp`, `io_utils.cpp`: seven bodies, 226 lines |
+| Geometry headers | `libs.kimath.include.geometry.application.ui.p006` | [#168](https://github.com/Embeint/embeint-kicad-eda/pull/168) | `shape_rect.h`, `shape_segment.h`, `shape_simple.h`: 66 bodies, 630 lines |
+| Tool framework headers | `include.tool.application.ui.p005` | [#169](https://github.com/Embeint/embeint-kicad-eda/pull/169) | `tool_manager.h`, `tool_menu.h`, `tools_holder.h`, `zoom_menu.h`: 48 bodies, 1,078 lines |
+| Property manager sources | `common.properties.application.ui.p002` | [#170](https://github.com/Embeint/embeint-kicad-eda/pull/170) | `property_mgr.cpp`, `std_optional_variants.cpp`, `wx_any_utils.cpp`: 43 bodies, 762 lines |
+
+Every hard dependency is accepted `partial` or `green`; unavailable calls still
+need precise actual-owner deferrals and complete continuations. Graph readiness
+does not establish implementation of every callee. Claims establish ownership,
+not delivered source or qualification. No new implementation/CI result is claimed
+for these four streams yet.
+
+Each worker completes its owned bodies, focused native Rust checks, deterministic
+corpus/refusal controls, genuine compiled oracle comparisons, affected callers
+and import-free wasm replay. Compatible hosted checks join the accepted shared
+producer, preserving exact source/runtime binding and every comparison. Heavy
+WSL validation serializes under the existing lock and `-j8` cap: CSV/I/O has the
+initial slot; other streams do source/lightweight work until the parent grants
+their slot. The parent's private runtime/evidence and unrelated user edits stay
+untouched. Only accepted `origin/rust` is imported into implementation topics.
+
+After concrete implementation delivery, each exact head receives a fresh
+independent review. The parent resolves findings, verifies combined accepted-base
+wiring and the qualified merge tree, and integrates only passing, reviewed work.
+No code with unresolved findings is merged. This section supersedes old pending
+assignments and provider-interruption statements below; they are historical.
+
+## Historical planning snapshot
+
 Planning snapshot: 27 November 2026, accepted `rust` at
 `70888b572202033a6522f2f271b10cc908f74dfe`. Maintain this plan on `main` as the
 port advances. This is a scheduling guide, not a claim list or a change to the
