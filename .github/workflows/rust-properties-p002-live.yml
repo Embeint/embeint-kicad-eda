@@ -28,6 +28,7 @@ on:
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
+      - port/cases/common.properties.application.ui.p002.jsonl
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
       - port/oracle/.gitattributes
@@ -50,6 +51,7 @@ on:
       - port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl
       - port/oracle/fixtures/properties-p002-bootstrap.jsonl
       - port/oracle/fixtures/properties-p002-controls.jsonl
+      - port/oracle/fixtures/properties-source-p002-controls.jsonl
       - port/oracle/isolation.h
       - port/oracle/properties_baseline/properties_baseline_probe.cpp
       - port/oracle/properties_baseline/properties_p002_bootstrap.cpp

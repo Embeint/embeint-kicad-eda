@@ -42,6 +42,7 @@ SOURCE_PATHS = (
     "common/lseq.cpp",
     "libs/kinng/include/kinng.h", "libs/kinng/src/kinng.cpp",
     "common/properties/property_mgr.cpp", "common/properties/std_optional_variants.cpp",
+    "common/properties/wx_any_utils.cpp", "common/kiid.cpp",
     "common/eda_units.cpp", "common/origin_transforms.cpp",
     "common/properties/color4d_variant.cpp", "common/properties/eda_angle_variant.cpp",
     "libs/kiplatform/port/wxgtk/touchpad.cpp", "libs/kiplatform/port/wxgtk/ui.cpp",

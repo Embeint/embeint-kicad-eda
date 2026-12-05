@@ -224,6 +224,8 @@ target_link_libraries( view-reference PUBLIC kimath nlohmann_json )
 add_library( properties-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/properties/property_mgr.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/properties/std_optional_variants.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/properties/wx_any_utils.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/kiid.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/eda_units.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/origin_transforms.cpp"
     "${KICAD_REFERENCE_SOURCE}/common/properties/color4d_variant.cpp"
@@ -1020,6 +1022,9 @@ target_include_directories( clipper2-include-p002-guard PRIVATE "${ORACLE_OVERLA
 target_link_libraries( clipper2-include-p002-guard PRIVATE clipper2 nlohmann_json )
 target_compile_options( clipper2-include-p002-guard PRIVATE -fsanitize=undefined
     -fsanitize=float-cast-overflow -fno-sanitize=vptr ${RECTCLIP_TRAP} -D_GLIBCXX_ASSERTIONS )
+# Source adapter is last in both executables; do not disturb accepted weak/link bindings.
+set( PROPERTIES_SOURCE_P002_SHIM "${ORACLE_OVERLAY}/shims/properties_source_p002.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${PROPERTIES_SOURCE_P002_SHIM}" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1075,7 +1080,8 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
-                "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+                "${SHAPE_LINE_CHAIN_P001_SHIM}"
+                "${PROPERTIES_SOURCE_P002_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -1237,7 +1243,8 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
-                "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+                "${SHAPE_LINE_CHAIN_P001_SHIM}"
+                "${PROPERTIES_SOURCE_P002_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1404,3 +1411,6 @@ if( KINNG_SOURCES )
     add_test( NAME oracle-kinng-destructor-order COMMAND oracle-kinng-destructor-order )
     set_tests_properties( oracle-kinng-destructor-order PROPERTIES TIMEOUT 60 )
 endif()
+
+add_test( NAME oracle-properties-source-audit
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_properties_source_audit.py" )

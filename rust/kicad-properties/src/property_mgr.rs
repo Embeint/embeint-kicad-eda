@@ -1,337 +1,447 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `include/properties/property_mgr.h`: `PROPERTY_MANAGER`, `PROPERTY_COMMIT_HANDLER` and
-//! `PROPERTY_LISTENER_SUBSCRIPTION`.
-//!
-//! # Ported bodies
-//!
-//! The header defines `PROPERTY_MANAGER::Instance()`, the private constructor, the non-const
-//! `TypeCast` (which forwards to the const one) and `PROPERTY_LISTENER_SUBSCRIPTION`'s default,
-//! value and move constructors. Every other member is declared here and defined in
-//! `common/properties/property_mgr.cpp` (unit [`PROPERTIES_CPP_UNIT`]); its Rust method
-//! returns [`crate::PropertiesError::Unported`] naming that unit and the C++ symbol.
-//!
-//! # Rust shape of the type registry
-//!
-//! `PROPERTY_MANAGER` describes classes at run time: each class registered by
-//! `TYPE_HASH( T )` ([`TypeId`]) has a `CLASS_DESC` with its bases, its own properties, type
-//! converters, masks and availability overrides, and the manager rebuilds each class's full
-//! property list from its bases. The port keeps that data model and replaces what Rust cannot
-//! express directly:
-//!
-//! - **The singleton.** `Instance()` is a function-local static. A portable crate holds no
-//!   global state, so the host owns one [`PropertyManagerSlot`]; [`PropertyManagerSlot::instance`]
-//!   constructs the manager on the first call and returns the same manager afterwards, which
-//!   is what the function-local static observably does. Code that calls `Instance()` in C++
-//!   takes `&PropertyManager` or `&mut PropertyManager` instead.
-//! - **Type identity.** `TYPE_ID` is the reference's `typeid( T ).hash_code()`
-//!   ([`crate::type_id`]); a Rust type standing for a C++ class implements
-//!   [`KicadType`] with the class's type-info name, so `TYPE_HASH( T )` is
-//!   [`type_hash::<T>()`](crate::type_id::type_hash) and gives the reference's values.
-//! - **Hierarchy.** `CLASS_DESC::m_bases` is a vector of `std::reference_wrapper<CLASS_DESC>`
-//!   into the manager's own map. Rust keeps the bases' [`TypeId`]s, in the same order, and
-//!   resolves them through the manager's map.
-//! - **Properties.** A `PROPERTY_BASE` is owned by its class (`m_ownProperties`) and referred
-//!   to by `PROPERTY_BASE*` everywhere else (`m_allProperties`, `m_displayOrder`, listeners).
-//!   Rust gives the manager an arena of owned properties and uses [`PropertyId`] as the
-//!   pointer. The reference orders `m_displayOrder` (a `std::map<PROPERTY_BASE*, int>`) and
-//!   sorts `m_allProperties` by pointer value, so their order is the order of heap addresses;
-//!   a later unit must decide how `PropertyId` allocation reproduces it.
-//! - **Casts.** `TypeCast` converts a `void*` between the bases of a multiply inherited class
-//!   by a registered `TYPE_CAST_BASE`. Rust objects are not addressed through `void*`, so the
-//!   object is a host identity handle ([`ObjectRef`], null is `None`) and a converter maps one
-//!   handle to another ([`TypeCastBase`]).
-//! - **Maps.** `m_classNames` and `m_classes` are `std::unordered_map<TYPE_ID, ...>`. Their
-//!   iteration order (which `GetAllClasses` and `Rebuild` expose) is that of libstdc++'s
-//!   buckets under the identity `std::hash<size_t>`; the unit porting those members must model
-//!   it. Here they are ordered maps, which this unit never iterates.
-//! - **Callbacks.** `PROPERTY_LISTENER` and the availability functors are boxed closures over
-//!   the handles.
-//!
-//! `PROPERTY_BASE` and `TYPE_CAST_BASE` are only forward-declared in the header; they are the
-//! placeholder traits [`PropertyBase`] and [`TypeCastBase`] until
-//! `include/properties/property.h` is ported.
-
-use alloc::boxed::Box;
-use alloc::collections::{BTreeMap, BTreeSet};
-use alloc::vec::Vec;
-
+// Derived from KiCad property_mgr.cpp, Copyright (C) 2020 CERN.
+// Copyright The KiCad Developers, see AUTHORS.txt.
+//! Pinned property registry. The host owns singleton storage, object contexts and pointer ranks.
+//! PropertyId orders genuine PROPERTY_BASE pointers; it is never a Rust heap address.
+use crate::property::{Assertion, Property, PropertyError};
+use crate::registry_storage::{copy, push, reserve, OrderedMap, TypeRegistry};
 use crate::type_id::{KicadType, TypeId};
-use crate::{unported_cpp, PropertiesResult, WxString, PROPERTIES_CPP_UNIT};
-
-/// `PROPERTY_LISTENER_HANDLE`: `std::size_t` on the reference (`u64`).
+use crate::{PropertiesError, PropertiesResult, WxString, PROPERTIES_CPP_UNIT};
+use alloc::boxed::Box;
+use alloc::rc::Rc;
+use alloc::vec::Vec;
 pub type PropertyListenerHandle = u64;
-
-/// A `PROPERTY_BASE*` the manager owns: an index into its property arena.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PropertyId(pub u64);
-
-/// A non-null `void*` / `const void*` passed to `TypeCast`: a host identity handle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ObjectRef(pub u64);
-
-/// A non-null `INSPECTABLE*`: a host identity handle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct InspectableId(pub u64);
-
-/// A non-null `COMMIT*`: a host identity handle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CommitId(pub u64);
-
-/// `class PROPERTY_BASE;` (forward declaration). Defined by `include/properties/property.h`.
-pub trait PropertyBase {}
-
-/// `class TYPE_CAST_BASE;` (forward declaration). Defined by `include/properties/property.h`.
-pub trait TypeCastBase {}
-
-/// `PROPERTY_LISTENER`: `std::function<void( INSPECTABLE*, PROPERTY_BASE*, COMMIT* )>`.
+pub use crate::property::Property as PropertyBase;
+pub trait TypeCastBase {
+    fn base_hash(&self) -> TypeId;
+    fn derived_hash(&self) -> TypeId;
+    fn cast_const(&self, source: Option<ObjectRef>) -> PropertiesResult<Option<ObjectRef>>;
+}
 pub type PropertyListener =
     Box<dyn Fn(Option<InspectableId>, Option<PropertyId>, Option<CommitId>)>;
-
-/// The availability and writeability override functors, `std::function<bool( INSPECTABLE* )>`.
 pub type InspectablePredicate = Box<dyn Fn(Option<InspectableId>) -> bool>;
-
-/// A `( TYPE_ID, wxString )` key of the mask, override and replacement sets.
+/// A reentrant host listener. The host provides its already-allocated shared callback;
+/// cloning Rc while invoking it allocates nothing and leaves the registry borrow free.
+pub type ContextListener = Rc<
+    dyn Fn(
+        &mut PropertyManager,
+        Option<InspectableId>,
+        Option<PropertyId>,
+        Option<CommitId>,
+    ) -> PropertiesResult<()>,
+>;
+enum Listener {
+    Empty,
+    Simple(PropertyListener),
+    Context(ContextListener),
+}
 pub type BaseProperty = (TypeId, WxString);
-
-/// `PROPERTY_MANAGER::CLASS_INFO`.
+/// Calls virtual object operations at each original call site; dynamic pointers are object-owned.
+pub trait InspectableContext {
+    fn type_of(&self, object: InspectableId) -> PropertiesResult<TypeId>;
+    fn dynamic_properties(&self, object: InspectableId) -> PropertiesResult<Vec<PropertyId>>;
+}
 #[derive(Debug, Default, PartialEq)]
 pub struct ClassInfo {
     pub name: WxString,
     pub type_id: TypeId,
     pub properties: Vec<PropertyId>,
 }
-
-/// `PROPERTY_MANAGER::CLASS_DESC`, the private per-class metadata. Its constructor,
-/// destructor, move constructor, `rebuild` and `collectPropsRecur` are defined in
-/// `property_mgr.cpp`.
 pub struct ClassDesc {
-    /// `m_id`.
     id: TypeId,
-    /// `m_bases`, by type.
     bases: Vec<TypeId>,
-    /// `m_ownProperties`.
-    own_properties: BTreeMap<WxString, PropertyId>,
-    /// `m_typeCasts`.
-    type_casts: BTreeMap<TypeId, Box<dyn TypeCastBase>>,
-    /// `m_maskedBaseProperties`.
-    masked_base_properties: BTreeSet<BaseProperty>,
-    /// `m_availabilityOverrides`.
-    availability_overrides: BTreeMap<BaseProperty, InspectablePredicate>,
-    /// `m_writeabilityOverrides`.
-    writeability_overrides: BTreeMap<BaseProperty, InspectablePredicate>,
-    /// `m_allProperties`.
+    own_properties: OrderedMap<WxString, PropertyId>,
+    type_casts: OrderedMap<TypeId, Box<dyn TypeCastBase>>,
+    masked_base_properties: OrderedMap<BaseProperty, ()>,
+    availability_overrides: OrderedMap<BaseProperty, Option<InspectablePredicate>>,
+    writeability_overrides: OrderedMap<BaseProperty, Option<InspectablePredicate>>,
     all_properties: Vec<PropertyId>,
-    /// `m_displayOrder`.
-    display_order: BTreeMap<PropertyId, i32>,
-    /// `m_groupDisplayOrder`.
+    display_order: OrderedMap<PropertyId, i32>,
     group_display_order: Vec<WxString>,
-    /// `m_ownDisplayOrder`.
     own_display_order: Vec<PropertyId>,
-    /// `m_groups`.
-    groups: BTreeSet<WxString>,
-    /// `m_replaced`.
-    replaced: BTreeSet<BaseProperty>,
+    groups: OrderedMap<WxString, ()>,
+    replaced: OrderedMap<BaseProperty, ()>,
 }
-
+fn string(s: &WxString) -> PropertiesResult<WxString> {
+    s.try_clone().map_err(|_| PropertiesError::Alloc {
+        upstream: "PROPERTY_MANAGER string copy",
+    })
+}
+fn undefined<T>(upstream: &'static str) -> PropertiesResult<T> {
+    Err(PropertiesError::Undefined { upstream })
+}
+fn property_error(e: PropertyError) -> PropertiesError {
+    match e {
+        PropertyError::Properties(e) => e,
+        PropertyError::InvalidArgument(message) => PropertiesError::Exception {
+            kind: "invalid_argument",
+            message,
+        },
+        PropertyError::BadFunctionCall => PropertiesError::Exception {
+            kind: "bad_function_call",
+            message: "bad_function_call",
+        },
+    }
+}
 impl ClassDesc {
-    /// `CLASS_DESC( TYPE_ID aId )`. Deferred.
-    pub fn new(_id: TypeId) -> PropertiesResult<Self> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::CLASS_DESC::CLASS_DESC
-        unported_cpp("PROPERTY_MANAGER::CLASS_DESC::CLASS_DESC(TYPE_ID)")
+    pub fn new(id: TypeId) -> PropertiesResult<Self> {
+        let mut groups = OrderedMap::new();
+        groups.insert(WxString::new(), ())?;
+        let mut group_display_order = Vec::new();
+        push(&mut group_display_order, WxString::new())?;
+        Ok(Self {
+            id,
+            bases: Vec::new(),
+            own_properties: OrderedMap::new(),
+            type_casts: OrderedMap::new(),
+            masked_base_properties: OrderedMap::new(),
+            availability_overrides: OrderedMap::new(),
+            writeability_overrides: OrderedMap::new(),
+            all_properties: Vec::new(),
+            display_order: OrderedMap::new(),
+            group_display_order,
+            own_display_order: Vec::new(),
+            groups,
+            replaced: OrderedMap::new(),
+        })
     }
-
-    /// `rebuild()`. Deferred.
-    pub fn rebuild(&mut self) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::CLASS_DESC::rebuild
-        unported_cpp("PROPERTY_MANAGER::CLASS_DESC::rebuild()")
-    }
-
-    /// `collectPropsRecur( aResult, aReplaced, aDisplayOrder, aMasked )`. Deferred.
-    pub fn collect_props_recur(
-        &self,
-        _result: &mut Vec<PropertyId>,
-        _replaced: &mut BTreeSet<BaseProperty>,
-        _display_order: &mut BTreeMap<PropertyId, i32>,
-        _masked: &mut BTreeSet<BaseProperty>,
-    ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::CLASS_DESC::collectPropsRecur
-        unported_cpp("PROPERTY_MANAGER::CLASS_DESC::collectPropsRecur(...) const")
-    }
-
-    /// `m_id`.
     pub fn id(&self) -> TypeId {
         self.id
     }
-
-    /// The members, for the unit that ports the constructor and `rebuild` (no body here reads
-    /// them).
-    #[allow(clippy::type_complexity)]
-    pub fn members(
+    pub fn bases(&self) -> &[TypeId] {
+        &self.bases
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn collect_props_recur(
         &self,
-    ) -> (
-        &[TypeId],
-        &BTreeMap<WxString, PropertyId>,
-        &BTreeMap<TypeId, Box<dyn TypeCastBase>>,
-        &BTreeSet<BaseProperty>,
-        &BTreeMap<BaseProperty, InspectablePredicate>,
-        &BTreeMap<BaseProperty, InspectablePredicate>,
-        &[PropertyId],
-        &BTreeMap<PropertyId, i32>,
-        &[WxString],
-        &[PropertyId],
-        &BTreeSet<WxString>,
-        &BTreeSet<BaseProperty>,
-    ) {
-        (
-            &self.bases,
-            &self.own_properties,
-            &self.type_casts,
-            &self.masked_base_properties,
-            &self.availability_overrides,
-            &self.writeability_overrides,
-            &self.all_properties,
-            &self.display_order,
-            &self.group_display_order,
-            &self.own_display_order,
-            &self.groups,
-            &self.replaced,
-        )
+        manager: &PropertyManager,
+        out: &mut Vec<PropertyId>,
+        replaced: &mut OrderedMap<BaseProperty, ()>,
+        order: &mut OrderedMap<PropertyId, i32>,
+        masked: &mut OrderedMap<BaseProperty, ()>,
+        path: &mut Vec<TypeId>,
+    ) -> PropertiesResult<()> {
+        if path.contains(&self.id) {
+            return undefined("cyclic property hierarchy traversal");
+        }
+        if path.len() >= 256 {
+            return Err(PropertiesError::Alloc {
+                upstream: "property traversal stack",
+            });
+        }
+        push(path, self.id)?;
+        for (key, _) in self.replaced.iter() {
+            replaced.insert((key.0, string(&key.1)?), ())?;
+        }
+        for (key, _) in self.masked_base_properties.iter() {
+            masked.insert((key.0, string(&key.1)?), ())?;
+        }
+        // The source subtracts size_t from int, then converts the unsigned result back to int.
+        let start = order
+            .iter()
+            .map(|(_, v)| *v)
+            .min()
+            .map(|v| (v as u64).wrapping_sub(self.own_properties.len() as u64) as i32)
+            .unwrap_or(0);
+        let mut idx = 0i32;
+        for id in &self.own_display_order {
+            let property = manager.property(*id)?;
+            let key = (property.owner_hash(), string(property.base().name())?);
+            if replaced.contains_key(&key) || masked.contains_key(&key) {
+                continue;
+            }
+            order.insert(
+                *id,
+                start.checked_add(idx).ok_or(PropertiesError::Undefined {
+                    upstream: "property display order signed overflow",
+                })?,
+            )?;
+            idx = idx.checked_add(1).ok_or(PropertiesError::Undefined {
+                upstream: "property display index signed overflow",
+            })?;
+            push(out, *id)?;
+        }
+        // Shared replacement/mask sets deliberately survive sibling paths; diamonds repeat.
+        for base in self.bases.iter().rev() {
+            manager
+                .class(*base)?
+                .collect_props_recur(manager, out, replaced, order, masked, path)?;
+        }
+        path.pop();
+        Ok(())
+    }
+    fn collect_groups(
+        &self,
+        manager: &PropertyManager,
+        out: &mut Vec<WxString>,
+        path: &mut Vec<TypeId>,
+    ) -> PropertiesResult<()> {
+        if path.contains(&self.id) {
+            return undefined("cyclic property group traversal");
+        }
+        if path.len() >= 256 {
+            return Err(PropertiesError::Alloc {
+                upstream: "property traversal stack",
+            });
+        }
+        push(path, self.id)?;
+        for group in &self.group_display_order {
+            if !out.contains(group) {
+                push(out, string(group)?)?;
+            }
+        }
+        for base in &self.bases {
+            manager.class(*base)?.collect_groups(manager, out, path)?;
+        }
+        path.pop();
+        Ok(())
     }
 }
-
-/// `PROPERTY_MANAGER`.
 pub struct PropertyManager {
-    /// `m_classNames`.
-    class_names: BTreeMap<TypeId, WxString>,
-    /// `m_classes`.
-    classes: BTreeMap<TypeId, ClassDesc>,
-    /// The owner of every property a `CLASS_DESC` owns, indexed by [`PropertyId`].
-    properties: Vec<Box<dyn PropertyBase>>,
-    /// `m_dirty`.
+    class_names: TypeRegistry<WxString>,
+    classes: TypeRegistry<ClassDesc>,
+    properties: OrderedMap<PropertyId, Box<dyn Property>>,
     dirty: bool,
-    /// `m_listeners`.
-    listeners: BTreeMap<TypeId, Vec<(PropertyListenerHandle, PropertyListener)>>,
-    /// `m_nextListenerHandle`.
+    listeners: OrderedMap<TypeId, Vec<(PropertyListenerHandle, Listener)>>,
     next_listener_handle: PropertyListenerHandle,
-    /// `m_managedCommit`.
     managed_commit: Option<CommitId>,
+    assertions: Vec<Assertion>,
+    on_assert: fn(&Assertion) -> PropertiesResult<()>,
+    active_listeners: Vec<TypeId>,
+    active_bases: Vec<TypeId>,
+    empty_display_order: OrderedMap<PropertyId, i32>,
 }
-
-/// The storage of the `Instance()` function-local static, owned by the host.
 #[derive(Default)]
 pub struct PropertyManagerSlot {
     manager: Option<PropertyManager>,
 }
-
 impl PropertyManagerSlot {
-    /// Storage that has not constructed its manager yet.
     pub const fn new() -> Self {
         Self { manager: None }
     }
-
-    /// `static PROPERTY_MANAGER& Instance()`: `static PROPERTY_MANAGER pm; return pm;`. The
-    /// first call constructs the manager; every call returns the same one.
     pub fn instance(&mut self) -> &mut PropertyManager {
         self.manager.get_or_insert_with(PropertyManager::new)
     }
-
-    /// Whether `Instance()` has constructed the manager.
     pub fn is_constructed(&self) -> bool {
         self.manager.is_some()
     }
 }
-
 impl PropertyManager {
-    /// The private `PROPERTY_MANAGER()`: `m_dirty( false )`, `m_managedCommit( nullptr )`,
-    /// `m_nextListenerHandle = 0` and empty maps.
     fn new() -> Self {
         Self {
-            class_names: BTreeMap::new(),
-            classes: BTreeMap::new(),
-            properties: Vec::new(),
+            class_names: TypeRegistry::new(),
+            classes: TypeRegistry::new(),
+            properties: OrderedMap::new(),
             dirty: false,
-            listeners: BTreeMap::new(),
+            listeners: OrderedMap::new(),
             next_listener_handle: 0,
             managed_commit: None,
+            assertions: Vec::new(),
+            on_assert: crate::property::deferred_assertion,
+            active_listeners: Vec::new(),
+            active_bases: Vec::new(),
+            empty_display_order: OrderedMap::new(),
         }
     }
-
-    /// `RegisterType( aType, aName )`. Deferred.
-    pub fn register_type(&mut self, _type: TypeId, _name: &WxString) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::RegisterType
-        unported_cpp("PROPERTY_MANAGER::RegisterType(TYPE_ID, const wxString&)")
+    pub fn set_assertion_handler(&mut self, handler: fn(&Assertion) -> PropertiesResult<()>) {
+        self.on_assert = handler;
     }
-
-    /// `GetProperty( TYPE_ID, const wxString& ) const`. Deferred.
+    pub fn assertions(&self) -> &[Assertion] {
+        &self.assertions
+    }
+    fn assert(
+        &mut self,
+        condition: bool,
+        line: u32,
+        function: &'static str,
+        expression: &'static str,
+        message: &'static str,
+    ) -> PropertiesResult<()> {
+        if condition {
+            return Ok(());
+        }
+        let at = Assertion {
+            file: "common/properties/property_mgr.cpp",
+            line,
+            function,
+            condition: expression,
+            message,
+        };
+        push(&mut self.assertions, at)?;
+        (self.on_assert)(&at)
+    }
+    fn class(&self, ty: TypeId) -> PropertiesResult<&ClassDesc> {
+        self.classes.get(&ty).ok_or(PropertiesError::Undefined {
+            upstream: "missing CLASS_DESC reference",
+        })
+    }
+    pub fn property(&self, id: PropertyId) -> PropertiesResult<&dyn Property> {
+        self.properties
+            .get(&id)
+            .map(|p| p.as_ref())
+            .ok_or(PropertiesError::Undefined {
+                upstream: "invalid PROPERTY_BASE pointer",
+            })
+    }
+    pub fn register_type(&mut self, ty: TypeId, name: &WxString) -> PropertiesResult<()> {
+        self.assert(
+            !self.class_names.contains_key(&ty),
+            44,
+            "RegisterType",
+            "m_classNames.count( aType ) == 0",
+            "",
+        )?;
+        if !self.class_names.contains_key(&ty) {
+            self.class_names.insert(ty, string(name)?)?;
+        }
+        Ok(())
+    }
     pub fn get_property(
-        &self,
-        _type: TypeId,
-        _property: &WxString,
+        &mut self,
+        ty: TypeId,
+        name: &WxString,
     ) -> PropertiesResult<Option<PropertyId>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetProperty
-        unported_cpp("PROPERTY_MANAGER::GetProperty(TYPE_ID, const wxString&) const")
+        if self.dirty {
+            self.rebuild()?;
+        }
+        if let Some(class) = self.classes.get(&ty) {
+            for id in &class.all_properties {
+                if names_equal(name, self.property(*id)?.base().name())? {
+                    return Ok(Some(*id));
+                }
+            }
+        }
+        Ok(None)
     }
-
-    /// `GetProperty( const INSPECTABLE*, const wxString& ) const`. Deferred.
+    pub fn get_properties(&mut self, ty: TypeId) -> PropertiesResult<&[PropertyId]> {
+        if self.dirty {
+            self.rebuild()?;
+        }
+        Ok(self
+            .classes
+            .get(&ty)
+            .map(|c| c.all_properties.as_slice())
+            .unwrap_or(&[]))
+    }
     pub fn get_object_property(
-        &self,
-        _object: Option<InspectableId>,
-        _property: &WxString,
+        &mut self,
+        object: Option<InspectableId>,
+        name: &WxString,
+        context: &dyn InspectableContext,
     ) -> PropertiesResult<Option<PropertyId>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetProperty
-        unported_cpp("PROPERTY_MANAGER::GetProperty(const INSPECTABLE*, const wxString&) const")
+        let object = object.ok_or(PropertiesError::Undefined {
+            upstream: "TYPE_HASH(*null INSPECTABLE)",
+        })?;
+        if let Some(id) = self.get_property(context.type_of(object)?, name)? {
+            return Ok(Some(id));
+        }
+        for id in context.dynamic_properties(object)? {
+            if names_equal(name, self.property(id)?.base().name())? {
+                return Ok(Some(id));
+            }
+        }
+        Ok(None)
     }
-
-    /// `GetProperties( TYPE_ID ) const`. Deferred.
-    pub fn get_properties(&self, _type: TypeId) -> PropertiesResult<&[PropertyId]> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetProperties
-        unported_cpp("PROPERTY_MANAGER::GetProperties(TYPE_ID) const")
-    }
-
-    /// `GetProperties( const INSPECTABLE* ) const`. Deferred.
     pub fn get_object_properties(
-        &self,
-        _object: Option<InspectableId>,
+        &mut self,
+        object: Option<InspectableId>,
+        context: &dyn InspectableContext,
     ) -> PropertiesResult<Vec<PropertyId>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetProperties
-        unported_cpp("PROPERTY_MANAGER::GetProperties(const INSPECTABLE*) const")
+        let object = object.ok_or(PropertiesError::Undefined {
+            upstream: "TYPE_HASH(*null INSPECTABLE)",
+        })?;
+        let mut out = copy(self.get_properties(context.type_of(object)?)?)?;
+        for id in context.dynamic_properties(object)? {
+            push(&mut out, id)?;
+        }
+        Ok(out)
     }
-
-    /// `GetCommonDynamicProperties( aObjects ) const`. Deferred.
     pub fn get_common_dynamic_properties(
         &self,
-        _objects: &[Option<InspectableId>],
+        objects: &[Option<InspectableId>],
+        context: &dyn InspectableContext,
     ) -> PropertiesResult<Vec<PropertyId>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetCommonDynamicProperties
-        unported_cpp("PROPERTY_MANAGER::GetCommonDynamicProperties(const std::vector<const INSPECTABLE*>&) const")
+        let mut objects = objects.iter();
+        let Some(first) = objects.next() else {
+            return Ok(Vec::new());
+        };
+        let object = |id: &Option<InspectableId>| {
+            id.ok_or(PropertiesError::Undefined {
+                upstream: "null INSPECTABLE::GetDynamicProperties",
+            })
+        };
+        let mut common = context.dynamic_properties(object(first)?)?;
+        for id in objects {
+            if common.is_empty() {
+                break;
+            }
+            let others = context.dynamic_properties(object(id)?)?;
+            let mut names = Vec::new();
+            for other in others {
+                push(&mut names, self.property(other)?.base().name())?;
+            }
+            let mut keep = Vec::new();
+            for id in common {
+                if names.contains(&self.property(id)?.base().name()) {
+                    push(&mut keep, id)?;
+                }
+            }
+            common = keep;
+        }
+        Ok(common)
     }
-
-    /// `GetDisplayOrder( TYPE_ID ) const`. Deferred.
-    pub fn get_display_order(&self, _type: TypeId) -> PropertiesResult<&BTreeMap<PropertyId, i32>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetDisplayOrder
-        unported_cpp("PROPERTY_MANAGER::GetDisplayOrder(TYPE_ID) const")
+    pub fn get_display_order(
+        &mut self,
+        ty: TypeId,
+    ) -> PropertiesResult<&OrderedMap<PropertyId, i32>> {
+        if self.dirty {
+            self.rebuild()?;
+        }
+        Ok(self
+            .classes
+            .get(&ty)
+            .map(|c| &c.display_order)
+            .unwrap_or(&self.empty_display_order))
     }
-
-    /// `GetGroupDisplayOrder( TYPE_ID ) const`. Deferred.
-    pub fn get_group_display_order(&self, _type: TypeId) -> PropertiesResult<&[WxString]> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetGroupDisplayOrder
-        unported_cpp("PROPERTY_MANAGER::GetGroupDisplayOrder(TYPE_ID) const")
+    pub fn get_group_display_order(&mut self, ty: TypeId) -> PropertiesResult<&[WxString]> {
+        if self.dirty {
+            self.rebuild()?;
+        }
+        Ok(self
+            .classes
+            .get(&ty)
+            .map(|c| c.group_display_order.as_slice())
+            .unwrap_or(&[]))
     }
-
-    /// `const void* TypeCast( const void* aSource, TYPE_ID aBase, TYPE_ID aTarget ) const`.
-    /// Deferred.
     pub fn type_cast(
         &self,
-        _source: Option<ObjectRef>,
-        _base: TypeId,
-        _target: TypeId,
+        source: Option<ObjectRef>,
+        base: TypeId,
+        target: TypeId,
     ) -> PropertiesResult<Option<ObjectRef>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::TypeCast
-        unported_cpp("PROPERTY_MANAGER::TypeCast(const void*, TYPE_ID, TYPE_ID) const")
+        if base == target {
+            return Ok(source);
+        }
+        let Some(class) = self.classes.get(&base) else {
+            return Ok(source);
+        };
+        if let Some(cast) = class.type_casts.get(&target) {
+            return cast.cast_const(source);
+        }
+        Ok(if self.is_of_type(base, target)? {
+            source
+        } else {
+            None
+        })
     }
-
-    /// `void* TypeCast( void* aSource, TYPE_ID aBase, TYPE_ID aTarget ) const`:
-    /// `return const_cast<void*>( TypeCast( (const void*) aSource, aBase, aTarget ) );`.
     pub fn type_cast_mut(
         &self,
         source: Option<ObjectRef>,
@@ -340,326 +450,652 @@ impl PropertyManager {
     ) -> PropertiesResult<Option<ObjectRef>> {
         self.type_cast(source, base, target)
     }
-
-    /// `AddProperty( aProperty, aGroup = wxEmptyString )`: takes ownership. Deferred.
+    /// Explicit host pointer arena, also used for object-owned dynamic descriptors.
+    pub fn insert_descriptor(
+        &mut self,
+        id: PropertyId,
+        property: Box<dyn Property>,
+    ) -> PropertiesResult<()> {
+        if self.properties.contains_key(&id) {
+            return undefined("duplicate host property identity");
+        }
+        self.properties.insert(id, property)?;
+        Ok(())
+    }
+    pub fn add_descriptor(
+        &mut self,
+        id: PropertyId,
+        group: &WxString,
+    ) -> PropertiesResult<PropertyId> {
+        let property = self.property(id)?;
+        let owner = property.owner_hash();
+        let name = string(property.base().name())?;
+        let class = self.get_class(owner)?;
+        if let Some(existing) = class.own_properties.get(&name) {
+            let existing = *existing;
+            if existing == id {
+                return undefined("AddProperty of an already owned pointer");
+            }
+            self.properties.remove(&id);
+            return Ok(existing);
+        }
+        class.own_properties.insert(name, id)?;
+        push(&mut class.own_display_order, id)?;
+        self.properties
+            .get_mut(&id)
+            .ok_or(PropertiesError::Undefined {
+                upstream: "missing descriptor",
+            })?
+            .base_mut()
+            .set_group(group)
+            .map_err(property_error)?;
+        let class = self.get_class(owner)?;
+        if !class.groups.contains_key(group) {
+            push(&mut class.group_display_order, string(group)?)?;
+            class.groups.insert(string(group)?, ())?;
+        }
+        self.dirty = true;
+        Ok(id)
+    }
+    /// The default portable host assigns monotonically increasing pointer ranks. A host with
+    /// an existing native layout supplies its ranks through insert_descriptor/add_descriptor.
     pub fn add_property(
         &mut self,
-        _property: Box<dyn PropertyBase>,
-        _group: &WxString,
+        property: Box<dyn Property>,
+        group: &WxString,
     ) -> PropertiesResult<PropertyId> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::AddProperty
-        unported_cpp("PROPERTY_MANAGER::AddProperty(PROPERTY_BASE*, const wxString&)")
+        let owner = property.owner_hash();
+        let name = property.base().name();
+        if let Some(existing) = self.get_class(owner)?.own_properties.get(name) {
+            return Ok(*existing);
+        }
+        let next = self
+            .properties
+            .iter()
+            .next_back()
+            .map(|(id, _)| id.0)
+            .unwrap_or(0)
+            .checked_add(1)
+            .ok_or(PropertiesError::Alloc {
+                upstream: "property identity space",
+            })?;
+        let id = PropertyId(next);
+        self.insert_descriptor(id, property)?;
+        self.add_descriptor(id, group)
     }
-
-    /// `ReplaceProperty( aBase, aName, aNew, aGroup = wxEmptyString )`. Deferred.
     pub fn replace_property(
         &mut self,
-        _base: TypeId,
-        _name: &WxString,
-        _new: Box<dyn PropertyBase>,
-        _group: &WxString,
+        base: TypeId,
+        name: &WxString,
+        new: Box<dyn Property>,
+        group: &WxString,
     ) -> PropertiesResult<PropertyId> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::ReplaceProperty
-        unported_cpp("PROPERTY_MANAGER::ReplaceProperty(size_t, const wxString&, PROPERTY_BASE*, const wxString&)")
+        self.get_class(new.owner_hash())?
+            .replaced
+            .insert((base, string(name)?), ())?;
+        self.add_property(new, group)
     }
-
-    /// `AddTypeCast( aCast )`: takes ownership. Deferred.
-    pub fn add_type_cast(&mut self, _cast: Box<dyn TypeCastBase>) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::AddTypeCast
-        unported_cpp("PROPERTY_MANAGER::AddTypeCast(TYPE_CAST_BASE*)")
-    }
-
-    /// `InheritsAfter( aDerived, aBase )`. Deferred.
-    pub fn inherits_after(&mut self, _derived: TypeId, _base: TypeId) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::InheritsAfter
-        unported_cpp("PROPERTY_MANAGER::InheritsAfter(TYPE_ID, TYPE_ID)")
-    }
-
-    /// `Mask( aDerived, aBase, aName )`. Deferred.
-    pub fn mask(
+    pub fn replace_descriptor(
         &mut self,
-        _derived: TypeId,
-        _base: TypeId,
-        _name: &WxString,
-    ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::Mask
-        unported_cpp("PROPERTY_MANAGER::Mask(TYPE_ID, TYPE_ID, const wxString&)")
+        base: TypeId,
+        name: &WxString,
+        new: PropertyId,
+        group: &WxString,
+    ) -> PropertiesResult<PropertyId> {
+        let owner = self.property(new)?.owner_hash();
+        self.get_class(owner)?
+            .replaced
+            .insert((base, string(name)?), ())?;
+        self.add_descriptor(new, group)
     }
-
-    /// `OverrideAvailability( aDerived, aBase, aName, aFunc )`. Deferred.
+    pub fn add_type_cast(&mut self, cast: Box<dyn TypeCastBase>) -> PropertiesResult<()> {
+        let (base, derived) = (cast.base_hash(), cast.derived_hash());
+        let duplicate = self.get_class(base)?.type_casts.contains_key(&derived);
+        self.assert(
+            !duplicate,
+            229,
+            "AddTypeCast",
+            "classDesc.m_typeCasts.count( derivedHash ) == 0",
+            "Such converter already exists",
+        )?;
+        if !duplicate {
+            self.get_class(base)?.type_casts.insert(derived, cast)?;
+        }
+        Ok(())
+    }
+    pub fn inherits_after(&mut self, derived: TypeId, base: TypeId) -> PropertiesResult<()> {
+        self.assert(
+            derived != base,
+            236,
+            "InheritsAfter",
+            "aDerived != aBase",
+            "Class cannot inherit from itself",
+        )?;
+        if self.active_bases.contains(&derived) {
+            return undefined("inheritance mutation invalidates notification iterator");
+        }
+        self.get_class(derived)?;
+        self.get_class(base)?;
+        let desc = self.get_class(derived)?;
+        push(&mut desc.bases, base)?;
+        let valid = desc.bases.len() == 1 || desc.type_casts.contains_key(&base);
+        self.dirty = true;
+        self.assert(
+            valid,
+            242,
+            "InheritsAfter",
+            "derived.m_bases.size() == 1 || derived.m_typeCasts.count( aBase ) == 1",
+            "You need to add a TYPE_CAST for classes inheriting from multiple bases",
+        )
+    }
+    pub fn mask(&mut self, derived: TypeId, base: TypeId, name: &WxString) -> PropertiesResult<()> {
+        self.assert(
+            derived != base,
+            249,
+            "Mask",
+            "aDerived != aBase",
+            "Class cannot mask from itself",
+        )?;
+        self.get_class(derived)?
+            .masked_base_properties
+            .insert((base, string(name)?), ())?;
+        self.dirty = true;
+        Ok(())
+    }
     pub fn override_availability(
         &mut self,
-        _derived: TypeId,
-        _base: TypeId,
-        _name: &WxString,
-        _func: InspectablePredicate,
+        derived: TypeId,
+        base: TypeId,
+        name: &WxString,
+        func: InspectablePredicate,
     ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::OverrideAvailability
-        unported_cpp("PROPERTY_MANAGER::OverrideAvailability(TYPE_ID, TYPE_ID, const wxString&, std::function<bool(INSPECTABLE*)>)")
+        self.override_predicate(derived, base, name, Some(func), false)
     }
-
-    /// `OverrideWriteability( aDerived, aBase, aName, aFunc )`. Deferred.
     pub fn override_writeability(
         &mut self,
-        _derived: TypeId,
-        _base: TypeId,
-        _name: &WxString,
-        _func: InspectablePredicate,
+        derived: TypeId,
+        base: TypeId,
+        name: &WxString,
+        func: InspectablePredicate,
     ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::OverrideWriteability
-        unported_cpp("PROPERTY_MANAGER::OverrideWriteability(TYPE_ID, TYPE_ID, const wxString&, std::function<bool(INSPECTABLE*)>)")
+        self.override_predicate(derived, base, name, Some(func), true)
     }
-
-    /// `IsAvailableFor( aItemClass, aProp, aItem )`. Deferred.
+    pub fn override_predicate(
+        &mut self,
+        derived: TypeId,
+        base: TypeId,
+        name: &WxString,
+        func: Option<InspectablePredicate>,
+        writeable: bool,
+    ) -> PropertiesResult<()> {
+        let (line, function) = if writeable {
+            (271, "OverrideWriteability")
+        } else {
+            (260, "OverrideAvailability")
+        };
+        self.assert(
+            derived != base,
+            line,
+            function,
+            "aDerived != aBase",
+            "Class cannot override from itself",
+        )?;
+        let desc = self.get_class(derived)?;
+        let overrides = if writeable {
+            &mut desc.writeability_overrides
+        } else {
+            &mut desc.availability_overrides
+        };
+        overrides.insert((base, string(name)?), func)?;
+        self.dirty = true;
+        Ok(())
+    }
     pub fn is_available_for(
         &mut self,
-        _item_class: TypeId,
-        _property: Option<PropertyId>,
-        _item: Option<InspectableId>,
+        ty: TypeId,
+        property: Option<PropertyId>,
+        item: Option<InspectableId>,
     ) -> PropertiesResult<bool> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::IsAvailableFor
-        unported_cpp("PROPERTY_MANAGER::IsAvailableFor(TYPE_ID, PROPERTY_BASE*, INSPECTABLE*)")
+        self.predicate(ty, property, item, false)
     }
-
-    /// `IsWriteableFor( aItemClass, aProp, aItem )`. Deferred.
     pub fn is_writeable_for(
         &mut self,
-        _item_class: TypeId,
-        _property: Option<PropertyId>,
-        _item: Option<InspectableId>,
+        ty: TypeId,
+        property: Option<PropertyId>,
+        item: Option<InspectableId>,
     ) -> PropertiesResult<bool> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::IsWriteableFor
-        unported_cpp("PROPERTY_MANAGER::IsWriteableFor(TYPE_ID, PROPERTY_BASE*, INSPECTABLE*)")
+        self.predicate(ty, property, item, true)
     }
-
-    /// `IsOfType( aDerived, aBase ) const`. Deferred.
-    pub fn is_of_type(&self, _derived: TypeId, _base: TypeId) -> PropertiesResult<bool> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::IsOfType
-        unported_cpp("PROPERTY_MANAGER::IsOfType(TYPE_ID, TYPE_ID) const")
+    fn predicate(
+        &mut self,
+        ty: TypeId,
+        id: Option<PropertyId>,
+        item: Option<InspectableId>,
+        writeable: bool,
+    ) -> PropertiesResult<bool> {
+        let prop = self.property(id.ok_or(PropertiesError::Undefined {
+            upstream: "null property predicate",
+        })?)?;
+        let allowed = if writeable {
+            prop.writeable(item)
+        } else {
+            prop.base().available(item)
+        }
+        .map_err(property_error)?;
+        if !allowed {
+            return Ok(false);
+        }
+        let key = (prop.base_hash(), string(prop.base().name())?);
+        let class = self.get_class(ty)?;
+        let overrides = if writeable {
+            &class.writeability_overrides
+        } else {
+            &class.availability_overrides
+        };
+        match overrides.get(&key) {
+            None => Ok(true),
+            Some(Some(func)) => Ok(func(item)),
+            Some(None) => Err(PropertiesError::Exception {
+                kind: "bad_function_call",
+                message: "bad_function_call",
+            }),
+        }
     }
-
-    /// `Rebuild()`. Deferred.
+    pub fn is_of_type(&self, derived: TypeId, base: TypeId) -> PropertiesResult<bool> {
+        self.is_of_type_recur(derived, base, &mut Vec::new())
+    }
+    fn is_of_type_recur(
+        &self,
+        derived: TypeId,
+        base: TypeId,
+        path: &mut Vec<TypeId>,
+    ) -> PropertiesResult<bool> {
+        if derived == base {
+            return Ok(true);
+        }
+        let Some(class) = self.classes.get(&derived) else {
+            return (self.on_assert)(&MISSING_CLASS).map(|_| false);
+        };
+        if path.contains(&derived) {
+            return undefined("cyclic IsOfType traversal");
+        }
+        if path.len() >= 256 {
+            return Err(PropertiesError::Alloc {
+                upstream: "type traversal stack",
+            });
+        }
+        push(path, derived)?;
+        for next in &class.bases {
+            if self.is_of_type_recur(*next, base, path)? {
+                path.pop();
+                return Ok(true);
+            }
+        }
+        path.pop();
+        Ok(false)
+    }
+    pub fn is_of_type_observed(&mut self, derived: TypeId, base: TypeId) -> PropertiesResult<bool> {
+        if derived != base && !self.has_class(derived) {
+            push(&mut self.assertions, MISSING_CLASS)?;
+            (self.on_assert)(&MISSING_CLASS)?;
+            return Ok(false);
+        }
+        self.is_of_type(derived, base)
+    }
     pub fn rebuild(&mut self) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::Rebuild
-        unported_cpp("PROPERTY_MANAGER::Rebuild()")
+        let mut keys = Vec::new();
+        reserve(&mut keys, self.classes.len())?;
+        keys.extend(self.classes.keys());
+        for ty in keys {
+            let desc = self.get_class(ty)?;
+            desc.all_properties.clear();
+            desc.display_order.clear();
+            let mut props = Vec::new();
+            let mut display = OrderedMap::new();
+            self.class(ty)?.collect_props_recur(
+                self,
+                &mut props,
+                &mut OrderedMap::new(),
+                &mut display,
+                &mut OrderedMap::new(),
+                &mut Vec::new(),
+            )?;
+            props.sort_unstable();
+            let desc = self.get_class(ty)?;
+            desc.all_properties = props;
+            desc.display_order = display;
+            let mut groups = Vec::new();
+            self.class(ty)?
+                .collect_groups(self, &mut groups, &mut Vec::new())?;
+            self.get_class(ty)?.group_display_order = groups;
+        }
+        self.dirty = false;
+        Ok(())
     }
-
-    /// `GetAllClasses()`. Deferred.
     pub fn get_all_classes(&mut self) -> PropertiesResult<Vec<ClassInfo>> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::GetAllClasses
-        unported_cpp("PROPERTY_MANAGER::GetAllClasses()")
+        // No rebuild here: source exposes stale properties and inserts missing class names.
+        let mut out = Vec::new();
+        reserve(&mut out, self.classes.len())?;
+        for (ty, desc) in self.classes.iter() {
+            if !self.class_names.contains_key(&ty) {
+                self.class_names.insert(ty, WxString::new())?;
+            }
+            let name = self
+                .class_names
+                .get(&ty)
+                .ok_or(PropertiesError::Undefined {
+                    upstream: "class name invariant",
+                })?;
+            push(
+                &mut out,
+                ClassInfo {
+                    name: string(name)?,
+                    type_id: ty,
+                    properties: copy(&desc.all_properties)?,
+                },
+            )?;
+        }
+        Ok(out)
     }
-
-    /// `PropertyChanged( aObject, aProperty )`. Deferred.
     pub fn property_changed(
         &mut self,
-        _object: Option<InspectableId>,
-        _property: Option<PropertyId>,
+        object: Option<InspectableId>,
+        property: Option<PropertyId>,
+        context: &dyn InspectableContext,
     ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::PropertyChanged
-        unported_cpp("PROPERTY_MANAGER::PropertyChanged(INSPECTABLE*, PROPERTY_BASE*)")
+        let object_id = object.ok_or(PropertiesError::Undefined {
+            upstream: "TYPE_HASH(*null INSPECTABLE)",
+        })?;
+        let ty = context.type_of(object_id)?;
+        self.get_class(ty)?;
+        self.call_listeners(ty, object, property)?;
+        // C++ reads m_bases only after class listeners return. A listener can add a base,
+        // and that new direct base must be notified by this SAME PropertyChanged call.
+        let bases = copy(&self.get_class(ty)?.bases)?;
+        push(&mut self.active_bases, ty)?;
+        let result = (|| {
+            for base in bases {
+                self.call_listeners(base, object, property)?;
+            }
+            Ok(())
+        })();
+        self.active_bases.pop();
+        result
     }
-
-    /// `RegisterListener( aType, aListenerFunc )`. Deferred.
+    fn call_listeners(
+        &mut self,
+        ty: TypeId,
+        object: Option<InspectableId>,
+        property: Option<PropertyId>,
+    ) -> PropertiesResult<()> {
+        if self.active_listeners.len() >= 256 {
+            return Err(PropertiesError::Alloc {
+                upstream: "listener recursion stack",
+            });
+        }
+        let count = self.listeners.get(&ty).map(Vec::len).unwrap_or(0);
+        push(&mut self.active_listeners, ty)?;
+        let result = (|| {
+            for index in 0..count {
+                let listener = self.listeners.get(&ty).and_then(|v| v.get(index)).ok_or(
+                    PropertiesError::Undefined {
+                        upstream: "invalidated listener iterator",
+                    },
+                )?;
+                let context = match &listener.1 {
+                    Listener::Empty => {
+                        return Err(PropertiesError::Exception {
+                            kind: "bad_function_call",
+                            message: "bad_function_call",
+                        })
+                    }
+                    Listener::Simple(listener) => {
+                        listener(object, property, self.managed_commit);
+                        None
+                    }
+                    Listener::Context(listener) => Some(Rc::clone(listener)),
+                };
+                if let Some(listener) = context {
+                    listener(self, object, property, self.managed_commit)?;
+                }
+            }
+            Ok(())
+        })();
+        self.active_listeners.pop();
+        result
+    }
     pub fn register_listener(
         &mut self,
-        _type: TypeId,
-        _listener: PropertyListener,
+        ty: TypeId,
+        listener: PropertyListener,
     ) -> PropertiesResult<PropertyListenerSubscription> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::RegisterListener
-        unported_cpp("PROPERTY_MANAGER::RegisterListener(TYPE_ID, PROPERTY_LISTENER)")
+        self.register_listener_impl(ty, Listener::Simple(listener))
     }
-
-    /// `UnregisterListener( aType, aHandle )`. Deferred.
+    pub fn register_empty_listener(
+        &mut self,
+        ty: TypeId,
+    ) -> PropertiesResult<PropertyListenerSubscription> {
+        self.register_listener_impl(ty, Listener::Empty)
+    }
+    pub fn register_context_listener(
+        &mut self,
+        ty: TypeId,
+        listener: ContextListener,
+    ) -> PropertiesResult<PropertyListenerSubscription> {
+        self.register_listener_impl(ty, Listener::Context(listener))
+    }
+    fn register_listener_impl(
+        &mut self,
+        ty: TypeId,
+        listener: Listener,
+    ) -> PropertiesResult<PropertyListenerSubscription> {
+        if self.active_listeners.contains(&ty) {
+            return undefined("listener insertion invalidates active iterator");
+        }
+        self.next_listener_handle = self.next_listener_handle.wrapping_add(1);
+        let handle = self.next_listener_handle;
+        if !self.listeners.contains_key(&ty) {
+            self.listeners.insert(ty, Vec::new())?;
+        }
+        let list = self
+            .listeners
+            .get_mut(&ty)
+            .ok_or(PropertiesError::Undefined {
+                upstream: "listener invariant",
+            })?;
+        push(list, (handle, listener))?;
+        Ok(PropertyListenerSubscription::with_handle(ty, handle))
+    }
     pub fn unregister_listener(
         &mut self,
-        _type: TypeId,
-        _handle: PropertyListenerHandle,
+        ty: TypeId,
+        handle: PropertyListenerHandle,
     ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::UnregisterListener
-        unported_cpp("PROPERTY_MANAGER::UnregisterListener(TYPE_ID, PROPERTY_LISTENER_HANDLE)")
+        if self.active_listeners.contains(&ty)
+            && self
+                .listeners
+                .get(&ty)
+                .is_some_and(|v| v.iter().any(|(h, _)| *h == handle))
+        {
+            return undefined("listener erasure invalidates active iterator");
+        }
+        if let Some(list) = self.listeners.get_mut(&ty) {
+            list.retain(|(h, _)| *h != handle);
+        }
+        Ok(())
     }
-
-    /// The private `getClass( aTypeId )`. Deferred.
-    pub fn get_class(&mut self, _type: TypeId) -> PropertiesResult<&mut ClassDesc> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_MANAGER::getClass
-        unported_cpp("PROPERTY_MANAGER::getClass(TYPE_ID)")
+    pub fn get_class(&mut self, ty: TypeId) -> PropertiesResult<&mut ClassDesc> {
+        if !self.classes.contains_key(&ty) {
+            self.classes.insert(ty, ClassDesc::new(ty)?)?;
+        }
+        self.classes.get_mut(&ty).ok_or(PropertiesError::Undefined {
+            upstream: "class invariant",
+        })
     }
-
-    // Read-only views of the private state, for observation (no C++ counterpart).
-
-    /// `m_dirty`.
     pub fn is_dirty(&self) -> bool {
         self.dirty
     }
-
-    /// `m_managedCommit` (null is `None`).
     pub fn managed_commit(&self) -> Option<CommitId> {
         self.managed_commit
     }
-
-    /// `m_nextListenerHandle`.
     pub fn next_listener_handle(&self) -> PropertyListenerHandle {
         self.next_listener_handle
     }
-
-    /// `m_classNames.size()`.
     pub fn class_name_count(&self) -> usize {
         self.class_names.len()
     }
-
-    /// `m_classes.size()`.
     pub fn class_count(&self) -> usize {
         self.classes.len()
     }
-
-    /// `m_classes.count( aType ) != 0`: whether `aType` has a class description (the lookup
-    /// `TypeCast` makes first).
-    pub fn has_class(&self, type_id: TypeId) -> bool {
-        self.classes.contains_key(&type_id)
+    pub fn has_class(&self, ty: TypeId) -> bool {
+        self.classes.contains_key(&ty)
     }
-
-    /// `m_listeners.size()`.
     pub fn listener_type_count(&self) -> usize {
         self.listeners.len()
     }
-
-    /// The number of properties the manager owns.
     pub fn property_count(&self) -> usize {
         self.properties.len()
     }
 }
-
-/// `PROPERTY_COMMIT_HANDLER`: makes a commit the managed commit for its lifetime. Its
-/// constructor and destructor are defined in `property_mgr.cpp`.
-pub struct PropertyCommitHandler {
-    /// `m_ownsCommit`.
-    owns_commit: bool,
+impl Drop for PropertyManager {
+    fn drop(&mut self) {
+        // The default C++ destructor destroys members in reverse declaration order. The
+        // maps destroy descending keys; unordered classes follow their node chain. Property
+        // identities live in the host arena, so release class ownership at this exact point.
+        self.listeners.clear();
+        for (_, class) in self.classes.iter_mut() {
+            class.writeability_overrides.clear();
+            class.availability_overrides.clear();
+            class.type_casts.clear();
+            for (_, id) in class.own_properties.iter().rev() {
+                self.properties.remove(id);
+            }
+            class.own_properties.clear();
+        }
+    }
 }
 
+const MISSING_CLASS: Assertion = Assertion {
+    file: "common/properties/property_mgr.cpp",
+    line: 317,
+    function: "IsOfType",
+    condition: "\"derived != m_classes.end()\"",
+    message: "",
+};
+fn names_equal(a: &WxString, b: &WxString) -> PropertiesResult<bool> {
+    let a = a.units().split(|u| *u == 0).next().unwrap_or(&[]);
+    let b = b.units().split(|u| *u == 0).next().unwrap_or(&[]);
+    if a.iter().chain(b).any(|u| !(0..128).contains(u)) {
+        // UNPORTED(include.properties.application.ui.p001): wxString::CmpNoCase locale service.
+        return crate::unported(
+            "wxString::CmpNoCase(const wxString&) const",
+            crate::wx_any::WX_INTERNALS_UNIT,
+        );
+    }
+    Ok(a.iter()
+        .map(|u| if (65..=90).contains(u) { *u + 32 } else { *u })
+        .eq(b
+            .iter()
+            .map(|u| if (65..=90).contains(u) { *u + 32 } else { *u })))
+}
+pub struct PropertyCommitHandler {
+    owns_commit: bool,
+}
 impl PropertyCommitHandler {
-    /// `PROPERTY_COMMIT_HANDLER( COMMIT* aCommit )`. Deferred.
-    pub fn new(
-        _manager: &mut PropertyManager,
-        _commit: Option<CommitId>,
-    ) -> PropertiesResult<Self> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_COMMIT_HANDLER::PROPERTY_COMMIT_HANDLER
-        unported_cpp("PROPERTY_COMMIT_HANDLER::PROPERTY_COMMIT_HANDLER(COMMIT*)")
+    pub fn new(manager: &mut PropertyManager, commit: Option<CommitId>) -> PropertiesResult<Self> {
+        if manager.managed_commit.is_some() {
+            return Err(PropertiesError::Exception {
+                kind: "runtime_error",
+                message: "Can't have more than one managed commit at a time!",
+            });
+        }
+        manager.managed_commit = commit;
+        Ok(Self { owns_commit: true })
     }
-
-    /// `~PROPERTY_COMMIT_HANDLER()`. Deferred.
-    pub fn destroy(self, _manager: &mut PropertyManager) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_COMMIT_HANDLER::~PROPERTY_COMMIT_HANDLER
-        unported_cpp("PROPERTY_COMMIT_HANDLER::~PROPERTY_COMMIT_HANDLER()")
+    pub fn destroy(self, manager: &mut PropertyManager) -> PropertiesResult<()> {
+        manager.assert(
+            manager.managed_commit.is_some(),
+            516,
+            "~PROPERTY_COMMIT_HANDLER",
+            "PROPERTY_MANAGER::Instance().m_managedCommit != nullptr",
+            "Something went wrong: m_managedCommit already null!",
+        )?;
+        if self.owns_commit {
+            manager.managed_commit = None;
+        }
+        Ok(())
     }
-
-    /// `m_ownsCommit`.
     pub fn owns_commit(&self) -> bool {
         self.owns_commit
     }
 }
-
-/// `PROPERTY_LISTENER_SUBSCRIPTION`: a move-only registration of one listener.
-///
-/// The destructor, the move assignment and `reset()` are defined in `property_mgr.cpp` and
-/// reach `PROPERTY_MANAGER::UnregisterListener`; here they take the manager explicitly and are
-/// deferred. A Rust value dropped without [`Self::destroy`] is a subscription the reference
-/// never destroys (its listener stays registered); dropping is not the C++ destructor.
 #[derive(Debug, PartialEq, Eq)]
-#[must_use = "dropping a subscription does not unregister it; call destroy"]
+#[must_use = "call destroy with the host registry to unregister"]
 pub struct PropertyListenerSubscription {
-    /// `m_type`.
     type_id: TypeId,
-    /// `m_handle`.
     handle: PropertyListenerHandle,
 }
-
 impl Default for PropertyListenerSubscription {
     fn default() -> Self {
         Self::new()
     }
 }
-
 impl PropertyListenerSubscription {
-    /// `PROPERTY_LISTENER_SUBSCRIPTION() = default`: `m_type = 0`, `m_handle = 0`.
     pub const fn new() -> Self {
         Self {
             type_id: 0,
             handle: 0,
         }
     }
-
-    /// `PROPERTY_LISTENER_SUBSCRIPTION( TYPE_ID aType, PROPERTY_LISTENER_HANDLE aHandle )`.
     pub const fn with_handle(type_id: TypeId, handle: PropertyListenerHandle) -> Self {
         Self { type_id, handle }
     }
-
-    /// `PROPERTY_LISTENER_SUBSCRIPTION( PROPERTY_LISTENER_SUBSCRIPTION&& aOther )`: copies the
-    /// type and handle and clears `aOther.m_handle` (not its `m_type`).
     pub fn move_from(other: &mut Self) -> Self {
-        let moved = Self {
-            type_id: other.type_id,
-            handle: other.handle,
-        };
+        let result = Self::with_handle(other.type_id, other.handle);
         other.handle = 0;
-        moved
+        result
     }
-
-    /// `operator=( PROPERTY_LISTENER_SUBSCRIPTION&& aOther )`. Deferred.
     pub fn move_assign(
         &mut self,
-        _other: &mut Self,
-        _manager: &mut PropertyManager,
+        other: &mut Self,
+        manager: &mut PropertyManager,
     ) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_LISTENER_SUBSCRIPTION::operator=
-        unported_cpp("PROPERTY_LISTENER_SUBSCRIPTION::operator=(PROPERTY_LISTENER_SUBSCRIPTION&&)")
+        self.reset(manager)?;
+        self.type_id = other.type_id;
+        self.handle = other.handle;
+        other.handle = 0;
+        Ok(())
     }
-
-    /// `operator=( std::move( *this ) )`, which Rust's borrows cannot express as
-    /// [`Self::move_assign`]. Deferred.
     pub fn move_assign_self(&mut self, _manager: &mut PropertyManager) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_LISTENER_SUBSCRIPTION::operator=
-        unported_cpp("PROPERTY_LISTENER_SUBSCRIPTION::operator=(PROPERTY_LISTENER_SUBSCRIPTION&&)")
+        Ok(())
     }
-
-    /// `reset()`. Deferred.
-    pub fn reset(&mut self, _manager: &mut PropertyManager) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_LISTENER_SUBSCRIPTION::reset
-        unported_cpp("PROPERTY_LISTENER_SUBSCRIPTION::reset()")
+    pub fn reset(&mut self, manager: &mut PropertyManager) -> PropertiesResult<()> {
+        if self.handle != 0 {
+            manager.unregister_listener(self.type_id, self.handle)?;
+            self.handle = 0;
+        }
+        Ok(())
     }
-
-    /// `~PROPERTY_LISTENER_SUBSCRIPTION()`. Deferred.
-    pub fn destroy(self, _manager: &mut PropertyManager) -> PropertiesResult<()> {
-        // UNPORTED(common.properties.application.ui.p002): PROPERTY_LISTENER_SUBSCRIPTION::~PROPERTY_LISTENER_SUBSCRIPTION
-        unported_cpp("PROPERTY_LISTENER_SUBSCRIPTION::~PROPERTY_LISTENER_SUBSCRIPTION()")
+    pub fn destroy(mut self, manager: &mut PropertyManager) -> PropertiesResult<()> {
+        self.reset(manager)
     }
-
-    /// `m_type`.
     pub fn type_id(&self) -> TypeId {
         self.type_id
     }
-
-    /// `m_handle`.
     pub fn handle(&self) -> PropertyListenerHandle {
         self.handle
     }
 }
-
 impl KicadType for PropertyManager {
     const TYPE_INFO_NAME: &'static str = "16PROPERTY_MANAGER";
 }
-
 impl KicadType for ClassInfo {
     const TYPE_INFO_NAME: &'static str = "N16PROPERTY_MANAGER10CLASS_INFOE";
 }
-
 impl KicadType for PropertyCommitHandler {
     const TYPE_INFO_NAME: &'static str = "23PROPERTY_COMMIT_HANDLER";
 }
-
 impl KicadType for PropertyListenerSubscription {
     const TYPE_INFO_NAME: &'static str = "30PROPERTY_LISTENER_SUBSCRIPTION";
 }
-
-/// The owner of every deferral in this module.
 pub const DEFERRAL_UNIT: &str = PROPERTIES_CPP_UNIT;
