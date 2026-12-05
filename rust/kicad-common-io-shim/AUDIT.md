@@ -12,7 +12,7 @@ No moving-upstream source, topic imports or body stubs are used.
 | `WriteLine` | Original quote replacement, escape containing quotes, delimiter insertion, always quoting, empty row LF, UTF8 explicit length and one Write. Bytes, each OnSysWrite request/count, LastWrite, error and IsOk compared. | Allocation exhaustion is typed, not native bad_alloc injection. |
 | `WriteLines` | Rows in order, including empty rows; continues after short writes because WriteLine ignores stream status. Multi-row writes and reset/followup state compared. | Same host qualification as WriteLine. |
 | `AutoDecodeCSV` | Scan entire wide input for tab before locale conversion; rapidcsv document constructed before clearing existing output; first-row column count; per-row resize, truncate/pad; explicit-length FromUTF8 per cell; return based on first row. Comments, spaces, CR/CRLF, quoted LF, unbalanced/doubled quotes, NUL, locale failures, ragged rows, BOM and 64KiB parser boundary compared. | Other process locales remain host-provided. Fallible conversion tests preserve partial output/exception order. |
-| `fileStartsWithPrefix` | Open with scoped logging suppression, IsOk/Eof order, first ReadLine, Eof-before-empty while test, trim only subsequent lines, StartsWith and close. Actual files/directories/missing paths and exact stream call order compared. | Two retained directory+ignore requests are a **harness nontermination limit**, separately qualified by a bounded process. Target wx3.2.4 qualification pending. |
+| `fileStartsWithPrefix` | Open with scoped logging suppression, IsOk/Eof order, first ReadLine, Eof-before-empty while test, trim only subsequent lines, StartsWith and close. Actual files/directories/missing paths and exact stream call order compared. | Directory+ignore requests and the precisely identified BOM-selected ten-byte blocked-buffer family are **harness nontermination limits**, separately checked by bounded genuine processes. Corrected adapter compilation and target wx3.2.4 qualification pending. |
 | `fileHasBinaryHeader` | Signed length to u64, wrapping offset+header size, signed SeekI argument and boolean result (`-1` continues; zero returns false), zero-filled header buffer, ReadAll and equality, close. Empty headers, seek failures, directories, wrap and partial/EOF reads compared. | Host-specific seek implementations beyond target Linux profile. |
 | `fileHashMMH3` | Open without suppressing logging, construct accepted MMH3 seed `68AF835D`, 1024-byte reads, add positive LastRead chunks in order, break on zero count even without EOF, digest, host locale ToString, close; missing open returns none. Exact digests and read/EOF/status sequences compared through 65536 bytes. | No substitute hash. Multi-gigabyte wrap behavior uses accepted MMH3 but is not allocated in the corpus. |
 
@@ -126,3 +126,35 @@ identity, exact counts/hashes and retained evidence. The unit remains partial,
 without a golden; a fresh independent review and hosted target validation are
 still required. Earlier evidence above remains historical rather than a claim
 that the reviewed host was already correct on the newly supplied inputs.
+
+## Ordinary-file liveness accounting after review of 7682eb8e
+
+The recheck found a second nontermination family: a UTF8 BOM followed by seven
+`FF` bytes fills the ten-byte converter buffer without producing a character.
+Subsequent reads retry those same bytes with READ_ERROR and EOF false; the
+unchanged production while loop never reaches the prefix comparison. Bytes
+following that blocked prefix are never read. This is not undefined input, an
+`Unported` call, or a false return value.
+
+Both test adapters now reserve only that exact ten-byte prefix, with mode=file
+and ignore=true, as a liveness refusal. The production bodies and text-host
+model remain unchanged. Four appended controls cover empty/nonempty prefixes
+and files with/without trailing readable bytes, each with a successful followup.
+Ten appended ordinary cases preserve finite nine-byte, ignore=false and
+already-nonempty-line neighbours. All original 12280 public and 50 control lines
+are unchanged prefixes. The conservative generated short-fragment sampling is
+not a claim of exhaustive arbitrary-file liveness.
+
+The standalone genuine probe already accepts any file path. The CTest driver
+now checks three cases: directory, blocked ordinary file, and blocked ordinary
+file with a readable suffix. For each it records three empty/read-error/non-EOF
+transitions, then kills/reaps only its own looping helper after 0.25 seconds.
+The target gate requires all three exact records on wx3.2.4/glibc2.39; a legacy
+directory-only report and the actual local diagnostic report cannot pass.
+
+Saved genuine diagnostic probes confirm all three loops. All 12290 finite
+public requests plus the original 50 control pairs (12390 replies) still match
+the unchanged saved oracle. Rust additionally passes all 54 control pairs.
+Compilation/replay of the four new C++ adapter refusals, current full CTest,
+target qualification and a fresh independent recheck remain pending. See
+`port/findings/common-io-bom-prefix-liveness.md` for the current validation scope.

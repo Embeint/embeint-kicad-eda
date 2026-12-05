@@ -231,6 +231,12 @@ JSON Run( const JSON& v )
         if( mode != "file" && mode != "missing" && mode != "directory" ) throw std::invalid_argument( "unknown file mode" );
         if( op == "prefix" && mode == "directory" && ignore )
             throw std::invalid_argument( "nonterminating directory prefix probe" );
+        // A forced UTF8 converter fills all ten bytes without producing a
+        // character, then retries the same buffer forever. This is a harness
+        // liveness refusal; the pinned production function remains unchanged.
+        if( op == "prefix" && mode == "file" && ignore && bytes.size() >= 10
+            && bytes.compare( 0, 10, "\xEF\xBB\xBF\xFF\xFF\xFF\xFF\xFF\xFF\xFF" ) == 0 )
+            throw std::invalid_argument( "nonterminating BOM prefix probe" );
         FileFixture fixture( mode, bytes );
         wxLogNull noLog; // The hash body's open/read failure is not a modal test dialog.
         const wxString path = wxString::FromUTF8( fixture.path.string() );

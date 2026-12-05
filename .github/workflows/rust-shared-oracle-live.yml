@@ -65,6 +65,7 @@ on:
       - rust/Cargo.lock
       - rust/vendor/**
       - port/AGENTS.md
+      - port/cases/common.io.application.ui.p001.jsonl
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/install_oracle_runtime.sh
@@ -97,6 +98,7 @@ on:
       - port/oracle/fixtures/arc-construction-controls.jsonl
       - port/oracle/fixtures/bezier-curves-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
+      - port/oracle/fixtures/common-io-p001-controls.jsonl
       - port/oracle/fixtures/ellipse-controls.jsonl
       - port/oracle/fixtures/font-controls.jsonl
       - port/oracle/fixtures/gal-pure-controls.jsonl

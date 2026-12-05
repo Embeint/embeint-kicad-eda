@@ -461,6 +461,15 @@ fn run(v: &Value) -> Result<Value> {
             if op == "prefix" && mode == "directory" && ignore {
                 return Err("nonterminating directory prefix probe".into());
             }
+            // This exact forced-UTF8 buffer never advances on the qualified wx
+            // host. Keep it a harness liveness control, not a production result.
+            if op == "prefix"
+                && mode == "file"
+                && ignore
+                && data.starts_with(&[0xef, 0xbb, 0xbf, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff])
+            {
+                return Err("nonterminating BOM prefix probe".into());
+            }
             let mut host = Files {
                 events: Rc::new(RefCell::new(Vec::new())),
                 asserts: Rc::new(RefCell::new(Vec::new())),

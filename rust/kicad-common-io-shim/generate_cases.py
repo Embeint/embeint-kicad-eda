@@ -111,11 +111,28 @@ def build():
     bad('ignore',{'op':'prefix','mode':'file','bytes':'','prefix':[],'ignore':0},'expected boolean')
     for prefix in ['', 'a']:
         bad('directory-loop-'+str(len(controls)),{'op':'prefix','mode':'directory','bytes':'','prefix':w(prefix),'ignore':True},'nonterminating directory prefix probe')
+    # Append exact ordinary-file liveness controls without changing the original
+    # controls. Bytes after the blocked ten-byte prefix are never read.
+    for tail, prefix in itertools.product([b'', b'a\n'], ['', 'a']):
+        bad('bom-loop-'+str(len(controls)),{'op':'prefix','mode':'file',
+            'bytes':(bytes.fromhex('efbbbfffffffffffffff')+tail).hex(),
+            'prefix':w(prefix),'ignore':True},'nonterminating BOM prefix probe')
     for c in controls:
         c['followup']=request('after-'+c['request']['case'],{'op':'decode','text':w('"ok", value\nnext,row'),'initial':[[w('stale')]],'locale':'C'})
-        if 'directory-loop' in c['request']['case']:
+        if 'directory-loop' in c['request']['case'] or 'bom-loop' in c['request']['case']:
             c['classification']='harness_nontermination'
     append_incremental_cases(cases)
+    # Finite neighbours remain ordinary exact comparisons, including long
+    # ignore=true input that already yielded a nonempty decoded character.
+    for i,blob in enumerate([bytes.fromhex('efbbbfffffffffffff'),
+                              bytes.fromhex('efbbbfffffffffffffff'),
+                              bytes.fromhex('efbbbf61ffffffffffffff')]):
+        for ignore in [False, True]:
+            if i == 1 and ignore:
+                continue  # The exact retained ordinary-file liveness controls above.
+            for prefix in ['', 'a']:
+                case(f'bom-buffer-finite-{i}-{int(ignore)}-{len(prefix)}',
+                     op='prefix',mode='file',bytes=blob.hex(),prefix=w(prefix),ignore=ignore)
     return cases, controls
 def append_incremental_cases(cases):
     """Append only: preserve the original 1431 requests and all control bytes."""

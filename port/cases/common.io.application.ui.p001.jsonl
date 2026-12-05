@@ -12278,3 +12278,13 @@
 {"unit":"common.io.application.ui.p001","case":"incremental-text-5677","input":{"op":"prefix","mode":"file","bytes":"bb4180","prefix":[255],"ignore":true}}
 {"unit":"common.io.application.ui.p001","case":"incremental-text-5678","input":{"op":"prefix","mode":"file","bytes":"80a9ffffc3","prefix":[239],"ignore":false}}
 {"unit":"common.io.application.ui.p001","case":"incremental-text-5679","input":{"op":"prefix","mode":"file","bytes":"","prefix":[233],"ignore":true}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-0-0-0","input":{"op":"prefix","mode":"file","bytes":"efbbbfffffffffffff","prefix":[],"ignore":false}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-0-0-1","input":{"op":"prefix","mode":"file","bytes":"efbbbfffffffffffff","prefix":[97],"ignore":false}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-0-1-0","input":{"op":"prefix","mode":"file","bytes":"efbbbfffffffffffff","prefix":[],"ignore":true}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-0-1-1","input":{"op":"prefix","mode":"file","bytes":"efbbbfffffffffffff","prefix":[97],"ignore":true}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-1-0-0","input":{"op":"prefix","mode":"file","bytes":"efbbbfffffffffffffff","prefix":[],"ignore":false}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-1-0-1","input":{"op":"prefix","mode":"file","bytes":"efbbbfffffffffffffff","prefix":[97],"ignore":false}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-2-0-0","input":{"op":"prefix","mode":"file","bytes":"efbbbf61ffffffffffffff","prefix":[],"ignore":false}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-2-0-1","input":{"op":"prefix","mode":"file","bytes":"efbbbf61ffffffffffffff","prefix":[97],"ignore":false}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-2-1-0","input":{"op":"prefix","mode":"file","bytes":"efbbbf61ffffffffffffff","prefix":[],"ignore":true}}
+{"unit":"common.io.application.ui.p001","case":"bom-buffer-finite-2-1-1","input":{"op":"prefix","mode":"file","bytes":"efbbbf61ffffffffffffff","prefix":[97],"ignore":true}}
