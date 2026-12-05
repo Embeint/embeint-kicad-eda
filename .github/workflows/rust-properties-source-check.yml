@@ -124,6 +124,8 @@ jobs:
             ${{ runner.temp }}/properties-source-native/oracle-build/compile_commands.json
             ${{ runner.temp }}/properties-source-native/oracle-build/binary.sha256
             ${{ runner.temp }}/properties-source-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/properties-source-native/oracle-build/oracle-properties-bootstrap
+            ${{ runner.temp }}/properties-source-native/oracle-build/oracle-properties-probe
             ${{ runner.temp }}/properties-source-stage/source-manifest.json
             ${{ runner.temp }}/properties-source-native/shared-oracle-verification.json
           retention-days: 14

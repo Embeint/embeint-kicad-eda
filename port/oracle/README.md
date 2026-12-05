@@ -82,6 +82,13 @@ provenance sidecar, compile commands, binary checksum, reference archive and
 manifest, actual compiled-source hashes and CTest log. There is no cross-commit
 cache or stored numerical result in this transport.
 
+The fixed bundle includes all three consumer executables: `kicad-oracle`,
+`oracle-properties-bootstrap` and `oracle-properties-probe`. The latter two
+preserve the property foundation's constructor and initialized-registry checks.
+Each executable has its payload checksum, executable permissions and embedded
+provenance checked; runtime verification covers the union of their resolved
+libraries. Missing or altered helpers fail before any consumer oracle is installed.
+
 Each consumer downloads the artifact only after its producer succeeds. Before
 publishing the original unit's oracle paths, `port/tools/shared_oracle.py`
 verifies the producer checksum, commit/run/producing-attempt identity, exact
