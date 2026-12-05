@@ -102,6 +102,7 @@ void RegisterShapeLineChainSourceP001( REGISTRY& aRegistry );
 void RegisterToolFrameworkP005( REGISTRY& aRegistry );
 void RegisterPropertiesSourceP002( REGISTRY& aRegistry );
 void RegisterCommonIoP001( REGISTRY& aRegistry );
+void RegisterShapeBasicHeaders( REGISTRY& aRegistry );
 
 
 void REGISTRY::Add( const std::string& aUnit, const std::string& aUpstream, SHIM aShim )
@@ -225,6 +226,7 @@ REGISTRY MakeRegistry()
     RegisterToolFrameworkP005( registry );
     RegisterPropertiesSourceP002( registry );
     RegisterCommonIoP001( registry );
+    RegisterShapeBasicHeaders( registry );
     RegisterPreviewItemsPureP001( registry );
     return registry;
 }

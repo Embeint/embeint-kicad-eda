@@ -1,0 +1,211 @@
+
+/home/karlvonrichter/geometry-p006-batch10/oracle-build/kicad-oracle:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000afce00 <SHAPE_SIMPLE::Clone() const>:
+  afce00:	f3 0f 1e fa          	endbr64
+  afce04:	41 57                	push   %r15
+  afce06:	41 56                	push   %r14
+  afce08:	41 55                	push   %r13
+  afce0a:	49 89 fd             	mov    %rdi,%r13
+  afce0d:	bf 98 00 00 00       	mov    $0x98,%edi
+  afce12:	41 54                	push   %r12
+  afce14:	55                   	push   %rbp
+  afce15:	53                   	push   %rbx
+  afce16:	48 83 ec 38          	sub    $0x38,%rsp
+  afce1a:	e8 71 ee fc ff       	call   acbc90 <__wrap__Znwm>
+  afce1f:	4d 8b 75 28          	mov    0x28(%r13),%r14
+  afce23:	49 8b 6d 20          	mov    0x20(%r13),%rbp
+  afce27:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  afce2b:	c7 40 08 04 00 00 00 	movl   $0x4,0x8(%rax)
+  afce32:	48 89 c3             	mov    %rax,%rbx
+  afce35:	48 8d 05 ac 85 5a 00 	lea    0x5a85ac(%rip),%rax        # 10a53e8 <vtable for SHAPE_SIMPLE+0x10>
+  afce3c:	4c 89 f7             	mov    %r14,%rdi
+  afce3f:	48 89 03             	mov    %rax,(%rbx)
+  afce42:	48 8d 05 ff 89 5a 00 	lea    0x5a89ff(%rip),%rax        # 10a5848 <vtable for SHAPE_LINE_CHAIN+0x10>
+  afce49:	48 29 ef             	sub    %rbp,%rdi
+  afce4c:	c7 43 18 02 00 00 00 	movl   $0x2,0x18(%rbx)
+  afce53:	48 89 43 10          	mov    %rax,0x10(%rbx)
+  afce57:	48 c7 43 30 00 00 00 	movq   $0x0,0x30(%rbx)
+  afce5e:	00
+  afce5f:	48 89 7c 24 18       	mov    %rdi,0x18(%rsp)
+  afce64:	0f 11 43 20          	movups %xmm0,0x20(%rbx)
+  afce68:	0f 84 b2 01 00 00    	je     afd020 <SHAPE_SIMPLE::Clone() const+0x220>
+  afce6e:	e8 1d ee fc ff       	call   acbc90 <__wrap__Znwm>
+  afce73:	49 89 c4             	mov    %rax,%r12
+  afce76:	48 8b 44 24 18       	mov    0x18(%rsp),%rax
+  afce7b:	4c 89 63 20          	mov    %r12,0x20(%rbx)
+  afce7f:	4c 01 e0             	add    %r12,%rax
+  afce82:	48 89 43 30          	mov    %rax,0x30(%rbx)
+  afce86:	49 39 ee             	cmp    %rbp,%r14
+  afce89:	0f 84 c1 01 00 00    	je     afd050 <SHAPE_SIMPLE::Clone() const+0x250>
+  afce8f:	49 29 ee             	sub    %rbp,%r14
+  afce92:	49 83 fe 08          	cmp    $0x8,%r14
+  afce96:	0f 84 d4 01 00 00    	je     afd070 <SHAPE_SIMPLE::Clone() const+0x270>
+  afce9c:	49 8d 4e f8          	lea    -0x8(%r14),%rcx
+  afcea0:	31 c0                	xor    %eax,%eax
+  afcea2:	48 c1 e9 03          	shr    $0x3,%rcx
+  afcea6:	48 83 c1 01          	add    $0x1,%rcx
+  afceaa:	48 89 ca             	mov    %rcx,%rdx
+  afcead:	48 d1 ea             	shr    $1,%rdx
+  afceb0:	48 c1 e2 04          	shl    $0x4,%rdx
+  afceb4:	90                   	nop
+  afceb5:	66 66 2e 0f 1f 84 00 	data16 cs nopw 0x0(%rax,%rax,1)
+  afcebc:	00 00 00 00
+  afcec0:	f3 0f 6f 44 05 00    	movdqu 0x0(%rbp,%rax,1),%xmm0
+  afcec6:	41 0f 11 04 04       	movups %xmm0,(%r12,%rax,1)
+  afcecb:	48 83 c0 10          	add    $0x10,%rax
+  afcecf:	48 39 c2             	cmp    %rax,%rdx
+  afced2:	75 ec                	jne    afcec0 <SHAPE_SIMPLE::Clone() const+0xc0>
+  afced4:	f6 c1 01             	test   $0x1,%cl
+  afced7:	74 0d                	je     afcee6 <SHAPE_SIMPLE::Clone() const+0xe6>
+  afced9:	48 83 e1 fe          	and    $0xfffffffffffffffe,%rcx
+  afcedd:	48 8b 44 cd 00       	mov    0x0(%rbp,%rcx,8),%rax
+  afcee2:	49 89 04 cc          	mov    %rax,(%r12,%rcx,8)
+  afcee6:	4d 01 e6             	add    %r12,%r14
+  afcee9:	49 8b 6d 40          	mov    0x40(%r13),%rbp
+  afceed:	4c 89 73 28          	mov    %r14,0x28(%rbx)
+  afcef1:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  afcef5:	4d 8b 75 38          	mov    0x38(%r13),%r14
+  afcef9:	48 c7 43 48 00 00 00 	movq   $0x0,0x48(%rbx)
+  afcf00:	00
+  afcf01:	48 89 ef             	mov    %rbp,%rdi
+  afcf04:	0f 11 43 38          	movups %xmm0,0x38(%rbx)
+  afcf08:	4c 29 f7             	sub    %r14,%rdi
+  afcf0b:	48 89 7c 24 20       	mov    %rdi,0x20(%rsp)
+  afcf10:	0f 84 2a 01 00 00    	je     afd040 <SHAPE_SIMPLE::Clone() const+0x240>
+  afcf16:	e8 75 ed fc ff       	call   acbc90 <__wrap__Znwm>
+  afcf1b:	48 89 44 24 10       	mov    %rax,0x10(%rsp)
+  afcf20:	48 8b 4c 24 10       	mov    0x10(%rsp),%rcx
+  afcf25:	48 8b 44 24 20       	mov    0x20(%rsp),%rax
+  afcf2a:	48 01 c8             	add    %rcx,%rax
+  afcf2d:	48 89 4b 38          	mov    %rcx,0x38(%rbx)
+  afcf31:	48 89 43 48          	mov    %rax,0x48(%rbx)
+  afcf35:	4c 39 f5             	cmp    %r14,%rbp
+  afcf38:	0f 84 22 01 00 00    	je     afd060 <SHAPE_SIMPLE::Clone() const+0x260>
+  afcf3e:	4c 29 f5             	sub    %r14,%rbp
+  afcf41:	4c 89 f6             	mov    %r14,%rsi
+  afcf44:	48 89 cf             	mov    %rcx,%rdi
+  afcf47:	49 89 ce             	mov    %rcx,%r14
+  afcf4a:	48 89 ea             	mov    %rbp,%rdx
+  afcf4d:	4c 01 f5             	add    %r14,%rbp
+  afcf50:	e8 4b 47 57 ff       	call   716a0 <memcpy@plt>
+  afcf55:	4d 8b 75 58          	mov    0x58(%r13),%r14
+  afcf59:	4d 8b 7d 50          	mov    0x50(%r13),%r15
+  afcf5d:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  afcf61:	48 89 6b 40          	mov    %rbp,0x40(%rbx)
+  afcf65:	48 c7 43 60 00 00 00 	movq   $0x0,0x60(%rbx)
+  afcf6c:	00
+  afcf6d:	4c 89 f7             	mov    %r14,%rdi
+  afcf70:	0f 11 43 50          	movups %xmm0,0x50(%rbx)
+  afcf74:	4c 29 ff             	sub    %r15,%rdi
+  afcf77:	48 89 7c 24 28       	mov    %rdi,0x28(%rsp)
+  afcf7c:	0f 84 ae 00 00 00    	je     afd030 <SHAPE_SIMPLE::Clone() const+0x230>
+  afcf82:	e8 09 ed fc ff       	call   acbc90 <__wrap__Znwm>
+  afcf87:	48 89 44 24 08       	mov    %rax,0x8(%rsp)
+  afcf8c:	48 8b 6c 24 08       	mov    0x8(%rsp),%rbp
+  afcf91:	48 8b 44 24 28       	mov    0x28(%rsp),%rax
+  afcf96:	48 01 e8             	add    %rbp,%rax
+  afcf99:	48 89 6b 50          	mov    %rbp,0x50(%rbx)
+  afcf9d:	48 89 43 60          	mov    %rax,0x60(%rbx)
+  afcfa1:	4d 39 fe             	cmp    %r15,%r14
+  afcfa4:	74 22                	je     afcfc8 <SHAPE_SIMPLE::Clone() const+0x1c8>
+  afcfa6:	66 2e 0f 1f 84 00 00 	cs nopw 0x0(%rax,%rax,1)
+  afcfad:	00 00 00
+  afcfb0:	4c 89 fe             	mov    %r15,%rsi
+  afcfb3:	48 89 ef             	mov    %rbp,%rdi
+  afcfb6:	e8 a5 11 00 00       	call   afe160 <SHAPE_ARC::SHAPE_ARC(SHAPE_ARC const&)>
+  afcfbb:	49 83 c7 58          	add    $0x58,%r15
+  afcfbf:	48 83 c5 58          	add    $0x58,%rbp
+  afcfc3:	4d 39 fe             	cmp    %r15,%r14
+  afcfc6:	75 e8                	jne    afcfb0 <SHAPE_SIMPLE::Clone() const+0x1b0>
+  afcfc8:	41 8b 45 68          	mov    0x68(%r13),%eax
+  afcfcc:	48 89 6b 58          	mov    %rbp,0x58(%rbx)
+  afcfd0:	f3 41 0f 6f 85 80 00 	movdqu 0x80(%r13),%xmm0
+  afcfd7:	00 00
+  afcfd9:	89 43 68             	mov    %eax,0x68(%rbx)
+  afcfdc:	41 0f b6 45 6c       	movzbl 0x6c(%r13),%eax
+  afcfe1:	0f 11 83 80 00 00 00 	movups %xmm0,0x80(%rbx)
+  afcfe8:	88 43 6c             	mov    %al,0x6c(%rbx)
+  afcfeb:	41 8b 45 70          	mov    0x70(%r13),%eax
+  afcfef:	89 43 70             	mov    %eax,0x70(%rbx)
+  afcff2:	49 8b 45 78          	mov    0x78(%r13),%rax
+  afcff6:	48 89 43 78          	mov    %rax,0x78(%rbx)
+  afcffa:	41 0f b6 85 90 00 00 	movzbl 0x90(%r13),%eax
+  afd001:	00
+  afd002:	88 83 90 00 00 00    	mov    %al,0x90(%rbx)
+  afd008:	48 83 c4 38          	add    $0x38,%rsp
+  afd00c:	48 89 d8             	mov    %rbx,%rax
+  afd00f:	5b                   	pop    %rbx
+  afd010:	5d                   	pop    %rbp
+  afd011:	41 5c                	pop    %r12
+  afd013:	41 5d                	pop    %r13
+  afd015:	41 5e                	pop    %r14
+  afd017:	41 5f                	pop    %r15
+  afd019:	c3                   	ret
+  afd01a:	66 0f 1f 44 00 00    	nopw   0x0(%rax,%rax,1)
+  afd020:	45 31 e4             	xor    %r12d,%r12d
+  afd023:	e9 4e fe ff ff       	jmp    afce76 <SHAPE_SIMPLE::Clone() const+0x76>
+  afd028:	0f 1f 84 00 00 00 00 	nopl   0x0(%rax,%rax,1)
+  afd02f:	00
+  afd030:	48 c7 44 24 08 00 00 	movq   $0x0,0x8(%rsp)
+  afd037:	00 00
+  afd039:	e9 4e ff ff ff       	jmp    afcf8c <SHAPE_SIMPLE::Clone() const+0x18c>
+  afd03e:	66 90                	xchg   %ax,%ax
+  afd040:	48 c7 44 24 10 00 00 	movq   $0x0,0x10(%rsp)
+  afd047:	00 00
+  afd049:	e9 d2 fe ff ff       	jmp    afcf20 <SHAPE_SIMPLE::Clone() const+0x120>
+  afd04e:	66 90                	xchg   %ax,%ax
+  afd050:	4d 89 e6             	mov    %r12,%r14
+  afd053:	e9 91 fe ff ff       	jmp    afcee9 <SHAPE_SIMPLE::Clone() const+0xe9>
+  afd058:	0f 1f 84 00 00 00 00 	nopl   0x0(%rax,%rax,1)
+  afd05f:	00
+  afd060:	48 89 cd             	mov    %rcx,%rbp
+  afd063:	e9 ed fe ff ff       	jmp    afcf55 <SHAPE_SIMPLE::Clone() const+0x155>
+  afd068:	0f 1f 84 00 00 00 00 	nopl   0x0(%rax,%rax,1)
+  afd06f:	00
+  afd070:	31 c9                	xor    %ecx,%ecx
+  afd072:	e9 66 fe ff ff       	jmp    afcedd <SHAPE_SIMPLE::Clone() const+0xdd>
+  afd077:	f3 0f 1e fa          	endbr64
+  afd07b:	48 89 c5             	mov    %rax,%rbp
+  afd07e:	eb 2d                	jmp    afd0ad <SHAPE_SIMPLE::Clone() const+0x2ad>
+  afd080:	f3 0f 1e fa          	endbr64
+  afd084:	48 89 c5             	mov    %rax,%rbp
+  afd087:	eb 3b                	jmp    afd0c4 <SHAPE_SIMPLE::Clone() const+0x2c4>
+  afd089:	4c 8b 74 24 08       	mov    0x8(%rsp),%r14
+  afd08e:	4c 39 f5             	cmp    %r14,%rbp
+  afd091:	75 6a                	jne    afd0fd <SHAPE_SIMPLE::Clone() const+0x2fd>
+  afd093:	48 83 7c 24 08 00    	cmpq   $0x0,0x8(%rsp)
+  afd099:	74 0f                	je     afd0aa <SHAPE_SIMPLE::Clone() const+0x2aa>
+  afd09b:	48 8b 74 24 28       	mov    0x28(%rsp),%rsi
+  afd0a0:	48 8b 7c 24 08       	mov    0x8(%rsp),%rdi
+  afd0a5:	e8 46 34 57 ff       	call   704f0 <operator delete(void*, unsigned long)@plt>
+  afd0aa:	4c 89 ed             	mov    %r13,%rbp
+  afd0ad:	48 83 7c 24 10 00    	cmpq   $0x0,0x10(%rsp)
+  afd0b3:	74 0f                	je     afd0c4 <SHAPE_SIMPLE::Clone() const+0x2c4>
+  afd0b5:	48 8b 74 24 20       	mov    0x20(%rsp),%rsi
+  afd0ba:	48 8b 7c 24 10       	mov    0x10(%rsp),%rdi
+  afd0bf:	e8 2c 34 57 ff       	call   704f0 <operator delete(void*, unsigned long)@plt>
+  afd0c4:	4d 85 e4             	test   %r12,%r12
+  afd0c7:	74 0d                	je     afd0d6 <SHAPE_SIMPLE::Clone() const+0x2d6>
+  afd0c9:	48 8b 74 24 18       	mov    0x18(%rsp),%rsi
+  afd0ce:	4c 89 e7             	mov    %r12,%rdi
+  afd0d1:	e8 1a 34 57 ff       	call   704f0 <operator delete(void*, unsigned long)@plt>
+  afd0d6:	48 89 df             	mov    %rbx,%rdi
+  afd0d9:	be 98 00 00 00       	mov    $0x98,%esi
+  afd0de:	e8 0d 34 57 ff       	call   704f0 <operator delete(void*, unsigned long)@plt>
+  afd0e3:	48 89 ef             	mov    %rbp,%rdi
+  afd0e6:	e8 d5 3c 57 ff       	call   70dc0 <_Unwind_Resume@plt>
+  afd0eb:	f3 0f 1e fa          	endbr64
+  afd0ef:	48 89 c5             	mov    %rax,%rbp
+  afd0f2:	eb e2                	jmp    afd0d6 <SHAPE_SIMPLE::Clone() const+0x2d6>
+  afd0f4:	f3 0f 1e fa          	endbr64
+  afd0f8:	49 89 c5             	mov    %rax,%r13
+  afd0fb:	eb 8c                	jmp    afd089 <SHAPE_SIMPLE::Clone() const+0x289>
+  afd0fd:	49 8b 06             	mov    (%r14),%rax
+  afd100:	4c 89 f7             	mov    %r14,%rdi
+  afd103:	49 83 c6 58          	add    $0x58,%r14
+  afd107:	ff 10                	call   *(%rax)
+  afd109:	eb 83                	jmp    afd08e <SHAPE_SIMPLE::Clone() const+0x28e>

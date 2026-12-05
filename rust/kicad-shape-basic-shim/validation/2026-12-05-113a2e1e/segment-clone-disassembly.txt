@@ -1,0 +1,21 @@
+
+/home/karlvonrichter/geometry-p006-batch10/oracle-build/kicad-oracle:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000b88660 <SHAPE_SEGMENT::Clone() const>:
+  b88660:	f3 0f 1e fa          	endbr64
+  b88664:	53                   	push   %rbx
+  b88665:	48 89 fb             	mov    %rdi,%rbx
+  b88668:	bf 28 00 00 00       	mov    $0x28,%edi
+  b8866d:	e8 1e 36 f4 ff       	call   acbc90 <__wrap__Znwm>
+  b88672:	48 8b 53 1c          	mov    0x1c(%rbx),%rdx
+  b88676:	f3 0f 6f 43 0c       	movdqu 0xc(%rbx),%xmm0
+  b8867b:	48 8d 0d 7e d6 51 00 	lea    0x51d67e(%rip),%rcx        # 10a5d00 <vtable for SHAPE_SEGMENT+0x10>
+  b88682:	c7 40 08 01 00 00 00 	movl   $0x1,0x8(%rax)
+  b88689:	48 89 08             	mov    %rcx,(%rax)
+  b8868c:	48 89 50 1c          	mov    %rdx,0x1c(%rax)
+  b88690:	0f 11 40 0c          	movups %xmm0,0xc(%rax)
+  b88694:	5b                   	pop    %rbx
+  b88695:	c3                   	ret

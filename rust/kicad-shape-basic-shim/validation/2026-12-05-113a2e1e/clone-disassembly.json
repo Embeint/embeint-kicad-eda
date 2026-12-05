@@ -1,0 +1,21 @@
+{
+  "elf_sha256": "a3c0e3823d2fb93a725645bf9cf3e2c1ee1627a352c75e9dd1bcfb446023fb89",
+  "method": "read-only nm symbol extents and objdump address-range extraction; no rebuild or lock acquisition",
+  "functions": {
+    "SHAPE_RECT::Clone() const": {
+      "address": "0000000000b87030",
+      "size": "0000000000000034",
+      "wrapper_call_verified": true
+    },
+    "SHAPE_SEGMENT::Clone() const": {
+      "address": "0000000000b88660",
+      "size": "0000000000000036",
+      "wrapper_call_verified": true
+    },
+    "SHAPE_SIMPLE::Clone() const": {
+      "address": "0000000000afce00",
+      "size": "000000000000030b",
+      "wrapper_call_verified": true
+    }
+  }
+}

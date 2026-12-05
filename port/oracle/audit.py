@@ -307,10 +307,11 @@ def check_properties_source(commands, links, source, overlay):
         # The accepted property adapter precedes the newly integrated adapter in both drivers.
         following = [t for t in shlex.split(line.split(token, 1)[1])
                      if "shims/" in t and t.endswith(".cpp.o")]
-        expected = ("common_io_p001.cpp.o", "preview_items_pure_p001.cpp.o")
+        expected = ("common_io_p001.cpp.o", "kimath_include_geometry_p006.cpp.o",
+                    "preview_items_pure_p001.cpp.o")
         if len(following) != len(expected) or not all(
                 token.endswith("/shims/" + suffix) for token, suffix in zip(following, expected)):
-            raise ValueError("Property source adapter must precede the integrated CSV/I/O and preview adapters")
+            raise ValueError("Property source adapter must precede the integrated CSV/I/O, geometry and preview adapters")
         archives = [t for t in shlex.split(line) if t.endswith("libproperties-reference.a")]
         # CMake's accepted transitive closure repeats this SAME archive after eda-item-reference;
         # preserve those earlier link positions. There is one compiled body and archive identity.
@@ -571,10 +572,11 @@ def check_common_io_reference(commands, links, source, overlay, build):
             raise ValueError('Missing unique genuine CSV/I/O archive link: ' + target)
         tokens = shlex.split(selected[0])
         objects = [t for t in tokens if '/shims/' in t and t.endswith('.o')]
-        suffixes = ('common_io_p001.cpp.o', 'preview_items_pure_p001.cpp.o')
+        suffixes = ('common_io_p001.cpp.o', 'kimath_include_geometry_p006.cpp.o',
+                    'preview_items_pure_p001.cpp.o')
         if len(objects) < len(suffixes) or not all(
-                token.endswith('/shims/' + suffix) for token, suffix in zip(objects[-2:], suffixes)):
-            raise ValueError('CSV/I/O adapter must follow accepted adapters and precede the integrated preview: ' + target)
+                token.endswith('/shims/' + suffix) for token, suffix in zip(objects[-len(suffixes):], suffixes)):
+            raise ValueError('CSV/I/O adapter must follow accepted adapters and precede the integrated geometry and preview: ' + target)
         for symbol in COMMON_IO_WRAPPED_SYMBOLS:
             if tokens.count('-Wl,--wrap=' + symbol) != 1:
                 raise ValueError('Missing unique forwarding CSV/I/O host binding: ' + symbol)

@@ -1,0 +1,21 @@
+
+/home/karlvonrichter/geometry-p006-batch10/oracle-build/kicad-oracle:     file format elf64-x86-64
+
+
+Disassembly of section .init:
+
+Disassembly of section .plt:
+
+Disassembly of section .plt.got:
+
+Disassembly of section .plt.sec:
+
+Disassembly of section .text:
+
+0000000000acbc90 <__wrap__Znwm>:
+  acbc90:	f3 0f 1e fa          	endbr64
+  acbc94:	80 3d 0d fd 60 00 00 	cmpb   $0x0,0x60fd0d(%rip)        # 10db9a8 <shape_basic_allocation::fail>
+  acbc9b:	0f 85 7f 8f 80 ff    	jne    2d4c20 <__wrap__Znwm.cold>
+  acbca1:	e9 7a 5a 5a ff       	jmp    71720 <operator new(unsigned long)@plt>
+
+Disassembly of section .fini:

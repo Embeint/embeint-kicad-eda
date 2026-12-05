@@ -263,6 +263,13 @@
       "port/oracle/test_common_io_liveness.py"
     ]
   },
+  "shape-basic": {
+    "workflow": ".github/workflows/rust-shape-basic-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
   "preview-items-pure": {
     "workflow": ".github/workflows/rust-preview-items-pure-check.yml",
     "branches": [
