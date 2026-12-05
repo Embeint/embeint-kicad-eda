@@ -38,9 +38,13 @@ fn all_source_cases_have_defined_results_or_precise_host_deferrals() {
 }
 #[test]
 fn source_controls_are_refusals() {
+    let baseline_request: Value = serde_json::from_str(CASES.lines().next().unwrap()).unwrap();
+    let baseline = dispatch(&baseline_request.to_string());
+    assert!(baseline.get("result").is_some(), "{baseline}");
     for line in CONTROLS.lines() {
         let c: Value = serde_json::from_str(line).unwrap_or_default();
         let out = dispatch(&c["request"].to_string());
         assert_eq!(out["error"], c["error"], "{out}");
+        assert_eq!(dispatch(&baseline_request.to_string()), baseline);
     }
 }

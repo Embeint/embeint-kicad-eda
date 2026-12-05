@@ -25,7 +25,20 @@ fn main() -> Result<(), String> {
             })
             .collect::<Result<Vec<_>, _>>()
     };
-    let controls = requests(CONTROLS)?;
+    let followup: Value = serde_json::from_str(CASES.lines().next().ok_or("missing source case")?)
+        .map_err(|e| e.to_string())?;
+    let mut controls = Vec::new();
+    for request in requests(CONTROLS)? {
+        let control: Value = serde_json::from_str(&request).map_err(|e| e.to_string())?;
+        let mut resumed = followup.clone();
+        resumed["case"] = format!(
+            "{}-followup",
+            control["case"].as_str().ok_or("missing case")?
+        )
+        .into();
+        controls.push(request);
+        controls.push(resumed.to_string());
+    }
     let bootstrap_controls = requests(BOOTSTRAP_CONTROLS)?;
     for request in CASES
         .lines()

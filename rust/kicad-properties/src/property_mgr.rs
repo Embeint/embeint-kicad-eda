@@ -983,8 +983,10 @@ const MISSING_CLASS: Assertion = Assertion {
     message: "",
 };
 fn names_equal(a: &WxString, b: &WxString) -> PropertiesResult<bool> {
-    let a = a.units().split(|u| *u == 0).next().unwrap_or(&[]);
-    let b = b.units().split(|u| *u == 0).next().unwrap_or(&[]);
+    // wxString::CmpNoCase compares every NUL-delimited chunk, including
+    // suffixes and total lengths; these are wxStrings, not C strings.
+    let a = a.units();
+    let b = b.units();
     if a.iter().chain(b).any(|u| !(0..128).contains(u)) {
         // UNPORTED(include.properties.application.ui.p001): wxString::CmpNoCase locale service.
         return crate::unported(

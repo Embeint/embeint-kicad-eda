@@ -118,6 +118,18 @@ def build():
  control('unknown-op',dict(op='none'),'unknown operation')
  control('steps-limit',program(steps=[step('all')]*65),'too many steps')
  control('invalid-index',program(steps=[add(0)]),'index out of range')
+ # Review regressions: CmpNoCase sees all wxString chunks, not a C-string prefix.
+ # Append without changing any existing public request or control.
+ names=['A','a','A\0','A\0X','a\0x','A\0Z','A\0X\0','A\0X\0Z','A\0\0X','\0X','\0','']
+ for i,name in enumerate(names):
+  for j,query in enumerate(names):
+   case(f'nul-static-{i:02d}-{j:02d}',program([prop(name=name)],[add(0),cls('lookup','root',name=units(query)),cls('lookup','root',name=units(name))]))
+   case(f'nul-dynamic-{i:02d}-{j:02d}',program([prop(name=name)],[step('object_lookup',object=0,name=units(query)),step('object_lookup',object=0,name=units(name))],[obj('root',[0])]))
+ case('nul-distinct-properties-same-prefix',program([prop(name='A\0X'),prop(name='A\0Z')],[add(0),add(1),cls('lookup','root',name=units('a\0z')),cls('lookup','root',name=units('A')),cls('lookup','root',name=units('a\0x'))]))
+ case('arbitrary-id-remains-valid-for-registry',program(steps=[cls('register','0000000000000001',name=units('arbitrary')),step('all')]))
+ for bad_type in ['0000000000000000','0000000000000001','ffffffffffffffff']:
+  for index,dynamic in enumerate([[],[0],None]):
+   control(f'unknown-object-{bad_type}-{index}',program(objects=[dict(type=bad_type,dynamic=dynamic)]),'unknown class')
  return cases,controls
 def render(rows):return ''.join(json.dumps(r,separators=(',',':'),ensure_ascii=True)+'\n' for r in rows).encode()
 def main():

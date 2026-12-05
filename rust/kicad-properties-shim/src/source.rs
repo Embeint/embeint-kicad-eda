@@ -152,6 +152,17 @@ fn registry(v: &Map<String, Value>) -> Result<Value, Error> {
         let o = object(o)?;
         keys(o, &["type", "dynamic"])?;
         let class = ty(get(o, "type")?)?;
+        // Registry operations permit arbitrary IDs, but this host can only
+        // construct the same three genuine fixture classes as the oracle.
+        if ![
+            type_hash::<P002Root>(),
+            type_hash::<P002Base>(),
+            type_hash::<P002Item>(),
+        ]
+        .contains(&class)
+        {
+            return Err("unknown class".into());
+        }
         let mut dynamic = Vec::new();
         for p in steps(get(o, "dynamic")?)? {
             dynamic.push(PropertyId(index(p, descriptions.len())? as u64));
@@ -625,4 +636,28 @@ pub(super) fn run(v: &Map<String, Value>) -> Result<Value, Error> {
         }
         e => e,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn genuine_object_types_accept_numeric_aliases() {
+        for (name, hash) in [
+            ("root", type_hash::<P002Root>()),
+            ("base", type_hash::<P002Base>()),
+            ("item", type_hash::<P002Item>()),
+        ] {
+            let request = json!({"unit": SOURCE_UNIT, "case": "numeric-object-alias", "input": {
+                "op": "registry", "properties": [], "objects": [{"type": name, "dynamic": []}],
+                "steps": [{"op": "object_properties", "object": 0}]
+            }});
+            let named = crate::dispatch(&request.to_string());
+            assert!(named.get("result").is_some(), "{named}");
+            let mut numeric = request;
+            numeric["input"]["objects"][0]["type"] = format!("{hash:016x}").into();
+            assert_eq!(crate::dispatch(&numeric.to_string()), named);
+        }
+    }
 }

@@ -103,8 +103,8 @@ jobs:
       - name: Execute every source case and control in import-free WebAssembly
         run: |
           out="$RUNNER_TEMP/properties-source-native"
-          python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
-            port/oracle/fixtures/properties-source-p002-controls.jsonl > "$out/controls.jsonl"
+          python3 rust/kicad-properties-shim/compare_source_controls.py \
+            --rust "$PWD/rust/target/debug/kicad-properties-shim" --write-requests "$out/controls.jsonl"
           python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
             port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl > "$out/bootstrap-controls.jsonl"
           cat port/cases/common.properties.application.ui.p002.jsonl "$out/controls.jsonl" \
