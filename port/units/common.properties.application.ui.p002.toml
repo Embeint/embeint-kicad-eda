@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/properties/property_mgr.cpp:1:578", "common/properties/std_optional_variants.cpp:1:68", "common/properties/wx_any_utils.cpp:1:116"]
 wx_class = "UI"
+
+[difftest]
+rust_package = "kicad-properties-shim"
+rust_binary = "kicad-properties-shim"
