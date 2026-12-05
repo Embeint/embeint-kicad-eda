@@ -1,0 +1,131 @@
+name: Rust common property source validation
+on:
+  workflow_call:
+    inputs:
+      oracle_artifact:
+        required: true
+        type: string
+      oracle_attempt:
+        required: true
+        type: string
+      oracle_checksum:
+        required: true
+        type: string
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  properties-source-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check source and accepted callers
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-properties -p kicad-properties-shim -p kicad-properties-p001-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-properties -p kicad-properties-shim -p kicad-properties-p001-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-properties -p kicad-properties-shim -p kicad-properties-p001-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-properties --target wasm32-unknown-unknown -j2
+          rustup toolchain install 1.85.0 --profile minimal
+          cargo +1.85.0 check --locked --manifest-path rust/Cargo.toml -p kicad-properties -j2
+          cargo +1.85.0 metadata --locked --manifest-path rust/Cargo.toml --no-deps --format-version 1 > "$RUNNER_TEMP/properties-source-metadata.json"
+          python3 rust/kicad-properties-shim/generate_source_cases.py --check
+          python3 rust/kicad-properties-shim/generate_cases.py --check
+          python3 rust/kicad-properties-p001-shim/generate_cases.py --check
+          python3 -m unittest discover -s port/oracle --pattern test_properties_source_audit.py
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-properties-shim -p kicad-properties-p001-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        if: inputs.oracle_artifact == ''
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/properties-source-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/properties-source-stage" "$PWD/port/oracle" "$RUNNER_TEMP/properties-source-native"
+      - name: Download same-run audited oracle
+        if: inputs.oracle_artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.oracle_artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: inputs.oracle_artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ inputs.oracle_attempt }}
+          SHARED_CHECKSUM: ${{ inputs.oracle_checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/properties-source-native" --stage "$RUNNER_TEMP/properties-source-stage"
+      - name: Compare source and every accepted caller case and control
+        run: |
+          out="$RUNNER_TEMP/properties-source-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.properties.application.ui.p002 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-shim" \
+            --report "$out/compare.json"
+          python3 rust/kicad-properties-shim/compare_source_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-shim"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit include.properties.application.ui.p002 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-shim" \
+            --report "$out/caller-p002.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit include.properties.application.ui.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-p001-shim" \
+            --report "$out/caller-p001.json"
+          python3 rust/kicad-properties-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-shim"
+          python3 rust/kicad-properties-p001-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-properties-p001-shim"
+          python3 rust/kicad-properties-shim/compare_bootstrap.py \
+            --oracle "$out/oracle-build/oracle-properties-bootstrap" --rust "$PWD/rust/target/debug/kicad-properties-shim"
+          python3 port/oracle/test_properties_baseline.py --oracle "$out/oracle-build/kicad-oracle" \
+            --probe "$out/oracle-build/oracle-properties-probe" --expect-eda-item \
+            --corpus port/cases/include.properties.application.ui.p002.jsonl \
+            --corpus port/oracle/fixtures/properties-p002-controls.jsonl \
+            --corpus port/cases/include.properties.application.ui.p001.jsonl \
+            --corpus port/oracle/fixtures/properties-p001-controls.jsonl
+      - name: Execute every source case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/properties-source-native"
+          python3 rust/kicad-properties-shim/compare_source_controls.py \
+            --rust "$PWD/rust/target/debug/kicad-properties-shim" --write-requests "$out/controls.jsonl"
+          python3 -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
+            port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl > "$out/bootstrap-controls.jsonl"
+          cat port/cases/common.properties.application.ui.p002.jsonl "$out/controls.jsonl" \
+            port/oracle/fixtures/properties-p002-bootstrap.jsonl "$out/bootstrap-controls.jsonl" \
+            | rust/target/debug/kicad-properties-shim > "$out/rust-native.jsonl"
+          export KICAD_PROPERTIES_SOURCE_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-properties-shim \
+            --example source_corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-properties-shim/source-wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/source_corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: properties-source-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/properties-source-native/*.json
+            ${{ runner.temp }}/properties-source-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/properties-source-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/properties-source-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/properties-source-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/properties-source-native/oracle-build/oracle-properties-bootstrap
+            ${{ runner.temp }}/properties-source-native/oracle-build/oracle-properties-probe
+            ${{ runner.temp }}/properties-source-stage/source-manifest.json
+            ${{ runner.temp }}/properties-source-native/shared-oracle-verification.json
+          retention-days: 14

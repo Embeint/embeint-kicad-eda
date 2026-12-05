@@ -40,6 +40,9 @@ on:
       - rust/kicad-md5/**
       - rust/kicad-preview-items-shim/**
       - rust/kicad-preview-items/**
+      - rust/kicad-properties-p001-shim/**
+      - rust/kicad-properties-shim/**
+      - rust/kicad-properties/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**
@@ -114,6 +117,11 @@ on:
       - port/oracle/fixtures/line-source-controls.jsonl
       - port/oracle/fixtures/preview-items-controls.jsonl
       - port/oracle/fixtures/preview-items-pure-controls.jsonl
+      - port/oracle/fixtures/properties-p001-controls.jsonl
+      - port/oracle/fixtures/properties-p002-bootstrap-controls.jsonl
+      - port/oracle/fixtures/properties-p002-bootstrap.jsonl
+      - port/oracle/fixtures/properties-p002-controls.jsonl
+      - port/oracle/fixtures/properties-source-p002-controls.jsonl
       - port/oracle/fixtures/seg-controls.jsonl
       - port/oracle/fixtures/sexpr-controls.jsonl
       - port/oracle/fixtures/shape-arc-controls.jsonl
@@ -131,6 +139,8 @@ on:
       - port/oracle/fixtures/util-box-controls.jsonl
       - port/oracle/isolation.h
       - port/oracle/kimath_log.h
+      - port/oracle/properties_baseline/properties_baseline_probe.cpp
+      - port/oracle/properties_baseline/properties_p002_bootstrap.cpp
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
@@ -161,6 +171,9 @@ on:
       - port/oracle/shims/line_source_p001.cpp
       - port/oracle/shims/preview_items_p001.cpp
       - port/oracle/shims/preview_items_pure_p001.cpp
+      - port/oracle/shims/properties_p001.cpp
+      - port/oracle/shims/properties_p002.cpp
+      - port/oracle/shims/properties_source_p002.cpp
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
@@ -173,6 +186,9 @@ on:
       - port/oracle/shims/trigo_source_p001.cpp
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
+      - port/oracle/test_properties_baseline.py
+      - port/oracle/test_properties_bootstrap.py
+      - port/oracle/test_properties_source_audit.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_vector_inputs.py
@@ -180,6 +196,10 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.properties.application.ui.p002.jsonl
+      - port/goldens/common.properties.application.ui.p002.jsonl
+      - port/goldens/evidence/common.properties.application.ui.p002*
+      - port/units/common.properties.application.ui.p002.toml
       - port/cases/include.api.application.pure.p001.jsonl
       - port/goldens/include.api.application.pure.p001.jsonl
       - port/goldens/evidence/include.api.application.pure.p001*
@@ -204,6 +224,14 @@ on:
       - port/goldens/include.preview_items.application.ui.p001.jsonl
       - port/goldens/evidence/include.preview_items.application.ui.p001*
       - port/units/include.preview_items.application.ui.p001.toml
+      - port/cases/include.properties.application.ui.p001.jsonl
+      - port/goldens/include.properties.application.ui.p001.jsonl
+      - port/goldens/evidence/include.properties.application.ui.p001*
+      - port/units/include.properties.application.ui.p001.toml
+      - port/cases/include.properties.application.ui.p002.jsonl
+      - port/goldens/include.properties.application.ui.p002.jsonl
+      - port/goldens/evidence/include.properties.application.ui.p002*
+      - port/units/include.properties.application.ui.p002.toml
       - port/cases/include.tool.application.ui.p005.jsonl
       - port/goldens/include.tool.application.ui.p005.jsonl
       - port/goldens/evidence/include.tool.application.ui.p005*
@@ -329,6 +357,7 @@ on:
       - .github/workflows/rust-line-source-check.yml
       - .github/workflows/rust-preview-items-check.yml
       - .github/workflows/rust-preview-items-pure-check.yml
+      - .github/workflows/rust-properties-source-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
       - .github/workflows/rust-shape-arc-check.yml
@@ -351,14 +380,6 @@ concurrency:
   group: rust-shared-oracle-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  preview-items-pure:
-    needs: [plan, oracle]
-    if: fromJSON(needs.plan.outputs.selected)['preview-items-pure']
-    uses: ./.github/workflows/rust-preview-items-pure-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
   plan:
     runs-on: ubuntu-24.04
     outputs:
@@ -651,6 +672,22 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['tool-framework']
     uses: ./.github/workflows/rust-tool-framework-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  properties-source:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['properties-source']
+    uses: ./.github/workflows/rust-properties-source-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  preview-items-pure:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['preview-items-pure']
+    uses: ./.github/workflows/rust-preview-items-pure-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

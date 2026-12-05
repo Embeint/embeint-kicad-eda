@@ -37,17 +37,16 @@ fn instance_state() {
 }
 
 #[test]
-fn type_cast_defers_after_its_named_lookup() {
-    let deferred = error(json!({"op": "type_cast", "const": true, "source": 1,
+fn type_cast_preserves_unregistered_source_after_its_named_lookup() {
+    let cast = result(json!({"op": "type_cast", "const": true, "source": 1,
                                 "base": "0000000000000005", "target": "0000000000000006"}));
-    assert_eq!(deferred["kind"], "unported");
-    assert_eq!(deferred["unit"], "common.properties.application.ui.p002");
+    assert_eq!(cast, json!({"base_registered":false,"result":1}));
     let mut slot = kicad_properties::property_mgr::PropertyManagerSlot::new();
     assert!(!slot.instance().has_class(5));
 }
 
 #[test]
-fn subscription_moves_and_defers() {
+fn subscription_moves_and_resets() {
     let steps = json!([{"make": "default"}, {"make": "value", "type": "0000000000000007",
         "handle": "0000000000000009"}, {"make": "move", "from": 1}]);
     assert_eq!(
@@ -57,10 +56,11 @@ fn subscription_moves_and_defers() {
             {"type": "0000000000000007", "handle": "0000000000000000"},
             {"type": "0000000000000007", "handle": "0000000000000009"}]})
     );
-    let deferred =
-        error(json!({"op": "subscription", "steps": [{"make": "default"}, {"reset": 0}]}));
-    assert_eq!(deferred["kind"], "unported");
-    assert_eq!(deferred["unit"], "common.properties.application.ui.p002");
+    let reset = result(json!({"op": "subscription", "steps": [{"make": "default"}, {"reset": 0}]}));
+    assert_eq!(
+        reset,
+        json!({"subscriptions":[{"type":"0000000000000000","handle":"0000000000000000"}]})
+    );
     let refused = error(json!({"op": "subscription", "steps": [{"reset": 0}]}));
     assert_eq!(refused["message"], "index out of range");
 }
@@ -107,11 +107,16 @@ fn errors_and_variants_defer_where_the_reference_calls_out_of_line_code() {
         "limit": 2, "format": {"units": null}}),
     );
     assert_eq!(null["message"], UNDEFINED);
-    let variant = error(
+    let variant = result(
         json!({"op": "optional_variant", "type": "int", "construct": "default",
                                "steps": ["get_type"]}),
     );
-    assert_eq!(variant["unit"], "common.properties.application.ui.p002");
+    assert_eq!(
+        variant["steps"][0]["type"],
+        json!([
+            115, 116, 100, 58, 58, 111, 112, 116, 105, 111, 110, 97, 108, 60, 105, 110, 116, 62
+        ])
+    );
     let factory = error(json!({"op": "variant_factory", "type": "double",
                                "any": {"type": "optional_int", "value": 1}}));
     assert_eq!(factory["message"], UNDEFINED);

@@ -2,7 +2,7 @@
 //! The public corpus is accepted by the Rust shim (no refusal). Only the cases reaching a member
 //! defined outside the headers defer, each to the owner of that member: the COLOR4D and
 //! EDA_ANGLE variant data constructors and GetAsAny (unit common.properties.application.ui.p001),
-//! the STD_OPTIONAL variant data constructors (common.properties.application.ui.p002), and the
+//! and the
 //! wx string formatting and parsing no unit ports (this unit's typed host deferrals).
 use kicad_properties_p001_shim::dispatch;
 use serde_json::Value;
@@ -10,9 +10,8 @@ use serde_json::Value;
 const CASES: &str =
     include_str!("../../../port/cases/include.properties.application.ui.p001.jsonl");
 
-const OWNERS: [&str; 3] = [
+const OWNERS: [&str; 2] = [
     "common.properties.application.ui.p001",
-    "common.properties.application.ui.p002",
     "include.properties.application.ui.p001",
 ];
 

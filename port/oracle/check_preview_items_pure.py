@@ -25,7 +25,8 @@ def main():
         entries=[e for e in database if Path(e['file']).resolve()==source/name]
         assert len(entries)==1,(name,entries)
         tokens=entries[0].get('arguments') or shlex.split(entries[0]['command'])
-        assert any('CMakeFiles/preview-items-pure-reference.dir/' in t for t in tokens),tokens
+        owner = 'properties-reference' if name == 'common/kiid.cpp' else 'preview-items-pure-reference'
+        assert any('CMakeFiles/' + owner + '.dir/' in t for t in tokens),tokens
         check_flags(tokens)
         assert '-ffp-contract=off' in tokens and '-fno-fast-math' in tokens,tokens
     for target in ('kicad-oracle','oracle-dispatch-test'):
@@ -39,7 +40,9 @@ def main():
         previous=[i for i,t in enumerate(tokens) if 'libeda-item-reference.a' in t]
         own=next(i for i,t in enumerate(tokens) if 'libpreview-items-pure-reference.a' in t)
         assert previous and max(previous)<own,tokens
-    print('Raw pin verified; five preview sources and KIID prerequisite compiled uniquely, unchanged; final adapter/reference closure in both executables')
+        property_archives=[i for i,t in enumerate(tokens) if 'libproperties-reference.a' in t]
+        assert property_archives and max(property_archives)>own,tokens
+    print('Raw pin verified; five preview sources and shared properties-owned KIID compiled uniquely, unchanged; final adapter/reference closure in both executables')
 
 
 if __name__=='__main__':main()

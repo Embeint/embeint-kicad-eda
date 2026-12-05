@@ -19,13 +19,13 @@
 //!   reference's libstdc++), reproduced from the Itanium type-info names;
 //! - [`property_mgr`]: `PROPERTY_MANAGER` (its private constructor, `Instance()` and the
 //!   forwarding `TypeCast`), its type registry shape, `PROPERTY_LISTENER_SUBSCRIPTION`'s inline
-//!   constructors, and typed deferrals for every member defined in
-//!   `common/properties/property_mgr.cpp`;
+//!   constructors, and all source bodies of `common/properties/property_mgr.cpp`;
 //! - [`property_validators`]: `VALIDATION_ERROR_TOO_LARGE`, `VALIDATION_ERROR_TOO_SMALL`,
 //!   `VALIDATION_ERROR_MSG` and `PROPERTY_VALIDATORS`;
 //! - [`std_optional_variants`]: the `wxVariantData` wrappers of `std::optional<int>` and
 //!   `std::optional<double>`;
-//! - [`wx_any`]: the minimum `wxAny` model (wxWidgets 3.2) those bodies inspect.
+//! - [`wx_any`]: the accepted `wxAny` model (wxWidgets 3.2) those bodies inspect;
+//! - [`wx_any_utils`]: the source helper `KiWxAnyEquals`, using those exact value classes.
 //!
 //! Unit `include.properties.application.ui.p001` adds the inline bodies of
 //! `include/properties/property.h`, `color4d_variant.h`, `eda_angle_variant.h`,
@@ -49,10 +49,12 @@ pub mod pg_ui;
 pub mod property;
 pub mod property_mgr;
 pub mod property_validators;
+mod registry_storage;
 pub mod std_optional_variants;
 pub mod type_id;
 pub mod variant_data;
 pub mod wx_any;
+pub mod wx_any_utils;
 
 pub use kicad_map_helpers::wx_string::{WChar, WxError, WxString};
 
@@ -93,6 +95,11 @@ pub mod include_properties {
 /// Why a property-system body did not produce the reference result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PropertiesError {
+    /// A C++ exception, preserving its exact class and message.
+    Exception {
+        kind: &'static str,
+        message: &'static str,
+    },
     /// The body reached a callee no accepted unit implements.
     Unported {
         /// The C++ symbol.
@@ -117,6 +124,7 @@ pub enum PropertiesError {
 impl core::fmt::Display for PropertiesError {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
+            Self::Exception { kind, message } => write!(formatter, "{kind}: {message}"),
             Self::Unported { upstream, unit } => {
                 write!(formatter, "{upstream} is unported ({unit})")
             }
@@ -132,11 +140,6 @@ pub type PropertiesResult<T> = Result<T, PropertiesError>;
 /// A deferral to `unit`.
 pub(crate) fn unported<T>(upstream: &'static str, unit: &'static str) -> PropertiesResult<T> {
     Err(PropertiesError::Unported { upstream, unit })
-}
-
-/// A deferral to the owner of `common/properties/property_mgr.cpp`.
-pub(crate) fn unported_cpp<T>(upstream: &'static str) -> PropertiesResult<T> {
-    unported(upstream, PROPERTIES_CPP_UNIT)
 }
 
 /// A wide-character literal (`wxT( "..." )`, `wxS( "..." )` or a narrow ASCII literal) as a
