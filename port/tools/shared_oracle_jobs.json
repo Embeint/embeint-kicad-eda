@@ -236,6 +236,13 @@
     ],
     "extra_paths": []
   },
+  "tool-framework": {
+    "workflow": ".github/workflows/rust-tool-framework-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
   "shape-basic": {
     "workflow": ".github/workflows/rust-shape-basic-check.yml",
     "branches": [

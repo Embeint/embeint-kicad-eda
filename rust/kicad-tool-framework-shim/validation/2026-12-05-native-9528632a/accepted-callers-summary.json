@@ -1,0 +1,38 @@
+{
+  "kicad-include-pure-shim-compare.json": {
+    "unit": "include.application.pure.p003",
+    "status": "partial",
+    "cases": 817,
+    "compared": 804,
+    "deferred": 13,
+    "failures": 0,
+    "unprocessed": 0,
+    "run_faults": [],
+    "extra_replies": [],
+    "rust_sha256": "a5a0b73644d74dca4943771575d04513337f4c60f7c0af51cb6dc5719981eb33",
+    "cases_sha256": "0ceb8786d535fda897d12b752d55b46270b4592bb67d965c1e4ca710a53d67ad",
+    "oracle_sha256": "71be798f132d6f62218d1d57509be2e7a645aa04990220f6567c28e8a467b04d",
+    "oracle_output_sha256": "556aebaafdd2da6217be70ff41cb0822935f0f710e713bee19900cc773f32863",
+    "rust_output_sha256": "798e92e82bb04b344936d8f788088175af1f0d210a5b4cc857bf5585e203fc5b",
+    "full_report_sha256": "5418d940e5af3afa15c13a3cd514adf0a5769a0ebcaffd2c7809900734029694",
+    "full_report_retained_at": "/home/karlvonrichter/kicad-port-tool-framework-20261205/kicad-include-pure-shim-compare.json"
+  },
+  "kicad-vector-shim-compare.json": {
+    "unit": "libs.kimath.include.math.application.ui.p002",
+    "status": "partial",
+    "cases": 12230,
+    "compared": 11799,
+    "deferred": 431,
+    "failures": 0,
+    "unprocessed": 0,
+    "run_faults": [],
+    "extra_replies": [],
+    "rust_sha256": "47907fb27525a4209e97041dffb3d4089464b4bb5d4ceeb04d0be5e1b3699655",
+    "cases_sha256": "977d593a277788f082fddf23d58e0bea7769942eb5bb7b6e3ebf9c7441517644",
+    "oracle_sha256": "71be798f132d6f62218d1d57509be2e7a645aa04990220f6567c28e8a467b04d",
+    "oracle_output_sha256": "5c14c8b35647461fb91ab75e3cf2ef35980c1c4febd7c6f802b1373275f5061d",
+    "rust_output_sha256": "4fe7cd63b751ee7fee86911d7db62311de828dece79fd0ef53e58431fd8a06c8",
+    "full_report_sha256": "cc59c8968ccdfa345a3ca2135f9b179c36379ff82f915d6353fea9ef976c1c6e",
+    "full_report_retained_at": "/home/karlvonrichter/kicad-port-tool-framework-20261205/kicad-vector-shim-compare.json"
+  }
+}

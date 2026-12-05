@@ -1009,6 +1009,12 @@ target_compile_options( io-idf-reference PRIVATE -ffunction-sections -fdata-sect
 # source: shape_line_chain.cpp is in the kimath archive.
 set( SHAPE_LINE_CHAIN_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p001.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}" )
+# Preserve the accepted tool adapter before newly integrated adapters in both
+# executables. Its foreign GUI interfaces and renamed boundaries stay TU-local.
+set( TOOL_FRAMEWORK_P005_SHIM "${ORACLE_OVERLAY}/shims/tool_framework_p005.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${TOOL_FRAMEWORK_P005_SHIM}" )
+set_source_files_properties( "${TOOL_FRAMEWORK_P005_SHIM}" PROPERTIES INCLUDE_DIRECTORIES
+    "${ORACLE_OVERLAY}/shims/tool_framework_include" )
 # p006 is last in both executables, preserving all earlier weak-header and archive selection.
 set( SHAPE_BASIC_P006_SHIM "${ORACLE_OVERLAY}/shims/kimath_include_geometry_p006.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_BASIC_P006_SHIM}" )
@@ -1078,7 +1084,10 @@ add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
-                "${SHAPE_LINE_CHAIN_P001_SHIM}" "${SHAPE_BASIC_P006_SHIM}" )
+                "${SHAPE_LINE_CHAIN_P001_SHIM}"
+                "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
+                "${TOOL_FRAMEWORK_P005_SHIM}"
+                "${SHAPE_BASIC_P006_SHIM}" )
 target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
@@ -1240,7 +1249,10 @@ add_executable( oracle-dispatch-test EXCLUDE_FROM_ALL test_dispatch.cpp protocol
                 # After the shape_file_io.cpp adapter (SHAPE_FILE_IO_P001_SHIM).
                 "${IO_IDF_P001_SHIM}"
                 # After the accepted IDF header adapter (IO_IDF_P001_SHIM).
-                "${SHAPE_LINE_CHAIN_P001_SHIM}" "${SHAPE_BASIC_P006_SHIM}" )
+                "${SHAPE_LINE_CHAIN_P001_SHIM}"
+                "${ORACLE_OVERLAY}/reference/tool_framework_calls.cpp"
+                "${TOOL_FRAMEWORK_P005_SHIM}"
+                "${SHAPE_BASIC_P006_SHIM}" )
 target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
@@ -1270,6 +1282,15 @@ target_link_options( oracle-dispatch-test PRIVATE -Wl,--gc-sections ${ORACLE_CLO
                      ${INCLUDE_UI_P010_WRAPS} ${ORACLE_COLOUR_WRAPS} ${ORACLE_COMMON_GAL_WRAPS} -Wl,--wrap=_Znwm )
 add_dependencies( oracle-dispatch-test oracle-audit )
 add_test( NAME oracle-dispatch COMMAND oracle-dispatch-test )
+add_test( NAME oracle-tool-framework-instantiations
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_tool_framework_instantiations.py"
+            --source "${KICAD_REFERENCE_SOURCE}" --build "${CMAKE_BINARY_DIR}"
+            --report "${CMAKE_BINARY_DIR}/tool-framework-instantiations.json" )
+set_tests_properties( oracle-tool-framework-instantiations PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-tool-framework-child
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_tool_framework_child.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-tool-framework-child PROPERTIES TIMEOUT 45 )
 add_test( NAME oracle-md5-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_md5_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )

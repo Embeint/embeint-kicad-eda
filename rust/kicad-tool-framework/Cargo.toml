@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-tool-framework"
+description = "Portable tool manager, holder and menu header bodies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.kicad]
+portable = true
+
+[dependencies]
+kicad-include-pure = { path = "../kicad-include-pure" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-math = { path = "../kicad-math" }

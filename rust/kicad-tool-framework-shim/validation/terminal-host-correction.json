@@ -1,0 +1,56 @@
+{
+  "public_cases": 413,
+  "compared": 388,
+  "deferred": 25,
+  "diagnostics": 194,
+  "controls": 12,
+  "successful_followups": 12,
+  "ordered_replies": 631,
+  "additional_exact_comparisons": 750,
+  "existing_reply_streams_unchanged": true,
+  "oracle_sha256": "71be798f132d6f62218d1d57509be2e7a645aa04990220f6567c28e8a467b04d",
+  "compiled_cpp_overlay_unchanged": true,
+  "public_diagnostic_control_bytes_unchanged": true,
+  "termination_reproducer": {
+    "value action": [
+      "copy",
+      "move",
+      "destroy",
+      "dispatch_terminate"
+    ],
+    "reference action": [
+      "copy",
+      "dispatch_terminate"
+    ],
+    "push": [
+      "copy_event",
+      "push_terminate"
+    ],
+    "zoom": [
+      "allocate",
+      "constructor_terminate"
+    ]
+  },
+  "new_tests": "4 portable host-contract tests; inline/external, value/reference, dispatch, allocation, conversion, PushTool and zoom; terminal/ordinary throw/Unported",
+  "qualification": "saved diagnostic genuine C++ oracle replay; terminal-host probes are portable protocol tests, not native backend qualification",
+  "wasm": {
+    "requests": 631,
+    "imports": 0,
+    "result": "pass",
+    "rust": "1.99.1",
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35",
+    "scope": "existing631JSONL stream; terminal-host probes are separate native contract tests"
+  },
+  "checks": "4newcoretests+7shimtests,fmt,clippy-Dwarnings,exactRust1.85alltargets,generator,47filters,unitaccounting pass",
+  "artifacts": {
+    "kicad-tool-framework-shim.exe": "8c7cd8a60d270e10f58ff25d7fdb60edd3e8de4e415106e97258b9b62d3dd324",
+    "corpus_parity.wasm": "43c92ba75b5363306b6f855734c29610c6ae3ed2a7c34bf2987464026d26f9e1",
+    "oracle-native.jsonl": "2acb6b26ef18e590c9e4cf4af940ed96fd6abf3de183d91b1024db5ea646bc91",
+    "rust-native.jsonl": "9cb656eee8aa19973b5b4cab87823c80c3bd4028885d9ba278276f3807900269",
+    "extra-oracle.jsonl": "587bcc4ff179f344a7979c98e757df535472c256685432a2ffa6f51c5823b26e",
+    "extra-rust.jsonl": "1a0018fc24cd42af95a0e024d74a383274b5f8958a28561654fb85708c82ab5e",
+    "termination-repro.stdout.txt": "4828d883089518ecbcea15a1d0bb6b3a63d57a85ff10be0147ee65d27c8c3f2e",
+    "validate.py": "3ccfa157b9622a7a0ba957be3f14526230157ef70a43914f83b109e76f74a83c"
+  }
+}
