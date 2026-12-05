@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-tool-framework-shim"
+description = "Tool framework header corpus and diagnostic dependency probes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+[package.metadata.kicad]
+portable = false
+[dependencies]
+kicad-tool-framework = { path = "../kicad-tool-framework" }
+kicad-include-pure = { path = "../kicad-include-pure" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-math = { path = "../kicad-math" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+[features]
+live-wasm = []
+[[example]]
+name = "corpus_parity"
+required-features = ["live-wasm"]
