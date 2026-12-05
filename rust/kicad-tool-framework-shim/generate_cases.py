@@ -111,6 +111,17 @@ def generate():
     for parent, failure in itertools.product([0, 1, 64], [False, True]):
         probe('zoom-' + str(len(probes)), dict(op='zoom_probe', parent=parent, allocation_fail=failure))
 
+    # Append defined fallback probes without renaming/replacing any original program.
+    for answer, fail in itertools.product([False, True], repeat=2):
+        probe('fallback-name-reference-' + str(len(probes)), dict(op='actions_probe',
+            calls=[call('run_name', 'reference', answer=answer, fail=fail), call('post_action')]))
+    # Preserve the former false refusal request unchanged as an ordinary probe.
+    probes.append(request('control-name-reference', dict(op='actions_probe', calls=[call('run_name', 'reference')])))
+    for failure in ['copy_fail', 'alloc_fail']:
+        probe('fallback-' + failure, dict(op='actions_probe', calls=[call('run_name', 'reference', **{failure: True}), call('sync')]))
+    probe('action-constructor-failure', dict(op='actions_probe', calls=[call('run_name', 'reference_ctor_fail'), call('sync')]))
+    add('forward-reference-name-conversion', dict(op='actions', calls=[call('run_name', 'reference')]))
+
     def refuse(name, inp, message):
         controls.append(dict(request=request('control-' + name, inp),
                              error=dict(kind='invalid_input', message=message)))
@@ -126,8 +137,8 @@ def generate():
     for name in ['run_action', 'post_action']:
         refuse('commit-' + name, dict(op='actions_probe', calls=[call(name, 'commit')]),
                f'ill-formed: {"RunAction" if name == "run_action" else "PostAction"}(action,T) enable_if')
-    refuse('name-reference', dict(op='actions_probe', calls=[call('run_name', 'reference')]),
-           'ill-formed: RunAction(name,T) enable_if')
+    refuse('name-reference-commit', dict(op='actions_probe', calls=[call('run_name', 'reference_commit')]),
+           'ill-formed: RunAction(name,T) overload set')
     refuse('null-pusher', pusher(op='pusher_fixture', null_holder=True),
            'undefined: null SCOPED_TOOL_PUSHER holder')
     refuse('bad-ptr', dict(op='zoom_fixture', parent=65, allocation_fail=False),

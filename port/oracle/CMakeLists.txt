@@ -1008,8 +1008,7 @@ target_compile_options( io-idf-reference PRIVATE -ffunction-sections -fdata-sect
 # std::sort, JSON helpers) is selected ahead of an earlier adapter's. It compiles no reference
 # source: shape_line_chain.cpp is in the kimath archive.
 set( SHAPE_LINE_CHAIN_P001_SHIM "${ORACLE_OVERLAY}/shims/kimath_src_shape_line_chain_p001.cpp" )
-list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}"
-                "${TOOL_FRAMEWORK_P005_SHIM}" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SHAPE_LINE_CHAIN_P001_SHIM}" )
 # This header adapter is last in BOTH executables. Its foreign GUI member
 # interfaces and renamed boundaries are strictly local to this translation unit.
 set( TOOL_FRAMEWORK_P005_SHIM "${ORACLE_OVERLAY}/shims/tool_framework_p005.cpp" )

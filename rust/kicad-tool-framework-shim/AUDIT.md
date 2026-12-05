@@ -47,7 +47,8 @@ inventory is retained; the raw pinned body is the behavior contract.
 | VetoContextMenuMouseWarp | sets warp=false only | repeated veto leaves cursor/menu-active/environment unchanged | none |
 | GetMenuCursorPos | VECTOR2D value copy | exact bits: signed zero, subnormal, infinities, qNaN/sNaN; no arithmetic | accepted vector representation |
 | RunAction(name) / RunAction(action) | empty any, now=true, commit=null, default API=false; returns callee bool | public production deferrals; separate recording probes return true/false and throw | doRunAction, common.tool.application.ui.p008 |
-| RunAction(name,T), both extracted enable_if variants | static_cast<T>(lvalue aParam), construct any, dispatch now=true; excludes convertible **T\*** | genuine-header positive and negative compilation; name COMMIT*/derived*/nullptr accepted, explicit reference T rejected as T* is ill-formed | doRunAction as above |
+| RunAction(name,T), both extracted enable_if variants | static_cast<T>(lvalue aParam), construct any, dispatch now=true; excludes convertible **T\*** | genuine-header positive and negative compilation; name COMMIT*/derived*/nullptr accepted; explicit reference removes the named candidate but full calls can select the action overload through implicit TOOL_ACTION construction | doRunAction as above |
+| Named RunAction overload-set fallback | when T* cannot be formed (or is convertible to COMMIT*) and T itself remains action-eligible, construct TOOL_ACTION(name), execute action overload, destroy temporary after header locals | genuine unrenamed full-call compile + assembly selection; diagnostic ctor/dispatch/destructor success/failure order; default constructor call defers p007 | TOOL_ACTION::TOOL_ACTION(string,...), ~TOOL_ACTION, common.tool.application.ui.p007 |
 | RunAction(action,T), both extracted variants | same lifetime, excludes convertible **T** | action COMMIT*/derived*/nullptr rejected; ordinary values and const references accepted | doRunAction as above |
 | RunSynchronousAction(action,commit), templated and empty | now=true, exact commit identity (including null), API=false; same typed parameter lifecycle | separate diagnostic probes preserve commit and bool/throw result; genuine compile instantiations include pointer parameters | doRunAction as above |
 | PostAction(name), PostAction(name,T) | now=false, commit=null; name form has no commit exclusion | empty/default/typed and COMMIT* parameter compile cases; callee bool preserved | doRunAction as above |
@@ -74,6 +75,8 @@ not call that module's infallible erased `Box::new`. Instead a statically typed
 parameter temporary lives in `Option<T>` when internal, or in a one-element
 fallibly reserved vector when external. The host's `Allocation` hook can fail
 before construction; the real allocation uses `try_reserve_exact` as well.
+
+The probe TypeInfo uses its actual pinned-oracle GCC mangling N9tool_p0055PROBEE, rather than a synthetic type label.
 
 By-value arguments represent an already constructed C++ function parameter.
 `static_cast<T>(aParam)` makes a copy temporary, which is moved into the any;
@@ -105,7 +108,9 @@ renamed fixture supplies a defined reference object and no registration.
 Manager/holder/menu/zoom fixtures are explicitly tagged state fixtures. Their
 adapter-local constructors are never reported as successful native public
 construction. `construct` requests and production unavailable calls report
-the exact source-owner deferral. The original unrenamed header is separately
+the exact source-owner deferral. Only explicitly whitelisted adapter-local REFERENCE_BOUNDARY throws become labelled result observations, following accepted include_settings_p001.cpp. Each includes exact owner/symbol/actual arguments, prefix events, and separately labelled instrumentation unwind. This is an incomplete prefix observation, never a successful native method output. All 25 such requests remain Rust Unported/deferred; generic oracle UNPORTED, parse errors and genuine/unexpected failures still fail. Constructor-only requests and implicit conversion before an owned body explicitly say no constructor qualification.
+
+The original unrenamed header is separately
 compiled for positive/negative instantiation evidence in CTest; it has no
 constructor/backend substitutions and needs no GUI execution.
 
@@ -142,10 +147,10 @@ validation; this does not turn inventory readiness into callee availability.
 ## Qualification status
 
 Windows source/light checks currently pass: scoped fmt, clippy with warnings
-denied, six tests, Rust 1.85 core check, locked metadata, deterministic generator,
+denied, seven tests, Rust 1.85 core check, locked metadata, deterministic generator,
 portable wasm compilation and import-free native/wasm replay. At this stage:
-412 public requests = 388 state-fixture results + 24 real source-owner deferrals;
-186 separate diagnostic requests; 12 controls (three compile-time ill-formed)
+413 public requests = 388 state-fixture results + 25 real source-owner deferrals;
+194 separate diagnostic requests; 12 controls (three compile-time ill-formed)
 plus 12 same-process successful followups in native and wasm. These are Rust/native-vs-wasm counts,
-not C++ qualification. Actual C++/CTest/compile instantiations and exact-tree
+not C++ qualification. The first genuine native compile found member-pointer/wxWindow harness errors, then the full-call explicit-reference assumption failed the new CTest. Both findings are corrected without changing the pin or dropping input: original 412 public and 186 diagnostic programs are exact unchanged prefixes; the former false-refusal request is retained unchanged as an ordinary diagnostic probe, and a genuinely ill-formed reference-COMMIT* expression replaces that refusal. Actual final C++/CTest/compile instantiations and exact-tree
 target-host evidence remain pending. Unit status stays partial.

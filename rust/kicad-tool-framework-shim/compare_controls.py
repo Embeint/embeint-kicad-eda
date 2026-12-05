@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--rust', required=True)
     parser.add_argument('--report', type=Path)
     parser.add_argument('--native-reference', type=Path)
+    parser.add_argument('--oracle-reference', type=Path)
     args = parser.parse_args()
     public = [json.loads(line) for line in CASES.read_text().splitlines()]
     probes = [json.loads(line) for line in PROBES.read_text().splitlines()]
@@ -46,8 +47,50 @@ def main():
         assert actual.get('result', {}).get('qualification') == 'diagnostic dependency seam', actual
     if args.oracle:
         oracle = execute(args.oracle, requests)
+        if args.oracle_reference:
+            args.oracle_reference.write_text(''.join(json.dumps(r, separators=(',', ':')) + '\n' for r in oracle))
         for req, native, portable in zip(requests, oracle, rust):
-            assert native == portable, (req, native, portable)
+            if portable.get('error', {}).get('kind') == 'unported':
+                # Only a labelled, incomplete owned-prefix observation is valid.
+                # Generic native UNPORTED/failures are never converted or accepted.
+                observation = native.get('result', {})
+                assert observation.get('qualification') == 'unavailable dependency boundary', (req, native)
+                deferred = observation['deferred']
+                assert deferred['unit'] == portable['error']['unit'], (req, native, portable)
+                assert deferred['upstream'] == portable['error']['upstream'], (req, native, portable)
+                assert observation['reference_scope'] in ['owned header prefix only', 'no constructor qualification']
+                assert isinstance(deferred['args'], dict)
+                assert isinstance(deferred['prefix_events'], list)
+                assert isinstance(deferred['instrumentation_unwind_events'], list)
+                inp = req['input']
+                symbol, a = deferred['upstream'], deferred['args']
+                if symbol == 'TOOL_MANAGER::FindTool(int)':
+                    active = inp['state']['active']
+                    assert a == {'id': active[0] if active else -1}
+                elif symbol == 'TOOLS_HOLDER::PushTool':
+                    assert a == {'event': inp['event']}
+                elif symbol == 'ZOOM_MENU::ZOOM_MENU' and inp['op'] != 'construct':
+                    assert a == {'parent': inp['parent']}
+                    assert deferred['instrumentation_unwind_events'] == [['release_failed']]
+                elif symbol == 'TOOL_ACTION::TOOL_ACTION(string,...)':
+                    assert a == dict(name='fixture.action', scope=1, hotkey=0, legacy='', text='', tooltip='', icon=0, flags=0)
+                    assert observation['reference_scope'] == 'no constructor qualification'
+                elif symbol == 'TOOL_MANAGER::doRunAction':
+                    call = inp['calls'][0]
+                    is_name = call['call'].endswith('name')
+                    now = call['call'].startswith('run') or call['call'] == 'sync'
+                    commit = call['commit'] if call['call'] in ['sync', 'api'] else 0
+                    assert a == dict(target=['name', 'fixture.action'] if is_name else ['action', 7], now=now,
+                                     type='v' if call['parameter'] == 'empty' else 'i',
+                                     value=None if call['parameter'] == 'empty' else call['value'],
+                                     commit=commit, api=call['call'] == 'api')
+                elif inp['op'] == 'construct':
+                    assert a == {'class': inp['class']}
+                    assert observation['reference_scope'] == 'no constructor qualification'
+                else:
+                    raise AssertionError(('unexpected reference boundary', req, native))
+            else:
+                assert native == portable, (req, native, portable)
     if args.native_reference:
         # Replay the identical ordered program in wasm, including a successful
         # same-process continuation immediately after every refused control.

@@ -27,6 +27,7 @@ POSITIVE = [
     'manager.RunAction(name);', 'manager.RunAction(action);',
     'manager.PostAction(name);', 'manager.PostAction(action);',
     'manager.RunAction(name,value);', 'manager.RunAction(action,value);',
+    'manager.RunAction<const int&>(name,value);',
     'manager.PostAction(name,value);', 'manager.PostAction(action,value);',
     'manager.RunSynchronousAction(action,commit);',
     'manager.RunSynchronousAction(action,commit,value);',
@@ -45,7 +46,8 @@ POSITIVE = [
     'static_assert(!std::is_move_constructible_v<SCOPED_TOOL_PUSHER>);',
 ]
 NEGATIVE = [
-    'manager.RunAction<const int&>(name,value);',
+    'static_cast<bool (TOOL_MANAGER::*)(const std::string&, const int&)>(&TOOL_MANAGER::RunAction<const int&>);',
+    'manager.RunAction<COMMIT*&>(name,commit);',
     'manager.RunAction(action,commit);', 'manager.RunAction(action,derived);',
     'manager.RunAction(action,nullptr);',
     'manager.PostAction(action,commit);', 'manager.PostAction(action,derived);',
@@ -92,9 +94,25 @@ def main():
                 results.append(dict(category=category, expression=expression,
                                     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                                     returncode=proc.returncode, diagnostics=proc.stderr))
+        # Full-call selection differs from named-candidate viability. Preserve
+        # unrenamed native assembly proving construction plus the action overload.
+        source = PRELUDE + 'manager.RunAction<const int&>(name,value);\n}\n'
+        path.write_text(source)
+        assembly_path = Path(temp) / 'fallback.s'
+        subprocess.run([tokens[0], *flags, '-O0', '-S', str(path), '-o', str(assembly_path)],
+                       cwd=command['directory'], text=True, capture_output=True, check=True)
+        assembly = assembly_path.read_text()
+        calls = [line.strip() for line in assembly.splitlines() if 'call' in line]
+        selected = [line for line in calls if '_ZN11TOOL_ACTIONC' in line
+                    or '_ZN12TOOL_MANAGER11doRunActionERK11TOOL_ACTION' in line]
+        if not any('_ZN11TOOL_ACTIONC' in line for line in selected) or not any(
+                '_ZN12TOOL_MANAGER11doRunActionERK11TOOL_ACTION' in line for line in selected):
+            raise SystemExit('full-call assembly does not prove action-constructor/action-overload selection')
     result = dict(compiler=subprocess.check_output([tokens[0], '--version'], text=True),
                   header_sha256=hashlib.sha256((args.source / 'include/tool/tool_manager.h').read_bytes()).hexdigest(),
-                  flags=flags, positive=len(POSITIVE), ill_formed=len(NEGATIVE), results=results)
+                  flags=flags, positive=len(POSITIVE), ill_formed=len(NEGATIVE), results=results,
+                  fallback_selected_calls=selected, fallback_assembly_sha256=hashlib.sha256(assembly.encode()).hexdigest(),
+                  fallback_assembly=assembly)
     if args.report:
         args.report.write_text(json.dumps(result, indent=2) + '\n')
     print(f'{len(POSITIVE)} genuine-header instantiations and {len(NEGATIVE)} compile-time refusals')

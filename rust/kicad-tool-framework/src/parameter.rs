@@ -108,6 +108,9 @@ pub trait Argument {
     const CAN_FORM_POINTER: bool = true;
     const CONVERTIBLE_TO_COMMIT: bool;
     const POINTER_CONVERTIBLE_TO_COMMIT: bool;
+    /// Cleanup of a by-value argument if overload conversion fails before the
+    /// header body is entered. Reference arguments have no such owned object.
+    fn destroy_argument(self);
     fn with_parameter<R>(
         self,
         allocator: &mut impl Allocation,
@@ -120,6 +123,9 @@ pub struct ValueArgument<T: AnyType, const C: bool = false, const P: bool = fals
 impl<T: AnyType, const C: bool, const P: bool> Argument for ValueArgument<T, C, P> {
     const CONVERTIBLE_TO_COMMIT: bool = C;
     const POINTER_CONVERTIBLE_TO_COMMIT: bool = P;
+    fn destroy_argument(self) {
+        self.0.destroy();
+    }
     fn with_parameter<R>(
         self,
         allocator: &mut impl Allocation,
@@ -152,6 +158,7 @@ impl<T: AnyType, const C: bool, const P: bool> Argument for ReferenceArgument<'_
     const CAN_FORM_POINTER: bool = false;
     const CONVERTIBLE_TO_COMMIT: bool = C;
     const POINTER_CONVERTIBLE_TO_COMMIT: bool = P;
+    fn destroy_argument(self) {}
     fn with_parameter<R>(
         self,
         allocator: &mut impl Allocation,

@@ -77,7 +77,8 @@ jobs:
           python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print({k: r[k] for k in ('status','cases','compared','deferred','failures','unprocessed')})" "$out/compare.json"
           python3 rust/kicad-tool-framework-shim/compare_controls.py \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-tool-framework-shim" \
-            --report "$out/probes-controls.json" --native-reference "$out/rust-native.jsonl"
+            --report "$out/probes-controls.json" --native-reference "$out/rust-native.jsonl" \
+            --oracle-reference "$out/oracle-native.jsonl"
           # The producer's verified CTest log also contains genuine-header
           # positive/negative compile instantiations; never compile against stale
           # producer paths or pretend an installed artifact contains a source tree.
@@ -98,6 +99,7 @@ jobs:
             ${{ runner.temp }}/tool-framework-native/oracle-build/tool-framework-instantiations.json
             ${{ runner.temp }}/tool-framework-native/shared-payload/ctest.log
             ${{ runner.temp }}/tool-framework-native/rust-native.jsonl
+            ${{ runner.temp }}/tool-framework-native/oracle-native.jsonl
             ${{ runner.temp }}/tool-framework-native/oracle-build/oracle-provenance.json
             ${{ runner.temp }}/tool-framework-native/oracle-build/compile_commands.json
             ${{ runner.temp }}/tool-framework-native/oracle-build/binary.sha256
