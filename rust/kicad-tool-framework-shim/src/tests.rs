@@ -65,7 +65,15 @@ fn value_cast_and_reference_cast_preserve_different_lifetimes() {
             ["copy", 31],
             ["move", 31],
             ["destroy", -1],
-            ["dispatch", ["action", 7], true, "tool_probe", 31, 0, false],
+            [
+                "dispatch",
+                ["action", 7],
+                true,
+                "N9tool_p0055PROBEE",
+                31,
+                0,
+                false
+            ],
             ["destroy", 31],
             ["destroy", 31]
         ])
@@ -75,7 +83,15 @@ fn value_cast_and_reference_cast_preserve_different_lifetimes() {
         json!([
             ["construct", 31],
             ["copy", 31],
-            ["dispatch", ["action", 7], true, "tool_probe", 31, 0, false],
+            [
+                "dispatch",
+                ["action", 7],
+                true,
+                "N9tool_p0055PROBEE",
+                31,
+                0,
+                false
+            ],
             ["destroy", 31],
             ["destroy", 31]
         ])
@@ -132,6 +148,36 @@ fn forwarding_keeps_complete_typed_host_failures() -> tool::Result<()> {
             kind: "host-type",
             what: "detailed host context".into()
         }))
+    );
+    Ok(())
+}
+
+#[test]
+fn named_reference_falls_back_through_action_conversion() -> Result<(), Box<dyn std::error::Error>>
+{
+    let original = include_str!("../diagnostics.jsonl")
+        .lines()
+        .find(|line| line.contains("control-name-reference"))
+        .ok_or("missing preserved input")?;
+    assert_eq!(
+        dispatch(original)["result"]["events"],
+        json!([
+            ["construct", 31],
+            ["construct_action", "fixture.action", 1, 0, "", "", "", 0, 0],
+            ["copy", 31],
+            [
+                "dispatch",
+                ["action", 7],
+                true,
+                "N9tool_p0055PROBEE",
+                31,
+                0,
+                false
+            ],
+            ["destroy", 31],
+            ["destroy_action"],
+            ["destroy", 31]
+        ])
     );
     Ok(())
 }

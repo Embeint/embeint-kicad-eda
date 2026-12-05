@@ -361,7 +361,7 @@ struct Probe {
     throw_move: bool,
 }
 impl AnyType for Probe {
-    const TYPE: TypeInfo = TypeInfo::new("tool_probe");
+    const TYPE: TypeInfo = TypeInfo::new("N9tool_p0055PROBEE");
     const SIZE: usize = 16;
     const ALIGN: usize = 8;
     const NOTHROW_MOVE: bool = false;
@@ -426,8 +426,28 @@ struct Recorder {
     answer: bool,
     fail: bool,
     diagnostic: bool,
+    conversion_fail: bool,
 }
 impl ManagerHost for Recorder {
+    fn action_from_name(&mut self, name: &str) -> tool::Result<Pointer> {
+        self.log
+            .borrow_mut()
+            .push(json!(["construct_action", name, 1, 0, "", "", "", 0, 0]));
+        if !self.diagnostic {
+            return tool::unavailable(
+                "TOOL_ACTION::TOOL_ACTION(string,...)",
+                tool::EVENT_SOURCE_UNIT,
+            );
+        }
+        if self.conversion_fail {
+            return Err(host_error("action-constructor"));
+        }
+        Ok(Pointer(7))
+    }
+    fn destroy_converted_action(&mut self, _: Pointer) -> tool::Result<()> {
+        self.log.borrow_mut().push(json!(["destroy_action"]));
+        Ok(())
+    }
     fn do_run_action(
         &mut self,
         t: Target<'_>,
@@ -532,6 +552,7 @@ fn actions(v: &Value, diagnostic: bool) -> Res<Result<Value, Error>> {
             answer: boolean(&c["answer"])?,
             fail: boolean(&c["fail"])?,
             diagnostic,
+            conversion_fail: p == "reference_ctor_fail",
         };
         let mut a = Allocator {
             fail: boolean(&c["alloc_fail"])?,
@@ -595,10 +616,8 @@ fn actions(v: &Value, diagnostic: bool) -> Res<Result<Value, Error>> {
                     ValueArgument::<CommitPointer, true, false>(CommitPointer(p)),
                 )
             }
-            "probe" | "reference" => {
-                if p == "reference" && call == "run_name" {
-                    return Err("ill-formed: RunAction(name,T) enable_if".into());
-                }
+            "reference_commit" => return Err("ill-formed: RunAction(name,T) overload set".into()),
+            "probe" | "reference" | "reference_ctor_fail" => {
                 let probe = Probe {
                     value,
                     log: log.clone(),

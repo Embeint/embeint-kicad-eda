@@ -45,6 +45,17 @@ pub enum Target<'a> {
     Action(Pointer),
 }
 pub trait ManagerHost {
+    fn action_from_name(&mut self, _name: &str) -> Result<Pointer> {
+        // UNPORTED(common.tool.application.ui.p007): TOOL_ACTION::TOOL_ACTION(string,...)
+        unavailable(
+            "TOOL_ACTION::TOOL_ACTION(string,...)",
+            crate::EVENT_SOURCE_UNIT,
+        )
+    }
+    fn destroy_converted_action(&mut self, _action: Pointer) -> Result<()> {
+        // UNPORTED(common.tool.application.ui.p007): TOOL_ACTION::~TOOL_ACTION
+        unavailable("TOOL_ACTION::~TOOL_ACTION", crate::EVENT_SOURCE_UNIT)
+    }
     fn do_run_action(
         &mut self,
         _target: Target<'_>,
@@ -169,7 +180,31 @@ impl ToolManager {
         argument: A,
     ) -> Result<bool> {
         if !A::CAN_FORM_POINTER || A::POINTER_CONVERTIBLE_TO_COMMIT {
-            return Err(Error::IllFormed("RunAction(name,T) enable_if"));
+            if A::CONVERTIBLE_TO_COMMIT {
+                return Err(Error::IllFormed("RunAction(name,T) overload set"));
+            }
+            // The named candidate is removed, but the action candidate may still
+            // bind a temporary TOOL_ACTION through its non-explicit string ctor.
+            let action = match host.action_from_name(name) {
+                Ok(action) => action,
+                Err(e) => {
+                    argument.destroy_argument();
+                    return Err(e);
+                }
+            };
+            let result = argument.with_parameter(allocator, |p| {
+                host.do_run_action(Target::Action(action), true, p, Pointer(0), false)
+            });
+            if matches!(result, Err(Error::Terminate)) {
+                return result;
+            }
+            match host.destroy_converted_action(action) {
+                Ok(()) => return result,
+                Err(Error::Unported { upstream, unit }) => {
+                    return Err(Error::Unported { upstream, unit })
+                }
+                Err(_) => return Err(Error::Terminate),
+            }
         }
         argument.with_parameter(allocator, |p| {
             host.do_run_action(Target::Name(name), true, p, Pointer(0), false)

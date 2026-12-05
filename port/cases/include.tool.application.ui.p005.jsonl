@@ -410,3 +410,4 @@
 {"unit":"include.tool.application.ui.p005","case":"zoom-constructor-deferral-0","input":{"op":"zoom_fixture","parent":0,"allocation_fail":false}}
 {"unit":"include.tool.application.ui.p005","case":"zoom-constructor-deferral-1","input":{"op":"zoom_fixture","parent":1,"allocation_fail":false}}
 {"unit":"include.tool.application.ui.p005","case":"zoom-constructor-deferral-64","input":{"op":"zoom_fixture","parent":64,"allocation_fail":false}}
+{"unit":"include.tool.application.ui.p005","case":"forward-reference-name-conversion","input":{"op":"actions","calls":[{"call":"run_name","parameter":"reference","value":31,"commit":9,"answer":true,"fail":false,"copy_fail":false,"move_fail":false,"alloc_fail":false}]}}

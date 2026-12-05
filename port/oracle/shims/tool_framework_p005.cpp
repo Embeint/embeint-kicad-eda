@@ -58,7 +58,7 @@ struct CONTEXT
     JSON                 events = JSON::array();
     bool                 diagnostic = false, answer = false, fail = false, copyFail = false, moveFail = false;
     bool                 allocFail = false, fixtureConstruction = false, pushFail = false, popFail = false;
-    bool                 zoomAlloc = false;
+    bool                 zoomAlloc = false, conversionFail = false;
     JSON                 eventData;
     int                  counter = 0;
     std::map<void*, int> allocations;
@@ -76,6 +76,39 @@ struct ARM
         context = &aContext;
     }
     ~ARM() { context = prior; }
+};
+// Only these explicitly thrown adapter-local boundaries are observations. Other
+// oracle UNPORTEDs/exceptions remain reference failures. This follows the accepted
+// include_settings_p001 header-prefix pattern; it never reports a native success.
+struct REFERENCE_BOUNDARY : oracle::UNPORTED
+{
+    JSON arguments;
+    JSON prefixEvents;
+    JSON instrumentationUnwind = JSON::array();
+    bool constructorOnly;
+    REFERENCE_BOUNDARY( std::string symbol, std::string owner, JSON args, bool noPrefix = false ) :
+            oracle::UNPORTED( std::move( symbol ), std::move( owner ) ),
+            arguments( std::move( args ) ),
+            prefixEvents( context ? context->events : JSON::array() ),
+            constructorOnly( noPrefix )
+    {
+    }
+    void CaptureUnwind( const CONTEXT& ctx )
+    {
+        for( size_t i = prefixEvents.size(); i < ctx.events.size(); ++i )
+            instrumentationUnwind.push_back( ctx.events[i] );
+    }
+    JSON Observation() const
+    {
+        return { { "qualification", "unavailable dependency boundary" },
+                 { "reference_scope", constructorOnly ? "no constructor qualification" : "owned header prefix only" },
+                 { "deferred",
+                   { { "unit", unit },
+                     { "upstream", upstream },
+                     { "args", arguments },
+                     { "prefix_events", prefixEvents },
+                     { "instrumentation_unwind_events", instrumentationUnwind } } } };
+    }
 };
 struct THROWN : std::exception
 {
@@ -584,6 +617,7 @@ JSON Actions( const JSON& v, bool diagnostic )
         ctx.copyFail = Bool( c.at( "copy_fail" ) );
         ctx.moveFail = Bool( c.at( "move_fail" ) );
         ctx.allocFail = Bool( c.at( "alloc_fail" ) );
+        ctx.conversionFail = parameter == "reference_ctor_fail";
         if( call != "run_name" && call != "post_name" && call != "run_action" && call != "post_action" && call != "sync"
             && call != "api" )
             Fail( "unknown call" );
@@ -618,15 +652,17 @@ JSON Actions( const JSON& v, bool diagnostic )
                                                : "ill-formed: PostAction(action,T) enable_if" );
                 result = ParameterCall( m, call, commit, Ptr<COMMIT>( Pointer( value ) ) );
             }
+            else if( parameter == "reference_commit" )
+                Fail( "ill-formed: RunAction(name,T) overload set" );
             else if( parameter == "probe" )
             {
                 PROBE_CALL( PROBE( value ) )
             }
-            else if( parameter == "reference" )
+            else if( parameter == "reference" || parameter == "reference_ctor_fail" )
             {
                 PROBE probe( value );
                 if( call == "run_name" )
-                    Fail( "ill-formed: RunAction(name,T) enable_if" );
+                    result = m.RunAction<const PROBE&>( std::string( "fixture.action" ), probe );
                 else if( call == "post_name" )
                     result = m.PostAction<const PROBE&>( "fixture.action", probe );
                 else if( call == "run_action" )
@@ -642,10 +678,13 @@ JSON Actions( const JSON& v, bool diagnostic )
                 Fail( "unknown parameter" );
             results.push_back( { { "value", result } } );
         }
-        catch( const oracle::UNPORTED& e )
+        catch( REFERENCE_BOUNDARY& e )
         {
             if( !diagnostic )
+            {
+                e.CaptureUnwind( ctx );
                 throw;
+            }
             results.push_back( { { "error", Error( e ) } } );
         }
         catch( const THROWN& e )
@@ -702,9 +741,10 @@ JSON PusherBody( const JSON& v, TOOL_EVENT& event, HOLDER& holder )
     {
         return { { "error", Error( e ) } };
     }
-    catch( const oracle::UNPORTED& e )
+    catch( REFERENCE_BOUNDARY& e )
     {
-        return { { "error", Error( e ) } };
+        e.CaptureUnwind( *context );
+        throw;
     }
 }
 JSON Pusher( const JSON& v, bool diagnostic )
@@ -829,10 +869,13 @@ JSON Zoom( const JSON& v, bool diagnostic )
             results.push_back( { { "value", ctx.allocations.at( created ) } } );
             delete created;
         }
-        catch( const oracle::UNPORTED& e )
+        catch( REFERENCE_BOUNDARY& e )
         {
             if( !diagnostic )
+            {
+                e.CaptureUnwind( ctx );
                 throw;
+            }
             results.push_back( { { "error", Error( e ) } } );
         }
         catch( const std::bad_alloc& )
@@ -905,7 +948,7 @@ JSON Submenus( const JSON& v )
     menu.GetSubMenus().clear();
     return { { "qualification", "shared owner alias fixture" }, { "results", results }, { "after", counts() } };
 }
-JSON Run( const JSON& v )
+JSON RunOwned( const JSON& v )
 {
     auto op = Text( v, "op" );
     if( op == "manager_fixture" )
@@ -925,12 +968,23 @@ JSON Run( const JSON& v )
         Keys( v, { "op", "class" } );
         auto c = Text( v, "class" );
         if( c == "TOOL_EVENT" )
-            throw oracle::UNPORTED( "TOOL_EVENT::init", "common.tool.application.ui.p007" );
+            throw REFERENCE_BOUNDARY( "TOOL_EVENT::init", "common.tool.application.ui.p007", { { "class", c } }, true );
         if( c != "TOOL_MANAGER" && c != "TOOLS_HOLDER" && c != "TOOL_MENU" && c != "ZOOM_MENU" )
             Fail( "unknown class" );
-        throw oracle::UNPORTED( c + "::" + c, OWNER );
+        throw REFERENCE_BOUNDARY( c + "::" + c, OWNER, { { "class", c } }, true );
     }
     Fail( "unknown operation" );
+}
+JSON Run( const JSON& v )
+{
+    try
+    {
+        return RunOwned( v );
+    }
+    catch( const REFERENCE_BOUNDARY& boundary )
+    {
+        return boundary.Observation();
+    }
 }
 } // namespace tool_p005
 
@@ -938,16 +992,16 @@ JSON Run( const JSON& v )
 // the real KiCad public constructors/methods. Only owned header bodies are qualified.
 TOOL_MANAGER::TOOL_MANAGER() = default;
 TOOL_MANAGER::~TOOL_MANAGER() = default;
-TOOL_BASE* TOOL_MANAGER::FindTool( int ) const
+TOOL_BASE* TOOL_MANAGER::FindTool( int id ) const
 {
-    throw oracle::UNPORTED( "TOOL_MANAGER::FindTool(int)", tool_p005::OWNER );
+    throw tool_p005::REFERENCE_BOUNDARY( "TOOL_MANAGER::FindTool(int)", tool_p005::OWNER, { { "id", id } } );
 }
 bool TOOL_MANAGER::doRunAction( const std::string& name, bool now, const ki::any& p, COMMIT* commit )
 {
     using namespace tool_p005;
     auto&       c = *context;
     JSON        value = nullptr;
-    std::string type = "v";
+    std::string type = p.type().name();
     if( p.type() == typeid( int ) )
     {
         value = ki::any_cast<int>( p );
@@ -956,7 +1010,7 @@ bool TOOL_MANAGER::doRunAction( const std::string& name, bool now, const ki::any
     else if( p.type() == typeid( PROBE ) )
     {
         value = ki::any_cast<const PROBE&>( p ).value;
-        type = "tool_probe";
+        type = p.type().name();
     }
     else if( p.type() == typeid( COMMIT* ) )
     {
@@ -965,7 +1019,13 @@ bool TOOL_MANAGER::doRunAction( const std::string& name, bool now, const ki::any
     }
     c.events.push_back( { "dispatch", { "name", name }, now, type, value, Id( commit ), false } );
     if( !c.diagnostic )
-        throw oracle::UNPORTED( "TOOL_MANAGER::doRunAction", OWNER );
+        throw REFERENCE_BOUNDARY( "TOOL_MANAGER::doRunAction", OWNER,
+                                  { { "target", { "name", name } },
+                                    { "now", now },
+                                    { "type", p.type().name() },
+                                    { "value", value },
+                                    { "commit", Id( commit ) },
+                                    { "api", false } } );
     if( c.fail )
         throw THROWN( "dispatch" );
     return c.answer;
@@ -975,7 +1035,7 @@ bool TOOL_MANAGER::doRunAction( const TOOL_ACTION&, bool now, const ki::any& p, 
     using namespace tool_p005;
     auto&       c = *context;
     JSON        value = nullptr;
-    std::string type = "v";
+    std::string type = p.type().name();
     if( p.type() == typeid( int ) )
     {
         value = ki::any_cast<int>( p );
@@ -984,7 +1044,7 @@ bool TOOL_MANAGER::doRunAction( const TOOL_ACTION&, bool now, const ki::any& p, 
     else if( p.type() == typeid( PROBE ) )
     {
         value = ki::any_cast<const PROBE&>( p ).value;
-        type = "tool_probe";
+        type = p.type().name();
     }
     else if( p.type() == typeid( COMMIT* ) )
     {
@@ -993,7 +1053,13 @@ bool TOOL_MANAGER::doRunAction( const TOOL_ACTION&, bool now, const ki::any& p, 
     }
     c.events.push_back( { "dispatch", { "action", 7 }, now, type, value, Id( commit ), api } );
     if( !c.diagnostic )
-        throw oracle::UNPORTED( "TOOL_MANAGER::doRunAction", OWNER );
+        throw REFERENCE_BOUNDARY( "TOOL_MANAGER::doRunAction", OWNER,
+                                  { { "target", { "action", 7 } },
+                                    { "now", now },
+                                    { "type", p.type().name() },
+                                    { "value", value },
+                                    { "commit", Id( commit ) },
+                                    { "api", api } } );
     if( c.fail )
         throw THROWN( "dispatch" );
     return c.answer;
@@ -1021,7 +1087,7 @@ void TOOLS_HOLDER::PushTool( const TOOL_EVENT& event )
     auto& c = *context;
     c.events.push_back( { "push", EventData( event ) } );
     if( !c.diagnostic )
-        throw oracle::UNPORTED( "TOOLS_HOLDER::PushTool", OWNER );
+        throw REFERENCE_BOUNDARY( "TOOLS_HOLDER::PushTool", OWNER, { { "event", EventData( event ) } } );
     if( c.pushFail )
         throw THROWN( "push" );
 }
@@ -1059,7 +1125,44 @@ TOOL_ACTION::TOOL_ACTION() :
         m_flags( AF_NONE )
 {
 }
-TOOL_ACTION::~TOOL_ACTION() = default;
+TOOL_ACTION::TOOL_ACTION( const std::string& name, TOOL_ACTION_SCOPE scope, int hotkey, const std::string& legacy,
+                          const wxString& text, const wxString& tooltip, BITMAPS icon, TOOL_ACTION_FLAGS flags ) :
+        m_name( name ),
+        m_scope( scope ),
+        m_defaultHotKey( hotkey ),
+        m_defaultHotKeyAlt( 0 ),
+        m_hotKey( hotkey ),
+        m_hotKeyAlt( 0 ),
+        m_legacyName( legacy ),
+        m_friendlyName( text ),
+        m_tooltip( tooltip ),
+        m_icon( icon ),
+        m_id( 0 ),
+        m_flags( flags )
+{
+    using namespace tool_p005;
+    context->events.push_back( { "construct_action", name, static_cast<int>( scope ), hotkey, legacy,
+                                 text.ToStdString(), tooltip.ToStdString(), static_cast<unsigned int>( icon ),
+                                 static_cast<int>( flags ) } );
+    if( !context->diagnostic )
+        throw REFERENCE_BOUNDARY( "TOOL_ACTION::TOOL_ACTION(string,...)", "common.tool.application.ui.p007",
+                                  { { "name", name },
+                                    { "scope", static_cast<int>( scope ) },
+                                    { "hotkey", hotkey },
+                                    { "legacy", legacy },
+                                    { "text", text.ToStdString() },
+                                    { "tooltip", tooltip.ToStdString() },
+                                    { "icon", static_cast<unsigned int>( icon ) },
+                                    { "flags", static_cast<int>( flags ) } },
+                                  true );
+    if( context->conversionFail )
+        throw THROWN( "action-constructor" );
+}
+TOOL_ACTION::~TOOL_ACTION()
+{
+    if( tool_p005::context && m_name == "fixture.action" )
+        tool_p005::context->events.push_back( { "destroy_action" } );
+}
 TOOL_MENU::TOOL_MENU( TOOL_INTERACTIVE& tool ) :
         m_tool( tool )
 {
@@ -1073,7 +1176,7 @@ ZOOM_MENU::ZOOM_MENU( EDA_DRAW_FRAME* parent ) :
         return;
     context->events.push_back( { "construct_zoom", Id( parent ) } );
     if( !context->diagnostic )
-        throw oracle::UNPORTED( "ZOOM_MENU::ZOOM_MENU", OWNER );
+        throw REFERENCE_BOUNDARY( "ZOOM_MENU::ZOOM_MENU", OWNER, { { "parent", Id( parent ) } } );
 }
 void ZOOM_MENU::UpdateTitle()
 {
