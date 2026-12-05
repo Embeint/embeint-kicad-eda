@@ -85,7 +85,7 @@ Local provenance records claim commit `2785c2b7a9` with dirty overlay export;
 source hashes bind the actual tested code. It is not clean final-head reference
 qualification. The dedicated local root and external evidence directory are
 retained for independent review. No golden is created, status remains partial.
-Hosted GCC13.3/glibc2.39/wx3.2.4 and separate review must qualify the concrete
+Hosted GCC 13.3 / glibc 2.39 / wx 3.2.4 and separate review must qualify the concrete
 head, including the guard. All accepted shared and standalone gates remain registered;
 this member uses the same runtime refresh, checksum/producer-attempt binding
 and attempt-qualified artifacts.
@@ -180,3 +180,15 @@ check, and the actual wx3.2.9/glibc2.43 report correctly fails the strict target
 gate with exit 1. Unit status remains partial, without a golden. See
 `port/findings/common-io-compiled-validation.md` for complete current evidence,
 toolchains, preserved old artifacts and remaining gates.
+
+## Hosted target directory host correction
+
+The hosted glibc2.39/wx3.2.4 oracle returns INT64_MAX for a directory length;
+the newer diagnostic host returned -1. The native test host now models the
+qualified target. All 12,290 saved target public replies match, including258
+previous failures; the seven production bodies and every input are unchanged.
+Two focused regressions protect length events and the large-offset early return.
+All 12,398 native/wasm rows match using saved target public and retained diagnostic
+control replies, with those origins kept explicit. Prior 30 CTests and diagnostic
+full-replay evidence remains historical; current live target CI/review is pending.
+See port/findings/common-io-target-directory-length.md.

@@ -266,7 +266,9 @@ impl InputFile for MemoryFile {
     }
     fn length(&mut self) -> common_io::Result<i64> {
         let value = if self.mode == "directory" {
-            -1
+            // The qualified glibc 2.39 / wx 3.2.4 file host reports LONG_MAX
+            // for a directory. Newer diagnostic hosts can return -1 instead.
+            i64::MAX
         } else {
             self.bytes.len() as i64
         };
