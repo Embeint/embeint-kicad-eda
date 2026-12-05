@@ -117,7 +117,9 @@ impl<'a, E: EventValue, H: HolderHost<E>> ScopedToolPusher<'a, E, H> {
             return Err(Error::Undefined("null SCOPED_TOOL_PUSHER holder"));
         };
         if let Err(error) = holder.push_tool(&copied) {
-            copied.destroy_event(); // failed constructor never calls PopTool
+            if !matches!(error, Error::Terminate) {
+                copied.destroy_event(); // failed constructor never calls PopTool
+            }
             return Err(error);
         }
         Ok(Self {

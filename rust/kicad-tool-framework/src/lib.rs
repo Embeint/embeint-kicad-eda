@@ -39,7 +39,8 @@ pub enum Error {
     Resource(&'static str),
     /// A portable host exception. The static tag identifies the host's exception type.
     Thrown(kicad_include_pure::ki_any::Thrown),
-    /// A throwing noexcept operation, including a destructor during unwinding.
+    /// Native termination, including a throwing noexcept operation. It stops
+    /// modeled C++ caller cleanup rather than following ordinary error unwinding.
     Terminate,
     /// A C++ overload rejected by enable_if; this is a compile-time diagnostic, not UB.
     IllFormed(&'static str),

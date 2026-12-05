@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use crate::{unavailable, Pointer, Result, SOURCE_UNIT};
+use crate::{unavailable, Error, Pointer, Result, SOURCE_UNIT};
 use alloc::vec::Vec;
 
 /// S is the host's shared_ptr<ACTION_MENU> owner. GetSubMenus returns a mutable
@@ -52,7 +52,9 @@ impl ZoomMenu {
         match host.construct(&mut allocation, self.parent) {
             Ok(menu) => Ok(host.complete(allocation, menu)),
             Err(error) => {
-                host.release_failed(allocation);
+                if !matches!(error, Error::Terminate) {
+                    host.release_failed(allocation);
+                }
                 Err(error)
             }
         }
