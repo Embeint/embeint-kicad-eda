@@ -66,7 +66,7 @@ the array bound. These are explicit adapter resource refusals, not a portable
 definition-domain restriction. Larger inputs remain supported through host
 services and fallible allocation subject to the accepted WxString MAX_UNITS.
 
-## Evidence and honest status
+## Initial evidence and honest status
 
 Current diagnostic run: GCC 15.2.0, glibc 2.43, wxWidgets 3.2.9, strict FP
 flags. 1431 public requests, 50 refused controls and 50 successful continuations
@@ -86,6 +86,43 @@ source hashes bind the actual tested code. It is not clean final-head reference
 qualification. The dedicated local root and external evidence directory are
 retained for independent review. No golden is created, status remains partial.
 Hosted GCC13.3/glibc2.39/wx3.2.4 and separate review must qualify the concrete
-head, including the guard. All 39 accepted shared gates remain registered;
+head, including the guard. All accepted shared and standalone gates remain registered;
 this member uses the same runtime refresh, checksum/producer-attempt binding
 and attempt-qualified artifacts.
+
+## Incremental text-host correction after review of 683523af
+
+The initial corpus did not cover an incremental conversion defect in the memory
+host: whole-file UTF8 validation retroactively changed valid text before an
+invalid suffix. This was a P2 finding in the independent source review, not a
+production-body mismatch. `src/wx_text_host.rs` now models the persistent
+wxConvAuto converter and wxTextInputStream byte buffer. It delays incomplete
+BOM/UTF8 prefixes, keeps BOM-selected encodings, changes only future bytes on
+Latin1 fallback, retries buffered multiple-character conversions, and preserves
+CR lookahead/raw-byte pushback, NUL, read-error and EOF ordering. It reuses the
+canonical strict UTF8 decoder. The seven production bodies are unchanged.
+
+The original 1431 case lines remain a byte-identical prefix and all 50 control
+records/followups remain byte-identical. Ordinary public cases now include all
+five reduced repros, the full 397 file-text sweep, 4301 CSV sweep, 466 additional
+writer/header/hash probes and 5680 incremental state cases. There are **12280
+public requests + 50 controls + 50 successful followups = 12380 exact native and
+import-free wasm replies**, with zero mismatches/deferrals. The original ordered
+1531-request stream also passes independently, as do the separate review sweeps.
+Four focused host-state tests cover persisted fallback, CR pushback, forced and
+incomplete BOMs, and NUL/read-error/EOF state transitions.
+
+The unchanged saved ELF is reused after verification of its binary checksum,
+embedded provenance, manifest hash, every overlay hash and pinned reference
+source hashes. No C++ build, WSL Rust build, build lock or heavy validation token
+was used for this correction. Actual replay remains diagnostic GCC15.2/glibc2.43/
+wx3.2.9. Source comparison found v3.2.4/v3.2.9 convauto.cpp and txtstrm.cpp byte
+identical; strconv.cpp differs in UTF16 pointer typedef spelling. This source
+comparison does not grant target runtime qualification. The wxWindows licence
+and LGPL text are retained alongside the host model; the derivative is GPLv3.
+
+See `port/findings/common-io-incremental-text-host-correction.md` for correction
+identity, exact counts/hashes and retained evidence. The unit remains partial,
+without a golden; a fresh independent review and hosted target validation are
+still required. Earlier evidence above remains historical rather than a claim
+that the reviewed host was already correct on the newly supplied inputs.

@@ -10,6 +10,8 @@
     clippy::unreachable
 )]
 
+mod wx_text_host;
+
 use kicad_hash::Hash128;
 use kicad_io::common_io::{
     self, CsvConversions, CsvWriter, Error, FileHost, InputFile, OutputStream, UNIT,
@@ -213,8 +215,7 @@ struct MemoryFile {
     pos: u64,
     eof: bool,
     error: bool,
-    text: Option<Vec<i32>>,
-    text_pos: usize,
+    text: wx_text_host::TextInput,
 }
 impl Drop for MemoryFile {
     fn drop(&mut self) {
@@ -306,69 +307,19 @@ impl InputFile for MemoryFile {
     fn read_line(&mut self) -> common_io::Result<WxString> {
         if self.mode == "directory" {
             self.error = true;
-            self.eof = true;
+            self.eof = false;
             self.events
                 .borrow_mut()
                 .push(json!({"op":"read_line","value":[]}));
             return Ok(WxString::new());
         }
-        if self.text.is_none() {
-            let b = &self.bytes;
-            let out = if b.starts_with(&[0xFF, 0xFE, 0, 0]) || b.starts_with(&[0, 0, 0xFE, 0xFF]) {
-                let little = b[0] == 0xFF;
-                b[4..]
-                    .chunks_exact(4)
-                    .map(|c| {
-                        if little {
-                            i32::from_le_bytes([c[0], c[1], c[2], c[3]])
-                        } else {
-                            i32::from_be_bytes([c[0], c[1], c[2], c[3]])
-                        }
-                    })
-                    .collect()
-            } else if b.starts_with(&[0xFF, 0xFE]) || b.starts_with(&[0xFE, 0xFF]) {
-                let little = b[0] == 0xFF;
-                char::decode_utf16(b[2..].chunks_exact(2).map(|c| {
-                    if little {
-                        u16::from_le_bytes([c[0], c[1]])
-                    } else {
-                        u16::from_be_bytes([c[0], c[1]])
-                    }
-                }))
-                .map(|c| c.map_or(0, |c| c as i32))
-                .collect()
-            } else {
-                let b = b.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(b);
-                match std::str::from_utf8(b) {
-                    Ok(s) => s.chars().map(|c| c as i32).collect(),
-                    Err(_) => b.iter().map(|&b| i32::from(b)).collect(),
-                }
-            };
-            self.text = Some(out);
-        }
-        let units = self.text.as_deref().unwrap_or_default();
-        let mut out = Vec::new();
-        loop {
-            let Some(&u) = units.get(self.text_pos) else {
-                self.eof = true;
-                break;
-            };
-            self.text_pos += 1;
-            if u == 0 || u == 10 {
-                break;
-            }
-            if u == 13 {
-                if units.get(self.text_pos) == Some(&10) {
-                    self.text_pos += 1;
-                }
-                break;
-            }
-            out.push(u);
-        }
+        let line =
+            self.text
+                .read_line(&self.bytes, &mut self.pos, &mut self.eof, &mut self.error)?;
         self.events
             .borrow_mut()
-            .push(json!({"op":"read_line","value":out}));
-        Ok(WxString::from_units(&out)?)
+            .push(json!({"op":"read_line","value":line.units()}));
+        Ok(line)
     }
     fn trim_left(&mut self, text: &WxString) -> common_io::Result<WxString> {
         let units = text.units();
@@ -402,8 +353,7 @@ impl FileHost for Files {
             pos: 0,
             eof: false,
             error: false,
-            text: None,
-            text_pos: 0,
+            text: wx_text_host::TextInput::default(),
         })
     }
     fn hash_to_string(&mut self, hash: &Hash128) -> common_io::Result<WxString> {

@@ -115,7 +115,83 @@ def build():
         c['followup']=request('after-'+c['request']['case'],{'op':'decode','text':w('"ok", value\nnext,row'),'initial':[[w('stale')]],'locale':'C'})
         if 'directory-loop' in c['request']['case']:
             c['classification']='harness_nontermination'
+    append_incremental_cases(cases)
     return cases, controls
+def append_incremental_cases(cases):
+    """Append only: preserve the original 1431 requests and all control bytes."""
+    def add(name, value):
+        cases.append(request(name, value))
+    def prefix(name, blob, units, ignore):
+        add(name, {'op':'prefix','mode':'file','bytes':blob.hex(),'prefix':units,'ignore':ignore})
+    reduced = [('c3a90aff',[233],False),('c3a9ff0a',[233],False),
+               ('efbbbf61ff0a',[97,255],False),('efbb',[239],False),
+               ('0ac3a9ff0a',[233],True)]
+    for i,(blob,units,ignore) in enumerate(reduced):
+        prefix(f'review-reduced-{i}',bytes.fromhex(blob),units,ignore)
+    # Reproduce all 397 independent file-text requests, including the six
+    # event mismatches. They are ordinary successful requests, with no guard.
+    blobs=[bytes([i])+b'a\n' for i in range(256)]
+    blobs += [b'a\n'+bytes([i]) for i in range(128,256)]
+    blobs += [bytes.fromhex(h) for h in ['c3a9ff0a','c3a9610aff','efbbbf61ff0a','61c0af0a','61e080800a','fffe61000a','fffe610000d80a00','feff0061000a00','fffe0000610000000a0000','0000feff000000610000000a','efbb','efbbbf','c3a9f09f9a80ff']]
+    for i,blob in enumerate(blobs):
+        prefix(f'review-prefix-sweep-{i}',blob,[],False)
+    # Preserve the independent 4301 CSV sweep in the generated public corpus.
+    rng=random.Random(0x167683523)
+    alphabet=[0,9,10,11,12,13,32,34,35,44,65,66,0x7f,0x80,0xe9,0xA0,0xFEFF,0xD800,0x1F680,0x110000,-1]
+    values=[]
+    for _ in range(1500):
+        values.append({'op':'decode','text':[rng.choice(alphabet) for _ in range(rng.randrange(1,95))],
+                       'initial':[[[97,98]]],'locale':rng.choice(['C','C.UTF-8'])})
+    for n in range(5):
+        for value in itertools.product('a,"\r\n #',repeat=n):
+            values.append({'op':'decode','text':w(''.join(value)),'initial':[[[97]]],'locale':'C'})
+    assert len(values)==4301
+    for i,value in enumerate(values):
+        add(f'review-csv-sweep-{i}',value)
+    # Full independent writer/header/hash sweep, unchanged input generation.
+    rng=random.Random(683523)
+    wide=[0,9,10,13,34,44,65,0x7f,0x80,0xe9,0xD800,0x10FFFF,0x110000,-1,-2147483648]
+    other=[]
+    for _ in range(200):
+        steps=[]
+        for _ in range(8):
+            op=rng.choice(['delimiter','escape','line','lines','reset']);step={'op':op}
+            if op in ['delimiter','escape']:step['value']=[rng.choice(wide) for _ in range(rng.randrange(0,7))]
+            if op=='line':step['cols']=[[rng.choice(wide) for _ in range(rng.randrange(0,12))] for _ in range(rng.randrange(0,8))]
+            if op=='lines':step['rows']=[[[rng.choice(wide) for _ in range(rng.randrange(0,12))] for _ in range(rng.randrange(0,8))] for _ in range(rng.randrange(0,6))]
+            steps.append(step)
+        other.append({'op':'write','capacity':rng.choice([0,1,2,10,100,1000,2**64-1]),'steps':steps})
+    for _ in range(250):
+        data=rng.randbytes(rng.randrange(0,128))
+        header=rng.choice([b'',data[:rng.randrange(1,16)],rng.randbytes(rng.randrange(0,16))])
+        other.append({'op':'header','mode':rng.choice(['file','directory','missing']),'bytes':data.hex(),
+                      'header':header.hex(),'offset':rng.choice([0,1,len(data),2**63,2**64-1,2**64-len(header) if header else 2**64-1])})
+    for size in [0,1,15,16,17,31,32,33,1000,1023,1024,1025,2047,2048,2049,65535]:
+        other.append({'op':'hash','mode':'file','bytes':rng.randbytes(size).hex()})
+    assert len(other)==466
+    for i,value in enumerate(other):
+        add(f'review-other-sweep-{i}',value)
+    # Incremental fallback, forced BOM errors, partial BOM/code units, CR
+    # lookahead/pushback and NUL. Small arbitrary fragments terminate at EOF
+    # before the text stream's ten-byte conversion buffer can remain blocked.
+    fragments=[bytes.fromhex(h) for h in ['', '00','ff','80','c3','c3a9','c3ff','e0a0','e08080',
+               'eda080','f09f','f09f9a80','f4bfbfbf','ef','efbb','efbbbf',
+               'efbbbf61ff','fffe','fffe00','fffe6100','fffe00d8','fffe00dc00dc',
+               'feff0061','feffd800','fffe0000','fffe000061000000','0000feff00000061']]
+    expanded=[]
+    for fragment, lead, tail in itertools.product(fragments,[b'',b'\n',b'\r',b'\0'],[b'',b'\n',b'\r',b'\0',b'\xff']):
+        blob=lead+fragment+tail
+        for ignore in ([False,True] if len(blob)<10 else [False]):
+            for units in [[],[97],[233],[239],[0]]:
+                expanded.append((blob,units,ignore))
+    rng=random.Random(0xC0A076)
+    octets=[0,9,10,13,32,65,0x7f,0x80,0xa9,0xc3,0xe0,0xef,0xbb,0xbf,0xfe,0xff]
+    for _ in range(400):
+        blob=bytes(rng.choice(octets) for _ in range(rng.randrange(10)))
+        expanded.append((blob,[rng.choice([0,65,233,239,255])],rng.choice([False,True])))
+    for i,(blob,units,ignore) in enumerate(expanded):
+        prefix(f'incremental-text-{i}',blob,units,ignore)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check',action='store_true')
