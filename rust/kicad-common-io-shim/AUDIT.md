@@ -158,3 +158,25 @@ the unchanged saved oracle. Rust additionally passes all 54 control pairs.
 Compilation/replay of the four new C++ adapter refusals, current full CTest,
 target qualification and a fresh independent recheck remain pending. See
 `port/findings/common-io-bom-prefix-liveness.md` for the current validation scope.
+
+## Current compiled validation at 7920067339
+
+The newly built genuine adapter now passes all **12398** replies: 12290 public
+successes, 54 exact refusals and 54 immediate successful followups, with zero
+mismatches/deferrals. All 30 current CTests pass, including the directory and
+both malformed-BOM file liveness probes. The complete fresh C++ stream also
+agrees in import-free wasm. Reply SHA256 is
+`7a08d796650f43bee461038f6fe86b9c3cd61a0499a0ef3e7035153081eca468`.
+This supersedes the pending *local* compiled-guard/CTest work in the historical
+paragraph above; it does not supersede target qualification or fresh review.
+
+The clean compiled source is `7920067339a44e16f4763a5f72590b1b0724f285`,
+tree `0ad7945925f26411adf6d14b7468e261a26b77f9`; all raw pinned/overlay,
+manifest, embedded provenance, launcher and runtime hashes were bound. The
+new ELF hashes to
+`23338e98d2f6b298a11a376987a0b5c5accda2f72a7a25e8abe604cef78bd490`.
+All three exact liveness identities/traces pass their diagnostic structural
+check, and the actual wx3.2.9/glibc2.43 report correctly fails the strict target
+gate with exit 1. Unit status remains partial, without a golden. See
+`port/findings/common-io-compiled-validation.md` for complete current evidence,
+toolchains, preserved old artifacts and remaining gates.
