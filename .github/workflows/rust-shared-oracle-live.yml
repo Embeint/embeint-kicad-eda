@@ -92,6 +92,7 @@ on:
       - port/oracle/test_iec60664_guards.py
       - port/oracle/test_protocol.py
       - port/oracle/verify_archive.py
+      - port/oracle/check_preview_items_pure.py
       - port/oracle/fixtures/arc-chord-controls.jsonl
       - port/oracle/fixtures/arc-construction-controls.jsonl
       - port/oracle/fixtures/bezier-curves-controls.jsonl
@@ -108,6 +109,7 @@ on:
       - port/oracle/fixtures/include-io-controls.jsonl
       - port/oracle/fixtures/line-source-controls.jsonl
       - port/oracle/fixtures/preview-items-controls.jsonl
+      - port/oracle/fixtures/preview-items-pure-controls.jsonl
       - port/oracle/fixtures/seg-controls.jsonl
       - port/oracle/fixtures/sexpr-controls.jsonl
       - port/oracle/fixtures/shape-arc-controls.jsonl
@@ -122,6 +124,7 @@ on:
       - port/oracle/fixtures/trigo-controls.jsonl
       - port/oracle/fixtures/trigo-header-controls.jsonl
       - port/oracle/fixtures/util-box-controls.jsonl
+      - port/oracle/isolation.h
       - port/oracle/kimath_log.h
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
@@ -151,6 +154,7 @@ on:
       - port/oracle/shims/libs_sexpr.cpp
       - port/oracle/shims/line_source_p001.cpp
       - port/oracle/shims/preview_items_p001.cpp
+      - port/oracle/shims/preview_items_pure_p001.cpp
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
@@ -180,6 +184,10 @@ on:
       - port/goldens/include.io.generated.ui.p001.jsonl
       - port/goldens/evidence/include.io.generated.ui.p001*
       - port/units/include.io.generated.ui.p001.toml
+      - port/cases/include.preview_items.application.pure.p001.jsonl
+      - port/goldens/include.preview_items.application.pure.p001.jsonl
+      - port/goldens/evidence/include.preview_items.application.pure.p001*
+      - port/units/include.preview_items.application.pure.p001.toml
       - port/cases/include.preview_items.application.ui.p001.jsonl
       - port/goldens/include.preview_items.application.ui.p001.jsonl
       - port/goldens/evidence/include.preview_items.application.ui.p001*
@@ -304,6 +312,7 @@ on:
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
       - .github/workflows/rust-preview-items-check.yml
+      - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
       - .github/workflows/rust-shape-arc-check.yml
@@ -325,6 +334,14 @@ concurrency:
   group: rust-shared-oracle-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  preview-items-pure:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['preview-items-pure']
+    uses: ./.github/workflows/rust-preview-items-pure-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
   plan:
     runs-on: ubuntu-24.04
     outputs:

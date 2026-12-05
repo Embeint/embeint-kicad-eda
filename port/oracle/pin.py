@@ -58,4 +58,7 @@ SOURCE_PATHS = (
     "common/eda_item.cpp", "common/eda_group.h",
     "common/io/idf",
     "common/array_axis.cpp", "common/array_options.cpp", "common/increment.cpp",
+    "common/preview_items/arc_geom_manager.cpp", "common/preview_items/bezier_geom_manager.cpp",
+    "common/preview_items/ellipse_geom_manager.cpp", "common/preview_items/polygon_geom_manager.cpp",
+    "common/preview_items/simple_overlay_item.cpp",
 )

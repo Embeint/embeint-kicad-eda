@@ -29,6 +29,7 @@ use kicad_preview_items::multistep_geom_manager::{
 use kicad_preview_items::selection_area::SELECTION_LAYER;
 use kicad_preview_items::{PreviewResult, ViewError, UNIT};
 use serde_json::{json, Map, Value};
+mod pure;
 
 /// Most steps (and `acceptPoint` replies) in one program, shared with the C++ adapter.
 pub const LIMIT: usize = 4096;
@@ -364,10 +365,15 @@ pub fn dispatch(line: &str) -> Value {
             "expected unit, case, input object",
         );
     }
-    if unit != UNIT {
+    if unit != UNIT && unit != kicad_preview_items::PURE_UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    let result = if unit == kicad_preview_items::PURE_UNIT {
+        pure::run(&request["input"])
+    } else {
+        run(&request["input"])
+    };
+    match result {
         Ok(result) => json!({"case":case,"result":result,"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {

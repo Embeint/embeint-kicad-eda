@@ -119,6 +119,11 @@
     ],
     "extra_paths": []
   },
+  "preview-items-pure": {
+    "workflow": ".github/workflows/rust-preview-items-pure-check.yml",
+    "branches": ["rust"],
+    "extra_paths": []
+  },
   "seg": {
     "workflow": ".github/workflows/rust-seg-check.yml",
     "original_workflow": ".github/workflows/rust-seg-live.yml",
