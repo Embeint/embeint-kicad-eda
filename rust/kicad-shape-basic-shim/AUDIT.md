@@ -3,7 +3,7 @@
 Unit `libs.kimath.include.geometry.application.ui.p006`, source pin
 `4cf939778df04d2b747bb2c4714fc5014a7565c7`, accepted base
 `1b978f35ff2ab348a979addeb03dfd33517fb099`. Scope is exactly 66 owned definitions:
-shape_rect.h:1–254 (23), shape_segment.h:1–191 (22), shape_simple.h:1–185 (21).
+shape_rect.h:1â€“254 (23), shape_segment.h:1â€“191 (22), shape_simple.h:1â€“185 (21).
 No upstream source is modified. This unit remains partial, without a golden.
 
 ## Every owned body
@@ -118,13 +118,66 @@ focused adapter (the accepted chain adapter records/qualifies its own host behav
 
 The generator uses a fixed 32-bit LCG, integer point construction and literal floating input
 bits. It writes 2111 public programs and 57 separate controls, each followed by a successful
-constructor/inflation/diagonal/Clone program in the same process. Windows Rust currently yields
-1988 results and 123 precise deferrals (120 collision forwarders, 2 geometry-utils arc constructor,
-1 rectangle Outline caller), no invalid public programs. Those are Rust counts, not C++ parity
-evidence. Native oracle comparison, CTest, wasm execution and final head/runtime evidence are
-recorded separately after actual execution. No golden is created or blessed.
+constructor/inflation/diagonal/Clone program in the same process. No accepted caller case or
+control bytes were changed. No golden is created or blessed.
+
+## Executed diagnostic evidence
+
+Clean compiled source head `113a2e1e3b8059e8555c7fcf3ebd07ab7b089c20`, tree
+`8aa851f6e3a7173cbbf26f60c07183c1a801c9b8`, includes accepted infrastructure
+`00d721e0b2e5feb2a8dd6133785c1906219f3d70` through a merge commit. The genuine GCC compile
+found one adapter identifier lookup collision with `oracle::UNIT`; `P006_UNIT` fixes that
+registration name. No Rust body, numerical backend, corpus input, refusal guard or comparison
+was changed in response to the native run.
+
+Actual WSL runtime: GCC 15.2.0, glibc 2.43, wx 3.2.9, Rust 1.99.1,
+Node 22.22.1 / V8 12.4.254.21-node.35, accepted SSE2 GLIBC_TUNABLES. This is local diagnostic
+evidence, not GCC 13.3/glibc 2.39/wx 3.2.4 target qualification. The ELF was invoked directly;
+no launcher was used. Its SHA256 is
+`a3c0e3823d2fb93a725645bf9cf3e2c1ee1627a352c75e9dd1bcfb446023fb89`.
+
+| Corpus | Programs | Exact | Deferred | Failed | Separate controls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| This p006 | 2111 | 1988 | 123 | 0 | 57 + 57 successful followups |
+| Accepted shape headers p003 | 4459 | 4375 | 84 | 0 | 488 |
+| Accepted shape_arc.cpp | 3430 | 3328 | 102 | 0 | 719 |
+| Accepted line-chain headers p004 | 4259 | 4207 | 52 | 0 | 1550 |
+| Accepted poly-set headers p005 | 4788 | 3571 | 1217 | 0 | 891 |
+| Accepted line-chain source p001 | 3693 | 3240 | 453 | 0 | 389 |
+| Accepted line-chain source p002 | 2193 | 2019 | 174 | 0 | 531 |
+
+Every report has zero unprocessed requests, run faults and extra replies. All controls match
+as recorded, including the accepted callers' documented post-deferral/host limits. The 123 p006
+deferrals are exactly 120 collision forwarders, two geometry-utils arc constructors and one
+rectangle Outline caller. All three native Clone allocation-size/order/refusal probes and their
+unarmed successful continuations pass; all 30 CTests pass. Disassembly confirms the unarmed
+wrapper forwards to real `operator new(unsigned long)@plt`. Both executable link closures put
+this adapter last and contain exactly one scalar allocation wrapper option.
+
+All 2225 public/control/followup replies match in native Windows, native Linux and import-free
+wasm; the complete native reply SHA256 on both platforms is
+`50fd7e90e9edf20a6c8b5e84bcd2e1f8e2287e98406b5c3a3cda984ec6ea2a4f`.
+Linux wasm SHA256 is `7834d8e726d97885e38188dc55c216852f30f2ffccb53dc8ad7e1e50c184a53e`.
+Scoped native tests, fmt, clippy with warnings denied, generator --check and wasm replay pass.
+Windows also checks Rust 1.85 and locked workspace metadata. The accepted infrastructure resolves
+the earlier planner schema failure: 12 planner/new-member tests, 14 transport tests, 16 trigger
+regressions and all 47 live workflow filters pass, as do golden policy, source accounting and
+actionlint. None of these diagnostic results replaces final-head hosted checks or independent review.
+
+Committed evidence is in `validation/2026-12-05-113a2e1e/`: runtime library byte identities,
+provenance, source manifest, actual new-adapter compile/link closures, disassembly, summaries and
+CTest/control/wasm reports. Native Windows Git verified all 272 compiled-overlay blobs and all
+1280 pinned reference blobs against the recorded hashes. The raw reference archive SHA256 is
+`5ea34be86ceb02849a6442914d37f94118b4c3ae8f0991da5a5e3a0e2925eb74`.
+Full reports/logs/binaries are preserved in the dedicated Linux root and the Windows artifact
+bundle named in `validation/2026-12-05-113a2e1e/evidence.json` (bundle SHA256
+`9c16082c02953f4f41201f0b7858548c48ceb1e30c475433af8571fa8e7a49a2`).
+The normally acquired lock was released after preservation and the parent notified immediately;
+no other worker root, target, lock token or private runtime/evidence was touched.
 
 The reusable workflow matches the accepted shared producer profile/dependencies/SSE2 tunables.
 It preserves checksum, producer attempt, run/head identity, runtime verification, controls, wasm
-and attempt-qualified artifact uploads. Its new-member manifest entry intentionally omits
-historical `original_workflow`; the parent owns the accepted infrastructure update for that schema.
+and attempt-qualified artifact uploads. Its new-member manifest entry intentionally omits a
+historical original_workflow, using the accepted infrastructure's new-member contract. Status
+remains partial without a golden: precise dependency deferrals, physical-OOM host qualification,
+nonempty Shape* collision qualification and final-head reference runtime/review gates remain.

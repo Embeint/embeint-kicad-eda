@@ -1,0 +1,95 @@
+{
+  "compiled_head": "113a2e1e3b8059e8555c7fcf3ebd07ab7b089c20",
+  "compiled_tree": "8aa851f6e3a7173cbbf26f60c07183c1a801c9b8",
+  "classification": "local diagnostic; target runtime not qualified",
+  "oracle_is_elf": true,
+  "launcher_used": false,
+  "oracle_elf_sha256": "a3c0e3823d2fb93a725645bf9cf3e2c1ee1627a352c75e9dd1bcfb446023fb89",
+  "oracle_dispatch_sha256": "0df95c043be3ccc49f0605547f031b16bbcaf86039fc42cee36512f16526bef1",
+  "rust_shim_sha256": "6f186d8ae3bf9668d7d35422efd82cb89320109ed7fec5261e3c7080e2e9fb04",
+  "wasm_sha256": "7834d8e726d97885e38188dc55c216852f30f2ffccb53dc8ad7e1e50c184a53e",
+  "all_native_replies_sha256": "50fd7e90e9edf20a6c8b5e84bcd2e1f8e2287e98406b5c3a3cda984ec6ea2a4f",
+  "all_native_reply_count": 2225,
+  "ctest": {
+    "passed": 30,
+    "failed": 0
+  },
+  "p006_controls": {
+    "refusals_matched": 57,
+    "successful_followups_matched": 57
+  },
+  "cpp_allocation_probe": "real Clone call; refused size equals actual concrete sizeof; allocation before constructor; FAILURE_SCOPE disarms all exits",
+  "unarmed_wrapper": "disassembly forwards real operator new; both executable link options; six accepted caller corpora/controls pass",
+  "reports": {
+    "kicad-shape-arc-shim-compare.json": {
+      "unit": "libs.kimath.src.geometry.shape_arc.application.ui.p001",
+      "cases": 3430,
+      "compared": 3328,
+      "deferred": 102,
+      "failures": 0,
+      "unprocessed": 0
+    },
+    "kicad-shape-line-chain-source-p001-shim-compare.json": {
+      "unit": "libs.kimath.src.geometry.shape_line_chain.application.ui.p001",
+      "cases": 3693,
+      "compared": 3240,
+      "deferred": 453,
+      "failures": 0,
+      "unprocessed": 0
+    },
+    "kicad-shape-line-chain-shim-compare.json": {
+      "unit": "libs.kimath.include.geometry.application.ui.p004",
+      "cases": 4259,
+      "compared": 4207,
+      "deferred": 52,
+      "failures": 0,
+      "unprocessed": 0
+    },
+    "kicad-shape-headers-shim-compare.json": {
+      "unit": "libs.kimath.include.geometry.application.ui.p003",
+      "cases": 4459,
+      "compared": 4375,
+      "deferred": 84,
+      "failures": 0,
+      "unprocessed": 0
+    },
+    "kicad-shape-line-chain-source-shim-compare.json": {
+      "unit": "libs.kimath.src.geometry.shape_line_chain.application.ui.p002",
+      "cases": 2193,
+      "compared": 2019,
+      "deferred": 174,
+      "failures": 0,
+      "unprocessed": 0
+    },
+    "kicad-shape-poly-set-headers-shim-compare.json": {
+      "unit": "libs.kimath.include.geometry.application.ui.p005",
+      "cases": 4788,
+      "compared": 3571,
+      "deferred": 1217,
+      "failures": 0,
+      "unprocessed": 0
+    },
+    "p006-compare.json": {
+      "unit": "libs.kimath.include.geometry.application.ui.p006",
+      "cases": 2111,
+      "compared": 1988,
+      "deferred": 123,
+      "failures": 0,
+      "unprocessed": 0
+    }
+  },
+  "native_caller_controls": {
+    "kicad-shape-arc-shim-controls.log": "719 controls checked on 2 program(s): {'bbox': 3, 'center': 6, 'central_angle': 3, 'clone': 3, 'collide_point': 13, 'collide_seg': 12, 'construct': 531, 'construct_start_end_angle': 5, 'construct_start_end_center': 1, 'convert_to_polyline': 1, 'end_angle': 1, 'intersect_arc': 2, 'intersect_circle': 3, 'intersect_line': 3, 'is_effective_line': 2, 'length': 3, 'mirror': 43, 'move': 19, 'nearest_points_seg': 1, 'nope': 1, 'radius': 5, 'reverse': 2, 'reversed': 6, 'rotate': 45, 'start_angle': 2, 'stream': 3}\n",
+    "kicad-shape-headers-shim-controls.log": "488 undefined-domain controls checked on 2 program(s): {'seg_approx_overlaps': 64, 'seg_center': 12, 'seg_collinear': 1, 'seg_contains_seg': 16, 'seg_intersect_lines': 25, 'seg_length': 10, 'seg_overlaps': 8, 'seg_side': 75, 'seg_squared_length': 13, 'seg_tcoef': 71, 'shape': 188, 'shape (after Rust deferral)': 1, 'shape_type_as_string': 4}\n",
+    "kicad-shape-line-chain-shim-controls.log": "1550 undefined-domain controls checked on 2 program(s): {'1': 1, 'chain': 764, 'clipper_z_value': 132, 'compare_origin_distance': 20, 'index': 49, 'index_list': 582, 'intersection': 1, 'nope': 1}\n",
+    "p006-controls.log": "57 controls and 57 successful continuations checked on 2 program(s): {'harness allocation budget exceeded': 1, 'harness call budget exceeded': 1, 'invalid hex: angle': 1, 'undefined p006 operation': 52, 'unexpected or missing field': 1, 'unknown call': 1}\n",
+    "kicad-shape-line-chain-source-shim-controls.log": "531 controls checked on 2 program(s): {'aliased chains: offset_line': 11, 'aliased chains: split': 14, 'expected array: chains: construct': 2, 'expected bool: closed: construct': 1, 'expected bool: use_bbox_cache: base_point_inside': 1, 'expected point: construct': 1, 'expected segment: nearest_point_seg': 1, 'expected shape pair: construct': 1, 'expected string: call: construct': 1, 'expected triangle: tri_point_inside': 1, 'integer out of range: construct': 2, 'integer out of range: is_shared_pt': 1, 'invalid slot: area': 1, 'outside the verified domain: base_edge_containing_point': 22, 'outside the verified domain: base_point_inside': 2, 'outside the verified domain: base_point_on_edge': 39, 'outside the verified domain: check_clearance': 42, 'outside the verified domain: intersects': 49, 'outside the verified domain: nearest_point': 54, 'outside the verified domain: nearest_segment': 41, 'outside the verified domain: offset_line': 43, 'outside the verified domain: point_along': 44, 'outside the verified domain: remove_duplicate_points': 2, 'outside the verified domain: self_intersecting_with_arcs': 36, 'outside the verified domain: simplify2': 3, 'outside the verified domain: split': 21, 'undefined shape_line_chain operation: area': 2, 'undefined shape_line_chain operation: base_edge_containing_point': 3, 'undefined shape_line_chain operation: base_point_inside': 6, 'undefined shape_line_chain operation: check_clearance': 2, 'undefined shape_line_chain operation: compare_geometry': 7, 'undefined shape_line_chain operation: format': 2, 'undefined shape_line_chain operation: generate_bbox_cache': 2, 'undefined shape_line_chain operation: is_arc_start': 1, 'undefined shape_line_chain operation: nearest_point': 1, 'undefined shape_line_chain operation: nearest_point_seg': 3, 'undefined shape_line_chain operation: nearest_segment': 1, 'undefined shape_line_chain operation: offset_line': 4, 'undefined shape_line_chain operation: point_along': 7, 'undefined shape_line_chain operation: remove_duplicate_points': 4, 'undefined shape_line_chain operation: self_intersecting': 5, 'undefined shape_line_chain operation: self_intersecting_with_arcs': 12, 'undefined shape_line_chain operation: simplify': 5, 'undefined shape_line_chain operation: simplify2': 8, 'undefined shape_line_chain operation: tracker': 3, 'undefined shape_line_chain operation: transform_to_polygon': 2, 'undefined shape_line_chain operation: tri_edge_containing_point': 2, 'undefined shape_line_chain operation: tri_point_inside': 1, 'undefined shape_line_chain operation: tri_point_on_edge': 1, 'unexpected or missing field: area': 2, 'unexpected or missing field: construct': 4, 'unexpected or missing field: tracker': 1, 'unexpected or missing field: tri_point_on_edge': 1, 'unknown call: nope': 1, 'unknown error location: transform_to_polygon': 1, 'unknown op: tracker': 1}\n",
+    "kicad-shape-line-chain-source-p001-shim-controls.log": "389 controls checked on 2 program(s): {'aliased chains: append_chain': 14, 'expected array: chains: construct': 1, 'expected bits: angle: rotate': 1, 'expected path point: from_clipper': 1, 'expected shape pair: construct': 1, 'expected triangle: tri_collide_point': 1, 'integer out of range: base_collide_seg': 1, 'integer out of range: collide_point': 2, 'integer out of range: collide_seg': 1, 'integer out of range: find_segment': 1, 'integer out of range: insert_point': 1, 'integer out of range: intersects_seg': 2, 'integer out of range: mirror': 1, 'integer out of range: mirror_seg': 3, 'integer out of range: path_length': 2, 'integer out of range: point_inside': 1, 'integer out of range: split': 1, 'invalid slot: length': 1, 'outside the verified domain: intersect_chain': 12, 'undefined shape_line_chain operation: amend_arc': 2, 'undefined shape_line_chain operation: append_chain': 1, 'undefined shape_line_chain operation: arc_polygonization_max_error': 2, 'undefined shape_line_chain operation: base_collide_point': 11, 'undefined shape_line_chain operation: base_collide_seg': 6, 'undefined shape_line_chain operation: clear_arcs': 1, 'undefined shape_line_chain operation: closest_points_static': 4, 'undefined shape_line_chain operation: closest_segments_fast': 9, 'undefined shape_line_chain operation: closest_segments_static': 2, 'undefined shape_line_chain operation: collide_point': 7, 'undefined shape_line_chain operation: collide_seg': 7, 'undefined shape_line_chain operation: convert_arc': 42, 'undefined shape_line_chain operation: convert_to_clipper2': 2, 'undefined shape_line_chain operation: find': 1, 'undefined shape_line_chain operation: find_segment': 2, 'undefined shape_line_chain operation: fix_indices_rotation': 1, 'undefined shape_line_chain operation: from_ints': 22, 'undefined shape_line_chain operation: insert_arc': 19, 'undefined shape_line_chain operation: insert_point': 1, 'undefined shape_line_chain operation: intersect_chain': 5, 'undefined shape_line_chain operation: intersect_seg': 2, 'undefined shape_line_chain operation: intersects_seg': 2, 'undefined shape_line_chain operation: length': 4, 'undefined shape_line_chain operation: mirror': 3, 'undefined shape_line_chain operation: mirror_seg': 6, 'undefined shape_line_chain operation: next_shape': 4, 'undefined shape_line_chain operation: path_length': 5, 'undefined shape_line_chain operation: point_inside': 7, 'undefined shape_line_chain operation: remove': 40, 'undefined shape_line_chain operation: remove_shape': 6, 'undefined shape_line_chain operation: replace_chain': 12, 'undefined shape_line_chain operation: replace_chain (after Rust deferral)': 42, 'undefined shape_line_chain operation: replace_point': 8, 'undefined shape_line_chain operation: replace_point (after Rust deferral)': 1, 'undefined shape_line_chain operation: reverse': 2, 'undefined shape_line_chain operation: rotate': 2, 'undefined shape_line_chain operation: segment': 1, 'undefined shape_line_chain operation: set_point': 14, 'undefined shape_line_chain operation: shape_count': 2, 'undefined shape_line_chain operation: shape_count (after Rust deferral)': 1, 'undefined shape_line_chain operation: split': 6, 'undefined shape_line_chain operation: split_arc': 2, 'undefined shape_line_chain operation: squared_distance': 4, 'undefined shape_line_chain operation: tri_collide_point': 8, 'undefined shape_line_chain operation: tri_collide_seg': 2, 'undefined shape_line_chain operation: tri_squared_distance': 2, 'unexpected or missing field: construct': 2, 'unexpected or missing field: intersect_seg': 1, 'unexpected or missing field: length': 1, 'unknown call: nope': 1, 'unknown direction: mirror': 1}\n",
+    "kicad-shape-poly-set-headers-shim-controls.log": "891 controls checked on 2 program(s): {'aliased buffer': 1, 'empty slot': 2, 'empty slot (after Rust deferral)': 18, 'expected array: steps': 1, 'expected point': 1, 'expected triangle': 1, 'integer out of range': 1, 'invalid slot': 1, 'iterator kinds differ': 6, 'outside the verified domain': 143, 'outside the verified domain (after Rust deferral)': 14, 'undefined p005 operation': 661, 'undefined p005 operation (after Rust deferral)': 35, 'unexpected or missing field': 2, 'unknown call': 1, 'unknown factory': 1, 'unknown step': 1, 'unknown strategy': 1}\n"
+  },
+  "runtime_libraries_sha256": "24ce6c04db05a3a4806211dae1b1bf97eee179c8eb103beecab53a7b9cde3748",
+  "raw_reference_archive_sha256": "5ea34be86ceb02849a6442914d37f94118b4c3ae8f0991da5a5e3a0e2925eb74",
+  "raw_reference_file_count": 1280,
+  "glibc_tunables": "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F",
+  "physical_oom": "not qualified; explicit host allocation budget only"
+}

@@ -91,6 +91,18 @@ jobs:
               --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/$shim" \
               --report "$out/$shim-compare.json"
           done
+          python3 rust/kicad-shape-headers-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-headers-shim"
+          python3 rust/kicad-shape-arc-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-arc-shim"
+          python3 rust/kicad-shape-line-chain-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-line-chain-shim"
+          python3 rust/kicad-shape-poly-set-headers-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-poly-set-headers-shim"
+          python3 rust/kicad-shape-line-chain-source-p001-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-line-chain-source-p001-shim"
+          python3 rust/kicad-shape-line-chain-source-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-shape-line-chain-source-shim"
       - name: Execute every case and control in import-free WebAssembly
         run: |
           out="$RUNNER_TEMP/shape-basic-native"

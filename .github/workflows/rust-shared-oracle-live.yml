@@ -126,37 +126,126 @@ on:
       - port/oracle/fixtures/trigo-controls.jsonl
       - port/oracle/fixtures/trigo-header-controls.jsonl
       - port/oracle/fixtures/util-box-controls.jsonl
+      - port/oracle/isolation.h
       - port/oracle/kimath_log.h
+      - port/oracle/properties_baseline/instance_guard.cpp
+      - port/oracle/properties_baseline/properties_baseline_probe.cpp
+      - port/oracle/properties_baseline/properties_p002_bootstrap.cpp
+      - port/oracle/reference/clipper2_include_p002_guard.cpp
+      - port/oracle/reference/clipper2_include_p002_ops.inc
+      - port/oracle/reference/clipper2_rectclip_copy.cpp
+      - port/oracle/reference/clipper2_rectclip_guard.cpp
+      - port/oracle/reference/clipper2_rectclip_replay.h
+      - port/oracle/reference/clipper2_rectclip_replay.inc
+      - port/oracle/reference/common_gal_pgm_deferred.cpp
+      - port/oracle/reference/common_gal_pgm_deferred.h
+      - port/oracle/reference/common_p001_access.h
+      - port/oracle/reference/common_p001_locale_io.cpp
+      - port/oracle/reference/common_p001_windows.cpp
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
+      - port/oracle/reference/include_pure_p001_defaults.cpp
+      - port/oracle/reference/include_pure_p001_formatter.cpp
+      - port/oracle/reference/include_pure_p001_input.h
+      - port/oracle/reference/include_pure_p003_any_module.cpp
+      - port/oracle/reference/include_pure_p003_any_module.h
+      - port/oracle/reference/include_pure_p003_char_traits.cpp
+      - port/oracle/reference/include_pure_p003_defaults.cpp
+      - port/oracle/reference/include_pure_p003_input.h
+      - port/oracle/reference/include_pure_p003_probe.h
+      - port/oracle/reference/include_pure_p005_probe.cpp
+      - port/oracle/reference/include_pure_p005_probe.h
+      - port/oracle/reference/kinng_recorded.cpp
+      - port/oracle/reference/kinng_recorded.h
+      - port/oracle/reference/kiplatform_include_probe.cpp
+      - port/oracle/reference/kiplatform_include_probe.h
+      - port/oracle/reference/kiplatform_policy_header_probe.cpp
+      - port/oracle/reference/kiplatform_policy_header_probe.h
+      - port/oracle/reference/kiplatform_printing_probe.cpp
+      - port/oracle/reference/kiplatform_printing_probe.h
+      - port/oracle/reference/library_manager_unreachable.cpp
+      - port/oracle/reference/printout_unreachable.cpp
+      - port/oracle/reference/resistors_access.cpp
+      - port/oracle/reference/resistors_access.h
+      - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/shims/clipper2_core_engine.cpp
+      - port/oracle/shims/clipper2_engine_p001.cpp
+      - port/oracle/shims/clipper2_engine_p002.cpp
+      - port/oracle/shims/clipper2_include_p002.cpp
+      - port/oracle/shims/clipper2_rectclip.cpp
       - port/oracle/shims/color4d_p001.cpp
+      - port/oracle/shims/common_gal_p001.cpp
+      - port/oracle/shims/common_pure_p001.cpp
+      - port/oracle/shims/core_app_include_p001.cpp
+      - port/oracle/shims/core_include_p001.cpp
+      - port/oracle/shims/core_map_helpers.cpp
+      - port/oracle/shims/core_p001.cpp
+      - port/oracle/shims/core_ui_headers_p001.cpp
+      - port/oracle/shims/core_utf8_p001.cpp
+      - port/oracle/shims/core_wx_stl_compat.cpp
+      - port/oracle/shims/cow_packed_rtree.cpp
+      - port/oracle/shims/dynamic_rtree.cpp
+      - port/oracle/shims/example_rescale.cpp
       - port/oracle/shims/gal_pure_p001.cpp
       - port/oracle/shims/geometry_headers.cpp
       - port/oracle/shims/grid_geometry_p001.cpp
       - port/oracle/shims/half_line_source_p001.cpp
+      - port/oracle/shims/iec60664.cpp
       - port/oracle/shims/include_api_p001.cpp
       - port/oracle/shims/include_font_p001.cpp
       - port/oracle/shims/include_io_p001.cpp
+      - port/oracle/shims/include_plotters_p001.cpp
+      - port/oracle/shims/include_pure_p001.cpp
+      - port/oracle/shims/include_pure_p003.cpp
+      - port/oracle/shims/include_pure_p005.cpp
+      - port/oracle/shims/include_settings_p001.cpp
+      - port/oracle/shims/include_thin_p004.cpp
+      - port/oracle/shims/include_ui_p010.cpp
+      - port/oracle/shims/io_idf_p001.cpp
       - port/oracle/shims/kimath_header_hash.cpp
       - port/oracle/shims/kimath_include_geometry_p001.cpp
       - port/oracle/shims/kimath_include_geometry_p003.cpp
       - port/oracle/shims/kimath_include_geometry_p004.cpp
       - port/oracle/shims/kimath_include_geometry_p005.cpp
       - port/oracle/shims/kimath_include_geometry_p006.cpp
+      - port/oracle/shims/kimath_math.cpp
       - port/oracle/shims/kimath_src_arc_chord_params.cpp
       - port/oracle/shims/kimath_src_arc_construction.cpp
       - port/oracle/shims/kimath_src_bezier_curves.cpp
       - port/oracle/shims/kimath_src_circle.cpp
+      - port/oracle/shims/kimath_src_distribute.cpp
+      - port/oracle/shims/kimath_src_eda_angle.cpp
       - port/oracle/shims/kimath_src_ellipse.cpp
+      - port/oracle/shims/kimath_src_poisson_disk.cpp
       - port/oracle/shims/kimath_src_seg.cpp
       - port/oracle/shims/kimath_src_shape_arc.cpp
       - port/oracle/shims/kimath_src_shape_line_chain_p001.cpp
       - port/oracle/shims/kimath_src_shape_line_chain_p002.cpp
       - port/oracle/shims/kimath_src_transform.cpp
+      - port/oracle/shims/kinng_include_p001.cpp
+      - port/oracle/shims/kinng_src_p001.cpp
+      - port/oracle/shims/kiplatform_include_p001.cpp
+      - port/oracle/shims/kiplatform_os_common_ui_p001.cpp
+      - port/oracle/shims/kiplatform_policy.cpp
+      - port/oracle/shims/kiplatform_policy_header_p001.cpp
+      - port/oracle/shims/kiplatform_printing_p001.cpp
+      - port/oracle/shims/kiplatform_unix_p001.cpp
+      - port/oracle/shims/kiplatform_unix_ui_p001.cpp
+      - port/oracle/shims/kiplatform_unix_ui_p001_fakes.h
+      - port/oracle/shims/kiplatform_wxgtk_p001.cpp
+      - port/oracle/shims/kiplatform_wxgtk_ui_p001.cpp
+      - port/oracle/shims/library_manager_p001.cpp
+      - port/oracle/shims/library_table_p001.cpp
       - port/oracle/shims/libs_sexpr.cpp
       - port/oracle/shims/line_source_p001.cpp
+      - port/oracle/shims/math_util.cpp
+      - port/oracle/shims/md5.cpp
       - port/oracle/shims/preview_items_p001.cpp
+      - port/oracle/shims/properties_p001.cpp
+      - port/oracle/shims/properties_p002.cpp
+      - port/oracle/shims/resistors.cpp
+      - port/oracle/shims/rtree_node.cpp
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_basic_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
@@ -166,6 +255,12 @@ on:
       - port/oracle/shims/trigo_source_p001.cpp
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
+      - port/oracle/shims/vector2wx.cpp
+      - port/oracle/shims/view_headers_p001.cpp
+      - port/oracle/shims/view_p001.cpp
+      - port/oracle/test_kinng_destructor_order.cpp
+      - port/oracle/test_kinng_setcallback_copy.cpp
+      - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
       - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/vector-invalid-inputs.json
