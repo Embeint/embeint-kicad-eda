@@ -1,0 +1,16 @@
+{
+  "public_cases": 413,
+  "public_compared": 388,
+  "public_deferred": 25,
+  "diagnostic_probes": 194,
+  "refusal_controls": 12,
+  "compile_time_ill_formed_controls": 3,
+  "control_followups": 12,
+  "native_cpp_compared": true,
+  "failures": 0,
+  "inputs_sha256": {
+    "port/cases/include.tool.application.ui.p005.jsonl": "03863b15f7f00edf36bdbf6ec712720b099dbf1c06c2eb4e3c173aab7213aa1a",
+    "rust/kicad-tool-framework-shim/diagnostics.jsonl": "931819622cc4e3e34710f2d19247228841e8de812575036c6773a8117036a935",
+    "port/oracle/fixtures/tool-framework-controls.jsonl": "6441218cb2a0b9da53ca422835dd4b21faebbffb799e2790e3c50d9632c7d720"
+  }
+}

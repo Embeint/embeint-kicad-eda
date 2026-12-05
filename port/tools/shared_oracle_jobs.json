@@ -240,5 +240,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "tool-framework": {
+    "workflow": ".github/workflows/rust-tool-framework-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
