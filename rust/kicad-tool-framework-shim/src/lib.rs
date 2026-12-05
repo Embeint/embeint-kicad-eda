@@ -78,9 +78,15 @@ fn error(e: Error) -> Value {
         Error::Undefined(m) => json!({"kind":"invalid_input","message":format!("undefined: {m}")}),
         Error::IllFormed(m) => json!({"kind":"invalid_input","message":format!("ill-formed: {m}")}),
         Error::Resource(m) => json!({"kind":"resource","message":m}),
-        Error::Thrown(m) => json!({"kind":"thrown","message":m}),
+        Error::Thrown(m) => json!({"kind":"thrown","message":m.what}),
         Error::Terminate => json!({"kind":"terminate"}),
     }
+}
+fn host_error(kind: &'static str) -> Error {
+    Error::Thrown(Thrown {
+        kind,
+        what: kind.into(),
+    })
 }
 fn outcome<T: Into<Value>>(result: tool::Result<T>) -> Value {
     match result {
@@ -123,6 +129,11 @@ fn state(v: &Value) -> Res<ManagerState> {
             Ok(TypeEntry {
                 name: TypeNamePointer(name as u64),
                 tool,
+                cast_tool: if name == 2 && tool.0 != 0 {
+                    Pointer(tool.0 + 64)
+                } else {
+                    tool
+                },
                 downcast_valid: tool.0 == 0
                     || (name == 1 && tool.0 % 2 == 1)
                     || (name == 2 && tool.0 % 2 == 0),
@@ -356,7 +367,7 @@ impl AnyType for Probe {
         if self.throw_copy {
             return Err(Thrown {
                 kind: "copy",
-                what: String::new(),
+                what: "copy".into(),
             });
         }
         Ok(self.clone())
@@ -366,7 +377,7 @@ impl AnyType for Probe {
         if self.throw_move {
             return Err(Thrown {
                 kind: "move",
-                what: String::new(),
+                what: "move".into(),
             });
         }
         let r = self.clone();
@@ -453,7 +464,7 @@ impl ManagerHost for Recorder {
             return tool::unavailable("TOOL_MANAGER::doRunAction", SOURCE_UNIT);
         }
         if self.fail {
-            Err(Error::Thrown("dispatch"))
+            Err(host_error("dispatch"))
         } else {
             Ok(self.answer)
         }
@@ -641,7 +652,7 @@ impl EventValue for Event {
     fn copy_event(&self) -> tool::Result<Self> {
         self.log.borrow_mut().push(json!(["copy_event", self.data]));
         if self.copy_fail {
-            Err(Error::Thrown("event-copy"))
+            Err(host_error("event-copy"))
         } else {
             Ok(self.clone())
         }
@@ -665,7 +676,7 @@ impl HolderHost<Event> for HolderRecorder {
             return tool::unavailable("TOOLS_HOLDER::PushTool", SOURCE_UNIT);
         }
         if self.push_fail {
-            Err(Error::Thrown("push"))
+            Err(host_error("push"))
         } else {
             Ok(())
         }
@@ -673,7 +684,7 @@ impl HolderHost<Event> for HolderRecorder {
     fn pop_tool(&mut self, e: &Event) -> tool::Result<()> {
         self.log.borrow_mut().push(json!(["pop", e.data]));
         if self.pop_fail {
-            Err(Error::Thrown("pop"))
+            Err(host_error("pop"))
         } else {
             Ok(())
         }
@@ -722,7 +733,7 @@ fn pusher(v: &Value, diagnostic: bool) -> Res<Result<Value, Error>> {
                 })?;
             }
             if fail {
-                Err(Error::Thrown("body"))
+                Err(host_error("body"))
             } else {
                 Ok(Value::Null)
             }

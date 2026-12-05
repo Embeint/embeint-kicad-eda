@@ -11,6 +11,9 @@ pub struct TypeNamePointer(pub u64);
 pub struct TypeEntry {
     pub name: TypeNamePointer,
     pub tool: Pointer,
+    /// Host identity of the derived pointer after static_cast. It may differ
+    /// from the TOOL_BASE subobject pointer under multiple inheritance.
+    pub cast_tool: Pointer,
     /// Whether the fixture's non-null TOOL_BASE* points into an object of the requested
     /// derived type. A bad static downcast is undefined, even without a later dereference.
     pub downcast_valid: bool,
@@ -130,7 +133,8 @@ impl ToolManager {
             Some(x) if x.tool.0 != 0 && !x.downcast_valid => {
                 Err(Error::Undefined("invalid TOOL_BASE static downcast"))
             }
-            Some(x) => Ok(x.tool),
+            Some(x) if x.tool.0 == 0 => Ok(Pointer(0)),
+            Some(x) => Ok(x.cast_tool),
             None => Ok(Pointer(0)),
         }
     }

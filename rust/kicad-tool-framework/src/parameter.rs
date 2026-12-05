@@ -99,7 +99,7 @@ impl<T: AnyType> Drop for TypedAny<T> {
     }
 }
 fn thrown(error: Thrown) -> Error {
-    Error::Thrown(error.kind)
+    Error::Thrown(error)
 }
 
 /// `T` by value and explicitly specified reference `T`. Trait constants describe
