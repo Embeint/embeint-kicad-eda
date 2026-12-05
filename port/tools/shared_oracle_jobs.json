@@ -121,7 +121,9 @@
   },
   "preview-items-pure": {
     "workflow": ".github/workflows/rust-preview-items-pure-check.yml",
-    "branches": ["rust"],
+    "branches": [
+      "rust"
+    ],
     "extra_paths": []
   },
   "seg": {
@@ -246,6 +248,9 @@
     "branches": [
       "rust"
     ],
-    "extra_paths": []
+    "extra_paths": [
+      "port/oracle/shims/tool_framework_include/tool/action_menu.h",
+      "port/oracle/shims/tool_framework_include/tool/conditional_menu.h"
+    ]
   }
 }
