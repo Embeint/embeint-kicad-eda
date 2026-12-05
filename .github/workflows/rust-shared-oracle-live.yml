@@ -13,6 +13,7 @@ on:
       - rust/kicad-bezier-curves-shim/**
       - rust/kicad-boost-random/**
       - rust/kicad-circle-shim/**
+      - rust/kicad-common-io-shim/**
       - rust/kicad-common/**
       - rust/kicad-core-json/**
       - rust/kicad-core/**
@@ -105,6 +106,7 @@ on:
       - port/oracle/fixtures/arc-construction-controls.jsonl
       - port/oracle/fixtures/bezier-curves-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
+      - port/oracle/fixtures/common-io-p001-controls.jsonl
       - port/oracle/fixtures/ellipse-controls.jsonl
       - port/oracle/fixtures/font-controls.jsonl
       - port/oracle/fixtures/gal-pure-controls.jsonl
@@ -190,6 +192,8 @@ on:
       - port/oracle/shims/clipper2_rectclip.cpp
       - port/oracle/shims/color4d_p001.cpp
       - port/oracle/shims/common_gal_p001.cpp
+      - port/oracle/shims/common_io_host.h
+      - port/oracle/shims/common_io_p001.cpp
       - port/oracle/shims/common_pure_p001.cpp
       - port/oracle/shims/core_app_include_p001.cpp
       - port/oracle/shims/core_include_p001.cpp
@@ -277,6 +281,8 @@ on:
       - port/oracle/shims/vector2wx.cpp
       - port/oracle/shims/view_headers_p001.cpp
       - port/oracle/shims/view_p001.cpp
+      - port/oracle/test_common_io_liveness.cpp
+      - port/oracle/test_common_io_liveness.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
@@ -291,6 +297,10 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.io.application.ui.p001.jsonl
+      - port/goldens/common.io.application.ui.p001.jsonl
+      - port/goldens/evidence/common.io.application.ui.p001*
+      - port/units/common.io.application.ui.p001.toml
       - port/cases/common.properties.application.ui.p002.jsonl
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
@@ -445,6 +455,7 @@ on:
       - .github/workflows/rust-arc-construction-check.yml
       - .github/workflows/rust-bezier-curves-check.yml
       - .github/workflows/rust-circle-check.yml
+      - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-ellipse-check.yml
       - .github/workflows/rust-font-check.yml
       - .github/workflows/rust-gal-pure-check.yml
@@ -779,6 +790,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['properties-source']
     uses: ./.github/workflows/rust-properties-source-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  common-io:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['common-io']
+    uses: ./.github/workflows/rust-common-io-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

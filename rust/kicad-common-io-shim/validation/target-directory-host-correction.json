@@ -1,0 +1,38 @@
+{
+  "reviewed_baseline": "83d9f4704f9c0249a500ca9b39b985b2bb2b2f4d",
+  "target_ci_run": 47471218947,
+  "target_ci_report_sha256": "f768996cac0a44ba1ce6a7b3f916ff1e12d542f1e54adc7e80447eb3efebd217",
+  "public_target_replies": 12290,
+  "public_exact": 12290,
+  "prior_target_mismatches_resolved": 258,
+  "controls_retained_diagnostic": 54,
+  "control_followups_retained_diagnostic": 54,
+  "native_wasm_reference_requests": 12398,
+  "mismatches": 0,
+  "source_case_control_bytes_unchanged": true,
+  "actual_ci_runtime": {
+    "compilers": {
+      "/usr/bin/g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "/usr/bin/gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+    },
+    "system_libc_version": "glibc 2.39",
+    "wx_version": "3.2.4",
+    "overlay_revision": "16a40975df741f8d03b89b65f03d18c4cfc68ea8",
+    "overlay_dirty_at_export": false
+  },
+  "corrected_rust_sha256": "4b210617ff2e4851a98fe18297c32e28024e68c778e1ecbe2935c8c3cae70340",
+  "native_rebuild_or_ctest_rerun": false,
+  "qualification": "saved hosted target public replies; historical diagnostic control replies; final-head hosted live qualification remains pending",
+  "target_oracle_sha256": "fec45bfab90321e806ce418014df24e09c655c12c2b06c60d2648b6190f8d0d9",
+  "wasm": {
+    "requests": 12398,
+    "imports": 0,
+    "pass": true,
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35",
+    "reference": "12290 saved hosted target public replies +108 retained diagnostic control/followup replies",
+    "sha256": "8fe0968af671360558258e45a8bb297f3fa0a14404ac609e4fdab2d6df8134e3"
+  },
+  "checks": "17 scoped tests (2targetregressions,4texthost,11IO),fmt,clippy-Dwarnings,MSRV1.85,generator,47filters,unit accounting,golden policy pass",
+  "target_ci_overlay_git_blobs_verified": 273
+}

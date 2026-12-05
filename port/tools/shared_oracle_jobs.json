@@ -253,6 +253,16 @@
     ],
     "extra_paths": []
   },
+  "common-io": {
+    "workflow": ".github/workflows/rust-common-io-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/oracle/test_common_io_liveness.cpp",
+      "port/oracle/test_common_io_liveness.py"
+    ]
+  },
   "shape-basic": {
     "workflow": ".github/workflows/rust-shape-basic-check.yml",
     "branches": [

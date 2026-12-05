@@ -192,6 +192,20 @@ impl WxString {
         &self.units
     }
 
+    /// `wxString::FromUTF8(const std::string&)`: the explicit-length overload,
+    /// retaining embedded NULs. Uses the same accepted strict decoder; any invalid
+    /// sequence fails the entire conversion. Added for AutoDecodeCSV's cell conversion.
+    pub fn from_utf8_range(bytes: &[u8]) -> Result<Self, WxError> {
+        let Some(length) = strict_utf8_to_wchar(bytes, |_| {}) else {
+            return Ok(Self::new());
+        };
+        let mut units = reserve(length)?;
+        if strict_utf8_to_wchar(bytes, |unit| units.push(unit)) != Some(length) {
+            return Ok(Self::new());
+        }
+        Ok(Self { units })
+    }
+
     /// `wxString::length()`.
     pub fn len(&self) -> usize {
         self.units.len()
@@ -211,6 +225,16 @@ impl WxString {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explicit_utf8_range_keeps_nuls_and_fails_atomically() -> Result<(), WxError> {
+        let decoded = WxString::from_utf8_range(b"a\0b\0")?;
+        assert_eq!(decoded.units(), &[97, 0, 98, 0]);
+        let decoded = WxString::from_utf8_range(&[0xE0, 0x80, 0x80, 0xED, 0xA0, 0x80])?;
+        assert_eq!(decoded.units(), &[0, 0xD800]);
+        assert!(WxString::from_utf8_range(b"valid\0\xff")?.is_empty());
+        Ok(())
+    }
 
     fn utf8(bytes: &[u8]) -> Result<WxString, WxError> {
         let mut terminated = Vec::new();

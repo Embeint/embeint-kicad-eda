@@ -55,6 +55,17 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(selected['api-headers'])
         self.assertLess(sum(selected.values()), len(self.jobs))
 
+    def test_common_io_probe_only_changes_run_strict_consumer(self):
+        central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        block = t.filter_block(central.splitlines(keepends=True))
+        patterns = [entry for entry, _ in block[2]]
+        for path in ('port/oracle/test_common_io_liveness.cpp',
+                     'port/oracle/test_common_io_liveness.py'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['common-io'])
+                self.assertFalse(self.select([path], branch='main')['common-io'])
+                self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+
     def test_tool_fixture_header_only_changes_run_live_consumer(self):
         central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
         patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]

@@ -2,7 +2,7 @@
 
 Merge only accepted rust26e1d0467d259e2cb637a91c8139a0cb7204a280 into this topic.
 Both drivers keep the tool callback and adapter, followed by the accepted property
-adapter and this topic's kimath_include_geometry_p006.cpp. Registry entries, workspace
+adapter and this topic's common_io_p001.cpp. Registry entries, workspace
 packages, shared jobs, strict target gates and three-executable helper transport
 retain their parent inputs. No open topic implementation is imported.
 

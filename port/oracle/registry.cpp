@@ -100,6 +100,7 @@ void RegisterIoIdfP001( REGISTRY& aRegistry );
 void RegisterShapeLineChainSourceP001( REGISTRY& aRegistry );
 void RegisterToolFrameworkP005( REGISTRY& aRegistry );
 void RegisterPropertiesSourceP002( REGISTRY& aRegistry );
+void RegisterCommonIoP001( REGISTRY& aRegistry );
 void RegisterShapeBasicHeaders( REGISTRY& aRegistry );
 
 
@@ -223,6 +224,7 @@ REGISTRY MakeRegistry()
     RegisterShapeLineChainSourceP001( registry );
     RegisterToolFrameworkP005( registry );
     RegisterPropertiesSourceP002( registry );
+    RegisterCommonIoP001( registry );
     RegisterShapeBasicHeaders( registry );
     return registry;
 }
