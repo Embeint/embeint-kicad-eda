@@ -75,3 +75,6 @@ port/extractor/generated/history/** generated -text -whitespace
 # The kiplatform os/unix and os/common corpus counts: generate_cases.py --check compares exact bytes.
 rust/kicad-kiplatform-unix-shim/expected-replies.json text eol=lf
 rust/kicad-kiplatform-common-shim/expected-replies.json text eol=lf
+
+# Convex hull generator checks canonical corpus bytes on Windows as well as Linux.
+port/cases/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl text eol=lf
