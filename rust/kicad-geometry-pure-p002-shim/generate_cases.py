@@ -72,6 +72,26 @@ def generate():
         vertices=ring([(0,i) for i in range(n)],parent=None)
         for row in vertices:row.update(x='7ff80000000000aa',z=0)
         add(f'vertex-defined-nan-sort-{n}',dict(op='vertices',vertices=vertices,action='z_sort',start=0))
+    # Defined self/neighbor alias combinations, independent of reciprocal polygon
+    # links: remove only requires the two written neighbor objects to exist.
+    for i in range(200):
+        n=rng.randrange(1,9);vertices=ring([(j%3,j//3) for j in range(n)],parent=None,user=(1<<64)-1)
+        for row in vertices:
+            row.update(prev=rng.randrange(n),next=rng.randrange(n),prev_z=rng.choice([None,*range(n)]),next_z=rng.choice([None,*range(n)]),blocker=rng.choice([None,*range(n)]),reflex=bool(rng.getrandbits(1)))
+        add(f'vertex-remove-alias-{i}',dict(op='vertices',vertices=vertices,action='remove',start=rng.randrange(n)))
+    # zSort accepts null-terminated next lists; prev links are not read by it.
+    for i in range(100):
+        n=rng.randrange(1,40);vertices=ring([(rng.randrange(4),rng.randrange(4)) for _ in range(n)],parent=None)
+        for j,row in enumerate(vertices):row.update(i=rng.randrange(4),z=rng.randrange(4),prev=rng.choice([None,*range(n)]),next=j+1 if j+1<n else None,prev_z=rng.choice([None,*range(n)]),next_z=rng.choice([None,*range(n)]),blocker=rng.choice([None,*range(n)]))
+        add(f'vertex-sort-null-tail-{i}',dict(op='vertices',vertices=vertices,action='z_sort',start=rng.randrange(n)))
+    for i in range(50):
+        n=rng.randrange(1,16);vertices=ring([(rng.randrange(-100,101),rng.randrange(-100,101)) for _ in range(n)],parent=None)
+        for row in vertices:row['prev']=rng.choice([None,*range(n)])
+        add(f'vertex-area-unused-prev-{i}',dict(op='vertices',vertices=vertices,action='area',start=rng.randrange(n),end=rng.randrange(n)))
+    for i,name in enumerate(['µ-route','α\0suffix','測定', 'x'*64]):
+        add(f'write-reference-name-{i}',dict(op='write',points=[[0,0],[10,10]],closed=False,name=name,group=name))
+    for value in [0,1,2,4,8,16,32,64,65,127]:
+        add(f'point-enum-carrier-{value}',dict(op='typed',point=[0,0],types=HI,other_point=[0,0],other_types=HI,point_type=value))
     # Separate exact UB, liveness and malformed controls, each with a successful followup.
     refuse('direction-overflow',dict(op='direction',scalar='i32',a=[HI,0],b=[0,0],**{'from':[LO,0]},same=False))
     refuse('direction-dot-overflow',dict(op='direction',scalar='i32',a=[LO,LO],b=[LO,LO],**{'from':[0,0]},same=False))
@@ -88,6 +108,8 @@ def generate():
     refuse('vertex-update-null-parent',dict(op='vertices',vertices=vertices,action='update_list',start=0),rust_unported=dict(kind='unported',unit='libs.kimath.src.geometry.vertex_set.application.pure.p001',upstream='VERTEX::updateOrder'))
     refuse('unknown-op',dict(op='bad'),'unknown operation')
     refuse('typed-extra',dict(op='typed',point=[0,0],types=0,other_point=[0,0],other_types=0,extra=0),'unexpected or missing field')
+    refuse('invalid-hex-sign',dict(op='transform',translate=[0,0],rotate='+'+'0'*15,scales=[f(1),f(1)],set_translate=[0,0],set_rotate=f(0),set_scales=[f(1),f(1)],point=[0,0]),'expected binary64 hex')
+    for value in [-1,128]:refuse(f'point-enum-outside-{value}',dict(op='typed',point=[0,0],types=HI,other_point=[0,0],other_types=HI,point_type=value))
     assert len({c['case'] for c in cases})==len(cases)
     assert len({c['request']['case'] for c in controls})==len(controls)
     return cases,controls

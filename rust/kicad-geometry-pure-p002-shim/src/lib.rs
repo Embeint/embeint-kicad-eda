@@ -139,12 +139,16 @@ fn seg(v: &Value) -> R<Seg> {
 fn rect_alloc(
     f: &mut dyn FnMut() -> Result<ShapeRect, ShapeError>,
 ) -> Result<Box<dyn Shape>, ShapeError> {
-    Ok(Box::new(f()?))
+    let mut slot = Box::new(ShapeRect::new(rect_alloc));
+    *slot = f()?;
+    Ok(slot)
 }
 fn null_alloc(
     f: &mut dyn FnMut() -> Result<ShapeNull, ShapeError>,
 ) -> Result<Box<dyn Shape>, ShapeError> {
-    Ok(Box::new(f()?))
+    let mut slot = Box::new(ShapeNull::new(null_alloc));
+    *slot = f()?;
+    Ok(slot)
 }
 fn chain(v: &Value) -> R<ShapeLineChain> {
     let mut c = ShapeLineChain::new();
@@ -304,13 +308,15 @@ fn run(v: &Value) -> R<Value> {
             keys(
                 v,
                 &["op", "point", "types", "other_point", "other_types"],
-                &[],
+                &["point_type"],
             )?;
             let a = TypedPoint2I::new(point(&v["point"])?, int(&v["types"])?);
             let b = TypedPoint2I::new(point(&v["other_point"])?, int(&v["other_types"])?);
-            Ok(
-                json!({"point":pt(a.point),"types":a.types,"equal":a==b,"constants":[PT_NONE,PT_CENTER,PT_END,PT_MID,PT_QUADRANT,PT_CORNER,PT_INTERSECTION,PT_ON_ELEMENT]}),
-            )
+            let mut result = json!({"point":pt(a.point),"types":a.types,"equal":a==b,"constants":[PT_NONE,PT_CENTER,PT_END,PT_MID,PT_QUADRANT,PT_CORNER,PT_INTERSECTION,PT_ON_ELEMENT]});
+            if let Some(value) = v.get("point_type") {
+                result["enum"] = json!(PointType::from_value(int(value)?).ok_or(DOMAIN)?.value());
+            }
+            Ok(result)
         }
         "direction" => {
             keys(v, &["op", "scalar", "a", "b", "from", "same"], &[])?;

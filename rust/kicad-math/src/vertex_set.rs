@@ -348,13 +348,14 @@ impl VertexArena {
         host: &mut dyn VertexOrderHost,
     ) -> VertexResult<()> {
         let mut p = Self::required(self.get(start)?.next)?;
-        // Each iteration advances or removes a node. Twice the arena size is
-        // sufficient for every terminating source ring; malformed cycles stay refusals.
+        // A defined removal permanently detaches a node, so there are at most n.
+        // Between removals at most n+1 advances can occur without revisiting an
+        // identical state. This also admits terminating nonreciprocal link graphs.
         let mut budget = self
             .vertices
             .len()
-            .checked_mul(2)
-            .and_then(|n| n.checked_add(1))
+            .checked_add(1)
+            .and_then(|n| n.checked_mul(n))
             .ok_or(VertexError::Allocation)?;
         while p != start {
             if budget == 0 {

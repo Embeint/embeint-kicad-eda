@@ -13,7 +13,8 @@ def check(db,links,source,overlay):
         once(source/'libs/kimath/src/geometry'/name,'kimath')
     code=(overlay/'shims/geometry_pure_p002.cpp').read_text()
     assert not re.search(r'#define\s+(VERTEX|ROUNDRECT|SHAPE_NULL|TRANSFORM_TRS|SEGMENT_INDEX)\b',code)
-    for call in ['start->zSort()','start->updateList()','start->area(end)','s.Clone()','base->TransformToPolygon(','index.VisitCandidates(','io.Write(c','t.SetScale(']:assert call in code,call
+    compact=re.sub(r'\s+','',code)
+    for call in ['start->zSort()','start->updateList()','start->area(end)','s.Clone()','base->TransformToPolygon(','index.VisitCandidates(','io.Write(c','t.SetScale(']:assert call in compact,call
     for driver in ['kicad-oracle','oracle-dispatch-test']:
         lines=[shlex.split(l) for l in links if '-o '+driver+' ' in l];assert len(lines)==1
         row=lines[0];indices=[i for i,s in enumerate(row) if s.endswith('libgeometry-pure-p002-adapter.a')];assert len(indices)==1
