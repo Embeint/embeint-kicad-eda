@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Replies call unchanged convex_hull.cpp from the genuine kimath archive.
+// Guard algorithm derived from KiCad convex_hull.cpp; copyright (C) 2016 Jean-Pierre Charras
+// and The KiCad Developers, see AUTHORS.txt for contributors.
 // The checked guard walks only the reached arithmetic before the genuine call; it never
 // supplies a reply. Polygon members are fixtures, not constructor/Append qualification.
 #include "registry.h"
@@ -105,7 +107,7 @@ void guardTransform( std::vector<VECTOR2I> hull, const VECTOR2I& position, EDA_A
     {
         EDA_ANGLE normal = rotation;
         normal.Normalize();
-        // NaN is defined here: KiROUND logs and returns zero before any integer conversion.
+        // Normalize folds every nonfinite input angle to zero before RotatePoint's branches.
         if( ( normal == ANGLE_90 || normal == ANGLE_180 ) && p.x == INT_MIN ) undefined();
         if( ( normal == ANGLE_180 || normal == ANGLE_270 ) && p.y == INT_MIN ) undefined();
         RotatePoint( p, rotation );

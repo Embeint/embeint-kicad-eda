@@ -22,6 +22,8 @@ def rows(is_rust=False):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--oracle');p.add_argument('--rust',required=True);p.add_argument('--replay-dir');args=p.parse_args()
+    args.rust=str(Path(args.rust).resolve())
+    if args.oracle: args.oracle=str(Path(args.oracle).resolve())
     controls=list(rows());payload=''.join(json.dumps(r)+'\n' for r,_ in controls)
     outputs={}
     for name,binary in [('rust',args.rust),('cpp',args.oracle)]:
@@ -63,7 +65,8 @@ def main():
             report=dict(rows=len(rust),compared=compared,deferred=deferred,after_deferred_host_controls=control_deferred,failures=0,controls=len(controls)//2,successful_followups=len(controls)//2,native_reply_sha256=hashlib.sha256((out/'rust-native.jsonl').read_bytes()).hexdigest())
             (out/'replay.json').write_text(json.dumps(report,indent=2)+'\n')
             print(report)
-    print(f'{len(controls)//2} refusals and immediate successful followups pass on {len(outputs)} real processes')
+    earlier=sum('rust_unported' in json.loads(l) for l in CONTROLS.read_text().splitlines())
+    print(f'{len(controls)//2} control outcomes and immediate successful followups pass on {len(outputs)} real processes; {earlier} earlier Rust host deferrals recorded separately')
 
 
 if __name__=='__main__': main()

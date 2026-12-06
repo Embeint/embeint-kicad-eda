@@ -36,8 +36,8 @@ returns at this boundary to compare the genuine clamped result, later translatio
 points. These diagnostic observations do not qualify the production wx host. The native
 adapter's existing `kimath_log` scope records real events; guard evaluations pause recording.
 
-The C++ guard checks only reached signed arithmetic. KiROUND handles NaN by logging and
-returning zero, so nonfinite rotations with nonempty output are defined host-boundary cases. Integer
+The C++ guard checks only reached signed arithmetic. EDA_ANGLE normalization folds
+nonfinite rotations to zero, so those calls preserve each point before translation. Integer
 coordinate subtraction happens *before* the widening casts. A two-point full-range input
 is defined, while a third point can reach an overflowing subtraction. Every defined reply
 comes from unchanged `BuildConvexHull` in `libkimath.a`, never the guard replay.
