@@ -283,5 +283,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "convex-hull": {
+    "workflow": ".github/workflows/rust-convex-hull-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
