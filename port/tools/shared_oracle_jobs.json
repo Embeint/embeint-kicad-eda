@@ -276,5 +276,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "direction45": {
+    "workflow": ".github/workflows/rust-direction45-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

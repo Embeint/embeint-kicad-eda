@@ -18,6 +18,7 @@ on:
       - rust/kicad-core-json/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
+      - rust/kicad-direction45-shim/**
       - rust/kicad-ellipse-shim/**
       - rust/kicad-font-shim/**
       - rust/kicad-font/**
@@ -108,6 +109,7 @@ on:
       - port/oracle/fixtures/bezier-curves-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
       - port/oracle/fixtures/common-io-p001-controls.jsonl
+      - port/oracle/fixtures/direction45-controls.jsonl
       - port/oracle/fixtures/ellipse-controls.jsonl
       - port/oracle/fixtures/font-controls.jsonl
       - port/oracle/fixtures/gal-pure-controls.jsonl
@@ -159,6 +161,8 @@ on:
       - port/oracle/reference/common_p001_access.h
       - port/oracle/reference/common_p001_locale_io.cpp
       - port/oracle/reference/common_p001_windows.cpp
+      - port/oracle/reference/direction45_guard.cpp
+      - port/oracle/reference/direction45_guard.h
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
@@ -205,6 +209,7 @@ on:
       - port/oracle/shims/core_utf8_p001.cpp
       - port/oracle/shims/core_wx_stl_compat.cpp
       - port/oracle/shims/cow_packed_rtree.cpp
+      - port/oracle/shims/direction45_source.cpp
       - port/oracle/shims/dynamic_rtree.cpp
       - port/oracle/shims/example_rescale.cpp
       - port/oracle/shims/gal_pure_p001.cpp
@@ -286,6 +291,8 @@ on:
       - port/oracle/shims/view_p001.cpp
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
+      - port/oracle/test_direction45_closure.py
+      - port/oracle/test_direction45_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
@@ -396,6 +403,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.circle.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.circle.application.ui.p001*
       - port/units/libs.kimath.src.geometry.circle.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.direction_45.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.direction_45.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.direction_45.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.direction_45.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.ellipse.application.ui.p001*
@@ -463,6 +474,7 @@ on:
       - .github/workflows/rust-bezier-curves-check.yml
       - .github/workflows/rust-circle-check.yml
       - .github/workflows/rust-common-io-check.yml
+      - .github/workflows/rust-direction45-check.yml
       - .github/workflows/rust-ellipse-check.yml
       - .github/workflows/rust-font-check.yml
       - .github/workflows/rust-gal-pure-check.yml
@@ -822,6 +834,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['preview-items-pure']
     uses: ./.github/workflows/rust-preview-items-pure-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  direction45:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['direction45']
+    uses: ./.github/workflows/rust-direction45-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
