@@ -15,6 +15,7 @@ on:
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
       - rust/kicad-common/**
+      - rust/kicad-convex-hull-shim/**
       - rust/kicad-core-json/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
@@ -109,6 +110,7 @@ on:
       - port/oracle/fixtures/bezier-curves-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
       - port/oracle/fixtures/common-io-p001-controls.jsonl
+      - port/oracle/fixtures/convex-hull-controls.jsonl
       - port/oracle/fixtures/ellipse-controls.jsonl
       - port/oracle/fixtures/font-controls.jsonl
       - port/oracle/fixtures/gal-pure-controls.jsonl
@@ -199,6 +201,7 @@ on:
       - port/oracle/shims/common_io_host.h
       - port/oracle/shims/common_io_p001.cpp
       - port/oracle/shims/common_pure_p001.cpp
+      - port/oracle/shims/convex_hull_source.cpp
       - port/oracle/shims/core_app_include_p001.cpp
       - port/oracle/shims/core_include_p001.cpp
       - port/oracle/shims/core_map_helpers.cpp
@@ -289,6 +292,7 @@ on:
       - port/oracle/shims/view_p001.cpp
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
+      - port/oracle/test_convex_hull_closure.py
       - port/oracle/test_geometry_pure_p002_closure.py
       - port/oracle/test_geometry_pure_p002_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
@@ -405,6 +409,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.circle.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.circle.application.ui.p001*
       - port/units/libs.kimath.src.geometry.circle.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.convex_hull.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.convex_hull.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.ellipse.application.ui.p001*
@@ -472,6 +480,7 @@ on:
       - .github/workflows/rust-bezier-curves-check.yml
       - .github/workflows/rust-circle-check.yml
       - .github/workflows/rust-common-io-check.yml
+      - .github/workflows/rust-convex-hull-check.yml
       - .github/workflows/rust-ellipse-check.yml
       - .github/workflows/rust-font-check.yml
       - .github/workflows/rust-gal-pure-check.yml
@@ -840,6 +849,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  convex-hull:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['convex-hull']
+    uses: ./.github/workflows/rust-convex-hull-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

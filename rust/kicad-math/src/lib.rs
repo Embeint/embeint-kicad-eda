@@ -73,6 +73,7 @@ pub mod arc_chord_params;
 pub mod arc_construction;
 pub mod base_units;
 pub mod circle;
+pub mod convex_hull;
 pub mod corner_operations;
 pub mod corner_strategy;
 pub mod direction45;
