@@ -183,4 +183,26 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    fn a_deferred_host_preserves_the_completed_point_prefix() {
+        let first = Vector2::new(1, 2);
+        let overflow = Vector2::new(i32::MAX, i32::MAX);
+        let last = Vector2::new(3, 4);
+        let mut output = vec![first, overflow, last];
+        let result = build_convex_hull_transformed(
+            &mut output,
+            &ShapePolySet::new(),
+            Vector2::new(5, -2),
+            EdaAngle::degrees(45.0),
+        );
+        assert_eq!(
+            result,
+            Err(ShapeError::Unported {
+                upstream: "wxOnAssert",
+                unit: "libs.kimath.src.math.util.application.ui.p001"
+            })
+        );
+        assert_eq!(output, vec![Vector2::new(7, -1), overflow, last]);
+    }
 }

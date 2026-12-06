@@ -8,6 +8,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
+UNIT = 'libs.kimath.src.geometry.convex_hull.application.ui.p001'
 
 def check(db, links, source, overlay):
     native=source/'libs/kimath/src/geometry/convex_hull.cpp'
@@ -52,7 +53,7 @@ def main():
         try: check(d,l,a.source,a.overlay)
         except AssertionError: pass
         else: raise AssertionError('closure mutation escaped')
-    print('actual convex hull compilation/link closure and seven mutation controls pass')
+    print(f'{UNIT}: actual compilation/link closure and seven mutation controls pass')
 
 
 if __name__=='__main__': main()

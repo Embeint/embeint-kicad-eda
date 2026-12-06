@@ -105,7 +105,7 @@ void guardTransform( std::vector<VECTOR2I> hull, const VECTOR2I& position, EDA_A
     {
         EDA_ANGLE normal = rotation;
         normal.Normalize();
-        if( !std::isfinite( normal.AsDegrees() ) ) undefined();
+        // NaN is defined here: KiROUND logs and returns zero before any integer conversion.
         if( ( normal == ANGLE_90 || normal == ANGLE_180 ) && p.x == INT_MIN ) undefined();
         if( ( normal == ANGLE_180 || normal == ANGLE_270 ) && p.y == INT_MIN ) undefined();
         RotatePoint( p, rotation );
