@@ -36,10 +36,16 @@ def generate():
     pairs=[([LO,LO],[-1,-1]),([0,0],[HI,HI]),([HI,HI],[0,0]),([LO,10],[-1,10]),([HI,-10],[0,-10])]
     for i,(p0,p1) in enumerate(pairs):
         for mode in [0,1,2,3,4,LO,HI]:
-            # Rounded90 on a full-range square can overflow in dependency construction;
-            # that domain is exercised separately after genuine preflight classification.
+            # The three full-range square candidates are classified explicitly below;
+            # preserve this original corpus prefix while adding that domain evidence.
             if mode==3 and p0[0]!=p1[0] and p0[1]!=p1[1]:continue
             add(f'int-boundary-{i}-{mode}',dict(p0=p0,p1=p1,mode=mode))
+    # Fresh genuine preflight: the origin-to-positive square is defined (816 polyline
+    # points); the translated and reverse candidates reach undefined dependency arithmetic.
+    add('rounded90-full-square-1',dict(p0=[0,0],p1=[HI,HI],mode=3))
+    for mode,start in itertools.product(range(5),[False,True]):
+        if mode==1 and start:continue
+        add(f'diagnostic-{mode}-{int(start)}',dict(p0=[0,0],p1=[HI,HI-1],mode=mode,start_diagonal=start,diagnostic_host=True))
     for i,(p0,p1) in enumerate([([LO,0],[HI,0]),([0,0],[LO,0]),([0,LO],[0,HI]),([0,0],[0,LO]),([LO,LO],[HI,HI]),([HI,HI],[LO,LO])]):
         for mode in [0,1,2,3,HI]:
             refuse(f'int-overflow-{i}-{mode}',dict(p0=p0,p1=p1,mode=mode))
@@ -48,6 +54,9 @@ def generate():
              ({'p0':[0,0],'p1':[1,2],'direction':True},'integer out of range'),({'p0':[0,0],'p1':[1,2],'start_diagonal':1},'expected bool: start_diagonal'),
              ({'p0':[0,0],'p1':[1,2],'diagnostic_host':0},'expected bool: diagnostic_host'),({'p0':[0,0],'p1':[1,2],'extra':0},'unexpected or missing field')]
     for i,(data,error) in enumerate(invalid):refuse(f'malformed-{i}',data,error)
+    refuse('rounded90-full-square-0',dict(p0=[LO,LO],p1=[-1,-1],mode=3))
+    refuse('rounded90-full-square-2',dict(p0=[HI,HI],p1=[0,0],mode=3))
+    refuse('diagnostic-1-1',dict(p0=[0,0],p1=[HI,HI-1],mode=1,start_diagonal=True,diagnostic_host=True))
     assert len({c['case'] for c in cases})==len(cases)
     assert len({c['request']['case'] for c in controls})==len(controls)
     return cases,controls

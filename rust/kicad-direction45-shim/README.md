@@ -18,6 +18,11 @@ successful followup, and optionally saves the entire native replay for the
 import-free wasm runner. Exact comparison and actual dependency deferrals are
 accounted separately. No golden is proposed.
 
-The source checkpoint precedes native qualification. Large rounded traces can
-reach the accepted, explicitly unavailable `GetArcToSegmentCount` dependency.
-Target qualification and separate review remain required before readiness.
+The diagnostic native build passes all 37 CTests. Current inputs comprise 8,442
+public cases, 42 separate controls and 42 immediate successful followups. There
+are 8,194 exact public results and 248 precise `GetArcToSegmentCount` dependency
+deferrals; all controls and followups match, with no mismatches. The first full
+Windows replay also executes unchanged in import-free WebAssembly.
+
+Local GCC 15.2 / glibc 2.43 / wx 3.2.9 observations are diagnostic. Target GCC
+13.3 / glibc 2.39 / wx 3.2.4 qualification and separate review remain required.

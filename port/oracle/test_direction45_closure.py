@@ -37,11 +37,11 @@ def main():
         entries=[r for r in db if r['file'].endswith(suffix)]
         mutations.append(([r for r in db if not r['file'].endswith(suffix)],links))
         mutations.append((db+copy.deepcopy(entries),links))
-    for flag in ['-fsanitize=undefined','-fsanitize-float-cast-overflow']:
+    for flag in ['-fsanitize=undefined','-fsanitize=float-cast-overflow']:
         changed=copy.deepcopy(db)
         for r in changed:
             if r['file'].endswith('/reference/direction45_guard.cpp'):
-                r['arguments']=[x for x in r['arguments'] if x!=flag.replace('-fsanitize-float','-fsanitize=float')]
+                r['arguments']=[x for x in r['arguments'] if x!=flag]
         mutations.append((changed,links))
     mutations.append((db,[l.replace('libdirection45-source-adapter.a','libwrong.a') for l in links]))
     mutations.append((db,[l for l in links if '-o oracle-dispatch-test ' not in l]))
