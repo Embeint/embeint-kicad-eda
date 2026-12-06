@@ -22,7 +22,9 @@ The diagnostic native build passes all 37 CTests. Current inputs comprise 8,442
 public cases, 42 separate controls and 42 immediate successful followups. There
 are 8,194 exact public results and 248 precise `GetArcToSegmentCount` dependency
 deferrals; all controls and followups match, with no mismatches. The first full
-Windows replay also executes unchanged in import-free WebAssembly.
+Windows replay also executes unchanged in import-free WebAssembly. The final
+clean build and Linux replay bind to checkpoint `185488c04b`; compact evidence
+is under `validation/2026-12-06-185488c0/`.
 
 Local GCC 15.2 / glibc 2.43 / wx 3.2.9 observations are diagnostic. Target GCC
 13.3 / glibc 2.39 / wx 3.2.4 qualification and separate review remain required.
