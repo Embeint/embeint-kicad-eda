@@ -145,7 +145,7 @@ pub mod coports {
 
     /// `POINT_TYPE::PT_NONE` (`libs/kimath/include/geometry/point_types.h`, unit
     /// `libs.kimath.include.geometry.application.pure.p002`).
-    pub const PT_NONE: i32 = 0;
+    pub use kicad_math::point_types::PT_NONE;
 
     /// `enum class EDA_UNITS` (`include/eda_units.h`, unit `include.application.pure.p002`).
     /// A scoped enumeration's underlying type is `int`, so it holds every `int`, named or not.
