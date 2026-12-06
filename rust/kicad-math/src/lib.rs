@@ -76,6 +76,7 @@ pub mod circle;
 pub mod corner_operations;
 pub mod corner_strategy;
 pub mod direction45;
+pub mod direction45_source;
 pub mod distribute;
 pub mod eda_angle;
 pub mod eda_angle_source;

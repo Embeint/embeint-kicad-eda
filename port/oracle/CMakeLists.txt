@@ -400,6 +400,8 @@ target_compile_options( array-options-reference PRIVATE -ffunction-sections -fda
 target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
+set( DIRECTION45_SOURCE_SHIM "${ORACLE_OVERLAY}/shims/direction45_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${DIRECTION45_SOURCE_SHIM}" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
 # glob order would otherwise put kimath_header_hash before kimath_math and select
@@ -1070,6 +1072,16 @@ target_compile_options( preview-items-pure-reference PRIVATE -ffunction-sections
 target_include_directories( preview-items-pure-reference PRIVATE
     "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" )
 target_link_libraries( preview-items-pure-reference PUBLIC properties-reference kimath nlohmann_json )
+# Keep every accepted direct object and archive ahead of the new source adapter.
+# The renamed, guarded inclusion of the unchanged source is preflight-only; genuine replies
+# still come from DIRECTION_45 in the one kimath source compilation.
+set( DIRECTION45_GUARD "${ORACLE_OVERLAY}/reference/direction45_guard.cpp" )
+add_library( direction45-source-adapter STATIC "${DIRECTION45_SOURCE_SHIM}" "${DIRECTION45_GUARD}" )
+target_include_directories( direction45-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
+    "${KICAD_REFERENCE_SOURCE}/libs/kimath/src" )
+target_link_libraries( direction45-source-adapter PUBLIC kimath nlohmann_json )
+set_source_files_properties( "${DIRECTION45_GUARD}" PROPERTIES COMPILE_OPTIONS
+    "-fsanitize=undefined;-fsanitize=float-cast-overflow;-fno-sanitize=vptr;${RECTCLIP_TRAP}" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1155,7 +1167,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference )
+                       preview-items-pure-reference direction45-source-adapter )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1332,7 +1344,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference )
+                       preview-items-pure-reference direction45-source-adapter )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1507,3 +1519,13 @@ add_test( NAME oracle-shape-basic-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_shape_basic_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-shape-basic-inputs PROPERTIES TIMEOUT 120 )
+
+add_test( NAME oracle-direction45-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_direction45_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-direction45-inputs PROPERTIES TIMEOUT 45 )
+
+add_test( NAME oracle-direction45-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_direction45_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-direction45-closure PROPERTIES TIMEOUT 60 )
