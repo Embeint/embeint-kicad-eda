@@ -57,6 +57,19 @@ def generate():
     refuse('rounded90-full-square-0',dict(p0=[LO,LO],p1=[-1,-1],mode=3))
     refuse('rounded90-full-square-2',dict(p0=[HI,HI],p1=[0,0],mode=3))
     refuse('diagnostic-1-1',dict(p0=[0,0],p1=[HI,HI-1],mode=1,start_diagonal=True,diagnostic_host=True))
+    # Keep every formerly public out-of-range enum request byte-for-byte as a
+    # separate refusal control. No optimized result of an undefined cast is parity.
+    valid=[]
+    for row in cases:
+        if 0 <= row['input'].get('mode',0) <= 3:
+            valid.append(row)
+        else:
+            refuse(row['case'],row['input'])
+    cases=valid
+    # Independently discovered defined calls reaching the real wx assertion host
+    # through arc construction, separate from GetArcToSegmentCount deferrals.
+    for i,(p0,p1) in enumerate([([HI,0],[0,-889516852]),([-1073741824,0],[1073741823,889516852])]):
+        add(f'arc-assert-host-{i}',dict(p0=p0,p1=p1,mode=1,start_diagonal=True,direction=-1,diagnostic_host=True))
     assert len({c['case'] for c in cases})==len(cases)
     assert len({c['request']['case'] for c in controls})==len(controls)
     return cases,controls

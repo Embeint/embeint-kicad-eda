@@ -43,8 +43,8 @@ impl Direction45 {
         self.build_initial_trace_raw(p0, p1, start_diagonal, mode as i32)
     }
 
-    /// The scoped C++ enum has a fixed `int` carrier. Unknown values still take the
-    /// shortcut when applicable, otherwise return the empty chain after `Simplify`.
+    /// Raw input for the unscoped C++ enum without a fixed underlying type.
+    /// Its defined conversion domain is 0..=3, even when a shortcut would return early.
     pub fn build_initial_trace_raw(
         &self,
         p0: Vector2I,
@@ -73,6 +73,9 @@ impl Direction45 {
         log: &dyn KimathLog,
         host: &mut dyn SlcHost,
     ) -> ShapeResult<ShapeLineChain> {
+        if !(0..=3).contains(&mode) {
+            return Err(ShapeError::Undefined);
+        }
         let start_diagonal = if self.dir() == Self::UNDEFINED {
             start_diagonal
         } else {
@@ -308,7 +311,7 @@ impl Direction45 {
                     pl.append_arc_with(&arc, host)?;
                 }
             }
-            _ => {} // The scoped fixed-int enum has no default switch arm in the source.
+            _ => return Err(ShapeError::Undefined), // Excluded by the enum conversion domain.
         }
         pl.simplify_with(0, log)?;
         Ok(pl)
@@ -351,16 +354,21 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn unknown_mode_still_takes_the_shortcut_but_otherwise_returns_empty() -> ShapeResult<()> {
+    fn invalid_enum_modes_are_refused_before_shortcuts() {
         let d = Direction45::new(i32::MIN);
-        assert!(d
-            .build_initial_trace_raw(Vector2::new(0, 0), Vector2::new(20, 10), true, i32::MAX)?
-            .cpoints()
-            .is_empty());
-        let c =
-            d.build_initial_trace_raw(Vector2::new(7, 9), Vector2::new(7, 9), true, i32::MIN)?;
-        assert_eq!(c.cpoints(), &[Vector2::new(7, 9)]);
-        Ok(())
+        for mode in [i32::MIN, -1, 4, 7, i32::MAX] {
+            for end in [
+                Vector2::new(0, 0),
+                Vector2::new(10, 0),
+                Vector2::new(20, 10),
+            ] {
+                assert_eq!(
+                    d.build_initial_trace_raw(Vector2::new(0, 0), end, true, mode)
+                        .err(),
+                    Some(ShapeError::Undefined)
+                );
+            }
+        }
     }
     #[test]
     fn minimum_difference_cannot_be_made_positive() {

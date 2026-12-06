@@ -3,8 +3,9 @@
 This runner exercises the complete pinned `DIRECTION_45::BuildInitialTrace`
 definition through the canonical `Direction45`, `ShapeArc` and `ShapeLineChain`
 Rust types. Inputs carry two signed integer points and optional direction,
-start-diagonal, corner-mode and diagnostic-host values. Direction and corner
-mode preserve their full C++ integer carriers, including unknown values.
+start-diagonal, corner-mode and diagnostic-host values. Directions retain their
+fixed full int carrier. CORNER_MODE is unscoped without a fixed underlying type;
+only 0..3 is a defined C++ conversion, before any shortcut or preflight cast.
 
 Replies expose every point, shape-index pair and arc, arc radius bits, width,
 closure and cached bounding box. The native adapter calls the unchanged source
@@ -18,13 +19,14 @@ successful followup, and optionally saves the entire native replay for the
 import-free wasm runner. Exact comparison and actual dependency deferrals are
 accounted separately. No golden is proposed.
 
-The diagnostic native build passes all 37 CTests. Current inputs comprise 8,442
-public cases, 42 separate controls and 42 immediate successful followups. There
-are 8,194 exact public results and 248 precise `GetArcToSegmentCount` dependency
-deferrals; all controls and followups match, with no mismatches. The first full
-Windows replay also executes unchanged in import-free WebAssembly. The final
-clean build and Linux replay bind to checkpoint `185488c04b`; compact evidence
-is under `validation/2026-12-06-185488c0/`.
-
-Local GCC 15.2 / glibc 2.43 / wx 3.2.9 observations are diagnostic. Target GCC
-13.3 / glibc 2.39 / wx 3.2.4 qualification and separate review remain required.
+The original target-qualified parent replay included 4,177 out-of-range enum
+requests incorrectly counted as successful parity. The correction retains every
+one of those exact requests as an explicit refusal control, preserves all valid
+public requests in order and all 42 prior controls as a byte prefix, and adds
+two defined public calls reaching the actual wx assertion dependency. Current
+counts: 4,267 public requests, 4,017 exact results and 250 dependency deferrals
+(248 GetArcToSegmentCount plus two wxOnAssert); 4,219 separate controls and
+4,219 immediate successful followups, totaling 12,705 rows. All corrected native
+build/CTest/replay and final-head target qualification remain pending. Previous
+source/runtime artifacts are preserved as historical evidence of the old corpus.
+Separate correction review remains required; partial, no golden.
