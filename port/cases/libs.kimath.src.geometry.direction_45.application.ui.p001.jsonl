@@ -8430,3 +8430,13 @@
 {"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"int-boundary-4-4","input":{"p0":[2147483647,-10],"p1":[0,-10],"mode":4}}
 {"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"int-boundary-4--2147483648","input":{"p0":[2147483647,-10],"p1":[0,-10],"mode":-2147483648}}
 {"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"int-boundary-4-2147483647","input":{"p0":[2147483647,-10],"p1":[0,-10],"mode":2147483647}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"rounded90-full-square-1","input":{"p0":[0,0],"p1":[2147483647,2147483647],"mode":3}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-0-0","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":0,"start_diagonal":false,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-0-1","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":0,"start_diagonal":true,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-1-0","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":1,"start_diagonal":false,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-2-0","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":2,"start_diagonal":false,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-2-1","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":2,"start_diagonal":true,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-3-0","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":3,"start_diagonal":false,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-3-1","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":3,"start_diagonal":true,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-4-0","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":4,"start_diagonal":false,"diagnostic_host":true}}
+{"unit":"libs.kimath.src.geometry.direction_45.application.ui.p001","case":"diagnostic-4-1","input":{"p0":[0,0],"p1":[2147483647,2147483646],"mode":4,"start_diagonal":true,"diagnostic_host":true}}
