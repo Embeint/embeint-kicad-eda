@@ -277,8 +277,8 @@
     ],
     "extra_paths": []
   },
-  "pdf-unicode": {
-    "workflow": ".github/workflows/rust-pdf-unicode-check.yml",
+  "direction45": {
+    "workflow": ".github/workflows/rust-direction45-check.yml",
     "branches": [
       "rust"
     ],
@@ -293,6 +293,121 @@
   },
   "geometry-pure-p002": {
     "workflow": ".github/workflows/rust-geometry-pure-p002-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "pdf-unicode": {
+    "workflow": ".github/workflows/rust-pdf-unicode-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "geometry-utils": {
+    "workflow": ".github/workflows/rust-geometry-utils-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/oracle/geometry_utils_outcode.py",
+      "port/oracle/geometry_utils_collision_guard.py"
+    ]
+  },
+  "vector-utils": {
+    "workflow": ".github/workflows/rust-vector-utils-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "bezier-manager": {
+    "workflow": ".github/workflows/rust-bezier-manager-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "vertex-set-source": {
+    "workflow": ".github/workflows/rust-vertex-set-source-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "report-severity": {
+    "workflow": ".github/workflows/rust-report-severity-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "oval": {
+    "workflow": ".github/workflows/rust-oval-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "teardrop": {
+    "workflow": ".github/workflows/rust-teardrop-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "router-sizes": {
+    "workflow": ".github/workflows/rust-router-sizes-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "pads": {
+    "workflow": ".github/workflows/rust-pads-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "fab-model": {
+    "workflow": ".github/workflows/rust-fab-model-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "identity": {
+    "workflow": ".github/workflows/rust-identity-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "track-width": {
+    "workflow": ".github/workflows/rust-track-width-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "toolbar-registry": {
+    "workflow": ".github/workflows/rust-toolbar-registry-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "bom-settings": {
+    "workflow": ".github/workflows/rust-bom-settings-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
+  "board-edges": {
+    "workflow": ".github/workflows/rust-board-edges-check.yml",
     "branches": [
       "rust"
     ],

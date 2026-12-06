@@ -11,6 +11,10 @@ on:
       - rust/kicad-arc-chord-shim/**
       - rust/kicad-arc-construction-shim/**
       - rust/kicad-bezier-curves-shim/**
+      - rust/kicad-bezier-manager-shim/**
+      - rust/kicad-board-edges-shim/**
+      - rust/kicad-bom-settings-shim/**
+      - rust/kicad-bom-settings/**
       - rust/kicad-boost-random/**
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
@@ -18,8 +22,12 @@ on:
       - rust/kicad-convex-hull-shim/**
       - rust/kicad-core-json/**
       - rust/kicad-core/**
+      - rust/kicad-diff/**
       - rust/kicad-difftest/**
+      - rust/kicad-direction45-shim/**
       - rust/kicad-ellipse-shim/**
+      - rust/kicad-export/**
+      - rust/kicad-fab-model-shim/**
       - rust/kicad-font-shim/**
       - rust/kicad-font/**
       - rust/kicad-gal-pure-shim/**
@@ -27,9 +35,11 @@ on:
       - rust/kicad-geometry-pure-p002-shim/**
       - rust/kicad-geometry-pure-shim/**
       - rust/kicad-geometry-shim/**
+      - rust/kicad-geometry-utils-shim/**
       - rust/kicad-grid-geometry-shim/**
       - rust/kicad-half-line-source-shim/**
       - rust/kicad-hash/**
+      - rust/kicad-identity-shim/**
       - rust/kicad-include-base/**
       - rust/kicad-include-pure-p005/**
       - rust/kicad-include-pure/**
@@ -42,6 +52,9 @@ on:
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
+      - rust/kicad-oval-shim/**
+      - rust/kicad-pads-shim/**
+      - rust/kicad-pcb/**
       - rust/kicad-pdf-unicode-shim/**
       - rust/kicad-plotters/**
       - rust/kicad-preview-items-shim/**
@@ -49,6 +62,9 @@ on:
       - rust/kicad-properties-p001-shim/**
       - rust/kicad-properties-shim/**
       - rust/kicad-properties/**
+      - rust/kicad-report-severity-shim/**
+      - rust/kicad-router-sizes-shim/**
+      - rust/kicad-router/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**
@@ -65,16 +81,22 @@ on:
       - rust/kicad-shape-poly-set-headers-shim/**
       - rust/kicad-snap-shim/**
       - rust/kicad-snap/**
+      - rust/kicad-teardrop-shim/**
       - rust/kicad-tool-framework-shim/**
       - rust/kicad-tool-framework/**
+      - rust/kicad-toolbar-registry-shim/**
+      - rust/kicad-track-width-shim/**
       - rust/kicad-transform-shim/**
       - rust/kicad-transform-trs-shim/**
       - rust/kicad-trigo-header-shim/**
       - rust/kicad-trigo-shim/**
       - rust/kicad-util-box-shim/**
       - rust/kicad-vector-shim/**
+      - rust/kicad-vector-utils-shim/**
+      - rust/kicad-vertex-set-shim/**
       - rust/kicad-view/**
       - rust/kicad-wx-stl-compat/**
+      - rust/kicad-zone-manager/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**
@@ -111,9 +133,12 @@ on:
       - port/oracle/fixtures/arc-chord-controls.jsonl
       - port/oracle/fixtures/arc-construction-controls.jsonl
       - port/oracle/fixtures/bezier-curves-controls.jsonl
+      - port/oracle/fixtures/bezier-manager-controls.jsonl
+      - port/oracle/fixtures/bom-settings-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
       - port/oracle/fixtures/common-io-p001-controls.jsonl
       - port/oracle/fixtures/convex-hull-controls.jsonl
+      - port/oracle/fixtures/direction45-controls.jsonl
       - port/oracle/fixtures/ellipse-controls.jsonl
       - port/oracle/fixtures/font-controls.jsonl
       - port/oracle/fixtures/gal-pure-controls.jsonl
@@ -121,6 +146,8 @@ on:
       - port/oracle/fixtures/geometry-priority-controls.jsonl
       - port/oracle/fixtures/geometry-pure-p001-controls.jsonl
       - port/oracle/fixtures/geometry-pure-p002-controls.jsonl
+      - port/oracle/fixtures/geometry-utils-controls.jsonl
+      - port/oracle/fixtures/geometry-utils-long-clip-diagnostics.jsonl
       - port/oracle/fixtures/grid-geometry-controls.jsonl
       - port/oracle/fixtures/half-line-source-controls.jsonl
       - port/oracle/fixtures/include-api-controls.jsonl
@@ -134,6 +161,7 @@ on:
       - port/oracle/fixtures/properties-p002-bootstrap.jsonl
       - port/oracle/fixtures/properties-p002-controls.jsonl
       - port/oracle/fixtures/properties-source-p002-controls.jsonl
+      - port/oracle/fixtures/report-severity-controls.jsonl
       - port/oracle/fixtures/seg-controls.jsonl
       - port/oracle/fixtures/sexpr-controls.jsonl
       - port/oracle/fixtures/shape-arc-controls.jsonl
@@ -146,11 +174,17 @@ on:
       - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
       - port/oracle/fixtures/snap-headers-controls.jsonl
       - port/oracle/fixtures/tool-framework-controls.jsonl
+      - port/oracle/fixtures/toolbar-registry-controls.jsonl
+      - port/oracle/fixtures/track-width-controls.jsonl
       - port/oracle/fixtures/transform-controls.jsonl
       - port/oracle/fixtures/transform-trs-controls.jsonl
       - port/oracle/fixtures/trigo-controls.jsonl
       - port/oracle/fixtures/trigo-header-controls.jsonl
       - port/oracle/fixtures/util-box-controls.jsonl
+      - port/oracle/fixtures/vector-utils-controls.jsonl
+      - port/oracle/fixtures/vertex-set-source-controls.jsonl
+      - port/oracle/geometry_utils_collision_guard.py
+      - port/oracle/geometry_utils_outcode.py
       - port/oracle/isolation.h
       - port/oracle/kimath_log.h
       - port/oracle/properties_baseline/instance_guard.cpp
@@ -167,6 +201,8 @@ on:
       - port/oracle/reference/common_p001_access.h
       - port/oracle/reference/common_p001_locale_io.cpp
       - port/oracle/reference/common_p001_windows.cpp
+      - port/oracle/reference/direction45_guard.cpp
+      - port/oracle/reference/direction45_guard.h
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
@@ -195,6 +231,9 @@ on:
       - port/oracle/reference/resistors_access.h
       - port/oracle/reference/tool_framework_calls.cpp
       - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/shims/bezier_geom_manager_source.cpp
+      - port/oracle/shims/board_edges.cpp
+      - port/oracle/shims/bom_settings.cpp
       - port/oracle/shims/clipper2_core_engine.cpp
       - port/oracle/shims/clipper2_engine_p001.cpp
       - port/oracle/shims/clipper2_engine_p002.cpp
@@ -214,13 +253,18 @@ on:
       - port/oracle/shims/core_utf8_p001.cpp
       - port/oracle/shims/core_wx_stl_compat.cpp
       - port/oracle/shims/cow_packed_rtree.cpp
+      - port/oracle/shims/direction45_source.cpp
       - port/oracle/shims/dynamic_rtree.cpp
       - port/oracle/shims/example_rescale.cpp
+      - port/oracle/shims/fab_model.cpp
       - port/oracle/shims/gal_pure_p001.cpp
       - port/oracle/shims/geometry_headers.cpp
       - port/oracle/shims/geometry_pure_p002.cpp
+      - port/oracle/shims/geometry_utils_hit_guard.h
+      - port/oracle/shims/geometry_utils_source.cpp
       - port/oracle/shims/grid_geometry_p001.cpp
       - port/oracle/shims/half_line_source_p001.cpp
+      - port/oracle/shims/identity_reconciler.cpp
       - port/oracle/shims/iec60664.cpp
       - port/oracle/shims/include_api_p001.cpp
       - port/oracle/shims/include_font_p001.cpp
@@ -271,63 +315,132 @@ on:
       - port/oracle/shims/line_source_p001.cpp
       - port/oracle/shims/math_util.cpp
       - port/oracle/shims/md5.cpp
+      - port/oracle/shims/oval_source.cpp
+      - port/oracle/shims/pads.cpp
       - port/oracle/shims/pdf_unicode.cpp
       - port/oracle/shims/preview_items_p001.cpp
       - port/oracle/shims/preview_items_pure_p001.cpp
       - port/oracle/shims/properties_p001.cpp
       - port/oracle/shims/properties_p002.cpp
       - port/oracle/shims/properties_source_p002.cpp
+      - port/oracle/shims/report_severity.cpp
       - port/oracle/shims/resistors.cpp
+      - port/oracle/shims/router_sizes.cpp
       - port/oracle/shims/rtree_node.cpp
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_basic_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
+      - port/oracle/shims/teardrop_parameters.cpp
       - port/oracle/shims/tool_framework_include/tool/action_menu.h
       - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
       - port/oracle/shims/tool_framework_names.h
       - port/oracle/shims/tool_framework_p005.cpp
+      - port/oracle/shims/toolbar_registry.cpp
+      - port/oracle/shims/track_width.cpp
       - port/oracle/shims/transform_trs_p001.cpp
       - port/oracle/shims/trigo_header_p001.cpp
       - port/oracle/shims/trigo_source_p001.cpp
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
       - port/oracle/shims/vector2wx.cpp
+      - port/oracle/shims/vector_utils_source.cpp
+      - port/oracle/shims/vertex_set_source.cpp
       - port/oracle/shims/view_headers_p001.cpp
       - port/oracle/shims/view_p001.cpp
+      - port/oracle/test_bezier_manager_closure.py
+      - port/oracle/test_bezier_manager_inputs.py
+      - port/oracle/test_board_edges_closure.py
+      - port/oracle/test_board_edges_inputs.py
+      - port/oracle/test_bom_settings_closure.py
+      - port/oracle/test_bom_settings_inputs.py
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
       - port/oracle/test_convex_hull_closure.py
+      - port/oracle/test_direction45_closure.py
+      - port/oracle/test_direction45_inputs.py
+      - port/oracle/test_fab_model_closure.py
+      - port/oracle/test_fab_model_inputs.py
       - port/oracle/test_geometry_pure_p002_closure.py
       - port/oracle/test_geometry_pure_p002_inputs.py
+      - port/oracle/test_geometry_utils_source.py
+      - port/oracle/test_identity_closure.py
+      - port/oracle/test_identity_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - port/oracle/test_oval_closure.py
+      - port/oracle/test_oval_inputs.py
+      - port/oracle/test_pads_closure.py
+      - port/oracle/test_pads_inputs.py
       - port/oracle/test_pdf_unicode_closure.py
       - port/oracle/test_pdf_unicode_inputs.py
       - port/oracle/test_properties_baseline.py
       - port/oracle/test_properties_bootstrap.py
       - port/oracle/test_properties_source_audit.py
+      - port/oracle/test_report_severity_closure.py
+      - port/oracle/test_report_severity_inputs.py
+      - port/oracle/test_router_sizes_closure.py
+      - port/oracle/test_router_sizes_inputs.py
       - port/oracle/test_shape_basic_inputs.py
+      - port/oracle/test_teardrop_closure.py
+      - port/oracle/test_teardrop_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
+      - port/oracle/test_toolbar_registry_closure.py
+      - port/oracle/test_toolbar_registry_inputs.py
+      - port/oracle/test_track_width_closure.py
+      - port/oracle/test_track_width_inputs.py
       - port/oracle/test_vector_inputs.py
+      - port/oracle/test_vector_utils_closure.py
+      - port/oracle/test_vector_utils_inputs.py
+      - port/oracle/test_vertex_set_sort_domain.py
+      - port/oracle/test_vertex_set_source_closure.py
+      - port/oracle/test_vertex_set_source_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.application.pure.p035.jsonl
+      - port/goldens/common.application.pure.p035.jsonl
+      - port/goldens/evidence/common.application.pure.p035*
+      - port/units/common.application.pure.p035.toml
+      - port/cases/common.diff_merge.application.thin.replacement.p001.jsonl
+      - port/goldens/common.diff_merge.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.diff_merge.application.thin.replacement.p001*
+      - port/units/common.diff_merge.application.thin.replacement.p001.toml
       - port/cases/common.io.application.ui.p001.jsonl
       - port/goldens/common.io.application.ui.p001.jsonl
       - port/goldens/evidence/common.io.application.ui.p001*
       - port/units/common.io.application.ui.p001.toml
+      - port/cases/common.io.pads.application.pure.p001.jsonl
+      - port/goldens/common.io.pads.application.pure.p001.jsonl
+      - port/goldens/evidence/common.io.pads.application.pure.p001*
+      - port/units/common.io.pads.application.pure.p001.toml
       - port/cases/common.plotters.application.pure.p001.jsonl
       - port/goldens/common.plotters.application.pure.p001.jsonl
       - port/goldens/evidence/common.plotters.application.pure.p001*
       - port/units/common.plotters.application.pure.p001.toml
+      - port/cases/common.preview_items.application.pure.p001.jsonl
+      - port/goldens/common.preview_items.application.pure.p001.jsonl
+      - port/goldens/evidence/common.preview_items.application.pure.p001*
+      - port/units/common.preview_items.application.pure.p001.toml
       - port/cases/common.properties.application.ui.p002.jsonl
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
       - port/units/common.properties.application.ui.p002.toml
+      - port/cases/common.settings.application.thin.replacement.p001.jsonl
+      - port/goldens/common.settings.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.settings.application.thin.replacement.p001*
+      - port/units/common.settings.application.thin.replacement.p001.toml
+      - port/cases/common.tool.ui.application.pure.p001.jsonl
+      - port/goldens/common.tool.ui.application.pure.p001.jsonl
+      - port/goldens/evidence/common.tool.ui.application.pure.p001*
+      - port/units/common.tool.ui.application.pure.p001.toml
+      - port/cases/common.widgets.application.thin.replacement.p001.jsonl
+      - port/goldens/common.widgets.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.widgets.application.thin.replacement.p001*
+      - port/units/common.widgets.application.thin.replacement.p001.toml
       - port/cases/include.api.application.pure.p001.jsonl
       - port/goldens/include.api.application.pure.p001.jsonl
       - port/goldens/evidence/include.api.application.pure.p001*
@@ -424,10 +537,18 @@ on:
       - port/goldens/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.convex_hull.application.ui.p001*
       - port/units/libs.kimath.src.geometry.convex_hull.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.direction_45.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.direction_45.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.direction_45.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.direction_45.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.ellipse.application.ui.p001*
       - port/units/libs.kimath.src.geometry.ellipse.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.geometry_utils.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.geometry_utils.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.geometry_utils.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.geometry_utils.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.grid_geometry.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.grid_geometry.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.grid_geometry.application.ui.p001*
@@ -440,6 +561,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.line.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.line.application.ui.p001*
       - port/units/libs.kimath.src.geometry.line.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.oval.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.oval.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.oval.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.oval.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.seg.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.seg.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.seg.application.ui.p001*
@@ -464,6 +589,14 @@ on:
       - port/goldens/libs.kimath.src.geometry.transform_trs.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.transform_trs.application.ui.p001*
       - port/units/libs.kimath.src.geometry.transform_trs.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.vector_utils.application.pure.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.vector_utils.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.vector_utils.application.pure.p001*
+      - port/units/libs.kimath.src.geometry.vector_utils.application.pure.p001.toml
+      - port/cases/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.vertex_set.application.pure.p001*
+      - port/units/libs.kimath.src.geometry.vertex_set.application.pure.p001.toml
       - port/cases/libs.kimath.src.transform.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.transform.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.transform.application.ui.p001*
@@ -484,28 +617,55 @@ on:
       - port/goldens/libs.snap.include.snap.application.pure.p001.jsonl
       - port/goldens/evidence/libs.snap.include.snap.application.pure.p001*
       - port/units/libs.snap.include.snap.application.pure.p001.toml
+      - port/cases/pcbnew.exporters.fab_model.application.pure.p001.jsonl
+      - port/goldens/pcbnew.exporters.fab_model.application.pure.p001.jsonl
+      - port/goldens/evidence/pcbnew.exporters.fab_model.application.pure.p001*
+      - port/units/pcbnew.exporters.fab_model.application.pure.p001.toml
+      - port/cases/pcbnew.router.application.thin.replacement.p001.jsonl
+      - port/goldens/pcbnew.router.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/pcbnew.router.application.thin.replacement.p001*
+      - port/units/pcbnew.router.application.thin.replacement.p001.toml
+      - port/cases/pcbnew.teardrop.application.pure.p001.jsonl
+      - port/goldens/pcbnew.teardrop.application.pure.p001.jsonl
+      - port/goldens/evidence/pcbnew.teardrop.application.pure.p001*
+      - port/units/pcbnew.teardrop.application.pure.p001.toml
+      - port/cases/pcbnew.zone_manager.application.thin.replacement.p001.jsonl
+      - port/goldens/pcbnew.zone_manager.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/pcbnew.zone_manager.application.thin.replacement.p001*
+      - port/units/pcbnew.zone_manager.application.thin.replacement.p001.toml
       - .github/workflows/rust-shared-oracle-live.yml
       - .github/workflows/rust-api-headers-check.yml
       - .github/workflows/rust-arc-chord-check.yml
       - .github/workflows/rust-arc-construction-check.yml
       - .github/workflows/rust-bezier-curves-check.yml
+      - .github/workflows/rust-bezier-manager-check.yml
+      - .github/workflows/rust-board-edges-check.yml
+      - .github/workflows/rust-bom-settings-check.yml
       - .github/workflows/rust-circle-check.yml
       - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-convex-hull-check.yml
+      - .github/workflows/rust-direction45-check.yml
       - .github/workflows/rust-ellipse-check.yml
+      - .github/workflows/rust-fab-model-check.yml
       - .github/workflows/rust-font-check.yml
       - .github/workflows/rust-gal-pure-check.yml
       - .github/workflows/rust-geometry-check.yml
       - .github/workflows/rust-geometry-pure-check.yml
       - .github/workflows/rust-geometry-pure-p002-check.yml
+      - .github/workflows/rust-geometry-utils-check.yml
       - .github/workflows/rust-grid-geometry-check.yml
       - .github/workflows/rust-half-line-source-check.yml
+      - .github/workflows/rust-identity-check.yml
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
+      - .github/workflows/rust-oval-check.yml
+      - .github/workflows/rust-pads-check.yml
       - .github/workflows/rust-pdf-unicode-check.yml
       - .github/workflows/rust-preview-items-check.yml
       - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-properties-source-check.yml
+      - .github/workflows/rust-report-severity-check.yml
+      - .github/workflows/rust-router-sizes-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
       - .github/workflows/rust-shape-arc-check.yml
@@ -516,12 +676,17 @@ on:
       - .github/workflows/rust-shape-line-chain-source-check.yml
       - .github/workflows/rust-shape-poly-set-headers-check.yml
       - .github/workflows/rust-snap-headers-check.yml
+      - .github/workflows/rust-teardrop-check.yml
       - .github/workflows/rust-tool-framework-check.yml
+      - .github/workflows/rust-toolbar-registry-check.yml
+      - .github/workflows/rust-track-width-check.yml
       - .github/workflows/rust-transform-check.yml
       - .github/workflows/rust-transform-trs-check.yml
       - .github/workflows/rust-trigo-check.yml
       - .github/workflows/rust-trigo-header-check.yml
       - .github/workflows/rust-util-box-check.yml
+      - .github/workflows/rust-vector-utils-check.yml
+      - .github/workflows/rust-vertex-set-source-check.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -530,6 +695,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   plan:
+    if: github.head_ref != 'port/combined-port-batch'
     runs-on: ubuntu-24.04
     outputs:
       selected: ${{ steps.plan.outputs.selected }}
@@ -857,10 +1023,10 @@ jobs:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
       oracle_checksum: ${{ needs.oracle.outputs.checksum }}
-  pdf-unicode:
+  direction45:
     needs: [plan, oracle]
-    if: fromJSON(needs.plan.outputs.selected)['pdf-unicode']
-    uses: ./.github/workflows/rust-pdf-unicode-check.yml
+    if: fromJSON(needs.plan.outputs.selected)['direction45']
+    uses: ./.github/workflows/rust-direction45-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
@@ -877,6 +1043,134 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  pdf-unicode:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['pdf-unicode']
+    uses: ./.github/workflows/rust-pdf-unicode-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  geometry-utils:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['geometry-utils']
+    uses: ./.github/workflows/rust-geometry-utils-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  vector-utils:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['vector-utils']
+    uses: ./.github/workflows/rust-vector-utils-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  bezier-manager:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['bezier-manager']
+    uses: ./.github/workflows/rust-bezier-manager-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  vertex-set-source:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['vertex-set-source']
+    uses: ./.github/workflows/rust-vertex-set-source-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  report-severity:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['report-severity']
+    uses: ./.github/workflows/rust-report-severity-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  oval:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['oval']
+    uses: ./.github/workflows/rust-oval-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  teardrop:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['teardrop']
+    uses: ./.github/workflows/rust-teardrop-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  router-sizes:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['router-sizes']
+    uses: ./.github/workflows/rust-router-sizes-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  pads:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['pads']
+    uses: ./.github/workflows/rust-pads-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  fab-model:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['fab-model']
+    uses: ./.github/workflows/rust-fab-model-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  identity:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['identity']
+    uses: ./.github/workflows/rust-identity-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  track-width:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['track-width']
+    uses: ./.github/workflows/rust-track-width-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  toolbar-registry:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['toolbar-registry']
+    uses: ./.github/workflows/rust-toolbar-registry-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  bom-settings:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['bom-settings']
+    uses: ./.github/workflows/rust-bom-settings-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  board-edges:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['board-edges']
+    uses: ./.github/workflows/rust-board-edges-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
