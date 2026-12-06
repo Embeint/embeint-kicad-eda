@@ -145,6 +145,7 @@ namespace direction45_guard
 {
 void Evaluate(int direction,const VECTOR2I& p0,const VECTOR2I& p1,bool start,int mode)
 {
+    if(mode<0||mode>3)throw std::invalid_argument("undefined initial trace operation");
     oracle::kimath_log::PAUSE pause;
     const D45_GUARD_DIRECTION guard{direction};
     guard.BuildInitialTrace(p0,p1,start,static_cast<D45_GUARD_DIRECTION::CORNER_MODE>(mode));

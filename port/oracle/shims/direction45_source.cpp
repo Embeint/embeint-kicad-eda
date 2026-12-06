@@ -52,6 +52,9 @@ bool boolean(const JSON& v,const char* field,bool fallback=false)
 
 void preflight(int direction,const VECTOR2I& p0,const VECTOR2I& p1,bool start,int mode)
 {
+    // CORNER_MODE is unscoped and has no fixed underlying type: converting values
+    // outside 0..3 is undefined before any BuildInitialTrace shortcut can run.
+    if(mode<0||mode>3)throw std::invalid_argument("undefined initial trace operation");
     std::cout.flush(); std::cerr.flush(); std::fflush(nullptr);
     const pid_t pid=fork();
     if(pid<0)throw std::runtime_error("initial trace preflight fork failed");
