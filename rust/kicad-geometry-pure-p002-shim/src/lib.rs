@@ -415,7 +415,8 @@ fn run(v: &Value) -> R<Value> {
                 1 => ErrorLoc::ErrorInside,
                 _ => return Err(DOMAIN.into()),
             };
-            s.transform_to_polygon(&mut poly, int(&v["clearance"])?, loc)?;
+            let base: &dyn Shape = &s;
+            base.transform_to_polygon(&mut poly, int(&v["clearance"])?, loc)?;
             let cloned = s.clone_shape()?.ok_or(DOMAIN)?;
             let outline = poly.outline(0).map_err(|_| Error::from(DOMAIN))?;
             Ok(

@@ -1665,7 +1665,7 @@ impl ShapeLineChain {
 
     /// `TransformToPolygon( SHAPE_POLY_SET& aBuffer, int aError, ERROR_LOC aErrorLoc )`:
     /// `aBuffer.AddOutline( *this )`; the error and its location are unused. The chain's
-    /// [`ShapeLineChainBase::transform_to_polygon`] override calls this body, so a call through
+    /// [`Shape::transform_to_polygon`] override calls this body, so a call through
     /// the trait defers exactly as this one does; the trait default is the base's empty body.
     pub fn transform_to_polygon_impl(
         &self,

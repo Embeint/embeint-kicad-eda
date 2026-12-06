@@ -95,15 +95,6 @@ impl ShapeNull {
     pub const fn copy_of(other: &Self) -> Self {
         Self::new(other.allocator)
     }
-    /// The SHAPE_NULL override leaves the existing polygon buffer untouched.
-    pub fn transform_to_polygon(
-        &self,
-        _buffer: &mut ShapePolySet,
-        _error: i32,
-        _loc: ErrorLoc,
-    ) -> ShapeResult<()> {
-        Ok(())
-    }
 }
 
 impl Shape for ShapeNull {
@@ -133,6 +124,15 @@ impl Shape for ShapeNull {
     }
     fn is_solid(&self) -> ShapeResult<bool> {
         Ok(false)
+    }
+    /// The SHAPE_NULL override leaves the existing polygon buffer untouched.
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut ShapePolySet,
+        _error: i32,
+        _loc: ErrorLoc,
+    ) -> ShapeResult<()> {
+        Ok(())
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -214,6 +214,46 @@ impl SegmentIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shape_line_chain::ShapeLineChain;
+
+    fn allocate_null(
+        construct: &mut dyn FnMut() -> ShapeResult<ShapeNull>,
+    ) -> ShapeResult<Box<dyn Shape>> {
+        let mut slot = Box::new(ShapeNull::new(allocate_null));
+        *slot = construct()?;
+        Ok(slot)
+    }
+
+    #[test]
+    fn null_polygon_override_is_reachable_through_base_and_clone() -> ShapeResult<()> {
+        let shape = ShapeNull::new(allocate_null);
+        let base: &dyn Shape = &shape;
+        let clone = base.clone_shape()?.ok_or(ShapeError::Undefined)?;
+        let mut outline = ShapeLineChain::new();
+        let points = [Vector2::new(4, 7), Vector2::new(-9, 2)];
+        for point in points {
+            outline.append(point, true)?;
+        }
+        let mut buffer = ShapePolySet::new();
+        buffer.harness_polys_mut().push(vec![outline]);
+        for object in [base, clone.as_ref()] {
+            for error in [i32::MIN, 0, i32::MAX] {
+                for loc in [ErrorLoc::ErrorInside, ErrorLoc::ErrorOutside] {
+                    object.transform_to_polygon(&mut buffer, error, loc)?;
+                    assert_eq!(buffer.outline_count(), 1);
+                    assert_eq!(
+                        buffer
+                            .outline(0)
+                            .map_err(|_| ShapeError::Undefined)?
+                            .cpoints(),
+                        &points
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn snapshot_queries_clamp_padding_and_stop_globally() -> Result<(), TreeError> {
         let index = SegmentIndex::new(vec![
