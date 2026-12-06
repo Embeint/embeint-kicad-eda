@@ -3,8 +3,24 @@
 
 namespace oracle
 {
+void RegisterGeometryUtilsSource( REGISTRY& aRegistry );
+void RegisterVertexSetSource( REGISTRY& aRegistry );
+void RegisterOvalSource( REGISTRY& aRegistry );
+void RegisterTeardropParameters( REGISTRY& aRegistry );
+void RegisterRouterSizes( REGISTRY& aRegistry );
 void RegisterConvexHullSource( REGISTRY& aRegistry );
+void RegisterDirection45Source( REGISTRY& aRegistry );
+void RegisterVectorUtilsSource( REGISTRY& aRegistry );
+void RegisterBezierGeomManagerSource( REGISTRY& aRegistry );
+void RegisterReportSeverity( REGISTRY& aRegistry );
+void RegisterTrackWidth( REGISTRY& aRegistry );
+void RegisterToolbarRegistry( REGISTRY& aRegistry );
+void RegisterBomSettings( REGISTRY& aRegistry );
+void RegisterBoardEdges( REGISTRY& aRegistry );
 void RegisterPdfUnicode( REGISTRY& aRegistry );
+void RegisterPads( REGISTRY& aRegistry );
+void RegisterFabModel( REGISTRY& aRegistry );
+void RegisterIdentity( REGISTRY& aRegistry );
 void RegisterPreviewItemsPureP001( REGISTRY& aRegistry );
 void RegisterGeometryPureP002( REGISTRY& aRegistry );
 void RegisterUtilBox( REGISTRY& aRegistry );
@@ -230,10 +246,26 @@ REGISTRY MakeRegistry()
     RegisterPropertiesSourceP002( registry );
     RegisterCommonIoP001( registry );
     RegisterShapeBasicHeaders( registry );
+    RegisterReportSeverity( registry );
     RegisterPdfUnicode( registry );
+    RegisterPads( registry );
+    RegisterFabModel( registry );
+    RegisterIdentity( registry );
+    RegisterTrackWidth( registry );
+    RegisterToolbarRegistry( registry );
+    RegisterBomSettings( registry );
+    RegisterBoardEdges( registry );
     RegisterPreviewItemsPureP001( registry );
+    RegisterVertexSetSource( registry );
     RegisterConvexHullSource( registry );
+    RegisterGeometryUtilsSource( registry );
+    RegisterVectorUtilsSource( registry );
+    RegisterBezierGeomManagerSource( registry );
     RegisterGeometryPureP002( registry );
+    RegisterDirection45Source( registry );
+    RegisterOvalSource( registry );
+    RegisterTeardropParameters( registry );
+    RegisterRouterSizes( registry );
     return registry;
 }
 #endif

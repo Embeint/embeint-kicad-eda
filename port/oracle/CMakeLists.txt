@@ -400,6 +400,24 @@ target_compile_options( array-options-reference PRIVATE -ffunction-sections -fda
 target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
+# Preserve accepted direct-object and weak-template selection order.
+set( TRACK_WIDTH_SHIM "${ORACLE_OVERLAY}/shims/track_width.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${TRACK_WIDTH_SHIM}" )
+add_library( track-width-adapter STATIC "${TRACK_WIDTH_SHIM}" )
+target_include_directories( track-width-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( track-width-adapter PUBLIC track-width-reference nlohmann_json )
+# Keep accepted adapter/template selection first in both final drivers.
+set( TOOLBAR_REGISTRY_SHIM "${ORACLE_OVERLAY}/shims/toolbar_registry.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${TOOLBAR_REGISTRY_SHIM}" )
+add_library( toolbar-registry-adapter STATIC "${TOOLBAR_REGISTRY_SHIM}" )
+target_include_directories( toolbar-registry-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( toolbar-registry-adapter PUBLIC toolbar-registry-reference kimath nlohmann_json )
+# Preserve accepted adapter and weak-template selection order.
+set( BOM_SETTINGS_SHIM "${ORACLE_OVERLAY}/shims/bom_settings.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${BOM_SETTINGS_SHIM}" )
+add_library( bom-settings-adapter STATIC "${BOM_SETTINGS_SHIM}" )
+target_include_directories( bom-settings-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( bom-settings-adapter PUBLIC bom-settings-reference kimath nlohmann_json fmt )
 # A final static adapter preserves every accepted direct-object/weak-template order.
 set( CONVEX_HULL_SHIM "${ORACLE_OVERLAY}/shims/convex_hull_source.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${CONVEX_HULL_SHIM}" )
@@ -407,8 +425,57 @@ add_library( convex-hull-adapter STATIC "${CONVEX_HULL_SHIM}" )
 target_include_directories( convex-hull-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( convex-hull-adapter PUBLIC kimath nlohmann_json )
 
+set( VECTOR_UTILS_SHIM "${ORACLE_OVERLAY}/shims/vector_utils_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${VECTOR_UTILS_SHIM}" )
+add_library( vector-utils-adapter STATIC "${VECTOR_UTILS_SHIM}" )
+target_include_directories( vector-utils-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( vector-utils-adapter PUBLIC kimath nlohmann_json )
+set( BEZIER_MANAGER_SHIM "${ORACLE_OVERLAY}/shims/bezier_geom_manager_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${BEZIER_MANAGER_SHIM}" )
+add_library( bezier-manager-adapter STATIC "${BEZIER_MANAGER_SHIM}" )
+target_include_directories( bezier-manager-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( bezier-manager-adapter PUBLIC kimath nlohmann_json )
+set( VERTEX_SET_SHIM "${ORACLE_OVERLAY}/shims/vertex_set_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${VERTEX_SET_SHIM}" )
+add_library( vertex-set-source-adapter STATIC "${VERTEX_SET_SHIM}" )
+target_include_directories( vertex-set-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( vertex-set-source-adapter PUBLIC kimath nlohmann_json )
+set( REPORT_SEVERITY_SHIM "${ORACLE_OVERLAY}/shims/report_severity.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${REPORT_SEVERITY_SHIM}" )
+add_library( report-severity-reference STATIC "${REPORT_SEVERITY_SHIM}"
+    "${KICAD_REFERENCE_SOURCE}/common/widgets/report_severity.cpp" )
+target_include_directories( report-severity-reference PRIVATE "${ORACLE_OVERLAY}" )
+target_link_libraries( report-severity-reference PUBLIC nlohmann_json ${wxWidgets_LIBRARIES} )
+# Keep new weak-template instantiations after the accepted adapter closure.
+set( OVAL_SOURCE_SHIM "${ORACLE_OVERLAY}/shims/oval_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${OVAL_SOURCE_SHIM}" )
+add_library( oval-source-adapter STATIC "${OVAL_SOURCE_SHIM}" )
+target_include_directories( oval-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( oval-source-adapter PUBLIC kimath nlohmann_json )
+# Preserve accepted direct-object and template selection by linking the new adapter last.
+set( TEARDROP_PARAMETERS_SHIM "${ORACLE_OVERLAY}/shims/teardrop_parameters.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${TEARDROP_PARAMETERS_SHIM}" )
+add_library( teardrop-parameters-reference STATIC "${TEARDROP_PARAMETERS_SHIM}"
+             "${KICAD_REFERENCE_SOURCE}/pcbnew/teardrop/teardrop_parameters.cpp" )
+target_include_directories( teardrop-parameters-reference PRIVATE "${ORACLE_OVERLAY}"
+    "${CMAKE_BINARY_DIR}" "${KICAD_REFERENCE_SOURCE}" "${KICAD_REFERENCE_SOURCE}/include" )
+target_link_libraries( teardrop-parameters-reference PUBLIC kimath nlohmann_json )
+# Genuine PNS source and board/router header prerequisites, after accepted adapters.
+set( ROUTER_SIZES_SHIM "${ORACLE_OVERLAY}/shims/router_sizes.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ROUTER_SIZES_SHIM}" )
+add_library( router-sizes-reference STATIC "${ROUTER_SIZES_SHIM}"
+             "${KICAD_REFERENCE_SOURCE}/pcbnew/router/pns_sizes_settings.cpp" )
+target_include_directories( router-sizes-reference PRIVATE "${ORACLE_OVERLAY}"
+    "${CMAKE_BINARY_DIR}" "${KICAD_REFERENCE_SOURCE}/pcbnew" "${KICAD_REFERENCE_SOURCE}/pcbnew/router"
+    "${KICAD_REFERENCE_SOURCE}/common" "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset"
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/thread-pool" "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
+target_link_libraries( router-sizes-reference PUBLIC kimath nlohmann_json )
+
 set( GEOMETRY_PURE_P002_SHIM "${ORACLE_OVERLAY}/shims/geometry_pure_p002.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GEOMETRY_PURE_P002_SHIM}" )
+set( DIRECTION45_SOURCE_SHIM "${ORACLE_OVERLAY}/shims/direction45_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${DIRECTION45_SOURCE_SHIM}" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
 # glob order would otherwise put kimath_header_hash before kimath_math and select
@@ -1079,13 +1146,75 @@ target_compile_options( preview-items-pure-reference PRIVATE -ffunction-sections
 target_include_directories( preview-items-pure-reference PRIVATE
     "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" )
 target_link_libraries( preview-items-pure-reference PUBLIC properties-reference kimath nlohmann_json )
+# Source-local inline definition, copied verbatim from the verified pin. Its
+# private namespace cannot alter weak selection in any accepted adapter.
+execute_process(COMMAND "${Python3_EXECUTABLE}"
+    "${ORACLE_OVERLAY}/geometry_utils_outcode.py"
+    "${KICAD_REFERENCE_SOURCE}/libs/kimath/src/geometry/geometry_utils.cpp"
+    "${CMAKE_BINARY_DIR}/geometry-utils-outcode.inc"
+    COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${Python3_EXECUTABLE}"
+    "${ORACLE_OVERLAY}/geometry_utils_collision_guard.py"
+    "${KICAD_REFERENCE_SOURCE}/libs/kimath/src/geometry/shape_collisions.cpp"
+    "${CMAKE_BINARY_DIR}/geometry-utils-collision-guard.inc"
+    COMMAND_ERROR_IS_FATAL ANY)
+set(GEOMETRY_UTILS_SHIM "${ORACLE_OVERLAY}/shims/geometry_utils_source.cpp")
+list(REMOVE_ITEM ORACLE_SHIMS "${GEOMETRY_UTILS_SHIM}")
+add_library(geometry-utils-source-adapter STATIC "${GEOMETRY_UTILS_SHIM}")
+target_include_directories(geometry-utils-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}")
+target_link_libraries(geometry-utils-source-adapter PUBLIC kimath nlohmann_json)
+
 add_library( geometry-pure-p002-adapter STATIC "${GEOMETRY_PURE_P002_SHIM}" )
 target_include_directories( geometry-pure-p002-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( geometry-pure-p002-adapter PUBLIC kimath nlohmann_json )
+# Keep every accepted direct object and archive ahead of the new source adapter.
+# The renamed, guarded inclusion of the unchanged source is preflight-only; genuine replies
+# still come from DIRECTION_45 in the one kimath source compilation.
+set( DIRECTION45_GUARD "${ORACLE_OVERLAY}/reference/direction45_guard.cpp" )
+add_library( direction45-source-adapter STATIC "${DIRECTION45_SOURCE_SHIM}" "${DIRECTION45_GUARD}" )
+target_include_directories( direction45-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
+    "${KICAD_REFERENCE_SOURCE}/libs/kimath/src" )
+target_link_libraries( direction45-source-adapter PUBLIC kimath nlohmann_json )
+set_source_files_properties( "${DIRECTION45_GUARD}" PROPERTIES COMPILE_OPTIONS
+    "-fsanitize=undefined;-fsanitize=float-cast-overflow;-fno-sanitize=vptr;${RECTCLIP_TRAP}" )
+add_library( pads-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/io/pads/pads_attribute_mapper.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/io/pads/pads_unit_converter.cpp" )
+target_include_directories( pads-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/common" )
+add_library( fab-model-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/pcbnew/exporters/fab_model/fab_drill.cpp" )
+target_include_directories( fab-model-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/common"
+    "${KICAD_REFERENCE_SOURCE}/pcbnew/exporters"
+    "${KICAD_REFERENCE_SOURCE}/libs/kimath/include" )
+add_library( identity-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/diff_merge/identity_reconciler.cpp" )
+target_include_directories( identity-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/libs/kimath/include" )
+target_link_libraries( identity-reference PUBLIC kimath nlohmann_json )
+
 add_library( pdf-unicode-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/plotters/pdf_unicode.cpp" )
 target_include_directories( pdf-unicode-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
 target_link_libraries( pdf-unicode-reference PUBLIC fmt )
+add_library( track-width-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/track_width_calculations.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/ui_events.cpp" )
+target_include_directories( track-width-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
+target_link_libraries( track-width-reference PUBLIC ${wxWidgets_LIBRARIES} )
+add_library( toolbar-registry-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/tool/ui/toolbar_context_menu_registry.cpp" )
+target_include_directories( toolbar-registry-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
+add_library( bom-settings-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/settings/bom_settings.cpp" )
+target_include_directories( bom-settings-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
+target_link_libraries( bom-settings-reference PUBLIC kimath nlohmann_json fmt )
+# Keep new weak template instantiations after all accepted adapters and archives.
+set( BOARD_EDGES_SHIM "${ORACLE_OVERLAY}/shims/board_edges.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${BOARD_EDGES_SHIM}" )
+add_library( board-edges-reference STATIC "${BOARD_EDGES_SHIM}"
+    "${KICAD_REFERENCE_SOURCE}/pcbnew/zone_manager/board_edges_bounding_item.cpp" )
+target_include_directories( board-edges-reference PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}"
+    "${KICAD_REFERENCE_SOURCE}/pcbnew/zone_manager" )
+target_link_libraries( board-edges-reference PUBLIC view-reference kimath nlohmann_json )
+
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1168,10 +1297,11 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
-                       io-idf-reference common-io-reference pdf-unicode-reference
+                       io-idf-reference common-io-reference pads-reference pdf-unicode-reference fab-model-reference identity-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
+                       board-edges-reference )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1245,7 +1375,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
          library-manager-reference array-options-reference
-         eda-item-reference io-idf-reference common-io-reference pdf-unicode-reference kicad-oracle
+                       eda-item-reference io-idf-reference common-io-reference pads-reference pdf-unicode-reference kicad-oracle fab-model-reference identity-reference track-width-reference toolbar-registry-reference bom-settings-reference board-edges-reference
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1345,10 +1475,11 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
-                       io-idf-reference common-io-reference pdf-unicode-reference
+                       io-idf-reference common-io-reference pads-reference pdf-unicode-reference fab-model-reference identity-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
+                       board-edges-reference )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1536,6 +1667,37 @@ add_test( NAME oracle-geometry-pure-p002-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_geometry_pure_p002_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-geometry-pure-p002-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-direction45-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_direction45_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-direction45-inputs PROPERTIES TIMEOUT 45 )
+
+add_test( NAME oracle-direction45-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_direction45_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-direction45-closure PROPERTIES TIMEOUT 60 )
+
+add_test(NAME oracle-geometry-utils-source
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_geometry_utils_source.py"
+        "$<TARGET_FILE:kicad-oracle>" --source "${KICAD_REFERENCE_SOURCE}" --build "${CMAKE_BINARY_DIR}")
+set_tests_properties(oracle-geometry-utils-source PROPERTIES TIMEOUT 60)
+
+add_test( NAME oracle-vector-utils-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vector_utils_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-vector-utils-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-vector-utils-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vector_utils_inputs.py" --oracle "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-vector-utils-inputs PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-bezier-manager-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_bezier_manager_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-bezier-manager-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-bezier-manager-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_bezier_manager_inputs.py" --oracle "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-bezier-manager-inputs PROPERTIES TIMEOUT 60 )
 add_test( NAME oracle-pdf-unicode-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pdf_unicode_inputs.py"
             "$<TARGET_FILE:kicad-oracle>" )
@@ -1545,3 +1707,95 @@ add_test( NAME oracle-pdf-unicode-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pdf_unicode_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-pdf-unicode-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-vertex-set-source-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vertex_set_source_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-vertex-set-source-inputs PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-vertex-set-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vertex_set_source_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-vertex-set-source-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-vertex-set-sort-domain
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vertex_set_sort_domain.py"
+            "$<TARGET_FILE:kicad-oracle>" --report "${CMAKE_BINARY_DIR}/vertex-sort-domain.json" )
+set_tests_properties( oracle-vertex-set-sort-domain PROPERTIES TIMEOUT 90 )
+add_test( NAME oracle-report-severity-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_report_severity_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-report-severity-inputs PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-report-severity-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_report_severity_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-report-severity-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-oval-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_oval_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-oval-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-oval-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_oval_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-oval-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-teardrop-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_teardrop_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-teardrop-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-teardrop-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_teardrop_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-teardrop-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-router-sizes-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_router_sizes_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-router-sizes-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-router-sizes-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_router_sizes_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-router-sizes-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-pads-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pads_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+add_test( NAME oracle-pads-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pads_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+add_test( NAME oracle-fab-model-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_fab_model_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+add_test( NAME oracle-fab-model-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_fab_model_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+add_test( NAME oracle-identity-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_identity_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+add_test( NAME oracle-identity-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_identity_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+add_test( NAME oracle-track-width-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_track_width_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-track-width-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-track-width-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_track_width_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-track-width-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-toolbar-registry-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_toolbar_registry_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-toolbar-registry-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-toolbar-registry-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_toolbar_registry_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-toolbar-registry-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-bom-settings-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_bom_settings_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-bom-settings-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-bom-settings-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_bom_settings_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-bom-settings-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-board-edges-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_board_edges_inputs.py"
+        "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-board-edges-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-board-edges-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_board_edges_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-board-edges-closure PROPERTIES TIMEOUT 60 )
