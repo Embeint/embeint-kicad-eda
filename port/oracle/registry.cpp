@@ -4,6 +4,7 @@
 namespace oracle
 {
 void RegisterPreviewItemsPureP001( REGISTRY& aRegistry );
+void RegisterGeometryPureP002( REGISTRY& aRegistry );
 void RegisterUtilBox( REGISTRY& aRegistry );
 void RegisterGeometryHeaders( REGISTRY& aRegistry );
 void RegisterExample( REGISTRY& aRegistry );
@@ -228,6 +229,7 @@ REGISTRY MakeRegistry()
     RegisterCommonIoP001( registry );
     RegisterShapeBasicHeaders( registry );
     RegisterPreviewItemsPureP001( registry );
+    RegisterGeometryPureP002( registry );
     return registry;
 }
 #endif

@@ -144,6 +144,22 @@ impl TransformTrs {
         self.scale_y
     }
 
+    /// Header-owned `SetTranslate` (`libs.kimath.include.geometry.application.pure.p002`).
+    pub fn set_translate(&mut self, value: Vector2I) {
+        self.translate = value;
+    }
+
+    /// Header-owned `SetRotate`; assignment preserves the angle's actual bits.
+    pub fn set_rotate(&mut self, value: EdaAngle) {
+        self.rotate = value;
+    }
+
+    /// Header-owned `SetScale`, X assigned before Y, with no normalization.
+    pub fn set_scale(&mut self, x: f64, y: f64) {
+        self.scale_x = x;
+        self.scale_y = y;
+    }
+
     /// `Apply( const VECTOR2D& )`: scale, rotate, then translate.
     pub fn apply_d(&self, point: Vector2D) -> Vector2D {
         let mut scaled = Vector2::new(

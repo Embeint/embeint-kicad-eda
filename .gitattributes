@@ -73,5 +73,7 @@ port/extractor/generated/**/*.json generated -text
 port/extractor/generated/evidence/** generated -text -whitespace
 port/extractor/generated/history/** generated -text -whitespace
 # The kiplatform os/unix and os/common corpus counts: generate_cases.py --check compares exact bytes.
+# The geometry header corpus is also verified byte for byte on Windows.
+port/cases/libs.kimath.include.geometry.application.pure.p002.jsonl text eol=lf
 rust/kicad-kiplatform-unix-shim/expected-replies.json text eol=lf
 rust/kicad-kiplatform-common-shim/expected-replies.json text eol=lf
