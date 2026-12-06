@@ -289,6 +289,7 @@ on:
       - port/oracle/shims/view_p001.cpp
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
+      - port/oracle/test_convex_hull_closure.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp

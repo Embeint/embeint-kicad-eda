@@ -23,7 +23,7 @@ The native closure adds only the new adapter: the genuine convex_hull.cpp is alr
 unique source in the upstream kimath archive. A final adapter archive avoids changing
 accepted direct-object suffixes or earlier weak template selection. An actual-graph audit
 checks both links, one kimath source compilation, one adapter compilation and seven
-missing/duplicate/wrong-owner link mutations. Source, compiler flags, runtime and library
+missing/duplicate/wrong-archive link mutations. Source, compiler flags, runtime and library
 transport requirements are retained.
 
 The fixed-seed corpus covers empty/singleton/identical/collinear, grid permutations,

@@ -36,7 +36,8 @@ returns at this boundary to compare the genuine clamped result, later translatio
 points. These diagnostic observations do not qualify the production wx host. The native
 adapter's existing `kimath_log` scope records real events; guard evaluations pause recording.
 
-The C++ guard checks only reached signed arithmetic and NaN-to-integer conversion. Integer
+The C++ guard checks only reached signed arithmetic. KiROUND handles NaN by logging and
+returning zero, so nonfinite rotations with nonempty output are defined host-boundary cases. Integer
 coordinate subtraction happens *before* the widening casts. A two-point full-range input
 is defined, while a third point can reach an overflowing subtraction. Every defined reply
 comes from unchanged `BuildConvexHull` in `libkimath.a`, never the guard replay.
@@ -51,3 +52,8 @@ by a successful request in the same process. With `--replay-dir`, it also saves 
 ordered native stream and comparison report. The import-free wasm example replays exactly
 that stream. No golden is proposed. Qualified hosted runtime and independent review remain
 required before readiness.
+
+Two separate controls reach undefined translation only after a production host deferral.
+Their native undefined-domain refusal and Rust's earlier precise deferral are recorded
+separately; diagnostic-host versions reach the matching refusal. They never count as
+successful comparisons or as public source deferrals.

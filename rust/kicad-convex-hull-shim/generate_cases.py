@@ -101,7 +101,8 @@ def generate():
         add(f'holes-{i}',dict(op='transformed',polygons=polygons,initial=[[13,17]],position=[9,-11],angle=bits(rng.uniform(-2000,2000))))
     for x in [float('nan'),float('inf'),-float('inf')]:
         add(f'nonfinite-unused-{bits(x)}',dict(op='transformed',polygons=[],position=[HI,LO],angle=bits(x)))
-        refuse(f'nonfinite-used-{bits(x)}',dict(op='transformed',polygons=[],initial=[[1,2]],position=[0,0],angle=bits(x)))
+        for diagnostic in [False,True]:
+            add(f'nonfinite-used-{bits(x)}-{diagnostic}',dict(op='transformed',polygons=[],initial=[[1,2]],position=[0,0],angle=bits(x),diagnostic_host=diagnostic))
     for i,(p,a) in enumerate([([LO,0],90.),([0,LO],180.),([0,LO],270.)]):
         refuse(f'rotate-negation-{i}',dict(op='transformed',polygons=[],initial=[p],position=[0,0],angle=bits(a)))
     for i,(p,pos) in enumerate([([HI,0],[1,0]),([LO,0],[-1,0]),([0,HI],[0,1]),([0,LO],[0,-1])]):
@@ -112,6 +113,14 @@ def generate():
     for i,p in enumerate([[HI,HI],[LO,LO],[HI,LO],[LO,HI]]):
         for diagnostic in [False,True]:
             add(f'rotation-log-{i}-{diagnostic}',dict(op='transformed',polygons=[],initial=[p,[1,2]],position=[0,0],angle=bits(45.),diagnostic_host=diagnostic))
+        position = [[-1,7],[1,7],[7,1],[7,-1]][i]
+        for diagnostic in [False,True]:
+            add(f'rotation-log-translation-{i}-{diagnostic}',dict(op='transformed',polygons=[],initial=[[1,2],p,[3,4]],position=position,angle=bits(45.),diagnostic_host=diagnostic))
+    for i,(p,pos) in enumerate([([HI,HI],[1,0]),([LO,LO],[-1,0])]):
+        for diagnostic in [False,True]:
+            refuse(f'undefined-after-log-{i}-{diagnostic}',dict(op='transformed',polygons=[],initial=[p],position=pos,angle=bits(45.),diagnostic_host=diagnostic))
+            if not diagnostic:
+                controls[-1]['rust_unported'] = dict(kind='unported',unit='libs.kimath.src.math.util.application.ui.p001',upstream='wxOnAssert')
     malformed=[({'op':'bad'},'unknown operation'),({'op':'points','points':[True]},'expected point'),
                ({'op':'points','points':[[True,0]]},'integer out of range'),
                ({'op':'points','points':[[HI+1,0]]},'integer out of range'),
