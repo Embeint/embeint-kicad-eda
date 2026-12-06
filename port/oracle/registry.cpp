@@ -3,6 +3,7 @@
 
 namespace oracle
 {
+void RegisterPdfUnicode( REGISTRY& aRegistry );
 void RegisterPreviewItemsPureP001( REGISTRY& aRegistry );
 void RegisterUtilBox( REGISTRY& aRegistry );
 void RegisterGeometryHeaders( REGISTRY& aRegistry );
@@ -227,6 +228,7 @@ REGISTRY MakeRegistry()
     RegisterPropertiesSourceP002( registry );
     RegisterCommonIoP001( registry );
     RegisterShapeBasicHeaders( registry );
+    RegisterPdfUnicode( registry );
     RegisterPreviewItemsPureP001( registry );
     return registry;
 }
