@@ -27,5 +27,12 @@ deferral precedes later native UB have explicit expected errors and their own
 accounting; they never become successful public comparisons. The wasm executable
 checks the same full stream against freshly executed native Rust replies.
 
-Initial lightweight Rust checks pass. Native and target qualification and
-independent review are pending. No golden is proposed.
+Clean checkpoint `c6b67da422` passes 37 genuine CTests and the 1,611-row replay:
+1,397 exact public results, 186 precise public deferrals, all 14 controls and
+followups, and one explicitly separate earlier-deferral control. There are zero
+mismatches. Windows/Linux native Rust and import-free wasm agree; the changed
+preview caller's 1,378-row native/wasm stream remains unchanged. Compact evidence
+is under `validation/2026-12-06-c6b67da4/`.
+
+Local GCC15.2/glibc2.43/wx3.2.9 is diagnostic. Target qualification and separate
+review remain pending. The unit is partial and no golden is proposed.
