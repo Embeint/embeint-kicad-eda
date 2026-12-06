@@ -1,0 +1,52 @@
+{
+  "unit": "libs.kimath.src.geometry.convex_hull.application.ui.p001",
+  "compiled_head": "4d31b49fe7f7be531504c7f36dce598a574e50b4",
+  "compiled_tree": "c2c10bfe3539db3ee8b9b063fec8caec51200605",
+  "qualification": "diagnostic only; GCC15.2/glibc2.43/wx3.2.9; hosted GCC13.3/glibc2.39/wx3.2.4 pending",
+  "source_bindings": {
+    "pinned": 1295,
+    "overlays": 294,
+    "compiled_raw_git_verified": true
+  },
+  "elf_sha256": "7441357215fa81ff37a8aeebf387c4962f4ca919847ab67981b431f320036b86",
+  "ctest": 36,
+  "public": {
+    "cases": 2061,
+    "exact": 2053,
+    "deferred": 8,
+    "failures": 0
+  },
+  "replay": {
+    "rows": 2671,
+    "compared": 2661,
+    "deferred": 8,
+    "after_deferred_host_controls": 2,
+    "failures": 0,
+    "controls": 305,
+    "successful_followups": 305,
+    "native_reply_sha256": "564f0c8900b05ced158dc78664494744802ba2d158436927c9e12579223c9196"
+  },
+  "windows_linux_wasm": "2671 exact Rust replies, including production deferrals and refusal controls",
+  "goldens": "none added or changed",
+  "remaining": [
+    "final-head hosted target CI",
+    "independent review"
+  ],
+  "post_compilation_delta": "Native adapter copyright/normalization comments only; helper CLI resolves paths absolutely and labels two earlier Rust host deferrals. Portable compiled source, corpus, controls, manifests and workflow execution steps are unchanged.",
+  "artifacts": {
+    "build.log": "c492d85bab82d5b2c3f2ddf1857174707992a32fc4bf8a5cd03ed10ea246dd10",
+    "provenance.json": "4a3e075bef13ce9ff5f9938218d51c930009ec6ca3db757db54101859f56c58d",
+    "ctest.log": "43243caa07be8446eefd222e1be3465624acebf2384d3901dc9939a6ae88d83b",
+    "compare.json": "21c0808c49e7424e2678929c51a2f38ae23bcb15947fa2cbae1223c9132635f8",
+    "compile_commands.json": "cb9d2bd25a552b67a2ad6289e17739f8aafac4b4e4e23093dd7b3fbefc978f2e",
+    "rust-validation.log": "c8fa232076352c155a76f4eb77184a9be29b41409c2556aaa09b63e20ddeb785",
+    "linux-replay/replay.json": "bb9200e9d1ea893f42bc97fb45d059ae04b559c27d3061155a80c7dfd95813b5",
+    "linux-replay/rust-native.jsonl": "564f0c8900b05ced158dc78664494744802ba2d158436927c9e12579223c9196",
+    "linux-replay/cpp-native.jsonl": "a30290279a083e60ac354b2a0efb836957f81da95026504161d0871c02ebdfde",
+    "wasm.sha256": "440f79b6a5d70dc80c3c60af5a0fa4aea996dee0cbea3a7962a408828647dae7",
+    "windows-tests.log": "ab597145104c8a0ce60802316169171d6f3bfad1cc47d5cd7536fd201cf108b2",
+    "windows-clippy.log": "6bec98dabdb48b2722767f7bfccf340064e577bec0fad1159161f775568781ce",
+    "metadata-stable.json": "d8ed10eaffa7d8c804e0c5d74213bb69a4947ab383d847a3ffc188b5067839c7",
+    "metadata-msrv.json": "b71e9be82b2906f136132e505a9ac65fc7b7fb7876f16749f73ff69536373d20"
+  }
+}
