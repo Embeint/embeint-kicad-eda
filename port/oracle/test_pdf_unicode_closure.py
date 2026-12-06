@@ -3,6 +3,7 @@
 """Bind the genuine PDF source and adapter to both final executable links."""
 import argparse,copy,json,shlex,subprocess
 from pathlib import Path
+UNIT = "common.plotters.application.pure.p001"
 
 def check(db,links,source,overlay):
     native=source/'common/plotters/pdf_unicode.cpp'
@@ -38,5 +39,5 @@ def main():
         try:check(d,l,a.source,a.overlay)
         except AssertionError:pass
         else:raise AssertionError('closure mutation escaped')
-    print('PDF Unicode genuine source, both final links and',len(mutations),'mutation controls pass')
+    print(UNIT+': genuine source, both final links and',len(mutations),'mutation controls pass')
 if __name__=='__main__':main()

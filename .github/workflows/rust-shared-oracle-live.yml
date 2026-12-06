@@ -298,6 +298,7 @@ on:
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - port/oracle/test_pdf_unicode_closure.py
       - port/oracle/test_pdf_unicode_inputs.py
       - port/oracle/test_properties_baseline.py
       - port/oracle/test_properties_bootstrap.py

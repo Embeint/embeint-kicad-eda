@@ -5,11 +5,11 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
-ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = Path(__file__).resolve().parent / 'fixtures/pdf-unicode-controls.jsonl'
 UNIT = 'common.plotters.application.pure.p001'
 
 def requests():
-    controls=[json.loads(line) for line in (ROOT/'port/oracle/fixtures/pdf-unicode-controls.jsonl').read_text(encoding='utf8').splitlines()]
+    controls=[json.loads(line) for line in FIXTURE.read_text(encoding='utf8').splitlines()]
     rows=[]
     for c in controls:
         rows.append((json.dumps(c['request']),dict(unit=UNIT,case=c['request']['case'],error=c['error'])))
