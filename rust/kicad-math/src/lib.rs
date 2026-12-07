@@ -87,6 +87,7 @@ pub mod geometry_headers;
 pub mod geometry_predicates;
 pub mod geometry_pure_headers_p002;
 pub mod geometry_utils;
+pub mod geometry_utils_source;
 pub mod grid_geometry;
 pub mod half_line;
 pub mod half_line_source;

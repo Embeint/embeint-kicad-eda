@@ -27,6 +27,7 @@ on:
       - rust/kicad-geometry-pure-p002-shim/**
       - rust/kicad-geometry-pure-shim/**
       - rust/kicad-geometry-shim/**
+      - rust/kicad-geometry-utils-shim/**
       - rust/kicad-grid-geometry-shim/**
       - rust/kicad-half-line-source-shim/**
       - rust/kicad-hash/**
@@ -417,6 +418,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.ellipse.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.ellipse.application.ui.p001*
       - port/units/libs.kimath.src.geometry.ellipse.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.geometry_utils.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.geometry_utils.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.geometry_utils.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.geometry_utils.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.grid_geometry.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.grid_geometry.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.grid_geometry.application.ui.p001*
@@ -487,6 +492,7 @@ on:
       - .github/workflows/rust-geometry-check.yml
       - .github/workflows/rust-geometry-pure-check.yml
       - .github/workflows/rust-geometry-pure-p002-check.yml
+      - .github/workflows/rust-geometry-utils-check.yml
       - .github/workflows/rust-grid-geometry-check.yml
       - .github/workflows/rust-half-line-source-check.yml
       - .github/workflows/rust-io-base-check.yml
@@ -857,6 +863,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['convex-hull']
     uses: ./.github/workflows/rust-convex-hull-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  geometry-utils:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['geometry-utils']
+    uses: ./.github/workflows/rust-geometry-utils-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

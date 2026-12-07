@@ -1,0 +1,54 @@
+# geometry_utils.cpp source adapter
+
+Unit `libs.kimath.src.geometry.geometry_utils.application.ui.p001` owns all twelve
+definitions in the 315-line source at KiCad pin
+`4cf939778df04d2b747bb2c4714fc5014a7565c7`. Implementation is in
+`kicad_math::geometry_utils_source`. This draft has no golden and has not yet
+passed native qualification or independent review.
+
+| Owned operations | Implemented behavior | Dependency boundary |
+| --- | --- | --- |
+| GetArcToSegmentCount | Radius/error clamps, exact floating expression order, first-operand std::min NaN behavior, KiROUND, minimum two segments | Production wxOnAssert; explicit diagnostic returning host records genuine continuation events |
+| CircleToEndSegmentDeltaRadius | Count clamp, signed radius product, abs and KiROUND | Same actual wx host |
+| Correction scope constructor/destructor and GetCircleToPolyCorrection | Request-owned boolean, nested destruction clears it, implicit copy/assignment have no constructor/destructor effect | None |
+| clipOutCode and ClipLine | Y-before-X bounds, short-circuit reads, int subtraction before widening, truncating division, GCC narrowing, ordered alias writes | Exact signed overflow/division refusals; repeated full states identify nontermination separately |
+| Four BoxHitTest overloads | Point/box inflation, containment/intersection, actual rectangle construction, zero/cardinal/general rotation paths, genuine simple-polygon continuation | Accepted box/angle/shape calls, then actual collision owner when unavailable |
+| ShapeHitTest | Actual dynamic compound dispatch, all-of null handling, segment order, closed/open dispatch even for short chains | shape_collisions.cpp, shape_rect.cpp and shape_compound.cpp are precise production deferrals |
+
+ClipLine's four parameter identities are explicit. Each can name one of four
+caller integers or a legal int reference into the origin of the non-const clip
+box. Its int64 sizes cannot alias an int reference without violating C++ object
+type rules. The ordinary distinct-reference API copies mutations back even when
+a later checked operation fails. Cycle detection uses a private frame and constant
+memory; it does not impose an arbitrary iteration limit on terminating inputs.
+
+The C++ adapter uses request isolation, preserving genuine static initialization
+while resetting the correction boolean between requests. Numerical replies call
+unchanged geometry_utils.cpp already compiled exactly once by kimath. The source
+inline clipOutCode body is extracted verbatim into a private build namespace.
+The hit-test guard retains the pinned native chain-pair traversal and instruments
+its six SEG::Collide call sites; its values are never numerical replies. Audit
+provenance binds both generated fragments to their pinned source bytes. All
+guard-only math assertions are recorded with instrumentation paused.
+
+Shapes are actual SHAPE_NULL, CIRCLE, RECT, SEGMENT, LINE_CHAIN, SIMPLE and COMPOUND
+objects. Input line chains use member fixtures (plain-point indices, no arcs,
+zero width and empty cache), including deliberately empty/short closed chains.
+Fixture construction is not constructor or arc qualification. Simple constructors,
+compound AddShape/flattening and the owned rotated-box temporaries call accepted
+real bodies. Rust constructors retain explicit clone allocation backends.
+
+`generate_cases.py` currently produces 8,141 public requests, 127 separate
+arithmetic/liveness/protocol controls, and nine retained long-clipping diagnostics.
+The generator's exploration limit classifies no reference outcome: every candidate
+exceeding it is retained in the diagnostic stream. These take up to roughly 57
+seconds each on the initial Windows Rust release run and include both successful
+results and reached overflows. Native classification remains pending.
+`compare_controls.py` executes every retained request and an immediate successful
+continuation after each control/long diagnostic. Raw stdout/stderr, identities,
+counts and dependency owners are retained. The exact Rust-native stream is replayed
+through import-free wasm; C++ versus Rust comparisons remain separate from
+native/wasm equivalence and distinguish deferrals from failures.
+
+Existing arc callers still need wiring and fresh replay after native qualification
+of the two numeric helpers. No caller improvement is claimed by this checkpoint.

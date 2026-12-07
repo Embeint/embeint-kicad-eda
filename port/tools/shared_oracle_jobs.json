@@ -290,5 +290,15 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "geometry-utils": {
+    "workflow": ".github/workflows/rust-geometry-utils-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/oracle/geometry_utils_outcode.py",
+      "port/oracle/geometry_utils_collision_guard.py"
+    ]
   }
 }
