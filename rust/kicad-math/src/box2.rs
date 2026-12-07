@@ -286,6 +286,11 @@ impl<T: BoxCoord> Box2<T> {
         self.pos = p;
         self.init = true;
     }
+    /// A source caller may bind an int reference to a non-const box's origin.
+    /// Assignment through that reference does not run SetOrigin or set m_init.
+    pub(crate) fn assign_alias_origin(&mut self, p: Vector2<T>) {
+        self.pos = p;
+    }
     pub fn set_origin_xy(&mut self, x: T, y: T) {
         self.set_origin(Vector2::new(x, y));
     }
