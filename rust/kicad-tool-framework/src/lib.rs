@@ -18,6 +18,7 @@ pub mod holder;
 pub mod manager;
 pub mod menu;
 pub mod parameter;
+pub mod toolbar_registry;
 
 pub const UNIT: &str = "include.tool.application.ui.p005";
 pub const SOURCE_UNIT: &str = "common.tool.application.ui.p008";
