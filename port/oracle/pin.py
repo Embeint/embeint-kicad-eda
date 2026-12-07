@@ -64,5 +64,7 @@ SOURCE_PATHS = (
     "common/preview_items/arc_geom_manager.cpp", "common/preview_items/bezier_geom_manager.cpp",
     "common/preview_items/ellipse_geom_manager.cpp", "common/preview_items/polygon_geom_manager.cpp",
     "common/preview_items/simple_overlay_item.cpp",
+    "pcbnew/zone_manager/board_edges_bounding_item.cpp",
+    "pcbnew/zone_manager/board_edges_bounding_item.h",
     "common/kiid.cpp", "common/plotters/pdf_unicode.cpp",
 )

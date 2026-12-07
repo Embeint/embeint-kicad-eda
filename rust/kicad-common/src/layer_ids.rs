@@ -10,3 +10,8 @@
 /// enumerator names and the header's inline helpers are left to the header unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PcbLayerId(pub i32);
+
+impl PcbLayerId {
+    /// `Edge_Cuts = 25`, co-ported for the board-edge bounding preview item.
+    pub const EDGE_CUTS: Self = Self(25);
+}

@@ -702,6 +702,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-board-edges-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-view",
+ "kicad-zone-manager",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-boost-random"
 version = "0.1.0"
 
@@ -1877,6 +1888,15 @@ dependencies = [
  "kicad-math",
  "kicad-wx-stl-compat",
  "serde_json",
+]
+
+[[package]]
+name = "kicad-zone-manager"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-math",
+ "kicad-view",
 ]
 
 [[package]]

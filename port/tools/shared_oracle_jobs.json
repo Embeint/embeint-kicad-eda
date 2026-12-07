@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "board-edges": {
+    "workflow": ".github/workflows/rust-board-edges-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
