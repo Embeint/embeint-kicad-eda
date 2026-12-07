@@ -53,5 +53,45 @@ sequence remains fallible in the canonical model.
 Generated public programs and exact raw/protocol controls cover all constructors,
 all 18 bits, full uint64 BASE inputs, checked exceptions, saved copies, ordered
 duplicate layers, randomized authored stacks and the explicit harness boundaries.
-Clean diagnostic validation and source/artifact bindings will follow. Target CI
-and independent review are required; no golden or completed qualification claimed.
+Clean diagnostic validation and source/artifact bindings follow below.
+
+## Clean diagnostic validation
+
+Compiled source `aa1f602ab38e7de45899ae4dd6330d695e3c3442`, tree
+`31a91b1c0ba074a396feb1d96c3d66326483c989`, accepted base `81ef53d37291`.
+All 42 CTests pass, including the genuine input/closure tests and six closure
+mutations. All 1,643 public programs compare exactly with zero deferred, failed
+or unprocessed rows. Native results include 32 genuine constructor exceptions,
+775 operation exceptions with preserved state, 18,273 backdrill calls (6,439
+non-sentinel results), 4,149 successful reference-returning setters and 6,727
+contains calls (2,836 true / 3,891 false).
+
+All 71 protocol/raw-integer controls and 71 immediate successful followups match.
+All 1,785 C++/Windows Rust/Linux Rust/import-free wasm replies agree; Windows/Linux
+Rust bytes are identical. Nine scoped canonical/helper Rust tests plus one
+doctest (the compile-fail contract) in canonical LOCALE_IO pass on MSRV1.85 and Linux.
+Scoped fmt, Clippy, portable wasm and corpus generator checks pass. Fifteen
+planner, 19 transport, 16 trigger and 16 evidence-policy regressions, all 47
+filters, two raw-export tests, actionlint, accounting and all 94 corpus runner
+registrations pass. No golden is created or changed.
+
+Raw Windows Git verifies 1,306 pinned files and 305 native overlay files. Both
+final links and all source ownership checks pass (380 compilation entries).
+Embedded/file provenance agrees. Actual hashes for 146 ldd-resolved runtime
+dependencies are retained; this is not a complete lazy-loaded module trace.
+Full binaries, logs, requests, replies, compiler/link commands and provenance
+remain in `~/fab-model-p001-native-20261207/evidence-aa1f` and
+`C:/Users/KarlVonRichter/AppData/Local/Temp/fab-model-next/native-artifacts-aa1f.tar.gz`
+(SHA256 `43b66d5da74eea2d31c06e9415e6049ac14219c9982610948d8d6cca63d148eb`). Compact bindings are in
+`validation/2026-12-07-aa1f602a/`.
+
+The first PowerShell log wrapper marked normal Cargo stderr as NativeCommandError;
+all validation outputs were present. A direct subprocess capture of the cached
+Linux Rust checks confirms Bash exit 0 and retains the original wrapper log.
+No C++ rebuild was repeated. Both native and Rust heavy locks were acquired and
+released normally; no lock remains held.
+
+Local GCC15.2/glibc2.43/wx3.2.9 is diagnostic. Exact final-head target runtime CI
+and a separate independent review remain pending; status stays partial/no golden.
+Final documentation/evidence changes preserve every compiled source, input,
+workflow, corpus and native overlay byte.
