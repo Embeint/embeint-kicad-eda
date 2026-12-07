@@ -32,6 +32,8 @@ extern crate alloc;
 pub mod common_io;
 pub mod io_base;
 mod rapidcsv_compat;
+/// Source-owned report-mask formatting on the canonical Severity declarations.
+pub mod report_severity;
 
 /// The unit this crate ports so far.
 pub const UNIT: &str = "include.io.generated.ui.p001";
