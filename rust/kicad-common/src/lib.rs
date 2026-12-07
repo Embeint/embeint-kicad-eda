@@ -34,6 +34,7 @@ pub mod layer_ids;
 pub mod locale_io;
 pub mod lseq;
 pub mod pcb_track_types;
+pub mod ui_events;
 
 /// The unit record's `rust_module`: the four ported sources of the unit.
 pub mod p001 {
