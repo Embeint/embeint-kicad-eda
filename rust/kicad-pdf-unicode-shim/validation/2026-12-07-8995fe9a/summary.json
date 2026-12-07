@@ -1,0 +1,31 @@
+{
+  "compiled_head": "8995fe9a832c7e1798cd4e64a3b8493db6136313",
+  "compiled_tree": "e55edc050b4b8bd3d587fba96f9405082b8cb60f",
+  "pin_files": 1296,
+  "overlay_files": 298,
+  "compilations": 376,
+  "ctests_passed": 38,
+  "runtime_library_hashes": 146,
+  "elf_sha256": "c1d1c94bb3fe2345ca3ee10431ad1ef28cdadffeac431d0fe63a65069382cffd",
+  "wx": "3.2.9",
+  "libc": "glibc 2.43",
+  "compilers": {
+    "/usr/bin/g++": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "/usr/bin/gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "embedded_equals_file": true,
+  "profile": "diagnostic; target qualification pending",
+  "lock_released": true,
+  "public_cases": 7182,
+  "public_exact": 7182,
+  "public_deferred": 0,
+  "controls_and_protocol_followup_rows": 56,
+  "replay_rows": 7238,
+  "reply_sha256": "3b782096f005fa1588764b65610387ddf52c85f7ffa1300053ba49fb5c493cea",
+  "linux_rust_sha256": "a6eff2c7865eb0332ae5b90b187a93b854a4f3ded4d56df7588257e48475cd42",
+  "cases_sha256": "4ad235a66880798b0cf67c7f7405618068d9b7208ce4511c998fb3b0554d844f",
+  "raw_pin_and_overlay_bindings_verified": true,
+  "native_runtime_qualified": false,
+  "independent_review": "pending",
+  "golden": false
+}
