@@ -92,6 +92,17 @@ def generate():
         add(f'write-reference-name-{i}',dict(op='write',points=[[0,0],[10,10]],closed=False,name=name,group=name))
     for value in [0,1,2,4,8,16,32,64,65,127]:
         add(f'point-enum-carrier-{value}',dict(op='typed',point=[0,0],types=HI,other_point=[0,0],other_types=HI,point_type=value))
+    # Source wiring: retain every old request and add continuation-specific cases.
+    for parent in [0,1]:
+        vertices=ring([(-10,-20),(0,0),(10,20)],parent=parent)
+        for row in vertices:row['z']=0;row['blocker']=1
+        add(f'vertex-source-order-parent-{parent}',dict(op='vertices',vertices=vertices,action='update_list',start=1))
+    vertices=ring([(float('inf'),-float('inf'))],parent=0)
+    vertices[0]['z']=0
+    add('vertex-source-order-infinity-clamp',dict(op='vertices',vertices=vertices,action='update_list',start=0))
+    vertices=ring([(float('nan'),0)],parent=None)
+    vertices[0]['z']=7
+    add('vertex-source-cached-order-null-parent',dict(op='vertices',vertices=vertices,action='update_list',start=0))
     # Separate exact UB, liveness and malformed controls, each with a successful followup.
     refuse('direction-overflow',dict(op='direction',scalar='i32',a=[HI,0],b=[0,0],**{'from':[LO,0]},same=False))
     refuse('direction-dot-overflow',dict(op='direction',scalar='i32',a=[LO,LO],b=[LO,LO],**{'from':[0,0]},same=False))
@@ -105,7 +116,7 @@ def generate():
     vertices=ring([(0,0),(1,1),(2,2)]);vertices[0]['next']=1;vertices[1]['next']=2;vertices[2]['next']=1
     for action in ['area','z_sort']:refuse('vertex-loop-'+action,dict(op='vertices',vertices=copy.deepcopy(vertices),action=action,start=0),'nonterminating vertex traversal')
     vertices=ring([(0,0)],parent=None);vertices[0]['z']=0
-    refuse('vertex-update-null-parent',dict(op='vertices',vertices=vertices,action='update_list',start=0),rust_unported=dict(kind='unported',unit='libs.kimath.src.geometry.vertex_set.application.pure.p001',upstream='VERTEX::updateOrder'))
+    refuse('vertex-update-null-parent',dict(op='vertices',vertices=vertices,action='update_list',start=0))
     refuse('unknown-op',dict(op='bad'),'unknown operation')
     refuse('typed-extra',dict(op='typed',point=[0,0],types=0,other_point=[0,0],other_types=0,extra=0),'unexpected or missing field')
     refuse('invalid-hex-sign',dict(op='transform',translate=[0,0],rotate='+'+'0'*15,scales=[f(1),f(1)],set_translate=[0,0],set_rotate=f(0),set_scales=[f(1),f(1)],point=[0,0]),'expected binary64 hex')

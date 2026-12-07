@@ -14,8 +14,7 @@
 // PERFORMANCE OF THIS SOFTWARE.
 //! Header-owned vertex operations. IDs are stable request-owned pointer identity;
 //! every write is sequenced against the live arena, including self/neighbor aliases.
-//! Out-of-line `updateOrder` is an explicit host seam; production still defers to
-//! its actual source owner. No triangulation or Morton-code body is co-ported.
+//! Source bodies and request-owned parent state are in [`crate::vertex_set_source`].
 use crate::{box2::Box2I, fp};
 
 pub const UNIT: &str = "libs.kimath.include.geometry.application.pure.p002";
@@ -122,7 +121,9 @@ pub struct ReflexEntry {
 #[derive(Debug)]
 pub struct VertexSet {
     pub bbox: Box2I,
-    pub vertices: Vec<Vertex>,
+    /// Stable arena identities in the source deque's insertion order. The arena
+    /// owns both parents and vertices for their common request lifetime.
+    pub vertices: Vec<VertexId>,
     pub simplification_level: i64,
     pub reflex_index: Vec<ReflexEntry>,
     pub reflex_index_valid: bool,
@@ -145,14 +146,12 @@ impl VertexSet {
 pub trait VertexOrderHost {
     fn update_order(&mut self, id: VertexId, vertex: &mut Vertex) -> VertexResult<()>;
 }
-pub struct ProductionOrder;
-impl VertexOrderHost for ProductionOrder {
-    fn update_order(&mut self, _id: VertexId, _vertex: &mut Vertex) -> VertexResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.vertex_set.application.pure.p001): VERTEX::updateOrder
-        Err(VertexError::Unported {
-            upstream: "VERTEX::updateOrder",
-            unit: SOURCE_UNIT,
-        })
+pub struct ProductionOrder<'a> {
+    pub parents: &'a [VertexSet],
+}
+impl VertexOrderHost for ProductionOrder<'_> {
+    fn update_order(&mut self, _id: VertexId, vertex: &mut Vertex) -> VertexResult<()> {
+        vertex.update_order(self.parents)
     }
 }
 
@@ -166,7 +165,8 @@ struct SortKey {
 
 #[derive(Default, Debug)]
 pub struct VertexArena {
-    vertices: Vec<Vertex>,
+    pub(crate) vertices: Vec<Vertex>,
+    pub(crate) parents: Vec<VertexSet>,
 }
 impl VertexArena {
     pub fn new() -> Self {
@@ -340,12 +340,19 @@ impl VertexArena {
         Ok(fp::mul(area, 0.5))
     }
     pub fn update_list(&mut self, start: VertexId) -> VertexResult<()> {
-        self.update_list_with(start, &mut ProductionOrder)
+        self.update_list_dispatch(start, |arena, id| arena.update_order(id))
     }
     pub fn update_list_with(
         &mut self,
         start: VertexId,
         host: &mut dyn VertexOrderHost,
+    ) -> VertexResult<()> {
+        self.update_list_dispatch(start, |arena, id| host.update_order(id, arena.get_mut(id)?))
+    }
+    fn update_list_dispatch(
+        &mut self,
+        start: VertexId,
+        mut update: impl FnMut(&mut Self, VertexId) -> VertexResult<()>,
     ) -> VertexResult<()> {
         let mut p = Self::required(self.get(start)?.next)?;
         // A defined removal permanently detaches a node, so there are at most n.
@@ -370,10 +377,10 @@ impl VertexArena {
                     break;
                 }
             }
-            host.update_order(p, self.get_mut(p)?)?;
+            update(self, p)?;
             p = Self::required(self.get(p)?.next)?;
         }
-        host.update_order(start, self.get_mut(start)?)?;
+        update(self, start)?;
         self.z_sort(start)
     }
 }
@@ -422,15 +429,9 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn production_deferral_follows_duplicate_removal() -> VertexResult<()> {
+    fn production_parent_failure_follows_duplicate_removal() -> VertexResult<()> {
         let mut a = ring(&[(0.0, 0.0), (1.0, 1.0), (1.0, 1.0), (0.0, 2.0)])?;
-        assert_eq!(
-            a.update_list(VertexId(0)),
-            Err(VertexError::Unported {
-                upstream: "VERTEX::updateOrder",
-                unit: SOURCE_UNIT
-            })
-        );
+        assert_eq!(a.update_list(VertexId(0)), Err(VertexError::Undefined));
         assert_eq!(a.get(VertexId(1))?.next, None);
         assert_eq!(a.get(VertexId(0))?.next, Some(VertexId(2)));
         Ok(())

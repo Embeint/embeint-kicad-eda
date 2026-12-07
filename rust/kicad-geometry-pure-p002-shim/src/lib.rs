@@ -178,6 +178,18 @@ fn vertices(v: &Value) -> R<Value> {
         &["end", "other", "triangle", "level"],
     )?;
     let mut a = VertexArena::new();
+    // The native header fixture uses two genuine source parents with these
+    // bounding boxes. updateOrder now reaches that canonical source context.
+    for (level, origin, size) in [
+        (0, Vector2::new(-100, -100), Vector2::new(200_i64, 200)),
+        (1, Vector2::new(-10, -20), Vector2::new(20_i64, 40)),
+    ] {
+        let mut parent = VertexSet::new(level);
+        parent.set_bounding_box(
+            kicad_math::box2::Box2I::new(origin, size).map_err(|_| Error::from(DOMAIN))?,
+        );
+        a.add_parent(parent)?;
+    }
     for row in arr(&v["vertices"], 128)? {
         keys(
             row,
