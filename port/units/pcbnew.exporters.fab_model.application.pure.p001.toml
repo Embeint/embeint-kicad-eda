@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["pcbnew/exporters/fab_model/fab_component_row.h:1:44", "pcbnew/exporters/fab_model/fab_drill.cpp:1:46", "pcbnew/exporters/fab_model/fab_drill.h:1:27", "pcbnew/exporters/fab_model/fab_layer_index.h:1:52", "pcbnew/exporters/fab_model/fab_net_names.h:1:29", "pcbnew/exporters/fab_model/fab_pin.h:1:68", "pcbnew/exporters/fab_model/fab_sections.h:1:144", "pcbnew/exporters/fab_model/fab_test_points.h:1:46"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-fab-model-shim"
+rust_binary = "kicad-fab-model-shim"

@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "fab-model": {
+    "workflow": ".github/workflows/rust-fab-model-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

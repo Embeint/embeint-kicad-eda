@@ -42,6 +42,17 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(any(self.select(['README.md']).values()))
         self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
 
+    def test_fab_model_inputs_and_branch_admission(self):
+        self.assertNotIn('original_workflow', self.jobs['fab-model'])
+        for path in ('port/cases/pcbnew.exporters.fab_model.application.pure.p001.jsonl',
+                     'port/oracle/test_fab_model_inputs.py', 'port/oracle/test_fab_model_closure.py',
+                     'port/oracle/shims/fab_model.cpp', 'rust/kicad-export/src/fab_model.rs',
+                     'rust/kicad-fab-model-shim/src/lib.rs', '.github/workflows/rust-fab-model-check.yml'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['fab-model'])
+                self.assertFalse(self.select([path], branch='main')['fab-model'])
+        self.assertFalse(self.select(['port/oracle/shims/fab_model.cpp.backup'])['fab-model'])
+
     def test_common_policy_changes_and_manual_select_every_member(self):
         for path in p.COMMON:
             with self.subTest(path=path):

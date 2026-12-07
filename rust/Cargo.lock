@@ -927,6 +927,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-export"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+]
+
+[[package]]
+name = "kicad-fab-model-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-export",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-font"
 version = "0.1.0"
 dependencies = [

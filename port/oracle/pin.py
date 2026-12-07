@@ -64,5 +64,10 @@ SOURCE_PATHS = (
     "common/preview_items/arc_geom_manager.cpp", "common/preview_items/bezier_geom_manager.cpp",
     "common/preview_items/ellipse_geom_manager.cpp", "common/preview_items/polygon_geom_manager.cpp",
     "common/preview_items/simple_overlay_item.cpp",
+    "pcbnew/exporters/fab_model/fab_component_row.h", "pcbnew/exporters/fab_model/fab_drill.cpp",
+    "pcbnew/exporters/fab_model/fab_drill.h", "pcbnew/exporters/fab_model/fab_layer_index.h",
+    "pcbnew/exporters/fab_model/fab_net_names.h", "pcbnew/exporters/fab_model/fab_pin.h",
+    "pcbnew/exporters/fab_model/fab_sections.h", "pcbnew/exporters/fab_model/fab_test_points.h",
+    "common/jobs/job_export_pcb_fab.h", "common/jobs/job.h",
     "common/kiid.cpp", "common/plotters/pdf_unicode.cpp",
 )
