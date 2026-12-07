@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/widgets/report_severity.cpp:1:53"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_binary = "kicad-report-severity-shim"
+rust_package = "kicad-report-severity-shim"
