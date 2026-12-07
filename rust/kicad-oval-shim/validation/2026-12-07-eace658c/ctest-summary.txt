@@ -1,0 +1,90 @@
+      Start  1: oracle-preview-items-pure-source-audit
+ 1/42 Test  #1: oracle-preview-items-pure-source-audit ........   Passed    0.18 sec
+      Start  2: oracle-protocol
+ 2/42 Test  #2: oracle-protocol ...............................   Passed    0.14 sec
+      Start  3: oracle-build-guards
+ 3/42 Test  #3: oracle-build-guards ...........................   Passed    0.15 sec
+      Start  4: oracle-iec60664-build-guards
+ 4/42 Test  #4: oracle-iec60664-build-guards ..................   Passed    0.16 sec
+      Start  5: oracle-dispatch
+ 5/42 Test  #5: oracle-dispatch ...............................   Passed    0.02 sec
+      Start  6: oracle-tool-framework-instantiations
+ 6/42 Test  #6: oracle-tool-framework-instantiations ..........   Passed   65.85 sec
+      Start  7: oracle-tool-framework-child
+ 7/42 Test  #7: oracle-tool-framework-child ...................   Passed    0.05 sec
+      Start  8: oracle-md5-inputs
+ 8/42 Test  #8: oracle-md5-inputs .............................   Passed    0.06 sec
+      Start  9: oracle-iec60664-inputs
+ 9/42 Test  #9: oracle-iec60664-inputs ........................   Passed    0.10 sec
+      Start 10: oracle-resistor-inputs
+10/42 Test #10: oracle-resistor-inputs ........................   Passed    0.05 sec
+      Start 11: oracle-resistor-private-keys
+11/42 Test #11: oracle-resistor-private-keys ..................   Passed    0.11 sec
+      Start 12: oracle-properties-bootstrap
+12/42 Test #12: oracle-properties-bootstrap ...................   Passed    0.12 sec
+      Start 13: oracle-properties-baseline
+13/42 Test #13: oracle-properties-baseline ....................   Passed    1.07 sec
+      Start 14: oracle-vector-inputs
+14/42 Test #14: oracle-vector-inputs ..........................   Passed    0.08 sec
+      Start 15: oracle-math-util-inputs
+15/42 Test #15: oracle-math-util-inputs .......................   Passed    0.07 sec
+      Start 16: oracle-core-p001-inputs
+16/42 Test #16: oracle-core-p001-inputs .......................   Passed    0.13 sec
+      Start 17: oracle-core-include-p001-inputs
+17/42 Test #17: oracle-core-include-p001-inputs ...............   Passed    0.05 sec
+      Start 18: oracle-vector2wx-inputs
+18/42 Test #18: oracle-vector2wx-inputs .......................   Passed    0.05 sec
+      Start 19: oracle-kiplatform-policy-inputs
+19/42 Test #19: oracle-kiplatform-policy-inputs ...............   Passed    0.05 sec
+      Start 20: oracle-kiplatform-unix-p001-inputs
+20/42 Test #20: oracle-kiplatform-unix-p001-inputs ............   Passed    0.07 sec
+      Start 21: oracle-kiplatform-include-p001-inputs
+21/42 Test #21: oracle-kiplatform-include-p001-inputs .........   Passed    0.07 sec
+      Start 22: oracle-kiplatform-unix-ui-p001-inputs
+22/42 Test #22: oracle-kiplatform-unix-ui-p001-inputs .........   Passed    0.06 sec
+      Start 23: oracle-kiplatform-unix-ui-p001-unarmed
+23/42 Test #23: oracle-kiplatform-unix-ui-p001-unarmed ........   Passed    0.03 sec
+      Start 24: oracle-kiplatform-unix-ui-p001-forwarding
+24/42 Test #24: oracle-kiplatform-unix-ui-p001-forwarding .....   Passed    0.20 sec
+      Start 25: oracle-kiplatform-os-common-ui-p001-inputs
+25/42 Test #25: oracle-kiplatform-os-common-ui-p001-inputs ....   Passed    0.12 sec
+      Start 26: oracle-kiplatform-printing-p001-inputs
+26/42 Test #26: oracle-kiplatform-printing-p001-inputs ........   Passed    0.05 sec
+      Start 27: oracle-kiplatform-policy-header-p001-inputs
+27/42 Test #27: oracle-kiplatform-policy-header-p001-inputs ...   Passed    0.05 sec
+      Start 28: oracle-wx-stl-compat-inputs
+28/42 Test #28: oracle-wx-stl-compat-inputs ...................   Passed    0.37 sec
+      Start 29: oracle-kiplatform-wxgtk-p001-inputs
+29/42 Test #29: oracle-kiplatform-wxgtk-p001-inputs ...........   Passed    0.06 sec
+      Start 30: oracle-kinng-inputs
+30/42 Test #30: oracle-kinng-inputs ...........................   Passed    0.08 sec
+      Start 31: oracle-kinng-setcallback-copy
+31/42 Test #31: oracle-kinng-setcallback-copy .................   Passed    0.00 sec
+      Start 32: oracle-kinng-destructor-order
+32/42 Test #32: oracle-kinng-destructor-order .................   Passed    0.00 sec
+      Start 33: oracle-properties-source-audit
+33/42 Test #33: oracle-properties-source-audit ................   Passed    0.07 sec
+      Start 34: oracle-common-io-liveness
+34/42 Test #34: oracle-common-io-liveness .....................   Passed    0.82 sec
+      Start 35: oracle-shape-basic-inputs
+35/42 Test #35: oracle-shape-basic-inputs .....................   Passed    0.06 sec
+      Start 36: oracle-convex-hull-closure
+36/42 Test #36: oracle-convex-hull-closure ....................   Passed    0.33 sec
+      Start 37: oracle-geometry-pure-p002-inputs
+37/42 Test #37: oracle-geometry-pure-p002-inputs ..............   Passed    0.05 sec
+      Start 38: oracle-geometry-pure-p002-closure
+38/42 Test #38: oracle-geometry-pure-p002-closure .............   Passed    0.34 sec
+      Start 39: oracle-pdf-unicode-inputs
+39/42 Test #39: oracle-pdf-unicode-inputs .....................   Passed    0.06 sec
+      Start 40: oracle-pdf-unicode-closure
+40/42 Test #40: oracle-pdf-unicode-closure ....................   Passed    0.33 sec
+      Start 41: oracle-oval-inputs
+41/42 Test #41: oracle-oval-inputs ............................   Passed    0.06 sec
+      Start 42: oracle-oval-closure
+42/42 Test #42: oracle-oval-closure ...........................   Passed    0.33 sec
+
+100% tests passed, 0 tests failed out of 42
+
+Total Test time (real) =  72.16 sec
+Oracle: /home/karlvonrichter/oval-p001-correction-20261207/oracle-build/kicad-oracle
+Provenance: /home/karlvonrichter/oval-p001-correction-20261207/oracle-build/oracle-provenance.json

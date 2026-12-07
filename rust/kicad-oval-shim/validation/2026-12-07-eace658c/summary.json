@@ -1,0 +1,198 @@
+{
+  "head": "eace658c2250ca048af865dfb5290ca32604c4f7",
+  "tree": "8229ea521c54afcffa501d9c46516369b63a9abe",
+  "reference_count": 1296,
+  "verified_overlay_files": 305,
+  "compilation_entries": 378,
+  "runtime_libraries": 146,
+  "archive_sha256": "752a703460785c14fd34c22ab3c8c17fff78a59b0ffee863d7cddee4bf156c70",
+  "public": {
+    "total": 5013,
+    "exact": 4998,
+    "deferred": 15,
+    "failed": 0,
+    "unprocessed": 0
+  },
+  "controls": {
+    "total": 98,
+    "refusals": 45,
+    "defined_neighbor_successes": 4,
+    "immediate_successful_followups": 49
+  },
+  "full_stream": {
+    "total": 5111,
+    "exact_cpp_rust": 5096,
+    "deferred": 15,
+    "windows_linux_wasm_equal": 5111
+  },
+  "independent": {
+    "rows": 19551,
+    "counts": {
+      "exact": 18524,
+      "deferred": 1027
+    },
+    "failures": []
+  },
+  "previous_mismatches_resolved": 244,
+  "ctests": {
+    "passed": 42,
+    "total": 42,
+    "seconds": 72.16
+  },
+  "runtime": {
+    "gcc": "15.2.0",
+    "glibc": "2.43",
+    "wx": "3.2.9",
+    "qualification": "diagnostic"
+  },
+  "target_qualification": "pending",
+  "separate_review": "pending",
+  "portable_code_unchanged": true,
+  "public_corpus_unchanged": true,
+  "all_original_5089_request_rows_retained_in_order": true,
+  "canonical_comparison": {
+    "unit": "libs.kimath.src.geometry.oval.application.ui.p001",
+    "status": "partial",
+    "action": "compare",
+    "mode": "partial",
+    "cases": 5013,
+    "compared": 4998,
+    "deferred": 15,
+    "failures": 0,
+    "unprocessed": 0,
+    "golden_checked": false,
+    "golden": {
+      "status": "not_requested"
+    },
+    "run_faults": [],
+    "extra_replies": [],
+    "cases_sha256": "5d3c2e591aaf00091e287a159149df3970a65fb6a905e36edbfec4c19ca4d3b5",
+    "oracle_output_sha256": "41a620cfdd149eaf288470779728b43d30ea7e5348dec7cae6f543da971f6da0",
+    "rust_output_sha256": "1deb26d1fefb3afc5104ed716584a419927ef67d121318a04b5fbd118e3dd9f7",
+    "oracle_sha256": "4d40a3835f00d6234016613380e9b11e208d48b5a057c456f994a3e669d7fbe8",
+    "rust_sha256": "1be2bd030a079ba2b63a02c786c0d782c443581ae81f2a52213224a1f0860207",
+    "deferred_cases": [
+      {
+        "case": "chain-0-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-0-1001\",\"result\":{\"arcs\":[{\"end\":[19,-523],\"mid\":[-481,-23],\"start\":[19,477],\"width\":0},{\"end\":[1019,477],\"mid\":[1519,-23],\"start\":[1019,-523],\"width\":0}],\"cached_bbox\":{\"pos\":[-462,-523],\"size\":[1962,1000]},\"closed\":true,\"points\":[[19,477],[-180,458],[-462,176],[-462,-222],[-180,-504],[19,-523],[1019,-523],[1218,-504],[1500,-222],[1500,176],[1218,458],[1019,477]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-0-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-1-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-1-1001\",\"result\":{\"arcs\":[{\"end\":[519,-23],\"mid\":[19,-523],\"start\":[-481,-23],\"width\":0},{\"end\":[-481,977],\"mid\":[19,1477],\"start\":[519,977],\"width\":0}],\"cached_bbox\":{\"pos\":[-481,-504],\"size\":[1000,1962]},\"closed\":true,\"points\":[[-481,-23],[-462,-222],[-180,-504],[218,-504],[500,-222],[519,-23],[519,977],[500,1176],[218,1458],[-180,1458],[-462,1176],[-481,977]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-1-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-2-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-2-1001\",\"result\":{\"arcs\":[{\"end\":[19,477],\"mid\":[519,-23],\"start\":[19,-523],\"width\":0},{\"end\":[-981,-523],\"mid\":[-1481,-23],\"start\":[-981,477],\"width\":0}],\"cached_bbox\":{\"pos\":[-1462,-523],\"size\":[1962,1000]},\"closed\":true,\"points\":[[19,-523],[218,-504],[500,-222],[500,176],[218,458],[19,477],[-981,477],[-1180,458],[-1462,176],[-1462,-222],[-1180,-504],[-981,-523]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-2-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-3-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-3-1001\",\"result\":{\"arcs\":[{\"end\":[-481,-23],\"mid\":[19,477],\"start\":[519,-23],\"width\":0},{\"end\":[519,-1023],\"mid\":[19,-1523],\"start\":[-481,-1023],\"width\":0}],\"cached_bbox\":{\"pos\":[-481,-1504],\"size\":[1000,1962]},\"closed\":true,\"points\":[[519,-23],[500,176],[218,458],[-180,458],[-462,176],[-481,-23],[-481,-1023],[-462,-1222],[-180,-1504],[218,-1504],[500,-1222],[519,-1023]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-3-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-4-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-4-1001\",\"result\":{\"arcs\":[{\"end\":[373,-377],\"mid\":[-335,-377],\"start\":[-335,331],\"width\":0},{\"end\":[665,1331],\"mid\":[1373,1331],\"start\":[1373,623],\"width\":0}],\"cached_bbox\":{\"pos\":[-462,-504],\"size\":[1962,1962]},\"closed\":true,\"points\":[[-335,331],[-462,176],[-462,-222],[-180,-504],[218,-504],[373,-377],[1373,623],[1500,778],[1500,1176],[1218,1458],[820,1458],[665,1331]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-4-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-5-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-5-1001\",\"result\":{\"arcs\":[{\"end\":[373,331],\"mid\":[373,-377],\"start\":[-335,-377],\"width\":0},{\"end\":[-1335,623],\"mid\":[-1335,1331],\"start\":[-627,1331],\"width\":0}],\"cached_bbox\":{\"pos\":[-1462,-504],\"size\":[1962,1962]},\"closed\":true,\"points\":[[-335,-377],[-180,-504],[218,-504],[500,-222],[500,176],[373,331],[-627,1331],[-782,1458],[-1180,1458],[-1462,1176],[-1462,778],[-1335,623]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-5-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-6-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-6-1001\",\"result\":{\"arcs\":[{\"end\":[-335,331],\"mid\":[373,331],\"start\":[373,-377],\"width\":0},{\"end\":[-627,-1377],\"mid\":[-1335,-1377],\"start\":[-1335,-669],\"width\":0}],\"cached_bbox\":{\"pos\":[-1462,-1504],\"size\":[1962,1962]},\"closed\":true,\"points\":[[373,-377],[500,-222],[500,176],[218,458],[-180,458],[-335,331],[-1335,-669],[-1462,-824],[-1462,-1222],[-1180,-1504],[-782,-1504],[-627,-1377]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-6-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-7-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-7-1001\",\"result\":{\"arcs\":[{\"end\":[-335,-377],\"mid\":[-335,331],\"start\":[373,331],\"width\":0},{\"end\":[1373,-669],\"mid\":[1373,-1377],\"start\":[665,-1377],\"width\":0}],\"cached_bbox\":{\"pos\":[-462,-1504],\"size\":[1962,1962]},\"closed\":true,\"points\":[[373,331],[218,458],[-180,458],[-462,176],[-462,-222],[-335,-377],[665,-1377],[820,-1504],[1218,-1504],[1500,-1222],[1500,-824],[1373,-669]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-7-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-8-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-8-1001\",\"result\":{\"arcs\":[{\"end\":[104,-516],\"mid\":[-474,-108],\"start\":[-66,470],\"width\":0},{\"end\":[931,643],\"mid\":[1509,235],\"start\":[1101,-343],\"width\":0}],\"cached_bbox\":{\"pos\":[-489,-531],\"size\":[2013,1189]},\"closed\":true,\"points\":[[-66,470],[-259,417],[-489,92],[-421,-301],[-96,-531],[104,-516],[1101,-343],[1294,-290],[1524,35],[1456,428],[1131,658],[931,643]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-8-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-9-1001",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-9-1001\",\"result\":{\"arcs\":[{\"end\":[464,205],\"mid\":[247,-468],\"start\":[-426,-251],\"width\":0},{\"end\":[-445,-214],\"mid\":[-228,459],\"start\":[445,242],\"width\":0}],\"cached_bbox\":{\"pos\":[-519,-549],\"size\":[1064,1082]},\"closed\":true,\"points\":[[-426,-251],[-323,-425],[62,-549],[421,-365],[545,20],[464,205],[445,242],[337,411],[-42,533],[-397,351],[-519,-28],[-445,-214]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-9-1001\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-seeded-3",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-seeded-3\",\"result\":{\"arcs\":[{\"end\":[-656,-7520],\"mid\":[-1301,-7229],\"start\":[-1010,-6584],\"width\":0},{\"end\":[9110,-2762],\"mid\":[9755,-3053],\"start\":[9464,-3698],\"width\":0}],\"cached_bbox\":{\"pos\":[-1354,-7573],\"size\":[11162,4864]},\"closed\":true,\"points\":[[-1010,-6584],[-1190,-6672],[-1354,-7036],[-1213,-7409],[-849,-7573],[-656,-7520],[9464,-3698],[9644,-3610],[9808,-3246],[9667,-2873],[9303,-2709],[9110,-2762]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-seeded-3\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-seeded-4",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-seeded-4\",\"result\":{\"arcs\":[{\"end\":[-5216,-4427],\"mid\":[-4510,-4467],\"start\":[-4550,-5173],\"width\":0},{\"end\":[-6161,-6608],\"mid\":[-6867,-6568],\"start\":[-6827,-5862],\"width\":0}],\"cached_bbox\":{\"pos\":[-6985,-6726],\"size\":[2593,2417]},\"closed\":true,\"points\":[[-4550,-5173],[-4414,-5026],[-4392,-4628],[-4657,-4331],[-5055,-4309],[-5216,-4427],[-6827,-5862],[-6963,-6009],[-6985,-6407],[-6720,-6704],[-6322,-6726],[-6161,-6608]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-seeded-4\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-seeded-17",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-seeded-17\",\"result\":{\"arcs\":[{\"end\":[6045,9010],\"mid\":[6598,8569],\"start\":[6157,8016],\"width\":0},{\"end\":[-3591,6912],\"mid\":[-4144,7353],\"start\":[-3703,7906],\"width\":0}],\"cached_bbox\":{\"pos\":[-4147,6909],\"size\":[10748,2104]},\"closed\":true,\"points\":[[6157,8016],[6353,8057],[6601,8369],[6557,8765],[6245,9013],[6045,9010],[-3703,7906],[-3899,7865],[-4147,7553],[-4103,7157],[-3791,6909],[-3591,6912]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-seeded-17\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-seeded-84",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-seeded-84\",\"result\":{\"arcs\":[{\"end\":[-8838,-9001],\"mid\":[-9545,-9014],\"start\":[-9558,-8307],\"width\":0},{\"end\":[2773,4474],\"mid\":[3480,4487],\"start\":[3493,3780],\"width\":0}],\"cached_bbox\":{\"pos\":[-9682,-9138],\"size\":[13306,13756]},\"closed\":true,\"points\":[[-9558,-8307],[-9682,-8464],[-9675,-8862],[-9388,-9138],[-8990,-9131],[-8838,-9001],[3493,3780],[3624,3934],[3617,4338],[3326,4618],[2922,4611],[2773,4474]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-seeded-84\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      },
+      {
+        "case": "chain-seeded-94",
+        "outcome": "deferred",
+        "upstream": "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
+        "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+        "oracle": "{\"case\":\"chain-seeded-94\",\"result\":{\"arcs\":[{\"end\":[1789,3142],\"mid\":[2482,3001],\"start\":[2341,2308],\"width\":0},{\"end\":[-4473,-2211],\"mid\":[-5166,-2070],\"start\":[-5025,-1377],\"width\":0}],\"cached_bbox\":{\"pos\":[-5260,-2305],\"size\":[7836,5541]},\"closed\":true,\"points\":[[2341,2308],[2497,2434],[2576,2824],[2356,3157],[1966,3236],[1789,3142],[-5025,-1377],[-5181,-1503],[-5260,-1893],[-5040,-2226],[-4650,-2305],[-4473,-2211]],\"shapes\":[[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1],[1,-1]],\"width\":0},\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\"}",
+        "rust": "{\"unit\":\"libs.kimath.src.geometry.oval.application.ui.p001\",\"case\":\"chain-seeded-94\",\"error\":{\"kind\":\"unported\",\"unit\":\"libs.kimath.src.geometry.geometry_utils.application.ui.p001\",\"upstream\":\"GetArcToSegmentCount(int, int, const EDA_ANGLE&)\"}}"
+      }
+    ],
+    "full_report_sha256": "b36524535877ff6c4a902f1a201e630bacf875efc6c22e4b59bbd75035f26b49"
+  }
+}

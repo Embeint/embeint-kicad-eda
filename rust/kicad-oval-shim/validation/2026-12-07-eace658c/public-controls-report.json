@@ -1,0 +1,8 @@
+{
+  "rows": 5111,
+  "counts": {
+    "exact": 5096,
+    "deferred": 15
+  },
+  "failures": []
+}
