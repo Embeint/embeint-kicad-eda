@@ -9,7 +9,7 @@ const CONTROLS: &str =
 
 #[test]
 fn public_cases_succeed_or_defer_to_the_actual_owner() {
-    let (mut ok, mut assertions, mut polygonization) = (0, 0, 0);
+    let (mut ok, mut assertions) = (0, 0);
     for line in CORPUS.lines() {
         let reply = dispatch(line);
         if reply.get("result").is_some() {
@@ -21,13 +21,6 @@ fn public_cases_succeed_or_defer_to_the_actual_owner() {
                     assert_eq!(reply["error"]["unit"], UNIT);
                     assertions += 1;
                 }
-                Some("GetArcToSegmentCount(int, int, const EDA_ANGLE&)") => {
-                    assert_eq!(
-                        reply["error"]["unit"],
-                        "libs.kimath.src.geometry.geometry_utils.application.ui.p001"
-                    );
-                    polygonization += 1;
-                }
                 _ => assert_eq!(
                     reply["error"]["upstream"], "known callee",
                     "unexpected deferral: {reply}"
@@ -35,7 +28,8 @@ fn public_cases_succeed_or_defer_to_the_actual_owner() {
             }
         }
     }
-    assert_eq!((ok, assertions, polygonization), (3240, 407, 46));
+    // The 46 former arc-helper deferrals now match genuine native continuation.
+    assert_eq!((ok, assertions), (3286, 407));
 }
 
 #[test]

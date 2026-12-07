@@ -29,7 +29,7 @@ fn the_degenerate_segment_constructor_records_its_assertion() {
 }
 
 #[test]
-fn undefined_and_unported_replies() {
+fn undefined_and_wired_polyline_replies() {
     let reply = dispatch(&request(json!({
         "arc": {"ctor": "three_point", "start": [0, 0], "mid": [5, 5], "end": [10, 0], "width": 0},
         "calls": [{"call": "move", "vector": [2147483647, 0]}]
@@ -40,5 +40,9 @@ fn undefined_and_unported_replies() {
                 "end": [-1000000, 0], "width": 0},
         "calls": [{"call": "convert_to_polyline"}]
     })));
-    assert_eq!(reply["error"]["kind"], json!("unported"));
+    let points = reply["result"]["replies"][0]["points"].as_array();
+    assert!(points.is_some_and(|p| p.len() > 2));
+    assert_eq!(points.and_then(|p| p.first()), Some(&json!([1000000, 0])));
+    assert_eq!(points.and_then(|p| p.last()), Some(&json!([-1000000, 0])));
+    assert_eq!(reply["result"]["replies"][0]["closed"], json!(false));
 }

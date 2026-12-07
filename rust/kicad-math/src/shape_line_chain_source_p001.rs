@@ -19,8 +19,8 @@
 //! (`IsSharedPt`, `IsArcStart`, `Area`, `PointOnEdge`, ...), `SEG`, `SHAPE_ARC`
 //! (`ConstructFromStartEndCenter`, `Collide`, `ConvertToPolyline`, `Rotate`, `Mirror`, `Reverse`,
 //! `GetLength`), `RotatePoint`, `rescale`, `KiROUND`, `BOX2I` and `BOX2I_MINMAX`. Their own typed
-//! deferrals propagate (`ConvertToPolyline` defers at `GetArcToSegmentCount` once an arc needs more
-//! than one segment; a `KiROUND` overflow log defers at the production `kimathLogOverflow`).
+//! deferrals propagate. `ConvertToPolyline` reaches the canonical geometry_utils.cpp
+//! approximation helpers; a `KiROUND` overflow log defers at the production wx host.
 //!
 //! The wx assertion handler a failed `wxCHECK` / `wxASSERT` calls is a host effect: each body has
 //! a `*_with` variant taking a [`SlcHost`], whose [`SlcHost::on_assert`] receives the arguments of
