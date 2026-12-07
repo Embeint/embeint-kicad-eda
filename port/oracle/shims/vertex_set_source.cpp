@@ -136,7 +136,14 @@ BOX2I bbox( const JSON& v )
         throw std::invalid_argument( "expected box" );
     BOX2I b;
     b.SetOrigin( { integer( v[0] ), integer( v[1] ) } );
-    b.SetSize( VECTOR2L( integer( v[2] ), integer( v[3] ) ) );
+    const auto size = []( const JSON& value ) -> int64_t
+    {
+        if( !value.is_number_integer()
+            || ( value.is_number_unsigned() && value.get<uint64_t>() > INT64_MAX ) )
+            throw std::invalid_argument( "box size out of range" );
+        return value.get<int64_t>();
+    };
+    b.SetSize( VECTOR2L( size( v[2] ), size( v[3] ) ) );
     return b;
 }
 JSON boxState( const BOX2I& b )

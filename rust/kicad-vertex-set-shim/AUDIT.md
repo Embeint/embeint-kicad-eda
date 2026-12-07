@@ -4,7 +4,7 @@ Unit `libs.kimath.src.geometry.vertex_set.application.pure.p001` owns all 14 def
 
 | Upstream operation | Implemented branches and observable checks | Remaining boundary |
 | --- | --- | --- |
-| `SetBoundingBox`, `zOrder` | Raw signed extents; ordered clamp; reached NaN-to-uint refusal; Morton masks; cached order skips parent access | None in owned bodies; target compiler/runtime gate pending |
+| `SetBoundingBox`, `zOrder` | Full signed 64-bit extents and default-invalid box state; ordered clamp; reached NaN-to-uint refusal; Morton masks; cached order skips parent access | None in owned bodies; target compiler/runtime gate pending |
 | `createList` | Both winding orders, strict squared-distance simplification, optional existing tail, duplicate removal including detached singleton; owned deque identities and all links | Plain-point line-chain member fixture; does not qualify unrelated arc construction |
 | `insertVertex` | Null tail self-links; non-null live link writes and parent/user identity; persistent allocation order | Allocation failure is a typed resource error |
 | `area` | Exact subtraction/multiplication order and returned binary64 bits; multiple quiet/signalling NaNs, infinities, tiny/huge values | Native disassembly and full exact replay required |
