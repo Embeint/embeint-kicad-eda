@@ -95,7 +95,7 @@ jobs:
           out="$RUNNER_TEMP/include-pure-p005-native"
           # The probe compiles the renamed copies of NOTIFICATIONS_MANAGER, PATHS and PROJECT_PCB:
           # it must define their recording members and no genuine symbol of those classes.
-          probe=$(find "$out/oracle-build" -name 'include_pure_p005_probe.cpp.o' -path '*kicad-oracle.dir*')
+          probe=$(find -H "$out/oracle-build" -name 'include_pure_p005_probe.cpp.o' -path '*kicad-oracle.dir*')
           nm -C --defined-only "$probe" > "$out/probe-symbols.txt"
           grep -F 'INCLUDE_PURE_P005_PATHS::GetStockDataPath(' "$out/probe-symbols.txt" > /dev/null
           if grep -E '(^|[^_A-Z0-9])(NOTIFICATIONS_MANAGER|PATHS|PROJECT_PCB)::' "$out/probe-symbols.txt"; then

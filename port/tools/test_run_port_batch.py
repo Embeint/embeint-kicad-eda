@@ -3,6 +3,8 @@
 """Coverage and execution invariants for the combined port run."""
 import json
 import os
+import re
+import shlex
 from pathlib import Path
 import tempfile
 import unittest
@@ -58,6 +60,55 @@ class BatchTest(unittest.TestCase):
                      'cargo test --locked --new-behavior -p kicad-math',
                      'cargo test --locked -p kicad-math && python check.py'):
             self.assertFalse(batch.default_cargo_check(line))
+
+    @unittest.skipUnless(os.name == 'posix', 'The batch executes on Linux')
+    def test_native_symbol_discovery_follows_only_the_attached_build_root(self):
+        names=('rust-include-pure-p005-live.yml','rust-kiplatform-include-live.yml',
+               'rust-kiplatform-os-common-ui-live.yml','rust-kiplatform-policy-header-live.yml',
+               'rust-kiplatform-printing-live.yml','rust-kiplatform-unix-ui-live.yml')
+        for name in names:
+            text=(batch.ROOT/'.github/workflows'/name).read_text()
+            command=re.search(r'(?:probe|archive)=\$\((find [^\n]+)\)',text)[1]
+            filename=re.search(r"-name '([^']+)'",command)[1]
+            with self.subTest(workflow=name), tempfile.TemporaryDirectory() as temp:
+                root=Path(temp)
+                native=root/'native'
+                target=native/('CMakeFiles/kicad-oracle.dir/reference' if filename.endswith('.o') else '')/filename
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b'probe')
+                decoy=root/'outside/CMakeFiles/kicad-oracle.dir/reference'/filename
+                decoy.parent.mkdir(parents=True)
+                decoy.write_bytes(b'not part of the build')
+                (native/'nested-link').symlink_to(root/'outside',target_is_directory=True)
+                attached=root/'attached'
+                attached.mkdir()
+                (attached/'oracle-build').symlink_to(native,target_is_directory=True)
+                env=dict(os.environ,out=str(attached))
+                result=batch.subprocess.run(['bash','-e','-o','pipefail','-c',command],env=env,capture_output=True,text=True,check=True)
+                self.assertEqual([Path(p).resolve() for p in result.stdout.splitlines()],[target])
+                # The exact old command reproduces the empty discovery which
+                # made nm refuse the step; nested symlinks must stay unvisited.
+                old=batch.subprocess.run(['bash','-c',command.replace('find -H ','find ',1)],env=env,capture_output=True,text=True,check=True)
+                self.assertEqual(old.stdout,'')
+
+    @unittest.skipUnless(os.name == 'posix', 'The batch executes on Linux')
+    def test_runtime_version_recording_drains_output_and_keeps_producer_failures(self):
+        for name in ('rust-clipper2-include-p002-live.yml','rust-clipper2-p002-live.yml'):
+            text=(batch.ROOT/'.github/workflows'/name).read_text()
+            for tool in ('gcc','ldd'):
+                line=next(l.strip() for l in text.splitlines() if l.strip().startswith(tool+' --version |'))
+                pipeline=line.split('|',1)[1].strip()
+                producer='python3 -c '+shlex.quote("import os,signal; signal.signal(signal.SIGPIPE,signal.SIG_DFL); os.write(1,b'version line\\n'); [os.write(1,b'x'*65536) for _ in range(128)]")
+                run=lambda command:batch.subprocess.run(['bash','-e','-o','pipefail','-c',command],capture_output=True)
+                with self.subTest(workflow=name,tool=tool):
+                    good=run(producer+' | '+pipeline)
+                    self.assertEqual(good.returncode,0)
+                    self.assertEqual(good.stdout,b'version line\n')
+                    # Force an early close rather than depend on head's
+                    # buffering/timing on the host's coreutils version.
+                    early=run(producer+" | sed -n '1p;1q'")
+                    self.assertNotEqual(early.returncode,0)
+                    self.assertEqual(run("{ printf 'version line\\n'; exit 7; } | "+pipeline).returncode,7)
 
     def test_native_reuse_preserves_commands_surrounding_the_build(self):
         command = 'python3 check_before.py\npython3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/stage"\nbash port/oracle/build.sh "$RUNNER_TEMP/stage" "$PWD/port/oracle" "$RUNNER_TEMP/work"\npython3 check_after.py\n'

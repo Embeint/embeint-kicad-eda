@@ -94,7 +94,7 @@ jobs:
           oracle="$out/oracle-build/kicad-oracle"
           # The probe compiles the pinned policy.h in a renamed namespace: it must define its
           # recording GetPolicyEnumUInt there and no genuine KIPLATFORM symbol.
-          probe=$(find "$out/oracle-build" -name 'kiplatform_policy_header_probe.cpp.o' -path '*kicad-oracle.dir*')
+          probe=$(find -H "$out/oracle-build" -name 'kiplatform_policy_header_probe.cpp.o' -path '*kicad-oracle.dir*')
           nm -C --defined-only "$probe" > "$out/probe-symbols.txt"
           grep -F 'KIPLATFORM_POLICY_HEADER_P001_PROBE::POLICY::GetPolicyEnumUInt(' "$out/probe-symbols.txt" > /dev/null
           if grep -E '(^|[^_A-Z])KIPLATFORM::' "$out/probe-symbols.txt"; then

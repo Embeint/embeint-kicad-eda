@@ -109,8 +109,8 @@ jobs:
           {
             echo "head: $(git rev-parse HEAD)"
             echo "runner: $(uname -srm)"
-            gcc --version | head -1
-            ldd --version | head -1
+            gcc --version | sed -n '1p'
+            ldd --version | sed -n '1p'
             dpkg-query -W -f='${Package} ${Version}\n' libwxgtk3.2-dev libstdc++-13-dev 2>/dev/null || true
             rustc --version
             node --version

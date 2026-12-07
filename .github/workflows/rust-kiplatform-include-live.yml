@@ -104,7 +104,7 @@ jobs:
           oracle="$out/oracle-build/kicad-oracle"
           # The probe compiles the pinned io.h, secrets.h and ui.h in a renamed namespace: it
           # must define its recording bodies there and no genuine KIPLATFORM symbol.
-          probe=$(find "$out/oracle-build" -name 'kiplatform_include_probe.cpp.o' -path '*kicad-oracle.dir*')
+          probe=$(find -H "$out/oracle-build" -name 'kiplatform_include_probe.cpp.o' -path '*kicad-oracle.dir*')
           nm -C --defined-only "$probe" > "$out/probe-symbols.txt"
           grep -F 'KIPLATFORM_INCLUDE_P001_PROBE::IO::AtomicRename(' "$out/probe-symbols.txt" > /dev/null
           grep -F 'KIPLATFORM_INCLUDE_P001_PROBE::IO::MAPPED_FILE::MAPPED_FILE(' "$out/probe-symbols.txt" > /dev/null
