@@ -118,6 +118,9 @@ fn user(v: Option<&Value>) -> R<Option<u64>> {
     }
 }
 fn bbox(v: &Value) -> R<Box2I> {
+    if v.is_null() {
+        return Ok(Box2I::default());
+    }
     let rows = arr(v, 4)?;
     if rows.len() != 4 {
         return Err("expected box".into());
@@ -299,7 +302,13 @@ fn run(v: &Value) -> R<Value> {
             "same" => {
                 keys(s, &["op", "a", "b"], &["parent"])?;
                 p(&a)?;
-                answer = json!(a.same_point(id(&s["a"])?, id(&s["b"])?)?);
+                let (x, y) = (id(&s["a"])?, id(&s["b"])?);
+                // Non-null fixture tokens must name an actual native object,
+                // even when the member's null short circuit avoids its fields.
+                for id in [x, y].into_iter().flatten() {
+                    a.get(id)?;
+                }
+                answer = json!(a.same_point(x, y)?);
             }
             "next" | "prev" => {
                 keys(s, &["op", "v"], &["parent"])?;
