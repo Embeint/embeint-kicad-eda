@@ -1,0 +1,11 @@
+{
+  "reviewed_parent": "91e20cade1d805f4938b8d3eb01f56901ba01bc7",
+  "corrected_checkpoint": "625a7b083ca7fe14d0945815ecb0a3765595c2e4",
+  "changed_paths": [
+    ".github/workflows/rust-shared-oracle-live.yml",
+    "port/oracle/CMakeLists.txt",
+    "port/oracle/shims/vertex_set_source.cpp",
+    "port/oracle/test_vertex_set_sort_domain.py"
+  ],
+  "portable_and_corpus_unchanged": true
+}
