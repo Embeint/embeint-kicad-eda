@@ -24,6 +24,7 @@ on:
       - rust/kicad-font/**
       - rust/kicad-gal-pure-shim/**
       - rust/kicad-gal/**
+      - rust/kicad-geometry-pure-p002-shim/**
       - rust/kicad-geometry-pure-shim/**
       - rust/kicad-geometry-shim/**
       - rust/kicad-grid-geometry-shim/**
@@ -119,6 +120,7 @@ on:
       - port/oracle/fixtures/geometry-controls.jsonl
       - port/oracle/fixtures/geometry-priority-controls.jsonl
       - port/oracle/fixtures/geometry-pure-p001-controls.jsonl
+      - port/oracle/fixtures/geometry-pure-p002-controls.jsonl
       - port/oracle/fixtures/grid-geometry-controls.jsonl
       - port/oracle/fixtures/half-line-source-controls.jsonl
       - port/oracle/fixtures/include-api-controls.jsonl
@@ -216,6 +218,7 @@ on:
       - port/oracle/shims/example_rescale.cpp
       - port/oracle/shims/gal_pure_p001.cpp
       - port/oracle/shims/geometry_headers.cpp
+      - port/oracle/shims/geometry_pure_p002.cpp
       - port/oracle/shims/grid_geometry_p001.cpp
       - port/oracle/shims/half_line_source_p001.cpp
       - port/oracle/shims/iec60664.cpp
@@ -295,6 +298,8 @@ on:
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
       - port/oracle/test_convex_hull_closure.py
+      - port/oracle/test_geometry_pure_p002_closure.py
+      - port/oracle/test_geometry_pure_p002_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
@@ -367,6 +372,10 @@ on:
       - port/goldens/libs.kimath.include.geometry.application.pure.p001.jsonl
       - port/goldens/evidence/libs.kimath.include.geometry.application.pure.p001*
       - port/units/libs.kimath.include.geometry.application.pure.p001.toml
+      - port/cases/libs.kimath.include.geometry.application.pure.p002.jsonl
+      - port/goldens/libs.kimath.include.geometry.application.pure.p002.jsonl
+      - port/goldens/evidence/libs.kimath.include.geometry.application.pure.p002*
+      - port/units/libs.kimath.include.geometry.application.pure.p002.toml
       - port/cases/libs.kimath.include.geometry.application.ui.p001.jsonl
       - port/goldens/libs.kimath.include.geometry.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.include.geometry.application.ui.p001*
@@ -488,6 +497,7 @@ on:
       - .github/workflows/rust-gal-pure-check.yml
       - .github/workflows/rust-geometry-check.yml
       - .github/workflows/rust-geometry-pure-check.yml
+      - .github/workflows/rust-geometry-pure-p002-check.yml
       - .github/workflows/rust-grid-geometry-check.yml
       - .github/workflows/rust-half-line-source-check.yml
       - .github/workflows/rust-io-base-check.yml
@@ -859,6 +869,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['convex-hull']
     uses: ./.github/workflows/rust-convex-hull-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  geometry-pure-p002:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
+    uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

@@ -221,6 +221,16 @@ impl ShapeFileIo {
         Ok(())
     }
 
+    /// Header-owned reference overload; its only action is delegation to the pointer body.
+    pub fn write_reference(
+        &mut self,
+        host: &mut dyn CStdio,
+        shape: &dyn Shape,
+        name: &[u8],
+    ) -> ShapeResult<()> {
+        self.write(host, Some(shape), name)
+    }
+
     /// `m_file`, for harnesses that report the object's state.
     pub const fn file(&self) -> Option<CFile> {
         self.file

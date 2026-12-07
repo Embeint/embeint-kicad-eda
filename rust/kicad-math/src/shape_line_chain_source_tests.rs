@@ -137,7 +137,7 @@ fn transform_to_polygon_dispatches_to_the_chain_override() {
             SHAPE_POLY_SET_P001_UNIT
         ));
         assert!(deferred_to(
-            ShapeLineChainBase::transform_to_polygon(&c, &mut buffer, 5, ErrorLoc::ErrorInside),
+            Shape::transform_to_polygon(&c, &mut buffer, 5, ErrorLoc::ErrorInside),
             SHAPE_POLY_SET_P001_UNIT
         ));
         assert!(deferred_to(
@@ -147,6 +147,11 @@ fn transform_to_polygon_dispatches_to_the_chain_override() {
         let base: &dyn ShapeLineChainBase = &c;
         assert_eq!(
             transform_generic(base, &mut buffer),
+            c.transform_to_polygon_impl(&mut buffer, 1, ErrorLoc::ErrorOutside)
+        );
+        let shape: &dyn Shape = &c;
+        assert_eq!(
+            shape.transform_to_polygon(&mut buffer, 1, ErrorLoc::ErrorOutside),
             c.transform_to_polygon_impl(&mut buffer, 1, ErrorLoc::ErrorOutside)
         );
         assert_eq!(buffer.outline_count(), 0);
@@ -164,6 +169,8 @@ fn transform_to_polygon_of_a_tri_is_the_empty_base_body() -> ShapeResult<()> {
     transform_generic(&tri, &mut buffer)?;
     let base: &dyn ShapeLineChainBase = &tri;
     transform_generic(base, &mut buffer)?;
+    let shape: &dyn Shape = &tri;
+    shape.transform_to_polygon(&mut buffer, i32::MIN, ErrorLoc::ErrorInside)?;
     assert_eq!(buffer.outline_count(), 0);
     Ok(())
 }

@@ -6,6 +6,7 @@ namespace oracle
 void RegisterConvexHullSource( REGISTRY& aRegistry );
 void RegisterPdfUnicode( REGISTRY& aRegistry );
 void RegisterPreviewItemsPureP001( REGISTRY& aRegistry );
+void RegisterGeometryPureP002( REGISTRY& aRegistry );
 void RegisterUtilBox( REGISTRY& aRegistry );
 void RegisterGeometryHeaders( REGISTRY& aRegistry );
 void RegisterExample( REGISTRY& aRegistry );
@@ -232,6 +233,7 @@ REGISTRY MakeRegistry()
     RegisterPdfUnicode( registry );
     RegisterPreviewItemsPureP001( registry );
     RegisterConvexHullSource( registry );
+    RegisterGeometryPureP002( registry );
     return registry;
 }
 #endif
