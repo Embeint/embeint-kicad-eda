@@ -1474,6 +1474,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-pdf-unicode-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-plotters",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-plotters"
 version = "0.1.0"
 dependencies = [

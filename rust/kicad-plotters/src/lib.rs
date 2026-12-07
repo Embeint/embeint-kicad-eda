@@ -57,6 +57,7 @@ pub mod deferred;
 pub mod dxf;
 pub mod gerber;
 pub mod page_info;
+pub mod pdf_unicode;
 pub mod plotter;
 pub mod png;
 
