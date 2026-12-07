@@ -452,6 +452,17 @@ void guardEar( VERTEX* b, bool matching, size_t max )
         }
     }
 }
+std::vector<VERTEX*> walk( VERTEX* start, size_t n )
+{
+    std::vector<VERTEX*> rows{ required( start ) };
+    for( VERTEX* p = start->next; p && p != start; p = p->next )
+    {
+        if( rows.size() >= n )
+            throw std::invalid_argument( "nonterminating vertex traversal" );
+        rows.push_back( p );
+    }
+    return rows;
+}
 bool vertexLess( const VERTEX* a, const VERTEX* b )
 {
     if( a->z != b->z )
