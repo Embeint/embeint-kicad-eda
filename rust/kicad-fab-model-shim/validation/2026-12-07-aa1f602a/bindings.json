@@ -1,0 +1,48 @@
+{
+  "compiled_head": "aa1f602ab38e7de45899ae4dd6330d695e3c3442",
+  "compiled_tree": "31a91b1c0ba074a396feb1d96c3d66326483c989",
+  "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "pinned_raw_files": 1306,
+  "overlay_raw_files": 305,
+  "compilation_entries": 380,
+  "runtime_ldd_dependencies": 146,
+  "complete_lazy_module_trace": false,
+  "overlay_clean": true,
+  "source_manifest_sha256": "48704c2edea251754d014e17107c967ae4d6b144bf52d80a9715edd127427468",
+  "reference_archive_sha256": "86459227c613f408c54272808e4e24b5592135d2696319b6a98110d87a25d5ce",
+  "native_elf_sha256": "2d1e3f7b3e29bfa15ce53dc5ca47f4f0dd98cc603ac91bc029f927c450cd7010",
+  "windows_linux_rust_replies_sha256": "6969131bf597022fbea3db9b5025b3c8c4bf0fc4256ce6e9ff4519958b5644ee",
+  "native_artifacts_sha256": "43b66d5da74eea2d31c06e9415e6049ac14219c9982610948d8d6cca63d148eb",
+  "local_runtime": {
+    "gcc": "15.2.0",
+    "glibc": "2.43",
+    "wx": "3.2.9"
+  },
+  "target_qualified": false,
+  "ctests_passed": 42,
+  "public_exact": 1643,
+  "public_deferred": 0,
+  "public_failed": 0,
+  "public_unprocessed": 0,
+  "controls": 71,
+  "successful_followups": 71,
+  "all_replies": 1785,
+  "coverage": {
+    "public_programs": 1643,
+    "all_rows": 1785,
+    "constructor_exceptions": 32,
+    "operation_exceptions": 775,
+    "successful_backdrill_calls": 18273,
+    "successful_sets": 4149,
+    "successful_contains": 6727,
+    "constructor_kinds": {
+      "default": 1015,
+      "bits": 526,
+      "list": 102
+    },
+    "backdrill_non_sentinel_results": 6439,
+    "contains_true": 2836,
+    "contains_false": 3891
+  },
+  "linux_bash_exit": 0
+}
