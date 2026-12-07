@@ -1,0 +1,22 @@
+{
+  "unit": "pcbnew.exporters.fab_model.application.pure.p001",
+  "status": "green",
+  "action": "compare",
+  "mode": "strict",
+  "cases": 1643,
+  "compared": 1643,
+  "deferred": 0,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "cases_sha256": "c13d59ca47ffc9e2de838f1b1c218476db2ddff6c8d9e9292d6cd0187abfb679",
+  "oracle_output_sha256": "6c8b975394a46692ad3939d64fd0517a6409f4591ec997cabfd7cab2c79f689c",
+  "rust_output_sha256": "7fa081bbd935617a95c8cad6bd9c6171c0c5113d8c6ba9c2442125850494a98f",
+  "oracle_sha256": "2d1e3f7b3e29bfa15ce53dc5ca47f4f0dd98cc603ac91bc029f927c450cd7010",
+  "rust_sha256": "f85a54902a8ca1053480ee3fc3dacbe08748672def209c3114e9ffa2afa9f6a7"
+}
