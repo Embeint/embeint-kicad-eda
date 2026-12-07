@@ -19,6 +19,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import yaml
@@ -172,7 +173,7 @@ def plan(root):
     return entries
 
 
-def collect_artifacts(root, output, entries):
+def collect_artifacts(root, output, entries, runner_temp=None):
     """Preserve original upload selections once, deduplicating identical bytes."""
     destination = output / 'artifacts'
     blobs = destination / 'blobs'
@@ -185,7 +186,7 @@ def collect_artifacts(root, output, entries):
         selected = {}
         missing = []
         for pattern in entry['artifact_paths']:
-            pattern = pattern.strip().replace('${{ runner.temp }}', os.environ['RUNNER_TEMP'])
+            pattern = pattern.strip().replace('${{ runner.temp }}', str(runner_temp or os.environ['RUNNER_TEMP']))
             if '${{' in pattern or pattern.startswith('!'):
                 raise ValueError(f'Unsupported artifact selection: {pattern}')
             path = Path(os.path.expanduser(pattern))
@@ -209,7 +210,8 @@ def collect_artifacts(root, output, entries):
                 if not blob.exists():
                     shutil.copyfile(file, blob)
                 selected[str(file)] = digest
-        selections.append({'workflow': entry['workflow'], 'files': selected, 'missing': missing})
+        selections.append({'workflow': entry['workflow'], 'runner_temp':str(runner_temp),
+                           'files': selected, 'missing': missing})
     manifest.write_text(json.dumps(selections, indent=2)+'\n')
 
 
@@ -243,23 +245,36 @@ def execute(root, output, entries):
     results = []
     failed_jobs = set()
     deadlines = {}
+    temporary = Path(os.environ.get('RUNNER_TEMP', str(output / 'temp')))
+    temporary.mkdir(parents=True, exist_ok=True)
+    session = Path(tempfile.mkdtemp(prefix='port-batch-', dir=temporary))
+    baseline = session / 'baseline'
+    baseline.mkdir(parents=True, exist_ok=True)
     for entry in entries:
+        identity = (entry['workflow'], entry['job'])
+        job_temp = session / 'jobs' / (Path(identity[0]).stem+'-'+identity[1])
+        job_temp.mkdir(parents=True, exist_ok=True)
         # Different historical jobs sometimes reuse the same temporary path.
         # Snapshot their upload selections while they still belong to this job,
         # before the next job can overwrite those bytes.
         if 'artifact_paths' in entry:
-            collect_artifacts(root, output, [entry])
+            collect_artifacts(root, output, [entry], job_temp)
         if 'run' not in entry:
             continue
-        identity = (entry['workflow'], entry['job'])
         if identity in failed_jobs:
             results.append({'workflow': identity[0], 'step': entry['name'], 'status': 'blocked-by-earlier-failure'})
             continue
         stem = Path(identity[0]).stem+'-'+str(entry['index'])
         script = output / (stem+'.sh')
-        script.write_text('set -euo pipefail\n'+entry['run'], encoding='utf-8')
+        # Only the accepted-base isolation fixture is shared between jobs. All
+        # report paths retain their original spelling within a fresh job root,
+        # including when a job fails before it can produce any output.
+        command = entry['run'].replace('$RUNNER_TEMP/base-', '$BATCH_BASE_TEMP/base-')
+        script.write_text('set -euo pipefail\n'+command, encoding='utf-8')
         env = dict(os.environ)
         env.update(entry['env'])
+        env['RUNNER_TEMP'] = str(job_temp)
+        env['BATCH_BASE_TEMP'] = str(baseline)
         if identity not in deadlines:
             deadlines[identity] = time.monotonic() + entry.get('timeout_seconds', 360*60)
         remaining = max(1, int(deadlines[identity] - time.monotonic()))
