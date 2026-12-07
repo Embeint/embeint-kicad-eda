@@ -6,6 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from geometry_utils_outcode import extract as outcode_fragment
+from geometry_utils_collision_guard import extract as collision_fragment
 
 from audit import (audit, COMMON_GAL_PGM_DEFERRED, COMMON_GAL_REFERENCE_SOURCES,
                    FONT_REFERENCE_SOURCES, INCLUDE_UI_P010_UNREACHABLE,
@@ -86,6 +88,25 @@ class CalculatorReferenceGuards(unittest.TestCase):
         for target in ('kicad-oracle', 'oracle-dispatch-test'):
             compiled.append((target, overlay / 'shims/common_io_p001.cpp'))
         compiled.append(('oracle-common-io-liveness', overlay / 'test_common_io_liveness.cpp'))
+        geometry_sources = ('libs/kimath/src/geometry/geometry_utils.cpp',
+                            'libs/kimath/src/geometry/shape_collisions.cpp')
+        compiled += [('kimath', source / path) for path in geometry_sources]
+        compiled.append(('geometry-utils-source-adapter', overlay / 'shims/geometry_utils_source.cpp'))
+        # Synthetic audit fixtures only, never compiled or behavioral evidence.
+        # They satisfy the source-interval contract of the integrated guard so
+        # these tests continue to isolate IEC60664 omissions/substitutions.
+        fragments = (
+            ('geometry-utils-outcode.inc', geometry_sources[0], outcode_fragment,
+             b'inline int clipOutCode( const BOX2I*, int, int ) { return 0; }\n\nbool ClipLine('),
+            ('geometry-utils-collision-guard.inc', geometry_sources[1], collision_fragment,
+             b'static inline bool Collide( const SHAPE_LINE_CHAIN_BASE& aA, const SHAPE_LINE_CHAIN_BASE& aB,\n'
+             + b'a_seg.Collide( b_seg, aClearance );\n' * 6
+             + b'static inline bool Collide( const SHAPE_RECT& aA, const SHAPE_LINE_CHAIN_BASE& aB,'))
+        for generated, path, extract, raw in fragments:
+            native = source / path
+            native.parent.mkdir(parents=True, exist_ok=True)
+            native.write_bytes(raw)
+            (build / generated).write_bytes(extract(raw))
         if reference:
             compiled.append(("iec60664-reference",
                              overlay / "iec60664.cpp" if substitute else source / relative))
@@ -111,7 +132,8 @@ class CalculatorReferenceGuards(unittest.TestCase):
                   + PROPERTIES_REFERENCE_SOURCES + PAGE_INFO_REFERENCE_SOURCES
                   + COMMON_GAL_REFERENCE_SOURCES + SERIALIZABLE_REFERENCE_SOURCES
                   + LIBRARY_MANAGER_REFERENCE_SOURCES
-                  + EDA_ITEM_REFERENCE_SOURCES + IO_IDF_REFERENCE_SOURCES + common_sources)
+                  + EDA_ITEM_REFERENCE_SOURCES + IO_IDF_REFERENCE_SOURCES + common_sources
+                  + geometry_sources)
         manifest = {"files": {path: "test-hash" for path in pinned},
                     "overlay_revision": "test-revision", "overlay_dirty_at_export": False}
         link = ("g++ -fno-fast-math -ffp-contract=off shims/kimath_src_shape_line_chain_p001.cpp.o "
@@ -120,6 +142,8 @@ class CalculatorReferenceGuards(unittest.TestCase):
             link += " libiec60664-reference.a"
         link += " CMakeFiles/kicad-oracle.dir/shims/common_io_p001.cpp.o CMakeFiles/kicad-oracle.dir/shims/kimath_include_geometry_p006.cpp.o CMakeFiles/kicad-oracle.dir/shims/preview_items_pure_p001.cpp.o " + " ".join(OTHER_ARCHIVES)
         link += ' ' + ' '.join('-Wl,--wrap=' + symbol for symbol in COMMON_IO_WRAPPED_SYMBOLS)
+        link += (' libpreview-items-pure-reference.a libconvex-hull-adapter.a'
+                 ' libgeometry-pure-p002-adapter.a libgeometry-utils-source-adapter.a libkimath.a')
 
         bootstrap = ("g++ -fno-fast-math -ffp-contract=off -o oracle-properties-bootstrap "
                      " libproperties-reference.a libkimath.a")
@@ -165,7 +189,7 @@ class CalculatorReferenceGuards(unittest.TestCase):
             build = self.run_audit(Path(directory))
             record = json.loads((build / "oracle-provenance.json").read_text(encoding="utf-8"))
             self.assertEqual(len(record["compile_commands"]),
-                             27 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
+                             30 + len(FONT_REFERENCE_SOURCES) + len(KIPLATFORM_UNIX_UI_SOURCES)
                              + len(IO_BASE_REFERENCE_SOURCES) + len(PROPERTIES_REFERENCE_SOURCES)
                              + len(PAGE_INFO_REFERENCE_SOURCES) + 1
                              + len(COMMON_GAL_REFERENCE_SOURCES)

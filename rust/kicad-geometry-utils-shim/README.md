@@ -38,17 +38,21 @@ Fixture construction is not constructor or arc qualification. Simple constructor
 compound AddShape/flattening and the owned rotated-box temporaries call accepted
 real bodies. Rust constructors retain explicit clone allocation backends.
 
-`generate_cases.py` currently produces 8,141 public requests, 127 separate
+`generate_cases.py` currently produces 8,142 public requests, 131 separate
 arithmetic/liveness/protocol controls, and nine retained long-clipping diagnostics.
 The generator's exploration limit classifies no reference outcome: every candidate
 exceeding it is retained in the diagnostic stream. These take up to roughly 57
 seconds each on the initial Windows Rust release run and include both successful
-results and reached overflows. Native classification remains pending.
+results and reached overflows. The complete C++/Rust stream agrees, including two defined long-clip results and seven refusals (one proven repeated-state cycle).
 `compare_controls.py` executes every retained request and an immediate successful
 continuation after each control/long diagnostic. Raw stdout/stderr, identities,
 counts and dependency owners are retained. The exact Rust-native stream is replayed
 through import-free wasm; C++ versus Rust comparisons remain separate from
 native/wasm equivalence and distinguish deferrals from failures.
 
-Existing arc callers still need wiring and fresh replay after native qualification
-of the two numeric helpers. No caller improvement is claimed by this checkpoint.
+The two numeric helpers are wired into the canonical arc implementation. Ten
+unchanged public caller corpora have fresh diagnostic native comparisons: 35,171
+requests, 32,916 exact, 2,255 precise remaining dependency deferrals, zero failures.
+All 3,430 arc requests now match. The line-chain p001 corpus gains 46 successful
+continuations (3,286 exact / 407 wx-host deferrals); the basic-shape header corpus
+gains two (2,001 exact / 127 remaining deferrals). All 5,835 caller controls and their immediate successful continuations pass; 41,383 caller rows replay exactly in import-free wasm. Final native checkpoint validation, own-unit wasm, final-head target qualification and independent review remain pending.

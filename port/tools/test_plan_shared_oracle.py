@@ -81,6 +81,19 @@ class SelectionTest(unittest.TestCase):
                 self.assertFalse(any(self.select([near_match]).values()))
                 self.assertFalse(any(t.matches(pattern, near_match) for pattern in patterns))
 
+    def test_geometry_utils_generated_fragments_and_long_diagnostics_select_consumer(self):
+        central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/oracle/geometry_utils_outcode.py',
+                     'port/oracle/geometry_utils_collision_guard.py',
+                     'port/oracle/fixtures/geometry-utils-long-clip-diagnostics.jsonl',
+                     'port/oracle/test_geometry_utils_source.py'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['geometry-utils'])
+                self.assertFalse(self.select([path], branch='main')['geometry-utils'])
+                self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+                self.assertFalse(self.select([path + '.bak'])['geometry-utils'])
+
     def test_renamed_workflow_and_common_harness_select_required_checks(self):
         for name, entry in self.jobs.items():
             self.assertTrue(self.select([entry['workflow']])[name])

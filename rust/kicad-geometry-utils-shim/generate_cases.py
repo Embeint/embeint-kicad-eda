@@ -206,6 +206,12 @@ def generate():
         (dict(op='correction_scope',steps=[dict(op='construct',id=64)]),'invalid scope id'),
         (dict(op='hit_shape',hitter=dict(points=[[0,0]]*4097,closed=False),shape=dict(kind='null'),contained=False),'input budget exceeded'),
     ]): refuse(f'protocol-{i}',data,message)
+    # Reached callee arithmetic, before any unavailable collision overload.
+    refuse('circle-nearest-overflow',dict(op='hit_shape',hitter=dict(points=[[LO,0],[HI,0]],closed=False),shape=dict(kind='circle',center=[0,0],radius=1),contained=False))
+    refuse('segment-half-width-overflow',dict(op='hit_shape',hitter=dict(points=[[0,0],[1,1]],closed=False),shape=dict(kind='segment',a=[0,0],b=[1,0],width=HI),contained=False))
+    for a in [30.,90.]:
+        refuse(f'rotated-origin-overflow-{bits(a)}',dict(op='hit_rotated_box',hitter=dict(points=[],closed=False),box=box(LO,0,1,1),angle=bits(a),center=[1,0],contained=False))
+    add('zero-rotation-unused-far-size',dict(op='hit_rotated_box',hitter=dict(points=[],closed=False),box=box(1,0,(1<<63)-1,10),angle=bits(0.),center=[LO,0],contained=False))
     return public, controls, diagnostics
 
 

@@ -50,15 +50,35 @@ fn degenerate_segments_call_the_assertion_host() -> ShapeResult<()> {
 }
 
 #[test]
-fn convert_to_polyline_defers_past_one_segment() -> ShapeResult<()> {
+fn convert_to_polyline_reaches_the_accepted_approximation_helpers() -> ShapeResult<()> {
     let arc = ShapeArc::from_three_points(v(1000000, 0), v(0, 1000000), v(-1000000, 0), 0)?;
+    let mut actual = 0;
+    let chain = arc.convert_to_polyline(5000, Some(&mut actual))?;
+    // Genuine native geometry-utils caller replay: 18 vertices, effective error 4839.
     assert_eq!(
-        arc.convert_to_polyline(5000, None).err(),
-        Some(ShapeError::Unported {
-            upstream: "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
-            unit: GEOMETRY_UTILS_UNIT
-        })
+        chain.cpoints(),
+        &[
+            v(1000000, 0),
+            v(997593, 98254),
+            v(959256, 290987),
+            v(884055, 472537),
+            v(774881, 635928),
+            v(635928, 774881),
+            v(472537, 884055),
+            v(290987, 959256),
+            v(98254, 997593),
+            v(-98254, 997593),
+            v(-290987, 959256),
+            v(-472537, 884055),
+            v(-635928, 774881),
+            v(-774881, 635928),
+            v(-884055, 472537),
+            v(-959256, 290987),
+            v(-997593, 98254),
+            v(-1000000, 0)
+        ]
     );
+    assert_eq!(actual, 4839);
     let tiny = ShapeArc::from_three_points(v(2, 0), v(0, 2), v(-2, 0), 0)?;
     let mut err = 0;
     let chain = tiny.convert_to_polyline(5000, Some(&mut err))?;
@@ -70,7 +90,7 @@ fn convert_to_polyline_defers_past_one_segment() -> ShapeResult<()> {
 #[test]
 fn convert_to_polyline_converts_the_radius_before_the_count() -> ShapeResult<()> {
     // External radius about 2191775812.25: the implicit double -> int argument of
-    // GetArcToSegmentCount is undefined, and is evaluated before the (deferred) call.
+    // GetArcToSegmentCount is undefined, and is evaluated before the call.
     let wide = ShapeArc::from_three_points(
         v(1_500_000_000, 0),
         v(0, 1_500_000_000),
@@ -88,13 +108,12 @@ fn convert_to_polyline_converts_the_radius_before_the_count() -> ShapeResult<()>
         v(-500_000_000, 0),
         2_058_899_316,
     )?;
-    assert_eq!(
-        inside.convert_to_polyline(1_000_000, None).err(),
-        Some(ShapeError::Unported {
-            upstream: "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
-            unit: GEOMETRY_UTILS_UNIT
-        })
-    );
+    let mut actual = 0;
+    let chain = inside.convert_to_polyline(1_000_000, Some(&mut actual))?;
+    assert_eq!(chain.point_count(), 69);
+    assert_eq!(chain.cpoints().first(), Some(&v(1_500_000_000, 0)));
+    assert_eq!(chain.cpoints().last(), Some(&v(-500_000_000, 0)));
+    assert_eq!(actual, 999_295);
     Ok(())
 }
 

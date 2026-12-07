@@ -109,9 +109,7 @@ impl Clone for DisableArcRadiusCorrection<'_> {
         Self { state: self.state }
     }
     /// Empty-class copy assignment has no destructor or flag side effects.
-    fn clone_from(&mut self, source: &Self) {
-        self.state = source.state;
-    }
+    fn clone_from(&mut self, _source: &Self) {}
 }
 impl<'a> DisableArcRadiusCorrection<'a> {
     pub fn new(state: &'a ArcRadiusCorrectionState) -> Self {
@@ -531,6 +529,21 @@ mod tests {
     }
 
     #[test]
+    fn empty_class_assignment_keeps_the_destination_request_host() {
+        let left = ArcRadiusCorrectionState::new();
+        let right = ArcRadiusCorrectionState::new();
+        let mut destination = left.disable();
+        let source = right.disable();
+        destination.clone_from(&source);
+        // Request ownership is host metadata, not a field of the C++ empty
+        // class. Its default assignment cannot retarget a destructor effect.
+        drop(destination);
+        assert_eq!(left.get_circle_to_poly_correction(17), 17);
+        assert_eq!(right.get_circle_to_poly_correction(17), 0);
+        drop(source);
+    }
+
+    #[test]
     fn clipping_writes_aliases_in_source_assignment_order() -> Result<(), ClipLineError> {
         let clip_box =
             Box2I::new(Vector2::new(0, 0), Vector2::new(10, 10)).map_err(ShapeError::from)?;
@@ -559,6 +572,26 @@ mod tests {
         frame.write(0, 7)?;
         assert_eq!(frame.clip_box().x(), 7);
         assert!(!frame.clip_box().is_valid());
+        Ok(())
+    }
+
+    #[test]
+    fn empty_closed_selection_still_dispatches_compound_containment() -> ShapeResult<()> {
+        let mut compound = ShapeCompound::new();
+        let closed = ShapeLineChain::from_members(
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            true,
+            0,
+            Box2I::default(),
+        );
+        // The source tests IsClosed, without a three-point condition. All-of
+        // on an empty compound is true; the empty outline cannot intersect it.
+        assert!(shape_hit_test(&closed, &compound, true)?);
+        assert!(!shape_hit_test(&ShapeLineChain::new(), &compound, true)?);
+        compound.add_shape(None)?;
+        assert!(!shape_hit_test(&closed, &compound, true)?);
         Ok(())
     }
 }

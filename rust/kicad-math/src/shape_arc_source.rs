@@ -15,12 +15,12 @@
 //! `SEG` (seg.h / seg.cpp), `CIRCLE` (circle.cpp), `SHAPE_CIRCLE::Collide` (shape_circle.h),
 //! `BOX2`, `VECTOR2`, `EDA_ANGLE`, `KiROUND` and the glibc 2.39 `sin` through the forward-only
 //! [`crate::reference_libm`] facade.
+//! `ConvertToPolyline` calls the canonical geometry_utils.cpp approximation helpers
+//! after its source-ordered radius-to-int conversion.
 //! A `KiROUND` overflow keeps the math util unit's `kimathLogOverflow` deferral.
 //!
 //! Calls into units that are not ported return [`ShapeError::Unported`] naming their owner:
-//! `GetArcToSegmentCount` and `CircleToEndSegmentDeltaRadius` (geometry_utils.cpp, in
-//! `ConvertToPolyline` once the arc is not approximated by one segment; the radius argument is
-//! converted to `int` first), `SHAPE::NearestPoints` (shape_nearest_points.cpp, called on the
+//! `SHAPE::NearestPoints` (shape_nearest_points.cpp, called on the
 //! rectangle's outline in `NearestPoints( const SHAPE_RECT& )`) and `TransformArcToPolygon`
 //! (convert_basic_shapes_to_polygon.cpp, the whole body of `TransformToPolygon`, which takes no
 //! `SHAPE_POLY_SET` argument because that type has no Rust port yet).
@@ -245,26 +245,16 @@ fn adjust_towards(a: &mut Vector2I, b: Vector2I, length: i32) -> ShapeResult<()>
 
 /// `GetArcToSegmentCount( int aRadius, int aErrorMax, const EDA_ANGLE& aArcAngle )`
 /// (geometry_utils.cpp). The caller converts its `double` radius to `int` before the call.
-fn get_arc_to_segment_count(
-    _radius: i32,
-    _error_max: i32,
-    _arc_angle: EdaAngle,
-) -> ShapeResult<i32> {
-    // UNPORTED(libs.kimath.src.geometry.geometry_utils.application.ui.p001): GetArcToSegmentCount
-    unported(
-        "GetArcToSegmentCount(int, int, const EDA_ANGLE&)",
-        GEOMETRY_UTILS_UNIT,
-    )
+fn get_arc_to_segment_count(radius: i32, error_max: i32, arc_angle: EdaAngle) -> ShapeResult<i32> {
+    crate::geometry_utils_source::get_arc_to_segment_count(radius, error_max, arc_angle)
 }
 
 /// `CircleToEndSegmentDeltaRadius( int aInnerCircleRadius, int aSegCount )`
 /// (geometry_utils.cpp). The caller converts its `double` radius to `int` before the call.
-fn circle_to_end_segment_delta_radius(_radius: i32, _seg_count: i32) -> ShapeResult<f64> {
-    // UNPORTED(libs.kimath.src.geometry.geometry_utils.application.ui.p001): CircleToEndSegmentDeltaRadius
-    unported(
-        "CircleToEndSegmentDeltaRadius(int, int)",
-        GEOMETRY_UTILS_UNIT,
-    )
+fn circle_to_end_segment_delta_radius(radius: i32, seg_count: i32) -> ShapeResult<f64> {
+    Ok(f64::from(
+        crate::geometry_utils_source::circle_to_end_segment_delta_radius(radius, seg_count)?,
+    ))
 }
 
 /// Arguments of `SHAPE_ARC::Collide`'s out-parameters, reborrowed per candidate.
