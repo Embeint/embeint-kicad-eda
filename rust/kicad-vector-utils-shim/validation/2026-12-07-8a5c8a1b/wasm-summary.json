@@ -1,0 +1,9 @@
+{
+  "rows": 7358,
+  "imports": 0,
+  "exit": 0,
+  "node": "22.22.1",
+  "v8": "12.4.254.21-node.35",
+  "wasm_sha256": "2c1150b1d308c3170fdb78bc152e554234cb486a5d4d2b8e47284ecf982f160b",
+  "reference_sha256": "a11e81f69d995ccb9f6efe8856777a60f1e48f44462c843b0e7f0dfdebb8bd0d"
+}

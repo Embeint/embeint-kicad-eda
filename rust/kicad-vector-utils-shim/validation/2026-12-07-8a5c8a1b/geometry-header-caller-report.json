@@ -1,0 +1,12 @@
+{
+  "rows": 1583,
+  "exact": 1397,
+  "deferred": 186,
+  "failures": 0,
+  "rust_kinds": {
+    "result": 1397,
+    "unported": 186
+  },
+  "rust_reply_sha256": "b8145a61e4decd4f7d98dbc254e6d98a94758ad9f87ba37c2d9ce6bcfe50b0ec",
+  "cpp_reply_sha256": "8a248fa731637c1b2092725f65d2d80dcc9f5fed04d6012bc92a88b21f22960b"
+}

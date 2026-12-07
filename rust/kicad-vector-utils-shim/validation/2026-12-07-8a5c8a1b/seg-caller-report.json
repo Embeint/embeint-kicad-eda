@@ -1,0 +1,11 @@
+{
+  "rows": 9503,
+  "exact": 9503,
+  "deferred": 0,
+  "failures": 0,
+  "rust_kinds": {
+    "result": 9503
+  },
+  "rust_reply_sha256": "1fa5ba71eb4931a4c8c58b527d100943c058127aff4922f53560df16be14f96a",
+  "cpp_reply_sha256": "26d9630b7e138ab6158dca3342d0ff093139f2ee149fd84957fc51cb3b77fa82"
+}
