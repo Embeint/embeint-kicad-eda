@@ -1562,6 +1562,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-report-severity-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-io",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-resistors"
 version = "0.1.0"
 dependencies = [

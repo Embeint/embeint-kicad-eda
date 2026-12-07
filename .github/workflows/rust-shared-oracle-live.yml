@@ -49,6 +49,7 @@ on:
       - rust/kicad-properties-p001-shim/**
       - rust/kicad-properties-shim/**
       - rust/kicad-properties/**
+      - rust/kicad-report-severity-shim/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**
@@ -134,6 +135,7 @@ on:
       - port/oracle/fixtures/properties-p002-bootstrap.jsonl
       - port/oracle/fixtures/properties-p002-controls.jsonl
       - port/oracle/fixtures/properties-source-p002-controls.jsonl
+      - port/oracle/fixtures/report-severity-controls.jsonl
       - port/oracle/fixtures/seg-controls.jsonl
       - port/oracle/fixtures/sexpr-controls.jsonl
       - port/oracle/fixtures/shape-arc-controls.jsonl
@@ -277,6 +279,7 @@ on:
       - port/oracle/shims/properties_p001.cpp
       - port/oracle/shims/properties_p002.cpp
       - port/oracle/shims/properties_source_p002.cpp
+      - port/oracle/shims/report_severity.cpp
       - port/oracle/shims/resistors.cpp
       - port/oracle/shims/rtree_node.cpp
       - port/oracle/shims/shape_arc_guard.h
@@ -308,6 +311,8 @@ on:
       - port/oracle/test_properties_baseline.py
       - port/oracle/test_properties_bootstrap.py
       - port/oracle/test_properties_source_audit.py
+      - port/oracle/test_report_severity_closure.py
+      - port/oracle/test_report_severity_inputs.py
       - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
@@ -328,6 +333,10 @@ on:
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
       - port/units/common.properties.application.ui.p002.toml
+      - port/cases/common.widgets.application.thin.replacement.p001.jsonl
+      - port/goldens/common.widgets.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.widgets.application.thin.replacement.p001*
+      - port/units/common.widgets.application.thin.replacement.p001.toml
       - port/cases/include.api.application.pure.p001.jsonl
       - port/goldens/include.api.application.pure.p001.jsonl
       - port/goldens/evidence/include.api.application.pure.p001*
@@ -506,6 +515,7 @@ on:
       - .github/workflows/rust-preview-items-check.yml
       - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-properties-source-check.yml
+      - .github/workflows/rust-report-severity-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
       - .github/workflows/rust-shape-arc-check.yml
@@ -877,6 +887,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  report-severity:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['report-severity']
+    uses: ./.github/workflows/rust-report-severity-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

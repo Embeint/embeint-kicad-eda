@@ -66,6 +66,20 @@ class SelectionTest(unittest.TestCase):
                 self.assertFalse(self.select([path], branch='main')['common-io'])
                 self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
 
+    def test_report_severity_own_inputs_select_formatter_and_rust_only(self):
+        central=(ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns=[path for path,_ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/oracle/shims/report_severity.cpp',
+                     'port/oracle/test_report_severity_inputs.py',
+                     'port/oracle/test_report_severity_closure.py',
+                     'port/cases/common.widgets.application.thin.replacement.p001.jsonl',
+                     'rust/kicad-io/src/report_severity.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['report-severity'])
+                self.assertFalse(any(self.select([path],branch='main').values()))
+                self.assertTrue(any(t.matches(pattern,path) for pattern in patterns))
+        self.assertFalse(self.select(['port/oracle/shims/report_severity.cpp.bak'])['report-severity'])
+
     def test_tool_fixture_header_only_changes_run_live_consumer(self):
         central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
         patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]
