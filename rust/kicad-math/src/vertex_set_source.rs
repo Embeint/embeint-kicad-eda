@@ -214,6 +214,11 @@ impl VertexArena {
         Ok(tail)
     }
     pub fn split_vertex(&mut self, a: VertexId, b: Option<VertexId>) -> VertexResult<VertexId> {
+        // A non-null input identity must exist before this call allocates a2.
+        // Otherwise a fabricated future ID could accidentally resolve to a2.
+        if let Some(b) = b {
+            self.get(b)?;
+        }
         let v = self.get(a)?;
         let parent = v.parent.ok_or(VertexError::Undefined)?;
         let index = v.index();
@@ -588,6 +593,12 @@ mod tests {
         );
         assert_eq!(a.parent_set(0)?.vertices, vec![VertexId(1)]);
         assert_eq!(a.get(VertexId(1))?.next, Some(VertexId(1)));
+        let before = a.vertices().len();
+        assert_eq!(
+            a.split_vertex(VertexId(0), Some(VertexId(before))),
+            Err(VertexError::Undefined)
+        );
+        assert_eq!(a.vertices().len(), before);
         Ok(())
     }
     #[test]
