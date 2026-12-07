@@ -1,0 +1,30 @@
+{
+  "compiled_head": "2cc7a34d6eddbd88401f05181f04ce459883f991",
+  "compiled_tree": "a2bbbf7e8a9de66a52224782e161be27c7866ba2",
+  "pinned_raw_files": 1300,
+  "overlay_raw_files": 305,
+  "compilation_entries": 381,
+  "runtime_libraries": 146,
+  "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "overlay_clean": true,
+  "source_manifest_sha256": "d20f8a8d3de97013e9306686958f9bd972459312197cff01c09cbe8c002d5d37",
+  "reference_archive_sha256": "d9039a366a88ccedeca4eb8962e457b02afe87bc1969297a9ff804db45c7253d",
+  "native_elf_sha256": "def56281d8913642347fb27106303f3dd2d080bc9229a1a655e40f8b8ee4af87",
+  "windows_linux_rust_replies_sha256": "8019a0ceca8ae997046a1e47617402c3a9a220dbba112d7dedf9e98db8b35e53",
+  "native_artifacts_sha256": "ec06582f5e240642c776a38460bbe27611e72968668420e8f03a5d93d3d79f6b",
+  "target_qualified": false,
+  "local_runtime": {
+    "gcc": "15.2.0",
+    "glibc": "2.43",
+    "wx": "3.2.9"
+  },
+  "ctests_passed": 42,
+  "public_exact": 1202,
+  "public_deferred": 0,
+  "public_failed": 0,
+  "public_unprocessed": 0,
+  "controls": 37,
+  "successful_followups": 37,
+  "all_replies": 1276,
+  "public_successful_conversions": 1552
+}
