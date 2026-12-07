@@ -1,0 +1,22 @@
+{
+  "unit": "common.diff_merge.application.thin.replacement.p001",
+  "status": "green",
+  "action": "compare",
+  "mode": "strict",
+  "cases": 1731,
+  "compared": 1731,
+  "deferred": 0,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "cases_sha256": "da0d594327f9856631492ba07243c7bf077fd55ab37051a0d80ce26dffd21b11",
+  "oracle_output_sha256": "3dada3268b6c89b9328f64f3fd4f75aa48d9e8b5a4a4e541b5b6e3c1c006a5c9",
+  "rust_output_sha256": "b64ce5eb75a93993566dd2d4979c2b5e1a922c03ac9dd31dcc93484b0969b1e5",
+  "oracle_sha256": "9019966fbd31a34064e2413a52f60011c2a51b2a8c2dcdfa73e04d6455f7076d",
+  "rust_sha256": "23640b4a3ced651e9f4f502d9c13e6db0fa31157ea8dafbed2bc32b3bf4fcae1"
+}
