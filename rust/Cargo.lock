@@ -1767,6 +1767,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-track-width-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-transform-shim"
 version = "0.1.0"
 dependencies = [

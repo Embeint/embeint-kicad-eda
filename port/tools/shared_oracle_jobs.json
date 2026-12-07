@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "track-width": {
+    "workflow": ".github/workflows/rust-track-width-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

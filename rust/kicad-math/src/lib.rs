@@ -133,6 +133,7 @@ pub mod shape_segment;
 pub mod shape_simple;
 #[cfg(test)]
 mod shape_tests;
+pub mod track_width;
 pub mod transform_trs;
 pub mod trigo;
 pub mod trigo_header;

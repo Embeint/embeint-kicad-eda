@@ -67,6 +67,7 @@ on:
       - rust/kicad-snap/**
       - rust/kicad-tool-framework-shim/**
       - rust/kicad-tool-framework/**
+      - rust/kicad-track-width-shim/**
       - rust/kicad-transform-shim/**
       - rust/kicad-transform-trs-shim/**
       - rust/kicad-trigo-header-shim/**
@@ -146,6 +147,7 @@ on:
       - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
       - port/oracle/fixtures/snap-headers-controls.jsonl
       - port/oracle/fixtures/tool-framework-controls.jsonl
+      - port/oracle/fixtures/track-width-controls.jsonl
       - port/oracle/fixtures/transform-controls.jsonl
       - port/oracle/fixtures/transform-trs-controls.jsonl
       - port/oracle/fixtures/trigo-controls.jsonl
@@ -287,6 +289,7 @@ on:
       - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
       - port/oracle/shims/tool_framework_names.h
       - port/oracle/shims/tool_framework_p005.cpp
+      - port/oracle/shims/track_width.cpp
       - port/oracle/shims/transform_trs_p001.cpp
       - port/oracle/shims/trigo_header_p001.cpp
       - port/oracle/shims/trigo_source_p001.cpp
@@ -311,11 +314,17 @@ on:
       - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
+      - port/oracle/test_track_width_closure.py
+      - port/oracle/test_track_width_inputs.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.application.pure.p035.jsonl
+      - port/goldens/common.application.pure.p035.jsonl
+      - port/goldens/evidence/common.application.pure.p035*
+      - port/units/common.application.pure.p035.toml
       - port/cases/common.io.application.ui.p001.jsonl
       - port/goldens/common.io.application.ui.p001.jsonl
       - port/goldens/evidence/common.io.application.ui.p001*
@@ -517,6 +526,7 @@ on:
       - .github/workflows/rust-shape-poly-set-headers-check.yml
       - .github/workflows/rust-snap-headers-check.yml
       - .github/workflows/rust-tool-framework-check.yml
+      - .github/workflows/rust-track-width-check.yml
       - .github/workflows/rust-transform-check.yml
       - .github/workflows/rust-transform-trs-check.yml
       - .github/workflows/rust-trigo-check.yml
@@ -877,6 +887,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  track-width:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['track-width']
+    uses: ./.github/workflows/rust-track-width-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
