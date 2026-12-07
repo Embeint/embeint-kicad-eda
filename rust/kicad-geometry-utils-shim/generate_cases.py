@@ -212,6 +212,21 @@ def generate():
     for a in [30.,90.]:
         refuse(f'rotated-origin-overflow-{bits(a)}',dict(op='hit_rotated_box',hitter=dict(points=[],closed=False),box=box(LO,0,1,1),angle=bits(a),center=[1,0],contained=False))
     add('zero-rotation-unused-far-size',dict(op='hit_rotated_box',hitter=dict(points=[],closed=False),box=box(1,0,(1<<63)-1,10),angle=bits(0.),center=[LO,0],contained=False))
+    # AddShape permits a direct null, while flattening dereferences each child.
+    # Retain all original streams as prefixes and isolate the construction UB.
+    empty_hitter = dict(points=[],closed=False)
+    for name, children in [
+        ('direct-null', [None]),
+        ('nested-empty', [dict(kind='compound',children=[])]),
+        ('nested-nonnull', [dict(kind='compound',children=[dict(kind='null')])]),
+    ]:
+        add('construction-'+name,dict(op='hit_shape',hitter=empty_hitter,shape=dict(kind='compound',children=children),contained=False))
+    for name, children in [
+        ('null', [None]),
+        ('nonnull-then-null', [dict(kind='null'),None]),
+        ('deeper-null', [dict(kind='compound',children=[None])]),
+    ]:
+        refuse('flatten-'+name,dict(op='hit_shape',hitter=empty_hitter,shape=dict(kind='compound',children=[dict(kind='compound',children=children)]),contained=False))
     return public, controls, diagnostics
 
 
