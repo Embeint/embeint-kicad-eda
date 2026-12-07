@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "kicad-io"
-description = "Portable port of KiCad's IO plugin base: the include/io/io_base.h inline bodies"
+description = "Portable KiCad IO/plugin types, common IO helpers and report-severity formatting"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
