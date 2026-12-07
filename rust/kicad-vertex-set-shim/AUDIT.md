@@ -23,3 +23,12 @@ The native preflight runs on a separate genuine request graph, checking only rea
 The source generator preserves strict JSONL, fixed seeds and separate refusal/followup streams. The header public corpus retains its original 1,583 requests and appends four continuation-specific cases. Its original 14 control requests and successful followups are retained. The null-parent update control changes only its expected Rust result from early `Unported(VERTEX::updateOrder)` to the same reached `invalid_input` refusal as native. The old control metadata blob is not claimed byte-identical. Header-owned distinct-NaN vector arithmetic and ROUNDRECT source-constructor deferrals remain owned elsewhere.
 
 Local GCC 15.2 / glibc 2.43 / wx 3.2.9 is diagnostic. Hosted GCC 13.3 / glibc 2.39 / wx 3.2.4 qualification and independent review remain required. No golden is generated before exact qualification.
+
+
+Independent review found no owned-source mismatch and one P2 in the adapter:
+NaN comparator validation scanned every triple, including source-grown lists.
+The corrected guard groups by z and finite x and validates only the NaN-connected
+equivalence classes. It takes O(n log n) time/O(n) space. A new independent
+triple-relation CTest covers 2,296 small domains and both 4,033-vertex z_sort and
+update_list requests, without excluding defined inputs or changing timeouts.
+See [correction evidence](validation/2026-12-07-625a7b08/README.md).

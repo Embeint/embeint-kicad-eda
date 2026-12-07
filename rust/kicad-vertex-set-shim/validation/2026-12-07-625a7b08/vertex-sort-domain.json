@@ -1,0 +1,12 @@
+{
+  "relation_cases": 2296,
+  "accepted": 1474,
+  "refused": 822,
+  "small_seconds": 0.21668593198410235,
+  "grown_vertices": 4033,
+  "grown_seconds": {
+    "grown-4033-z_sort": 1.2233616950106807,
+    "grown-4033-update_list": 1.266341567010386
+  },
+  "failures": 0
+}
