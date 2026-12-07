@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Coverage and execution invariants for the combined port run."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -100,7 +101,8 @@ class BatchTest(unittest.TestCase):
         for requirement in ('cargo fmt --all --check', 'cargo clippy --locked --workspace --all-targets',
                             'cargo test --locked --workspace', 'check_goldens_policy.py --wasm',
                             '--require-phase0', 'check_resistor_reference.py',
-                            'shared_oracle.py create', 'run_port_batch.py run'):
+                            'shared_oracle.py create', 'run_port_batch.py run',
+                            '-p test_shared_oracle.py', '-p test_plan_shared_oracle.py'):
             self.assertIn(requirement, commands)
 
     def test_unknown_environment_expressions_fail_closed(self):
@@ -123,6 +125,29 @@ class BatchTest(unittest.TestCase):
             results=json.loads((root/'results/results.json').read_text())
             self.assertEqual(results[1]['status'],'blocked-by-earlier-failure')
             self.assertEqual(results[2]['exit_code'],0)
+
+    def test_each_jobs_artifact_is_snapshotted_before_a_shared_path_is_overwritten(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shared = root/'core-native/compare.json'
+            shared.parent.mkdir()
+            entries = []
+            for name in ('first', 'second'):
+                entries.append({'workflow':name+'.yml','job':name,'index':0,'name':'compare',
+                                'env':{},'cwd':'.','run':name})
+                entries.append({'workflow':name+'.yml','job':name,'index':1,'name':'upload',
+                                'artifact_paths':['${{ runner.temp }}/core-native/compare.json']})
+            def run(*args, **kwargs):
+                script=Path(args[0][-1]).read_text()
+                shared.write_text('first' if script.endswith('first') else 'second')
+                return mock.Mock(returncode=0)
+            with mock.patch.dict(os.environ,{'RUNNER_TEMP':str(root)}), mock.patch.object(batch.subprocess,'run',side_effect=run):
+                self.assertEqual(batch.execute(root,root/'results',entries),0)
+            artifacts=root/'results/artifacts'
+            selections=json.loads((artifacts/'selections.json').read_text())
+            self.assertEqual(len(selections),2)
+            values=[(artifacts/'blobs'/s['files'][str(shared)]).read_text() for s in selections]
+            self.assertEqual(values,['first','second'])
 
 
 if __name__ == '__main__':
