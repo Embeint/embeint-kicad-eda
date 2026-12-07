@@ -1,0 +1,14 @@
+{
+  "public": 2529,
+  "control_protocol_rows": 30,
+  "immediate_followups": 30,
+  "total": 2589,
+  "compared": 2589,
+  "deferred": 0,
+  "failures": 0,
+  "hashes": {
+    "requests.jsonl": "6fa2fa1b0278ae5f06eb915b0774270daabefd4a4872d07c6a1bb71fb0e0dac3",
+    "rust-native.jsonl": "547f91e0c1b431ace4174417bcf522971bb57e29bfb19ebe81ab7df5876bfbf6",
+    "cpp-native.jsonl": "414b0b41fc3d920c9f5d4072822e1afdc86a8dbdc8bd144a6b66f3264574bf77"
+  }
+}

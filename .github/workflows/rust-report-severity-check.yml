@@ -72,8 +72,8 @@ jobs:
             --unit common.widgets.application.thin.replacement.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-report-severity-shim" \
             --report "$out/compare.json"
-          python3 port/oracle/test_pdf_unicode_inputs.py "$out/oracle-build/kicad-oracle"
-          python3 port/oracle/test_pdf_unicode_inputs.py "$PWD/rust/target/debug/kicad-report-severity-shim" \
+          python3 port/oracle/test_report_severity_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_report_severity_inputs.py "$PWD/rust/target/debug/kicad-report-severity-shim" \
             --dump-requests "$out/controls.jsonl"
       - name: Execute every case and control in import-free WebAssembly
         run: |
@@ -91,6 +91,8 @@ jobs:
           name: report-severity-live-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/report-severity-native/compare.json
+            ${{ runner.temp }}/report-severity-native/controls.jsonl
+            ${{ runner.temp }}/report-severity-native/rust-native.jsonl
             ${{ runner.temp }}/report-severity-native/oracle-build/oracle-provenance.json
             ${{ runner.temp }}/report-severity-native/oracle-build/compile_commands.json
             ${{ runner.temp }}/report-severity-native/oracle-build/binary.sha256
