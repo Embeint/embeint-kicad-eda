@@ -127,10 +127,8 @@ fn bbox(v: &Value) -> R<Box2I> {
     }
     let mut b = Box2I::default();
     b.set_origin(Vector2::new(int(&rows[0])?, int(&rows[1])?));
-    b.set_size(Vector2::new(
-        i64::from(int(&rows[2])?),
-        i64::from(int(&rows[3])?),
-    ));
+    let size = |v: &Value| -> R<i64> { v.as_i64().ok_or("box size out of range".into()) };
+    b.set_size(Vector2::new(size(&rows[2])?, size(&rows[3])?));
     Ok(b)
 }
 fn box_state(b: Box2I) -> Value {
