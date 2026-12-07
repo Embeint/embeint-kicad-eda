@@ -107,7 +107,7 @@ jobs:
       - name: Check that every library call of the reference archive is wrapped
         run: |
           out="$RUNNER_TEMP/unix-ui-native"
-          archive=$(find "$out/oracle-build" -name 'libkiplatform-unix-ui-reference.a')
+          archive=$(find -H "$out/oracle-build" -name 'libkiplatform-unix-ui-reference.a')
           nm -u "$archive" | awk '{print $2}' | sort -u > "$out/reference-undefined.txt"
           sed -n '/^set( KIPLATFORM_UNIX_UI_WRAPPED/,/)$/p' port/oracle/CMakeLists.txt \
             | tr -s ' ()' '\n' | grep -v -e '^set$' -e '^KIPLATFORM_UNIX_UI_WRAPPED$' -e '^$' | sort -u > "$out/wrapped.txt"
