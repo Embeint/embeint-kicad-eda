@@ -38,6 +38,7 @@ pub mod filter_kruskal;
 pub mod helpers;
 pub mod inplace_function;
 pub mod kicad_algo;
+pub mod kiid;
 pub mod leak_at_exit;
 pub mod minoptmax;
 pub mod multivector;

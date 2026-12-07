@@ -42,6 +42,18 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(any(self.select(['README.md']).values()))
         self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
 
+    def test_identity_inputs_and_branch_admission(self):
+        self.assertNotIn('original_workflow', self.jobs['identity'])
+        for path in ('port/cases/common.diff_merge.application.thin.replacement.p001.jsonl',
+                     'port/oracle/test_identity_inputs.py', 'port/oracle/test_identity_closure.py',
+                     'port/oracle/shims/identity_reconciler.cpp', 'rust/kicad-core/src/kiid.rs',
+                     'rust/kicad-diff/src/identity.rs', 'rust/kicad-identity-shim/src/lib.rs',
+                     '.github/workflows/rust-identity-check.yml'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['identity'])
+                self.assertFalse(self.select([path], branch='main')['identity'])
+        self.assertFalse(self.select(['port/oracle/shims/identity_reconciler.cpp.backup'])['identity'])
+
     def test_common_policy_changes_and_manual_select_every_member(self):
         for path in p.COMMON:
             with self.subTest(path=path):

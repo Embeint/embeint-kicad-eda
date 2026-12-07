@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "identity": {
+    "workflow": ".github/workflows/rust-identity-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

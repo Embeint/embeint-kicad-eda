@@ -12,3 +12,5 @@ publish.workspace = true
 [dependencies]
 # Inline storage for INPLACE_FUNCTION (patched; see ../vendor/stack_dst/EMBEINT-PATCH.md).
 stack_dst = { version = "0.8.2", default-features = false }
+# Existing locked MIT/Apache-2.0 UUID implementation, byte values only (no RNG/I/O).
+uuid = { version = "=1.18.1", default-features = false }

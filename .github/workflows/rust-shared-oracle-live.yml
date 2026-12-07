@@ -18,6 +18,7 @@ on:
       - rust/kicad-convex-hull-shim/**
       - rust/kicad-core-json/**
       - rust/kicad-core/**
+      - rust/kicad-diff/**
       - rust/kicad-difftest/**
       - rust/kicad-ellipse-shim/**
       - rust/kicad-font-shim/**
@@ -30,6 +31,7 @@ on:
       - rust/kicad-grid-geometry-shim/**
       - rust/kicad-half-line-source-shim/**
       - rust/kicad-hash/**
+      - rust/kicad-identity-shim/**
       - rust/kicad-include-base/**
       - rust/kicad-include-pure-p005/**
       - rust/kicad-include-pure/**
@@ -221,6 +223,7 @@ on:
       - port/oracle/shims/geometry_pure_p002.cpp
       - port/oracle/shims/grid_geometry_p001.cpp
       - port/oracle/shims/half_line_source_p001.cpp
+      - port/oracle/shims/identity_reconciler.cpp
       - port/oracle/shims/iec60664.cpp
       - port/oracle/shims/include_api_p001.cpp
       - port/oracle/shims/include_font_p001.cpp
@@ -300,6 +303,8 @@ on:
       - port/oracle/test_convex_hull_closure.py
       - port/oracle/test_geometry_pure_p002_closure.py
       - port/oracle/test_geometry_pure_p002_inputs.py
+      - port/oracle/test_identity_closure.py
+      - port/oracle/test_identity_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
@@ -316,6 +321,10 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.diff_merge.application.thin.replacement.p001.jsonl
+      - port/goldens/common.diff_merge.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.diff_merge.application.thin.replacement.p001*
+      - port/units/common.diff_merge.application.thin.replacement.p001.toml
       - port/cases/common.io.application.ui.p001.jsonl
       - port/goldens/common.io.application.ui.p001.jsonl
       - port/goldens/evidence/common.io.application.ui.p001*
@@ -500,6 +509,7 @@ on:
       - .github/workflows/rust-geometry-pure-p002-check.yml
       - .github/workflows/rust-grid-geometry-check.yml
       - .github/workflows/rust-half-line-source-check.yml
+      - .github/workflows/rust-identity-check.yml
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
       - .github/workflows/rust-pdf-unicode-check.yml
@@ -877,6 +887,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  identity:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['identity']
+    uses: ./.github/workflows/rust-identity-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

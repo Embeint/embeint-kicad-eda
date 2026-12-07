@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/diff_merge/identity_reconciler.cpp:1:301"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_package = "kicad-identity-shim"
+rust_binary = "kicad-identity-shim"
