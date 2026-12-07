@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/track_width_calculations.cpp:1:98", "common/ui_events.cpp:1:25"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-track-width-shim"
+rust_binary = "kicad-track-width-shim"
