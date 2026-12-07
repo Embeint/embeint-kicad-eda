@@ -61,8 +61,8 @@ resolve. No golden was created or changed.
 
 Raw Windows Git verifies all 1,300 pin files and 305 overlay files. The audited
 native graph has 381 compilation entries; both final links and all eight closure
-mutations pass. Embedded/file provenance agrees, and 146 actual dynamic-library
-hashes are preserved. Compact bindings are in `validation/2026-12-07-2cc7a34d/`.
+mutations pass. Embedded/file provenance agrees, and 146 ldd-resolved dependency
+hashes (not a complete trace of lazily loaded modules) are preserved. Compact bindings are in `validation/2026-12-07-2cc7a34d/`.
 Full build logs, binaries, requests, replies, provenance, compiler/link commands
 and libraries remain at `~/pads-p001-native-20261207/evidence-2cc7` and
 `C:/Users/KarlVonRichter/AppData/Local/Temp/pads-next/native-artifacts-2cc7.tar.gz`
@@ -72,5 +72,34 @@ the dedicated owned root; no lock remains held.
 
 Local GCC 15.2/glibc 2.43/wx 3.2.9 evidence is diagnostic. Exact final-head
 GCC 13.3/glibc 2.39/wx 3.2.4 CI and a separate independent review remain pending.
-The unit remains partial with no golden. Final evidence changes preserve every
+The unit remains partial with no golden. The initial evidence-only commit `2804ed42` preserved every
 compiled source, input, workflow and native overlay byte.
+
+## Raw integer byte correction after independent review
+
+Independent review of `2804ed420064b75d0e07c792b56dc7f3bab1b796` found that
+`Value::as_u64` alone rejects the preserved JSON integer spelling `-0`, while
+the native byte parser accepts signed zero. The Rust shim now accepts bounded
+signed or unsigned integer bytes. Floating spellings (`-0.0`, `0.0`, `0e0`,
+`1e0`), negative bytes and values above 255 still fail exactly. No portable helper
+body, native C++ source, corpus, dependency, workflow or comparison rule changed.
+
+The raw protocol controls now contain 54 numeric-spelling probes across all six
+byte-input paths, each with a successful followup. Together with the original
+37 probes, there are 91 probes plus 91 immediate successes (182 replies).
+The new controls reject the preserved pre-fix shim. Both genuine C++ and corrected
+Rust pass every expected control. The original 1,276 requests/replies remain an
+unchanged prefix of the expanded replay.
+
+Fresh execution of the preserved genuine ELF and corrected Windows Rust matches
+all 16,413 rows: 1,202 public programs, 182 controls/followups, all 15,008 independent
+review requests and 21 reduced reproductions. Fresh import-free wasm agrees with
+all genuine replies, including every previously mismatched byte path. Scoped
+Rust/MSRV tests (15), fmt, Clippy, generator and all 47 workflow filters pass.
+Bindings and hashes are in `validation/2026-12-07-byte-zero/correction.json`.
+
+Original reference sources and frozen artifacts remain unchanged. This is a fresh
+replay of the previously compiled diagnostic ELF, not a native rebuild, a full
+CTest rerun or target qualification. The only oracle overlay delta is the raw
+protocol regression script; original 42-CTest evidence stays bound to `2cc7a34d`.
+Exact new-head target CI and a fresh independent correction review remain pending.

@@ -27,6 +27,9 @@ fn bytes(value: &Value) -> Result<Vec<u8>, String> {
         .map(|n| {
             n.as_u64()
                 .and_then(|n| u8::try_from(n).ok())
+                // The shared parser preserves integer -0: signed zero is a byte,
+                // while floating spellings such as -0.0 remain invalid here.
+                .or_else(|| n.as_i64().and_then(|n| u8::try_from(n).ok()))
                 .ok_or_else(|| "byte outside uint8".into())
         })
         .collect()
