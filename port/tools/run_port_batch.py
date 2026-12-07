@@ -177,7 +177,8 @@ def collect_artifacts(root, output, entries):
     destination = output / 'artifacts'
     blobs = destination / 'blobs'
     blobs.mkdir(parents=True, exist_ok=True)
-    selections = []
+    manifest = destination / 'selections.json'
+    selections = json.loads(manifest.read_text()) if manifest.exists() else []
     for entry in entries:
         if 'artifact_paths' not in entry:
             continue
@@ -209,7 +210,7 @@ def collect_artifacts(root, output, entries):
                     shutil.copyfile(file, blob)
                 selected[str(file)] = digest
         selections.append({'workflow': entry['workflow'], 'files': selected, 'missing': missing})
-    (destination / 'selections.json').write_text(json.dumps(selections, indent=2)+'\n')
+    manifest.write_text(json.dumps(selections, indent=2)+'\n')
 
 
 def attach(args):
@@ -243,6 +244,11 @@ def execute(root, output, entries):
     failed_jobs = set()
     deadlines = {}
     for entry in entries:
+        # Different historical jobs sometimes reuse the same temporary path.
+        # Snapshot their upload selections while they still belong to this job,
+        # before the next job can overwrite those bytes.
+        if 'artifact_paths' in entry:
+            collect_artifacts(root, output, [entry])
         if 'run' not in entry:
             continue
         identity = (entry['workflow'], entry['job'])
@@ -293,9 +299,7 @@ def main():
         args.output.write_text(json.dumps(entries, indent=2)+'\n')
         print(f'{len(workflows(ROOT))} workflows; {len(entries)} source steps accounted for')
         return 0
-    result = execute(ROOT, args.output, entries)
-    collect_artifacts(ROOT, args.output, entries)
-    return result
+    return execute(ROOT, args.output, entries)
 
 
 if __name__ == '__main__':
