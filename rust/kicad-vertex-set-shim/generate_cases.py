@@ -102,6 +102,7 @@ def generate():
  entries=[dict(z=z,x=f(2),y=f(2),v=0) for z in [2147483647,1073741823]]
  add('partitioned-unsorted-index',graph(vs,[dict(op='is_ear',v=1)],[dict(level=0,bbox=[-100,-100,200,200],valid=True,index=entries)]))
  refuse('distance-overflow',graph([], [dict(op='create',points=[[-2147483648,-2147483648],[2147483647,2147483647]],tail=None)]))
+ refuse('split-future-fixture-id',graph(ring([(0,0)]), [dict(op='split',a=0,b=1)]))
  refuse('same-invalid-fixture-id',graph([], [dict(op='same',a=None,b=0)]))
  refuse('bad-parent',graph([], [dict(op='z_order',parent=4,x=f(0),y=f(0))]),'invalid parent')
  add('same-null-short-circuit',graph([], [dict(op='same',a=None,b=None)]))
