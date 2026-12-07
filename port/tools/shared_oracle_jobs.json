@@ -300,7 +300,6 @@
   },
   "report-severity": {
     "workflow": ".github/workflows/rust-report-severity-check.yml",
-    "original_workflow": ".github/workflows/rust-report-severity-live.yml",
     "branches": [
       "rust"
     ],
