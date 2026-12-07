@@ -58,6 +58,9 @@ def generate():
  for width,height in itertools.product([-2147483648,-1,0,1,2147483647],repeat=2):
   for x,y in [(-1,-1),(1,1),(1,-1),(float('inf'),-float('inf'))]:
    add(f'raw-bbox-{width}-{height}-{x}-{y}',graph([], [dict(op='z_order',x=f(x),y=f(y)),dict(op='bbox',box=[2,3,width,height])],[dict(level=0,bbox=[0,0,width,height])]))
+ for width,height in itertools.product([-(1<<63),-9007199254740993,9007199254740993,(1<<63)-1],repeat=2):
+  for x,y in [(0,0),(1e300,-1e300),(-1e300,1e300),(float('inf'),-float('inf'))]:
+   add(f'wide-bbox-{width}-{height}-{x}-{y}',graph([], [dict(op='z_order',x=f(x),y=f(y)),dict(op='bbox',box=[-2147483648,2147483647,width,height])],[dict(level=0,bbox=[0,0,width,height])]))
  for i in range(100):
   vertices=ring([(0,0),(10,0),(0,10),(2,2)])
   # Live, stale and dead cached blockers with both user-data modes.
@@ -106,6 +109,8 @@ def generate():
  refuse('points-resource-bound',graph([], [dict(op='create',points=[[0,0]]*65,tail=None)]),'input budget exceeded')
  refuse('steps-resource-bound',graph([], [dict(op='same',a=None,b=None)]*65),'input budget exceeded')
  refuse('bad-hex',graph([], [dict(op='z_order',x='+'+'0'*15,y=f(0))]),'expected binary64 hex')
+ for i,value in enumerate([-(1<<63)-1,1<<63,True,0.0,None,'1']):
+  refuse(f'bad-box-size-{i}',graph([],[],[dict(level=0,bbox=[0,0,value,1])]),'box size out of range')
  refuse('bad-op',graph([], [dict(op='bad')]),'unknown vertex action')
  refuse('extra-key',dict(**graph(),extra=0),'unexpected or missing field')
  assert len({c['case'] for c in cases})==len(cases)
