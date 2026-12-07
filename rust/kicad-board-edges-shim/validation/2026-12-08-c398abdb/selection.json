@@ -1,0 +1,11 @@
+{
+  "rust/kicad-zone-manager/src/lib.rs": [
+    "board-edges"
+  ],
+  "port/oracle/shims/board_edges.cpp": [
+    "board-edges"
+  ],
+  "port/oracle/test_board_edges_closure.py": [
+    "board-edges"
+  ]
+}
