@@ -1,0 +1,9 @@
+# Identity JSON dependency correction
+
+Clean compiled checkpoint `82e69b9602fff46a54ccbec7cdd8bbd9b9d2f838` fixes the hosted missing-json_fwd.hpp build failure by declaring the pinned JSON interface target on identity-reference. The expanded closure guard rejects the original failed hosted compile graph, plus removal of either the include path or JSON_HAS_FILESYSTEM=0. All ten closure mutations and all 42 genuine CTests pass in the clean native build.
+
+All 1,935 original requests (1,731 public and 204 controls/followups) compare exactly against the reexecuted unchanged Rust binary: no mismatch, deferral or dropped row. Its reply bytes equal the original Windows/Linux Rust evidence. The saved import-free wasm module reexecutes every original row successfully; portable source, Cargo, adapters, case/control data and module inputs are unchanged, so Rust/MSRV/wasm compilation was not repeated. Original full source review and portable validation remain preserved evidence.
+
+All raw pin and overlay inputs match Windows Git; embedded/file ELF provenance agrees, and the new runtime library hashes are retained. The native runtime is GCC15.2/glibc2.43/wx3.2.9 and remains diagnostic. Exact final-head GCC13.3/glibc2.39/wx3.2.4 CI and a fresh independent correction review remain required. No golden or allocation/node-trace qualification is introduced.
+
+Full original failed CI artifact, failure reproduction, fresh source exports, scripts, native binaries/archive, build/CTest/command logs and exact reply streams are retained under D:/agent-port-scratch/identity187-json-dependency-20261208. The dedicated new native build is in Linux tmpfs; the durable archive retains its evidence. Earlier diagnostic evidence is preserved byte for byte under D:/agent-port-scratch/identity187-original-evidence, with the former Windows path retained as a directory junction. No previous artifact or source is overwritten.
