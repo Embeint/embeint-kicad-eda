@@ -255,7 +255,19 @@ std::unique_ptr<SHAPE> shape( const JSON& v, size_t& budget, size_t depth )
     {
         keys(v,{"kind","children"}); auto result=std::make_unique<SHAPE_COMPOUND>();
         for(const auto& child:array(v.at("children"),64))
-            result->AddShape(child.is_null()?nullptr:shape(child,budget,depth+1).release());
+        {
+            auto item = child.is_null() ? std::unique_ptr<SHAPE>() : shape(child,budget,depth+1);
+            // AddShape stores a direct null, but flattens a compound by calling
+            // Clone on each subshape. A null in that reached list is dereferenced
+            // before the later hit-test guards can run. Keep the genuine call
+            // for every defined construction, including empty nested compounds.
+            if( const auto* compound = dynamic_cast<const SHAPE_COMPOUND*>(item.get()) )
+            {
+                for( const SHAPE* subshape : compound->Shapes() )
+                    if( !subshape ) undefined();
+            }
+            result->AddShape(item.release());
+        }
         return result;
     }
     throw std::invalid_argument("unknown shape kind");

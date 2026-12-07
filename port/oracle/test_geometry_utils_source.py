@@ -42,7 +42,25 @@ def main():
     assert len(replies)==len(cases),(len(replies),len(cases))
     for r,request,(_,result) in zip(replies,requests,cases):
         assert r==dict(unit=UNIT,case=request['case'],result=result),(request,r,result)
-    print(f'{UNIT}: six genuine dispatch probes and two source-drift mutations pass')
+    # Flattening must refuse only reached null dereferences, with one clean
+    # response and a successful immediate continuation in the same real process.
+    requests=[];expected=[]
+    for i,children in enumerate(([None], [dict(kind='null'),None],
+                                  [dict(kind='compound',children=[None])])):
+        case=f'flatten-null-{i}'
+        requests.append(dict(unit=UNIT,case=case,input=dict(op='hit_shape',hitter=dict(points=[],closed=False),shape=dict(kind='compound',children=[dict(kind='compound',children=children)]),contained=False)))
+        expected.append(dict(unit=UNIT,case=case,error=dict(kind='invalid_input',message='undefined geometry utils operation')))
+        requests.append(dict(unit=UNIT,case=case+'-followup',input=cases[0][0]))
+        expected.append(dict(unit=UNIT,case=case+'-followup',result=cases[0][1]))
+    for i,children in enumerate(([None], [dict(kind='compound',children=[])],
+                                  [dict(kind='compound',children=[dict(kind='null')])])):
+        case=f'construction-defined-{i}'
+        requests.append(dict(unit=UNIT,case=case,input=dict(op='hit_shape',hitter=dict(points=[],closed=False),shape=dict(kind='compound',children=children),contained=False)))
+        expected.append(dict(unit=UNIT,case=case,result=dict(value=False)))
+    run=subprocess.run([str(a.oracle.resolve())],input=''.join(json.dumps(r)+'\n' for r in requests),capture_output=True,text=True,check=True,timeout=30)
+    replies=[json.loads(l) for l in run.stdout.splitlines()]
+    assert replies==expected,(replies,expected)
+    print(f'{UNIT}: six source probes, three flattening refusals/continuations, three defined constructions and two source-drift mutations pass')
 
 
 if __name__=='__main__':
