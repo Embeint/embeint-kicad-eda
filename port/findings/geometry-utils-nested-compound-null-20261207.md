@@ -19,7 +19,13 @@ The original 8,142 public requests, 131 controls and all nine long diagnostics
 remain exact byte prefixes. Compiled CTest probes independently exercise the
 same distinctions and process continuations.
 
-Correction validation and fresh independent recheck are pending. The original
+Correction validation at clean `84c4c15a7f49431daf6a5be8dda38b914e937ea3`
+passes all 39 CTests and all 8,431 native/wasm rows: 6,924 exact non-deferred
+replies, 1,507 explicit dependency deferrals and zero failures. All original
+8,422 replies are unchanged. An additional 400 construction probes agree
+(349 results / 51 refusals). See
+`rust/kicad-geometry-utils-shim/validation/2026-12-07-84c4c15a`.
+Fresh independent recheck and final-head target qualification remain pending. The original
 review, reduced requests/replies and frozen source/binary evidence remain
 untouched under `geometry-utils177-review-dc895488` and
 `geometry-utils-p001-native-20261207`.

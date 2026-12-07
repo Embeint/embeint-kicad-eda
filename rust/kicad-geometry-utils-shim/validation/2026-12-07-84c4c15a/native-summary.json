@@ -1,0 +1,33 @@
+{
+  "rows": 8431,
+  "compared": 6924,
+  "deferred": 1507,
+  "failures": 0,
+  "public": 8145,
+  "controls": 134,
+  "long_diagnostics": 9,
+  "successful_followups": 143,
+  "all_previous_8422_replies_unchanged": true,
+  "reply_sha256": {
+    "cpp": "3ee3a825c281e555e7482e7b235c3624ebc59efcb3e1ba4509c9a331112b3919",
+    "rust": "f507239369ebffabe766bc28d962c8838ee0829785d651d60e12eff43f8bc33b"
+  },
+  "cpp_kinds": {
+    "result": 8290,
+    "invalid_input": 141
+  },
+  "compiled_head": "84c4c15a7f49431daf6a5be8dda38b914e937ea3",
+  "compiled_tree": "c333775b3a85c5014de5da66f438d0c93c666028",
+  "ctests": 39,
+  "compile_entries": 375,
+  "pinned_files": 1295,
+  "overlay_files": 305,
+  "target_qualified": false,
+  "runtime": {
+    "wx": "3.2.9",
+    "glibc": "glibc 2.43"
+  },
+  "elf_sha256": "3b829ae177098e9ea26fa369137e30b53548db7c4b44d425ed6134562075d8e1",
+  "embedded_equals_file": true,
+  "raw_git_bindings_verified": true
+}
