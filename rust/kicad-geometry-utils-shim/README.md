@@ -38,7 +38,7 @@ Fixture construction is not constructor or arc qualification. Simple constructor
 compound AddShape/flattening and the owned rotated-box temporaries call accepted
 real bodies. Rust constructors retain explicit clone allocation backends.
 
-`generate_cases.py` currently produces 8,142 public requests, 131 separate
+`generate_cases.py` currently produces 8,145 public requests, 134 separate
 arithmetic/liveness/protocol controls, and nine retained long-clipping diagnostics.
 The generator's exploration limit classifies no reference outcome: every candidate
 exceeding it is retained in the diagnostic stream. These take up to roughly 57
@@ -55,4 +55,14 @@ unchanged public caller corpora have fresh diagnostic native comparisons: 35,171
 requests, 32,916 exact, 2,255 precise remaining dependency deferrals, zero failures.
 All 3,430 arc requests now match. The line-chain p001 corpus gains 46 successful
 continuations (3,286 exact / 407 wx-host deferrals); the basic-shape header corpus
-gains two (2,001 exact / 127 remaining deferrals). All 5,835 caller controls and their immediate successful continuations pass; 41,383 caller rows replay exactly in import-free wasm. All 39 CTests and the 8,422-row own-unit wasm replay pass. Final-head target qualification and independent review remain pending. See [the validation record](validation/2026-12-07-afbcb968/README.md).
+gains two (2,001 exact / 127 remaining deferrals). All 5,835 caller controls and their immediate successful continuations pass; 41,383 caller rows replay exactly in import-free wasm. The original caller evidence is retained unchanged. All 39 corrected CTests and the 8,431-row own-unit wasm replay pass. Final-head target qualification and independent review remain pending. See [the validation record](validation/2026-12-07-84c4c15a/README.md).
+
+Independent review exposed a native fixture construction defect: flattening a
+nested compound with a null child dereferenced it before hit-test validation.
+The adapter now refuses precisely that construction before genuine AddShape;
+direct null children, empty nested compounds and non-null nested compounds
+remain supported. Three positive cases and three refusal/followup pairs are
+appended; every original request and reply remains unchanged. Fresh native
+validation gives 6,638 exact public comparisons and 1,507 explicit deferrals,
+with zero failures. A further 400 construction probes agree (349 results and
+51 refusals). Correction recheck and exact-head hosted qualification are pending.
