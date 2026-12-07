@@ -1,0 +1,22 @@
+[
+  {
+    "module": "corpus_parity.wasm",
+    "rows": 1564,
+    "imports": 0,
+    "exit": 0,
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35",
+    "wasm_sha256": "70b4e25834b998e00e43d05cd360ff11b3a6f3c67f7f162df8e5bf5bf56cd646",
+    "reference_sha256": "de833286be466de148dfd04a0d61f5822a9d4d7b7b0b48715f332b9499e0019d"
+  },
+  {
+    "module": "caller_corpus_parity.wasm",
+    "rows": 1381,
+    "imports": 0,
+    "exit": 0,
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35",
+    "wasm_sha256": "2fb8125bca10c590f4cfbbccf9068e22702197f45c20a66dd8096fbac5185612",
+    "reference_sha256": "7ac579bf550f15e373935868c56bb15f4512287bb3c0820d33c7abba70e58d31"
+  }
+]
