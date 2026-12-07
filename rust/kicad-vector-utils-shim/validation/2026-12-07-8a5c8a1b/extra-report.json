@@ -1,0 +1,12 @@
+{
+  "rows": 8000,
+  "exact": 8000,
+  "deferred": 0,
+  "failures": 0,
+  "rust_kinds": {
+    "result": 5502,
+    "invalid_input": 2498
+  },
+  "rust_reply_sha256": "6a8451b6f0d230146ed6a5ffeafc7e8309be702eda3832bfc7a4f9983d7b4f3c",
+  "cpp_reply_sha256": "15cc7d7ff503f80cba7a6878339822b17f489548790a823de680adb67aa0a350"
+}
