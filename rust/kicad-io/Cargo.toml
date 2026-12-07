@@ -14,3 +14,5 @@ publish.workspace = true
 kicad-core = { path = "../kicad-core" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
 kicad-hash = { path = "../kicad-hash" }
+# MIT-licensed, already vendored; std::round's halfway-away-from-zero operation.
+libm = "=0.2.16"
