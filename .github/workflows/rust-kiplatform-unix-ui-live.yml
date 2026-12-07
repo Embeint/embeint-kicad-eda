@@ -51,6 +51,7 @@ permissions:
 
 jobs:
   kiplatform-unix-ui-live:
+    if: github.head_ref != 'port/combined-port-batch'
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     env:

@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "purpose": "user-authorized consolidation of the sixteen reviewed open port topics",
+  "base": "81ef53d372919879e215c2778244fc1cc9af33e7",
+  "topics": [
+    {
+      "pr": 174,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/174",
+      "branch": "port/direction45-source",
+      "head": "8d154c4967d412655969488f8544a8c1562b0ea5",
+      "unit": "libs.kimath.src.geometry.direction_45.application.ui.p001",
+      "tree": "59d4c13269dfbaaf208268232e42aaa384f39648"
+    },
+    {
+      "pr": 177,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/177",
+      "branch": "port/geometry-utils-source",
+      "head": "e2798bf0be686f5f0e534e48f0d6e020e72daa09",
+      "unit": "libs.kimath.src.geometry.geometry_utils.application.ui.p001",
+      "tree": "0adba9c294da7ae16a4370d08c8ee86639571aae"
+    },
+    {
+      "pr": 178,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/178",
+      "branch": "port/vector-utils-source",
+      "head": "ab6643b326e281c7d999703c775a2a30aaf60e00",
+      "unit": "libs.kimath.src.geometry.vector_utils.application.pure.p001",
+      "tree": "3e1985797d70a23310282b56bae58bc5ccc86523"
+    },
+    {
+      "pr": 179,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/179",
+      "branch": "port/bezier-geom-manager-source",
+      "head": "c8c62413e8b60f0fd1ba836c5e6adb9b3dcbe5b5",
+      "unit": "common.preview_items.application.pure.p001",
+      "tree": "b2d8c578fbad67f4419f66a3cc1e4c6742517799"
+    },
+    {
+      "pr": 180,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/180",
+      "branch": "port/vertex-set-source",
+      "head": "30ea700e592b6affd6171c7eebcbc38dbf5dac42",
+      "unit": "libs.kimath.src.geometry.vertex_set.application.pure.p001",
+      "tree": "0bc8dd58c5f236711875034408d5b1d1b8521384"
+    },
+    {
+      "pr": 181,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/181",
+      "branch": "port/report-severity-source",
+      "head": "c79d2ebd68ace559d929838c230cb4f5fec49aea",
+      "unit": "common.widgets.application.thin.replacement.p001",
+      "tree": "0c63fd2f4bbb355f3df03f4a5ba3b9bad8ef4606"
+    },
+    {
+      "pr": 182,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/182",
+      "branch": "port/oval-source",
+      "head": "397b346d0f83a644afc6968dad77a433db886ada",
+      "unit": "libs.kimath.src.geometry.oval.application.ui.p001",
+      "tree": "9d438bcf6cc1aeb6516968ff03cb9d19943f99f1"
+    },
+    {
+      "pr": 183,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/183",
+      "branch": "port/teardrop-parameters",
+      "head": "134da8beb96768d4a12a1928d83f5fb98522d33b",
+      "unit": "pcbnew.teardrop.application.pure.p001",
+      "tree": "aab3b3654b2edee2763e3354ed8e5678426c5b51"
+    },
+    {
+      "pr": 184,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/184",
+      "branch": "port/router-size-settings",
+      "head": "38687724e1c9fab72ad150c875ab03b4a5cbcbf4",
+      "unit": "pcbnew.router.application.thin.replacement.p001",
+      "tree": "25d40e69e02edee7e2e7b142eb6f38440ee1f4d0"
+    },
+    {
+      "pr": 185,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/185",
+      "branch": "port/pads-mapper-units",
+      "head": "f7c55619e08778d17231d2c9e0283074184045e9",
+      "unit": "common.io.pads.application.pure.p001",
+      "tree": "2bb6b7ac5968f204e9d8aa4cb093adcc8df1800d"
+    },
+    {
+      "pr": 186,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/186",
+      "branch": "port/fab-model-foundation",
+      "head": "c08d975c0dda9e3bfdc4bb31245f2688706cb32e",
+      "unit": "pcbnew.exporters.fab_model.application.pure.p001",
+      "tree": "bab6436623138eb267da83a051149761e503e279"
+    },
+    {
+      "pr": 187,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/187",
+      "branch": "port/identity-reconciler",
+      "head": "05c74e47b8570bd7bb5d6357ab3ced559656f33a",
+      "unit": "common.diff_merge.application.thin.replacement.p001",
+      "tree": "d072d3addeb576d9637fe34033b783fe28e55fad"
+    },
+    {
+      "pr": 188,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/188",
+      "branch": "port/track-width-calculations",
+      "head": "1d5d0a1e9511aff7cb2bb5ec87d6eb5ec6e1d44a",
+      "unit": "common.application.pure.p035",
+      "tree": "f7b5db04f9dfe786b26a636d429378aa5258f4f0"
+    },
+    {
+      "pr": 189,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/189",
+      "branch": "port/toolbar-menu-registry",
+      "head": "98a35ac928f0dd45e082a9589165eed04400b267",
+      "unit": "common.tool.ui.application.pure.p001",
+      "tree": "99d7b2e7b42abc552673fb8204c68761301e8c47"
+    },
+    {
+      "pr": 190,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/190",
+      "branch": "port/bom-settings",
+      "head": "b843d634d55f43e3e2f29b0a96de000a7909adb8",
+      "unit": "common.settings.application.thin.replacement.p001",
+      "tree": "54fb28a681920831fb9b4958e3bd49dba1dfbe70"
+    },
+    {
+      "pr": 191,
+      "url": "https://github.com/embeint/embeint-kicad-eda/pull/191",
+      "branch": "port/board-edges-bounding",
+      "head": "264769143e9dd0f01ed055cc8042c00eb3c9043e",
+      "unit": "pcbnew.zone_manager.application.thin.replacement.p001",
+      "tree": "1b2ca6955b7c4beb08930434066f38fd077d1d22"
+    }
+  ],
+  "source_checkpoint": "23caeb2410",
+  "native_validation": "72/72 CTests; diagnostic GCC15.2/glibc2.43/wx3.2.9; hosted target qualification required"
+}

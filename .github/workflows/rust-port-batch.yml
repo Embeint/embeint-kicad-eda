@@ -1,0 +1,202 @@
+name: Rust combined port validation
+on:
+  pull_request:
+    branches: [rust]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: combined-port-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  RUST_TOOLCHAIN: "1.99.1"
+  CARGO_BUILD_JOBS: "8"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  PHASE0_REQUIRED: "true"
+  RESISTOR_GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+jobs:
+  combined-port:
+    if: github.head_ref == 'port/combined-port-batch' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # The oracle exports the pinned upstream commit, not HEAD.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Bootstrap pinned sources before any Cargo build
+        shell: bash
+        run: |
+          if test -f port/tools/bootstrap_west.py; then
+            python port/tools/bootstrap_west.py
+            .port-venv/linux/bin/west update
+            python port/tools/bootstrap_west.py --check
+          elif test -f west.yml || test "$PHASE0_REQUIRED" = true; then
+            echo '::error::west manifest requires the foundation bootstrap'
+            exit 1
+          else
+            echo '::notice::Harness-only checkout: foundation has not landed; no external dependency is used'
+          fi
+      - name: Install pinned Rust toolchain and WebAssembly target
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+      # Each unit's live workflow runs only on its own inputs (port/AGENTS.md, "Live
+      # workflow triggers"); this job is the cross-unit check, so it keeps them derived.
+      - name: Install batch runner and record shared paths
+        run: |
+          python -m pip install PyYAML==6.0.3
+          echo "BATCH_NATIVE=$HOME/kicad-port" >> "$GITHUB_ENV"
+          echo "BATCH_STAGE=$RUNNER_TEMP/oracle-stage" >> "$GITHUB_ENV"
+      - name: Validate complete batch coverage and routing
+        run: |
+          python -m unittest discover -s port/tools -p test_run_port_batch.py -v
+          python port/tools/run_port_batch.py plan --output batch-plan.json
+      - name: Check the live workflow triggers
+        run: |
+          python -m unittest discover -s port/tools -p test_check_live_triggers.py -v
+          python port/tools/check_live_triggers.py
+      # Deliberately no compiled oracle/Rust cache. The small own-library oracle
+      # is rebuilt and audited, so a stale source/flag cache cannot certify it.
+      - name: Format, lint and test the Rust workspace
+        working-directory: rust
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -j8 -- -D warnings
+          cargo test --locked --workspace -j8
+          cargo build --locked -p kicad-difftest -j8
+      - name: Build every portable crate for wasm32-unknown-unknown
+        run: python port/tools/check_goldens_policy.py --wasm
+      - name: Execute resistor WebAssembly parity
+        run: |
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-resistors \
+            --example nonfinite_parity --target wasm32-unknown-unknown --release -j8
+          node rust/kicad-resistors/wasm-test.mjs \
+            rust/target/wasm32-unknown-unknown/release/examples/nonfinite_parity.wasm
+      - name: Execute math util WebAssembly parity
+        run: |
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-math-util-shim -j8
+          python -c "import json,sys; [print(json.dumps(json.loads(l)['request'])) for l in open(sys.argv[1])]" \
+            port/oracle/fixtures/math-util-controls.jsonl > "$RUNNER_TEMP/math-util-controls.jsonl"
+          cat port/cases/libs.kimath.src.math.util.application.ui.p001.jsonl "$RUNNER_TEMP/math-util-controls.jsonl" \
+            | rust/target/debug/kicad-math-util-shim > "$RUNNER_TEMP/math-util-native.jsonl"
+          export KICAD_MATH_UTIL_WASM_REFERENCE="$RUNNER_TEMP/math-util-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-math-util-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j8
+          node rust/kicad-math-util-shim/wasm-test.mjs \
+            rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - name: Test evidence policy and staged gate
+        run: |
+          python -m unittest discover -s rust/kicad-difftest/tests -p test_policy.py -v
+          python -m unittest discover -s port/tools -p test_resistor_migration.py -v
+      - name: Require evidence for changed goldens
+        env:
+          POLICY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          base="$POLICY_BASE"
+          if test -z "$base" || test "$base" = 0000000000000000000000000000000000000000; then
+            base=$(git merge-base HEAD origin/rust)
+          fi
+          python port/tools/check_goldens_policy.py --base "$base"
+      - name: Detect the own-library oracle
+        id: oracle
+        shell: bash
+        run: |
+          if test -f port/oracle/build.sh; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::Harness-only checkout: live oracle build has not landed'
+            if test "$PHASE0_REQUIRED" = true; then exit 1; fi
+          fi
+      - name: Install minimal oracle dependencies
+        if: steps.oracle.outputs.available == 'true'
+        run: |
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          # libwayland-dev: the oracle builds the wxgtk Wayland pointer-constraints adapter only with
+          # the libwayland-client headers, and this job compares every unit's corpus.
+          # libnng-dev: the oracle builds the libs/kinng adapter only with the nng headers (nothing
+          # of libnng is linked), and this job compares every unit's corpus.
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libwayland-dev libnng-dev python3-yaml
+          bash port/tools/install_oracle_runtime.sh
+      - name: Build and audit KiCad own-library oracle
+        if: steps.oracle.outputs.available == 'true'
+        env:
+          ORACLE_JOBS: "2"
+          GLIBC_TUNABLES: ${{ env.RESISTOR_GLIBC_TUNABLES }}
+          LD_LIBRARY_PATH: ""
+        run: |
+          # setup-python's library path belongs to that interpreter. Use the
+          # distribution interpreter and loader for the reference toolchain.
+          export PATH="/usr/bin:/bin:$PATH"
+          /usr/bin/python3 -m unittest discover -s port/oracle --pattern test_prepare.py -v
+          /usr/bin/python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/oracle-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/oracle-stage" "$PWD/port/oracle" "$HOME/kicad-port"
+          "$HOME/kicad-port/oracle-build/kicad-oracle" --provenance > oracle-provenance.json
+      - name: Verify the resistor reference runtime
+        if: steps.oracle.outputs.available == 'true'
+        env:
+          GLIBC_TUNABLES: ${{ env.RESISTOR_GLIBC_TUNABLES }}
+          LD_LIBRARY_PATH: ""
+        run: |
+          /usr/bin/python3 -m unittest discover -s port/oracle -p test_resistor_reference.py -v
+          /usr/bin/python3 port/oracle/check_resistor_reference.py \
+            --oracle "$HOME/kicad-port/oracle-build/kicad-oracle" \
+            --report resistor-runtime.json
+      - name: Validate all unit records, goldens and available live cases
+        env:
+          GLIBC_TUNABLES: ${{ env.RESISTOR_GLIBC_TUNABLES }}
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          strict=()
+          if test "$PHASE0_REQUIRED" = true; then strict=(--require-phase0); fi
+          # Each process runs a complete unit corpus; image scaling exceeds the
+          # runner's default 60-second budget in debug builds.
+          /usr/bin/python3 port/tools/check_goldens_policy.py --ci \
+            --runner "$PWD/rust/target/debug/kicad-difftest" \
+            --oracle "$HOME/kicad-port/oracle-build/kicad-oracle" \
+            --timeout-secs 300 \
+            --reports difftest-reports "${strict[@]}"
+      - name: Bind the combined native graph, raw sources and strict target runtime
+        env:
+          GLIBC_TUNABLES: ${{ env.RESISTOR_GLIBC_TUNABLES }}
+          LD_LIBRARY_PATH: ""
+        run: |
+          /usr/bin/python3 port/tools/shared_oracle.py create --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --archive "$RUNNER_TEMP/batch-oracle.tar" --work "$HOME/kicad-port" \
+            --stage "$RUNNER_TEMP/oracle-stage"
+      - name: Run all unit controls, callers, runtime checks and wasm replays
+        env:
+          GLIBC_TUNABLES: ${{ env.RESISTOR_GLIBC_TUNABLES }}
+          LD_LIBRARY_PATH: ""
+          BATCH_BASE: ${{ github.event.pull_request.base.sha || 'origin/rust' }}
+        run: python port/tools/run_port_batch.py run --output "$RUNNER_TEMP/batch-results"
+      - name: Preserve combined evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: combined-port-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            batch-plan.json
+            difftest-reports/
+            oracle-provenance.json
+            resistor-runtime.json
+            ${{ runner.temp }}/batch-oracle.tar
+            ${{ runner.temp }}/batch-results/
+            ${{ runner.temp }}/**/compare*.json
+            ${{ runner.temp }}/**/replay/
+            ${{ runner.temp }}/**/rust-native.jsonl
+            ${{ runner.temp }}/**/native.jsonl
+            ${{ runner.temp }}/**/runtime.json
+            ~/kicad-port/oracle-build/Testing/Temporary/LastTest.log
+            ~/kicad-port/oracle-build/common-io-liveness.json
+          if-no-files-found: warn
+          retention-days: 14

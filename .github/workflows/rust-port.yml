@@ -35,7 +35,7 @@ env:
 
 jobs:
   rust-port:
-    if: github.event_name != 'workflow_dispatch' || !inputs.migrate_resistor_sse2
+    if: (github.head_ref != 'port/combined-port-batch') && (github.event_name != 'workflow_dispatch' || !inputs.migrate_resistor_sse2)
     runs-on: ubuntu-24.04
     # The clean workspace/oracle build plus all unit corpora outgrew 35 minutes.
     # Keep a finite job limit; each corpus process still has its own deadline.
