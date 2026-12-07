@@ -111,6 +111,16 @@ class SelectionTest(unittest.TestCase):
             self.assertTrue(self.select([], manual=True)['new-member'])
             self.assertTrue(self.select(['port/tools/shared_oracle.py'])['new-member'])
 
+    def test_bezier_manager_isolated_inputs_select_own_consumer(self):
+        for path in ('port/cases/common.preview_items.application.pure.p001.jsonl',
+                     'port/oracle/fixtures/bezier-manager-controls.jsonl',
+                     'port/oracle/test_bezier_manager_inputs.py',
+                     'port/oracle/test_bezier_manager_closure.py'):
+            with self.subTest(path=path):
+                self.assertEqual({name for name,yes in self.select([path]).items() if yes}, {'bezier-manager'})
+                self.assertFalse(any(self.select([path],branch='main').values()))
+                self.assertFalse(any(self.select([path+'.bak']).values()))
+
     def test_every_original_input_is_still_selected(self):
         # Fixed accepted base, never origin/rust: this is a migration regression.
         # Git's raw blobs avoid workstation EOL projections of those workflows.

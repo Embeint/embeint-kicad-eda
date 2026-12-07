@@ -327,7 +327,18 @@ JSON bezier( const JSON& v )
         if( v.at( "action" ) != "none" )
             invalid();
     }
-    action( m, v.at( "action" ) );
+    const auto a = v.at( "action" );
+    if( a == "source_full" || a == "source_reject" || a == "source_remove" )
+    {
+        m.AddPoint( { 1, 2 }, true ); m.AddPoint( { 3, 4 }, true );
+        if( a == "source_reject" ) m.AddPoint( { 1, 2 }, true );
+        else
+        {
+            m.AddPoint( { 5, 6 }, true ); m.AddPoint( { 7, 8 }, true );
+            if( a == "source_remove" ) m.RemoveLastPoint();
+        }
+    }
+    else action( m, a );
     const int step = m.*Get( BASE_STEP{} );
     if( step < 0 || step > 7 )
         undefined();

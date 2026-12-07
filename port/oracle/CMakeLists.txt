@@ -407,6 +407,12 @@ add_library( convex-hull-adapter STATIC "${CONVEX_HULL_SHIM}" )
 target_include_directories( convex-hull-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( convex-hull-adapter PUBLIC kimath nlohmann_json )
 
+set( BEZIER_MANAGER_SHIM "${ORACLE_OVERLAY}/shims/bezier_geom_manager_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${BEZIER_MANAGER_SHIM}" )
+add_library( bezier-manager-adapter STATIC "${BEZIER_MANAGER_SHIM}" )
+target_include_directories( bezier-manager-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( bezier-manager-adapter PUBLIC kimath nlohmann_json )
+
 set( GEOMETRY_PURE_P002_SHIM "${ORACLE_OVERLAY}/shims/geometry_pure_p002.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GEOMETRY_PURE_P002_SHIM}" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
@@ -1167,7 +1173,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter bezier-manager-adapter )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1344,7 +1350,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter bezier-manager-adapter )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1532,3 +1538,11 @@ add_test( NAME oracle-geometry-pure-p002-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_geometry_pure_p002_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-geometry-pure-p002-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-bezier-manager-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_bezier_manager_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-bezier-manager-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-bezier-manager-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_bezier_manager_inputs.py" --oracle "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-bezier-manager-inputs PROPERTIES TIMEOUT 60 )

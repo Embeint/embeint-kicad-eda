@@ -11,6 +11,7 @@ on:
       - rust/kicad-arc-chord-shim/**
       - rust/kicad-arc-construction-shim/**
       - rust/kicad-bezier-curves-shim/**
+      - rust/kicad-bezier-manager-shim/**
       - rust/kicad-boost-random/**
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
@@ -108,6 +109,7 @@ on:
       - port/oracle/fixtures/arc-chord-controls.jsonl
       - port/oracle/fixtures/arc-construction-controls.jsonl
       - port/oracle/fixtures/bezier-curves-controls.jsonl
+      - port/oracle/fixtures/bezier-manager-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
       - port/oracle/fixtures/common-io-p001-controls.jsonl
       - port/oracle/fixtures/convex-hull-controls.jsonl
@@ -191,6 +193,7 @@ on:
       - port/oracle/reference/resistors_access.h
       - port/oracle/reference/tool_framework_calls.cpp
       - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/shims/bezier_geom_manager_source.cpp
       - port/oracle/shims/clipper2_core_engine.cpp
       - port/oracle/shims/clipper2_engine_p001.cpp
       - port/oracle/shims/clipper2_engine_p002.cpp
@@ -290,6 +293,8 @@ on:
       - port/oracle/shims/vector2wx.cpp
       - port/oracle/shims/view_headers_p001.cpp
       - port/oracle/shims/view_p001.cpp
+      - port/oracle/test_bezier_manager_closure.py
+      - port/oracle/test_bezier_manager_inputs.py
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
       - port/oracle/test_convex_hull_closure.py
@@ -313,6 +318,10 @@ on:
       - port/goldens/common.io.application.ui.p001.jsonl
       - port/goldens/evidence/common.io.application.ui.p001*
       - port/units/common.io.application.ui.p001.toml
+      - port/cases/common.preview_items.application.pure.p001.jsonl
+      - port/goldens/common.preview_items.application.pure.p001.jsonl
+      - port/goldens/evidence/common.preview_items.application.pure.p001*
+      - port/units/common.preview_items.application.pure.p001.toml
       - port/cases/common.properties.application.ui.p002.jsonl
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
@@ -478,6 +487,7 @@ on:
       - .github/workflows/rust-arc-chord-check.yml
       - .github/workflows/rust-arc-construction-check.yml
       - .github/workflows/rust-bezier-curves-check.yml
+      - .github/workflows/rust-bezier-manager-check.yml
       - .github/workflows/rust-circle-check.yml
       - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-convex-hull-check.yml
@@ -857,6 +867,15 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['convex-hull']
     uses: ./.github/workflows/rust-convex-hull-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+
+  bezier-manager:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['bezier-manager']
+    uses: ./.github/workflows/rust-bezier-manager-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

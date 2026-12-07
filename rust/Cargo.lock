@@ -702,6 +702,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-bezier-manager-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-preview-items",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-boost-random"
 version = "0.1.0"
 

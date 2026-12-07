@@ -290,5 +290,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "bezier-manager": {
+    "workflow": ".github/workflows/rust-bezier-manager-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
