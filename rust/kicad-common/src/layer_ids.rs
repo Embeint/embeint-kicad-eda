@@ -15,4 +15,6 @@ impl PcbLayerId {
     /// Minimum constants co-ported for PNS::SIZES_SETTINGS's empty-map defaults.
     pub const F_CU: Self = Self(0);
     pub const B_CU: Self = Self(2);
+    /// `Edge_Cuts = 25`, co-ported for the board-edge bounding preview item.
+    pub const EDGE_CUTS: Self = Self(25);
 }

@@ -6,8 +6,8 @@ depends_on = []
 soft_depends_on = []
 est_lines = 46
 layer = 0
-tests = []
-status = "claimed"
+tests = ["rust/kicad-zone-manager/tests/dispatch.rs", "port/cases/pcbnew.zone_manager.application.thin.replacement.p001.jsonl", "port/oracle/test_board_edges_inputs.py", "port/oracle/test_board_edges_closure.py"]
+status = "partial"
 claimed_by = "Karl Von Richter / Codex"
 claimed_at = "2026-12-08"
 notes = "Claims all four board_edges_bounding_item.cpp definitions. Portable BoardEdgesBoundingItem reuses canonical Box2I, ViewItem and ViewItemBase; minimum header declaration/destructor co-port is recorded in pcbnew.zone_manager.application.ui.p001. Native validation compiles the unchanged pinned source and genuine view base, tests direct/base dispatch and box copies, preserves explicit unavailable base-destruction ownership, and checks native/wasm parity. No GUI or registered-view lifetime qualification is claimed."
@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["pcbnew/zone_manager/board_edges_bounding_item.cpp:1:46"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_package = "kicad-board-edges-shim"
+rust_binary = "kicad-board-edges-shim"
