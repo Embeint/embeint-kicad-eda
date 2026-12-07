@@ -168,6 +168,8 @@ def build():
         two([{'op':'reset'}]*4097)]
     for i, inp in enumerate(malformed):
         control(f'malformed-{i}',inp,'invalid preview input')
+    for action in ('source_full','source_reject','source_remove'):
+        add('bezier-continuation-'+action,dict(op='bezier',fixture=None,action=action))
     assert len({c['case'] for c in cases})==len(cases)
     assert len({c['request']['case'] for c in controls})==len(controls)
     assert all(c['continuation'] in {r['case'] for r in cases} for c in controls)
