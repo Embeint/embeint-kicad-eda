@@ -1,0 +1,113 @@
+{
+  "head": "30cf16268e3760f2da377807ce7bb74d4e8e58d8",
+  "files": {
+    "port/cases/common.widgets.application.thin.replacement.p001.jsonl": {
+      "blob": "2e10fa24f2c0d07a24447451c067988b82a10968",
+      "canonical_sha256": "a31777e064074aa89a3454edaeea26267e2d0be910845bbc3f3ed28ce372e1fa",
+      "build_sha256": "a31777e064074aa89a3454edaeea26267e2d0be910845bbc3f3ed28ce372e1fa",
+      "projection": "identical"
+    },
+    "rust/Cargo.lock": {
+      "blob": "47b4c4477e8d44f1ecf54e59e55631bf8906cff9",
+      "canonical_sha256": "4c8aa8dfd162a09d49268957ed4a39f8bcfc012f65b028ac425046f7d6d34185",
+      "build_sha256": "4c8aa8dfd162a09d49268957ed4a39f8bcfc012f65b028ac425046f7d6d34185",
+      "projection": "identical"
+    },
+    "rust/Cargo.toml": {
+      "blob": "24d946eb9b713aaf5de92f070cdced50ef8b6cbb",
+      "canonical_sha256": "b495308fc360f5b78bec8077f1c238438f430107b16e5fdb460933346b14a890",
+      "build_sha256": "78edcb07407698f7492bf82f3ae00be6f7e5a10e3c1ec5b232a4466e9549812a",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/Cargo.toml": {
+      "blob": "007a72b2c0efa4d3418aebc22fb4f4453f79d59c",
+      "canonical_sha256": "ce0559d19bf42b18ce38644bb4653335407f558cb9c169914e8a2f8a611b9eee",
+      "build_sha256": "712297e24f0d7893abaecfebd94de7248c5b8cd6fa2302e41969658e19442624",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/RAPIDCSV-LICENSE.BSD3": {
+      "blob": "c96136d12f316cd3e9db3b7d378d6c04c3451bf7",
+      "canonical_sha256": "8e60b029b7a16c4087af1e8dc695e4412f36f46819aa2fe1ef445e7776e40594",
+      "build_sha256": "2a07f96569e2cb61824a7cfad718c931ebb43e74338f492d720caff920309a6c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/common_io.rs": {
+      "blob": "7e7cf8ae956b993bb6656ce682eab0d227e43755",
+      "canonical_sha256": "78dea7d86fdc6f698b68dae9b4eeda345e89f6e6f416cc7d81030c53a0b470d8",
+      "build_sha256": "53b35841936d3511630ab11ce0046df5a260487bd1d41a50d12fe548a6c8c86e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/common_io_tests.rs": {
+      "blob": "cfd834ab96e9565fe426c0d74cf6d7bbb0485749",
+      "canonical_sha256": "40d17350e450efe7a2e57989438087a7959549b2f55371e4b4871d084aaf6dd8",
+      "build_sha256": "80e45fef417f9d939e6cbb763926932dcfdf1f43e54bfe516ac36ba8f8502c69",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/io_base.rs": {
+      "blob": "009943dc757ba2e6b72381bfd7a847a7fad5b7db",
+      "canonical_sha256": "ee4f00317f71d413861088a3623797f85c339867a7fd1aefe9d25034085c529b",
+      "build_sha256": "aa9e5e4e91de9814a09aef3d7760f50a5daaef17a812ef1827fa5830ad400a04",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/io_base_tests.rs": {
+      "blob": "a1d09bbd8048270934e42fe342b2fc21bce7e487",
+      "canonical_sha256": "366407ae88dd0aede70b6cdde582d97935a8e8a0a04b906b06aab606bc9a4944",
+      "build_sha256": "732ea08863928ffde3c59d570126526ccee843891291a480122bf265cd107a9a",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/lib.rs": {
+      "blob": "c14087626ad30b15172c51804525a885ecfeaa0f",
+      "canonical_sha256": "9b4430b82509353e2abd573eeb4a7874e97b04e95ef558a04dfe3e22fe8ce225",
+      "build_sha256": "18448f20c0242259d2c8c4dfb5b93d7268caab6a7518bd8bcf5bc83b74b3f9af",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/rapidcsv_compat.rs": {
+      "blob": "6b2ba5e032fd4fc8e06169d8ace5aa2a1f7d5042",
+      "canonical_sha256": "e376a320e77ac0c578eaefb96ac4830f369a24fb8f97edff11c48ab61c02efb2",
+      "build_sha256": "0531ecf390a35d802adf8a28d08c518997902a1ff2088266191ed247fccc2fd5",
+      "projection": "CRLF"
+    },
+    "rust/kicad-io/src/report_severity.rs": {
+      "blob": "abafa31fafb3eae6e6764745e733cd380cc85c2b",
+      "canonical_sha256": "a5705df54fb245491b4489465f9dbe73d992cb3d84ef28189de3f8f3f86387f1",
+      "build_sha256": "a5705df54fb245491b4489465f9dbe73d992cb3d84ef28189de3f8f3f86387f1",
+      "projection": "identical"
+    },
+    "rust/kicad-report-severity-shim/Cargo.toml": {
+      "blob": "7d5577acca7ddaabe910685dbce70394412613ab",
+      "canonical_sha256": "2d83717606e0281d0e3c90a723c4d7506f3904061ac70d33309446c2c9d5f1a7",
+      "build_sha256": "0c4b89d6ca22a9f39bdb6ef39a1bcddddf9ba414f5a38f374bef2c079825b2ac",
+      "projection": "CRLF"
+    },
+    "rust/kicad-report-severity-shim/examples/report_severity_parity.rs": {
+      "blob": "9e0b637c0950d9c5ed28c0593dbf2c385c088158",
+      "canonical_sha256": "76a8c5e672330b88dfcad02f671334e6dd0ccc4b8aa8c2ae0ed3651bb74b6014",
+      "build_sha256": "76a8c5e672330b88dfcad02f671334e6dd0ccc4b8aa8c2ae0ed3651bb74b6014",
+      "projection": "identical"
+    },
+    "rust/kicad-report-severity-shim/generate_cases.py": {
+      "blob": "8a9a16128fa1fa8d3c0dcacd8459a93fed0500ed",
+      "canonical_sha256": "ec5a1fa0f2bcadbda806b61743bce4ea0d6b206806f8f18cb78443ef825e3c19",
+      "build_sha256": "ec5a1fa0f2bcadbda806b61743bce4ea0d6b206806f8f18cb78443ef825e3c19",
+      "projection": "identical"
+    },
+    "rust/kicad-report-severity-shim/src/lib.rs": {
+      "blob": "f0abae8ceabbb104754ee7dfde19905d13b2c53e",
+      "canonical_sha256": "8fce3fab0545b121a13aff6f5f16dfc90ac606d97f7ee3b9e01b77e3b40a51a8",
+      "build_sha256": "8fce3fab0545b121a13aff6f5f16dfc90ac606d97f7ee3b9e01b77e3b40a51a8",
+      "projection": "identical"
+    },
+    "rust/kicad-report-severity-shim/src/main.rs": {
+      "blob": "4b8bbe1a1691a72ba84b6348f97f383946566e72",
+      "canonical_sha256": "3bae3d5314eb9f22dae105708b6de05f40163207dc25626e3be93aad0ea17857",
+      "build_sha256": "247b0cc074626a6ebbb3d2e5cf8154a89624b55a9975a7ba76960358cc699d79",
+      "projection": "CRLF"
+    },
+    "rust/kicad-report-severity-shim/wasm-test.mjs": {
+      "blob": "311c0157943180c040641816b31edc44b0156469",
+      "canonical_sha256": "1c28c04b669b91ab394782badf61483d2aa890f08b571f893ea060f1b74e832b",
+      "build_sha256": "e3573b8a9aca4c6fa5aa78afcf3486ea54c0b9f956c809a4e8ceb2d8e6a7c4da",
+      "projection": "CRLF"
+    }
+  }
+}
