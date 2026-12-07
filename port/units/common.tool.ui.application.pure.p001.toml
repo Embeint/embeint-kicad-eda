@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/tool/ui/toolbar_context_menu_registry.cpp:1:76"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-toolbar-registry-shim"
+rust_binary = "kicad-toolbar-registry-shim"

@@ -400,6 +400,12 @@ target_compile_options( array-options-reference PRIVATE -ffunction-sections -fda
 target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
+# Keep accepted adapter/template selection first in both final drivers.
+set( TOOLBAR_REGISTRY_SHIM "${ORACLE_OVERLAY}/shims/toolbar_registry.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${TOOLBAR_REGISTRY_SHIM}" )
+add_library( toolbar-registry-adapter STATIC "${TOOLBAR_REGISTRY_SHIM}" )
+target_include_directories( toolbar-registry-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( toolbar-registry-adapter PUBLIC toolbar-registry-reference kimath nlohmann_json )
 # A final static adapter preserves every accepted direct-object/weak-template order.
 set( CONVEX_HULL_SHIM "${ORACLE_OVERLAY}/shims/convex_hull_source.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${CONVEX_HULL_SHIM}" )
@@ -1086,6 +1092,9 @@ add_library( pdf-unicode-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/plotters/pdf_unicode.cpp" )
 target_include_directories( pdf-unicode-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
 target_link_libraries( pdf-unicode-reference PUBLIC fmt )
+add_library( toolbar-registry-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/tool/ui/toolbar_context_menu_registry.cpp" )
+target_include_directories( toolbar-registry-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1171,7 +1180,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        io-idf-reference common-io-reference pdf-unicode-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter toolbar-registry-adapter )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1245,7 +1254,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
          library-manager-reference array-options-reference
-         eda-item-reference io-idf-reference common-io-reference pdf-unicode-reference kicad-oracle
+         eda-item-reference io-idf-reference common-io-reference pdf-unicode-reference toolbar-registry-reference kicad-oracle
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1348,7 +1357,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        io-idf-reference common-io-reference pdf-unicode-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter toolbar-registry-adapter )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1545,3 +1554,11 @@ add_test( NAME oracle-pdf-unicode-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pdf_unicode_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-pdf-unicode-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-toolbar-registry-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_toolbar_registry_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-toolbar-registry-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-toolbar-registry-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_toolbar_registry_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-toolbar-registry-closure PROPERTIES TIMEOUT 60 )

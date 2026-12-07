@@ -1767,6 +1767,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-toolbar-registry-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-tool-framework",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-transform-shim"
 version = "0.1.0"
 dependencies = [

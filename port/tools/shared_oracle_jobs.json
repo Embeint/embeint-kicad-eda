@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "toolbar-registry": {
+    "workflow": ".github/workflows/rust-toolbar-registry-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

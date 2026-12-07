@@ -67,6 +67,7 @@ on:
       - rust/kicad-snap/**
       - rust/kicad-tool-framework-shim/**
       - rust/kicad-tool-framework/**
+      - rust/kicad-toolbar-registry-shim/**
       - rust/kicad-transform-shim/**
       - rust/kicad-transform-trs-shim/**
       - rust/kicad-trigo-header-shim/**
@@ -146,6 +147,7 @@ on:
       - port/oracle/fixtures/shape-poly-set-headers-controls.jsonl
       - port/oracle/fixtures/snap-headers-controls.jsonl
       - port/oracle/fixtures/tool-framework-controls.jsonl
+      - port/oracle/fixtures/toolbar-registry-controls.jsonl
       - port/oracle/fixtures/transform-controls.jsonl
       - port/oracle/fixtures/transform-trs-controls.jsonl
       - port/oracle/fixtures/trigo-controls.jsonl
@@ -287,6 +289,7 @@ on:
       - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
       - port/oracle/shims/tool_framework_names.h
       - port/oracle/shims/tool_framework_p005.cpp
+      - port/oracle/shims/toolbar_registry.cpp
       - port/oracle/shims/transform_trs_p001.cpp
       - port/oracle/shims/trigo_header_p001.cpp
       - port/oracle/shims/trigo_source_p001.cpp
@@ -311,6 +314,8 @@ on:
       - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
+      - port/oracle/test_toolbar_registry_closure.py
+      - port/oracle/test_toolbar_registry_inputs.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
@@ -328,6 +333,10 @@ on:
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
       - port/units/common.properties.application.ui.p002.toml
+      - port/cases/common.tool.ui.application.pure.p001.jsonl
+      - port/goldens/common.tool.ui.application.pure.p001.jsonl
+      - port/goldens/evidence/common.tool.ui.application.pure.p001*
+      - port/units/common.tool.ui.application.pure.p001.toml
       - port/cases/include.api.application.pure.p001.jsonl
       - port/goldens/include.api.application.pure.p001.jsonl
       - port/goldens/evidence/include.api.application.pure.p001*
@@ -517,6 +526,7 @@ on:
       - .github/workflows/rust-shape-poly-set-headers-check.yml
       - .github/workflows/rust-snap-headers-check.yml
       - .github/workflows/rust-tool-framework-check.yml
+      - .github/workflows/rust-toolbar-registry-check.yml
       - .github/workflows/rust-transform-check.yml
       - .github/workflows/rust-transform-trs-check.yml
       - .github/workflows/rust-trigo-check.yml
@@ -877,6 +887,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  toolbar-registry:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['toolbar-registry']
+    uses: ./.github/workflows/rust-toolbar-registry-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
