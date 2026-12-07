@@ -73,6 +73,7 @@ on:
       - rust/kicad-trigo-shim/**
       - rust/kicad-util-box-shim/**
       - rust/kicad-vector-shim/**
+      - rust/kicad-vertex-set-shim/**
       - rust/kicad-view/**
       - rust/kicad-wx-stl-compat/**
       - rust/Cargo.toml
@@ -151,6 +152,7 @@ on:
       - port/oracle/fixtures/trigo-controls.jsonl
       - port/oracle/fixtures/trigo-header-controls.jsonl
       - port/oracle/fixtures/util-box-controls.jsonl
+      - port/oracle/fixtures/vertex-set-source-controls.jsonl
       - port/oracle/isolation.h
       - port/oracle/kimath_log.h
       - port/oracle/properties_baseline/instance_guard.cpp
@@ -293,6 +295,7 @@ on:
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
       - port/oracle/shims/vector2wx.cpp
+      - port/oracle/shims/vertex_set_source.cpp
       - port/oracle/shims/view_headers_p001.cpp
       - port/oracle/shims/view_p001.cpp
       - port/oracle/test_common_io_liveness.cpp
@@ -312,6 +315,8 @@ on:
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_vector_inputs.py
+      - port/oracle/test_vertex_set_source_closure.py
+      - port/oracle/test_vertex_set_source_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
@@ -464,6 +469,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.transform_trs.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.transform_trs.application.ui.p001*
       - port/units/libs.kimath.src.geometry.transform_trs.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.vertex_set.application.pure.p001*
+      - port/units/libs.kimath.src.geometry.vertex_set.application.pure.p001.toml
       - port/cases/libs.kimath.src.transform.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.transform.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.transform.application.ui.p001*
@@ -522,6 +531,7 @@ on:
       - .github/workflows/rust-trigo-check.yml
       - .github/workflows/rust-trigo-header-check.yml
       - .github/workflows/rust-util-box-check.yml
+      - .github/workflows/rust-vertex-set-source-check.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -877,6 +887,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  vertex-set-source:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['vertex-set-source']
+    uses: ./.github/workflows/rust-vertex-set-source-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

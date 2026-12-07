@@ -297,5 +297,13 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "vertex-set-source": {
+    "workflow": ".github/workflows/rust-vertex-set-source-check.yml",
+    "original_workflow": ".github/workflows/rust-vertex-set-source-live.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

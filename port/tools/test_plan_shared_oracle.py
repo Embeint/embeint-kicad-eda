@@ -66,6 +66,21 @@ class SelectionTest(unittest.TestCase):
                 self.assertFalse(self.select([path], branch='main')['common-io'])
                 self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
 
+    def test_vertex_source_and_header_caller_inputs_select_live_consumer(self):
+        central=(ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns=[path for path,_ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/oracle/shims/vertex_set_source.cpp',
+                     'port/oracle/test_vertex_set_source_inputs.py',
+                     'port/oracle/test_vertex_set_source_closure.py',
+                     'port/cases/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl',
+                     'port/cases/libs.kimath.include.geometry.application.pure.p002.jsonl',
+                     'rust/kicad-geometry-pure-p002-shim/src/lib.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['vertex-set-source'])
+                self.assertFalse(any(self.select([path],branch='main').values()))
+                self.assertTrue(any(t.matches(pattern,path) for pattern in patterns))
+        self.assertFalse(self.select(['port/oracle/shims/vertex_set_source.cpp.bak'])['vertex-set-source'])
+
     def test_tool_fixture_header_only_changes_run_live_consumer(self):
         central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
         patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]

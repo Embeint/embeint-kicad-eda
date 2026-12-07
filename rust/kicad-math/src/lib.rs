@@ -164,3 +164,5 @@ pub use vector::{
     Vector2, Vector2D, Vector2I, Vector2L, Vector3, Vector3D, Vector3I, Vector3U, VectorDomainError,
 };
 pub use wide_int::{KiInt128, KiUint128, WideIntError};
+
+pub mod vertex_set_source;
