@@ -10,7 +10,7 @@ tests = []
 status = "todo"
 claimed_by = ""
 claimed_at = ""
-notes = "Awaiting port and oracle cases."
+notes = "Awaiting port and oracle cases. Parent-coordinated minimum co-port for pcbnew.router.application.thin.replacement.p001: VIATYPE (pcbnew/pcb_track_types.h, c:@E@VIATYPE) is the single kicad_common::pcb_track_types::ViaType int32 wrapper with all five enumerators; fixed underlying int preserves every int32. This unit adopts it when ported. No other body/declaration is taken; scope/status otherwise unchanged."
 coverage_gaps = []
 functions = ["c:@F@SubtractBridgingClamped#I#K#", "c:@S@DRILL_LINE_ITEM@F@DRILL_LINE_ITEM#I#I#$@E@PAD_DRILL_SHAPE#b#b#$@E@PCB_LAYER_ID#S1_#", "c:@S@DRILL_LINE_ITEM@F@operator==#&1$@S@DRILL_LINE_ITEM#1", "c:@S@DRILL_LINE_ITEM@S@COMPARE@F@COMPARE#$@S@DRILL_LINE_ITEM@E@COL_ID#b#", "c:@S@DRILL_LINE_ITEM@S@COMPARE@F@compareDrillParameters#I#I#", "c:@S@DRILL_LINE_ITEM@S@COMPARE@F@operator()#&1$@S@DRILL_LINE_ITEM#S0_#", "c:@S@PAD_CHANGE_SUMMARY@F@Any#1"]
 schema_version = 1
