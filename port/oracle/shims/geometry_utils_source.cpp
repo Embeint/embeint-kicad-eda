@@ -228,7 +228,8 @@ SHAPE_LINE_CHAIN chain( const JSON& v, size_t& budget )
     const bool closed=boolean(v.at("closed"));
     SHAPE_LINE_CHAIN c;
     const_cast<std::vector<VECTOR2I>&>(c.CPoints())=pts;
-    const_cast<std::vector<std::pair<ssize_t,ssize_t>>&>(c.CShapes()).assign(pts.size(),SHAPE_LINE_CHAIN::SHAPES_ARE_PT);
+    // The pinned plain-point fixture value is {-1,-1}; its named constant is private.
+    const_cast<std::vector<std::pair<ssize_t,ssize_t>>&>(c.CShapes()).assign(pts.size(),{-1,-1});
     // Assign member state without SetClosed's merge; short/empty closed chains
     // are deliberate legal object-state fixtures, not constructor qualification.
     c.*access(CLOSED_TAG{})=closed;
