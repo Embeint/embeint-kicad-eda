@@ -42,6 +42,17 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(any(self.select(['README.md']).values()))
         self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
 
+    def test_pads_inputs_and_branch_admission(self):
+        self.assertNotIn('original_workflow', self.jobs['pads'])
+        for path in ('port/cases/common.io.pads.application.pure.p001.jsonl',
+                     'port/oracle/test_pads_inputs.py', 'port/oracle/test_pads_closure.py',
+                     'port/oracle/shims/pads.cpp', 'rust/kicad-io/src/pads.rs',
+                     'rust/kicad-pads-shim/src/lib.rs', '.github/workflows/rust-pads-check.yml'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['pads'])
+                self.assertFalse(self.select([path], branch='main')['pads'])
+        self.assertFalse(self.select(['port/oracle/shims/pads.cpp.backup'])['pads'])
+
     def test_common_policy_changes_and_manual_select_every_member(self):
         for path in p.COMMON:
             with self.subTest(path=path):
@@ -65,6 +76,21 @@ class SelectionTest(unittest.TestCase):
                 self.assertTrue(self.select([path])['common-io'])
                 self.assertFalse(self.select([path], branch='main')['common-io'])
                 self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+
+    def test_vertex_source_and_header_caller_inputs_select_live_consumer(self):
+        central=(ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns=[path for path,_ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/oracle/shims/vertex_set_source.cpp',
+                     'port/oracle/test_vertex_set_source_inputs.py',
+                     'port/oracle/test_vertex_set_source_closure.py',
+                     'port/cases/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl',
+                     'port/cases/libs.kimath.include.geometry.application.pure.p002.jsonl',
+                     'rust/kicad-geometry-pure-p002-shim/src/lib.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['vertex-set-source'])
+                self.assertFalse(any(self.select([path],branch='main').values()))
+                self.assertTrue(any(t.matches(pattern,path) for pattern in patterns))
+        self.assertFalse(self.select(['port/oracle/shims/vertex_set_source.cpp.bak'])['vertex-set-source'])
 
     def test_tool_fixture_header_only_changes_run_live_consumer(self):
         central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
@@ -191,6 +217,57 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(t.apt_errors(script), [])
         self.assertIn('libexpat1 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssh-4', script)
 
+    def test_bezier_manager_isolated_inputs_select_own_consumer(self):
+        for path in ('port/cases/common.preview_items.application.pure.p001.jsonl',
+                     'port/oracle/fixtures/bezier-manager-controls.jsonl',
+                     'port/oracle/test_bezier_manager_inputs.py',
+                     'port/oracle/test_bezier_manager_closure.py'):
+            with self.subTest(path=path):
+                self.assertEqual({name for name,yes in self.select([path]).items() if yes}, {'bezier-manager'})
+                self.assertFalse(any(self.select([path],branch='main').values()))
+                self.assertFalse(any(self.select([path+'.bak']).values()))
+
+
+    def test_report_severity_own_inputs_select_formatter_and_rust_only(self):
+        central=(ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns=[path for path,_ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/oracle/shims/report_severity.cpp',
+                     'port/oracle/test_report_severity_inputs.py',
+                     'port/oracle/test_report_severity_closure.py',
+                     'port/cases/common.widgets.application.thin.replacement.p001.jsonl',
+                     'rust/kicad-io/src/report_severity.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['report-severity'])
+                self.assertFalse(any(self.select([path],branch='main').values()))
+                self.assertTrue(any(t.matches(pattern,path) for pattern in patterns))
+        self.assertFalse(self.select(['port/oracle/shims/report_severity.cpp.bak'])['report-severity'])
+
+
+    def test_fab_model_inputs_and_branch_admission(self):
+        self.assertNotIn('original_workflow', self.jobs['fab-model'])
+        for path in ('port/cases/pcbnew.exporters.fab_model.application.pure.p001.jsonl',
+                     'port/oracle/test_fab_model_inputs.py', 'port/oracle/test_fab_model_closure.py',
+                     'port/oracle/shims/fab_model.cpp', 'rust/kicad-export/src/fab_model.rs',
+                     'rust/kicad-fab-model-shim/src/lib.rs', '.github/workflows/rust-fab-model-check.yml'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['fab-model'])
+                self.assertFalse(self.select([path], branch='main')['fab-model'])
+        self.assertFalse(self.select(['port/oracle/shims/fab_model.cpp.backup'])['fab-model'])
+
+
+    def test_identity_inputs_and_branch_admission(self):
+        self.assertNotIn('original_workflow', self.jobs['identity'])
+        for path in ('port/cases/common.diff_merge.application.thin.replacement.p001.jsonl',
+                     'port/oracle/test_identity_inputs.py', 'port/oracle/test_identity_closure.py',
+                     'port/oracle/shims/identity_reconciler.cpp', 'rust/kicad-core/src/kiid.rs',
+                     'rust/kicad-diff/src/identity.rs', 'rust/kicad-identity-shim/src/lib.rs',
+                     '.github/workflows/rust-identity-check.yml'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['identity'])
+                self.assertFalse(self.select([path], branch='main')['identity'])
+        self.assertFalse(self.select(['port/oracle/shims/identity_reconciler.cpp.backup'])['identity'])
+
+
 
 class ReusableTraversalTest(unittest.TestCase):
     def test_missing_unsafe_and_cyclic_local_calls_are_errors(self):
@@ -201,6 +278,14 @@ class ReusableTraversalTest(unittest.TestCase):
         text = 'jobs:\n  call:\n    uses: ./.github/workflows/rust-shared-oracle-live.yml\n'
         with mock.patch.object(Path, 'read_text', return_value=text), self.assertRaisesRegex(ValueError, 'cyclic'):
             t.reusable_jobs(root, '.github/workflows/rust-shared-oracle-live.yml', text)
+
+
+
+
+
+
+
+
 
 
 if __name__ == '__main__':

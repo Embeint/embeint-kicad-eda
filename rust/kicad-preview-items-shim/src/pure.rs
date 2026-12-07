@@ -219,7 +219,24 @@ fn bezier(v: &Value) -> R<Value> {
             ..BezierMembers::default()
         });
     }
-    action(&mut m, &v["action"])?;
+    if matches!(
+        v["action"].as_str(),
+        Some("source_full" | "source_reject" | "source_remove")
+    ) {
+        m.add_point(Vector2::new(1, 2), true)?;
+        m.add_point(Vector2::new(3, 4), true)?;
+        if v["action"] == "source_reject" {
+            m.add_point(Vector2::new(1, 2), true)?;
+        } else {
+            m.add_point(Vector2::new(5, 6), true)?;
+            m.add_point(Vector2::new(7, 8), true)?;
+            if v["action"] == "source_remove" {
+                m.remove_last_point()?;
+            }
+        }
+    } else {
+        action(&mut m, &v["action"])?;
+    }
     let members = m.members();
     Ok(json!({"base":observe(&m)?,"step":m.get_bezier_step()?,
         "points":[p(members.start),p(members.control_c1),p(members.end),p(members.control_c2)]}))
