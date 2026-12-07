@@ -25,8 +25,14 @@ def build():
     for n in range(1600):
         values=[f'{rng.getrandbits(64):016x}' for _ in range(3)]
         add(f'random-bits-{n}',('current','width')[n%2],*values,bool(n%3))
-    for n in range(400):
-        values=[bits(10**rng.uniform(-8,8)) for _ in range(3)]
+    # pow's last bit depends on the host libm. Keep the original public sample
+    # bits so generation checks never rewrite those inputs on another host.
+    physical=json.loads(Path(__file__).with_name('physical-inputs.json').read_text())
+    if physical['schema']!=1 or physical['seed']!='0x20261207188' or len(physical['inputs'])!=400:
+        raise ValueError('invalid physical input fixture')
+    for n,values in enumerate(physical['inputs']):
+        if len(values)!=3 or any(not isinstance(v,str) or len(v)!=16 or any(c not in '0123456789abcdef' for c in v) for v in values):
+            raise ValueError('invalid physical input bits')
         add(f'physical-{n}',('current','width')[n%2],*values,bool(n%3))
     cases.append(dict(unit=UNIT,case='event-declarations',input=dict(op='events')))
     controls=[]
