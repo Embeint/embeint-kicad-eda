@@ -42,5 +42,35 @@ long strings, case/NUL behavior, nested/masked overrides, unknown fixed-int unit
 exact rounding boundaries and legal int64 endpoints. Refusal/protocol controls
 retain malformed requests and every forbidden conversion, each followed by a
 genuine successful conversion. Native and import-free wasm use the same corpus
-and controls; no golden is blessed. Validation counts and artifact bindings will
-be added after the clean compiled checkpoint has run.
+and controls; no golden is blessed. Clean compiled checkpoint and evidence bindings follow below.
+
+## Clean diagnostic validation
+
+Compiled source `2cc7a34d6eddbd88401f05181f04ce459883f991`, tree
+`a2bbbf7e8a9de66a52224782e161be27c7866ba2`, accepted base `81ef53d37291`.
+All 42 CTests pass, including genuine PADS inputs and closure tests.
+All 1,202 public programs compare exactly, with zero deferrals, failures or
+unprocessed rows; 1,552 successful coordinate/size conversion pairs are observed.
+All 37 refusal/protocol controls and 37 immediate successful followups match.
+All 1,276 C++/Windows Rust/Linux Rust/import-free wasm replies agree; Windows and
+Linux Rust reply bytes have identical SHA-256. Scoped Rust 1.85 and current
+Windows/Linux tests (15), fmt, Clippy and wasm portability pass. Fifteen planner,
+19 transport and 16 trigger regressions, all 47 filters, actionlint, accounting,
+16 evidence-policy and two raw-export tests pass. All 94 corpus registrations
+resolve. No golden was created or changed.
+
+Raw Windows Git verifies all 1,300 pin files and 305 overlay files. The audited
+native graph has 381 compilation entries; both final links and all eight closure
+mutations pass. Embedded/file provenance agrees, and 146 actual dynamic-library
+hashes are preserved. Compact bindings are in `validation/2026-12-07-2cc7a34d/`.
+Full build logs, binaries, requests, replies, provenance, compiler/link commands
+and libraries remain at `~/pads-p001-native-20261207/evidence-2cc7` and
+`C:/Users/KarlVonRichter/AppData/Local/Temp/pads-next/native-artifacts-2cc7.tar.gz`
+(SHA-256 `ec06582f5e240642c776a38460bbe27611e72968668420e8f03a5d93d3d79f6b`).
+The build and subsequent Rust locks were acquired/released normally, using only
+the dedicated owned root; no lock remains held.
+
+Local GCC 15.2/glibc 2.43/wx 3.2.9 evidence is diagnostic. Exact final-head
+GCC 13.3/glibc 2.39/wx 3.2.4 CI and a separate independent review remain pending.
+The unit remains partial with no golden. Final evidence changes preserve every
+compiled source, input, workflow and native overlay byte.

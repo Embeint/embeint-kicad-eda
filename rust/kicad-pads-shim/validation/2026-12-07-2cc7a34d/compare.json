@@ -1,0 +1,22 @@
+{
+  "unit": "common.io.pads.application.pure.p001",
+  "status": "green",
+  "action": "compare",
+  "mode": "strict",
+  "cases": 1202,
+  "compared": 1202,
+  "deferred": 0,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "cases_sha256": "198d4113762b87c8f7159a93f7f9c4e684cdd23c365a9bd96d24d6b4af8af511",
+  "oracle_output_sha256": "6433a1ee9ea856e41e7727d13cca385ae444bd091991627d082bbddedc5c4e54",
+  "rust_output_sha256": "b6a0932a35663a09e0c30bff5e3e1999be751527f444480f2443bce5f66d9f41",
+  "oracle_sha256": "def56281d8913642347fb27106303f3dd2d080bc9229a1a655e40f8b8ee4af87",
+  "rust_sha256": "8562a8703581be1f25bbe26be267198356e1eb8d124a74de4a548b212d16760b"
+}
