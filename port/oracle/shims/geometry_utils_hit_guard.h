@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from KiCad geometry_utils.cpp, shape_rect.cpp, shape_segment.h and
+// shape_collisions.cpp. Copyright (C) 2013-2017 CERN and The KiCad Developers.
 // Native-only domain preflight. Every reply still executes the genuine source.
 // Reuse the accepted primitive/callee guards, with this adapter's refusal text.
 #pragma once
