@@ -84,6 +84,49 @@ executables contain the real adapter and source archive; eight missing/duplicate
 wrong-link mutations also verify the accepted unique KIID compilation owner.
 No existing Rust UNPORTED caller names the new reconciler or UUID byte/path API.
 
-Clean native/portable/wasm comparison, source bindings and exact validation counts
-will follow. Target GCC13.3/glibc2.39/wx3.2.4 CI and separate independent review
-remain required. No golden or completed target qualification is claimed.
+## Clean checkpoint validation
+
+Compiled head `34124ae618b1a7fac654371e1f924fd61b3c4385`, tree
+`dd3df6fb40c1c563588e6a94121a9b8bfe306c2a`, passed the genuine audited native
+build and all 42 CTests. The new closure test includes eight negative mutations;
+both executable graphs retain exactly one accepted KIID source owner. Native
+Windows Git independently verifies all 1,297 pinned raw blobs and 305 overlay
+blobs. There are 380 compilation entries, not a claim of 380 distinct objects.
+Embedded provenance equals the sidecar and binds the clean compiled checkpoint.
+
+All 1,731 public programs compare exactly: 689 scores and 1,042 reconciliations,
+zero deferrals, failures or unprocessed requests. They observe 598 direct and
+557 similarity matches, 3,379 A-only and 3,136 B-only paths, and 180/191 duplicate
+paths respectively. The 102 controls plus 102 immediate followups yield 84
+precise refusals and 120 successes. All 1,935 C++/Windows Rust/Linux Rust/import-
+free wasm replies agree; Windows/Linux Rust output is also byte-identical.
+Boundary coverage includes int32 extremes, int64 normalization/end arithmetic,
+zero/negative/positive tolerances, repeated properties, same-ID/different-type
+descriptors, path length/byte ordering, duplicate encounter order, greedy ties,
+NaN/infinite/negative thresholds, config updates, all byte values and raw wide
+characters. Unreachable undefined box arithmetic remains legal stored input.
+
+Windows current Rust and exact MSRV 1.85.0 pass all 58 scoped tests (53 core,
+five diff), fmt, clippy with warnings denied and portable core/diff wasm checks.
+Linux Rust build/tests/clippy, strict comparison and controls finish with a
+directly captured Bash exit 0. The generated corpus, 15 planner, 19 transport,
+16 trigger, 16 policy, two source-export tests, all 47 filters, actionlint,
+unit/source accounting and golden policy checks pass. Runtime wasm uses Node
+22.22.1/V8 12.4.254.21-node.35 with no imports.
+
+Compact bindings and comparison reports are in
+`validation/2026-12-07-34124ae6/`. The dedicated native root and its immutable
+`evidence-3412` directory preserve both executables, compile/link commands,
+provenance, 42-test log, requests/replies, controls, Rust executable/log/exit
+receipt, wasm and 146 actual ldd dependency hashes. This records startup library
+bindings, not a complete lazy-module trace. The full archive is
+`C:/Users/KarlVonRichter/AppData/Local/Temp/identity-next/native-artifacts-3412.tar.gz`,
+SHA256 `32d20c3ff79ead3b0612e974b22ee5ea55312098f6ad3be0f4f012d2e52000eb`.
+ELF SHA256 is
+`9019966fbd31a34064e2413a52f60011c2a51b2a8c2dcdfa73e04d6455f7076d`.
+
+Status remains partial without a golden. Actual local GCC15.2/glibc2.43/wx3.2.9
+is diagnostic; exact-head GCC13.3/glibc2.39/wx3.2.4 CI and separate independent
+review remain required. Standard allocation/node traces and other FP/runtime
+environments are not qualified. The final evidence-only commit must preserve
+every compiled source, adapter, corpus and build/workflow input unchanged.
