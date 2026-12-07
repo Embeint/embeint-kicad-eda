@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-pads-shim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+[package.metadata.kicad]
+portable = false
+[features]
+live-wasm = []
+[dependencies]
+kicad-io = { path = "../kicad-io" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+[[example]]
+name = "pads_parity"
+required-features = ["live-wasm"]
