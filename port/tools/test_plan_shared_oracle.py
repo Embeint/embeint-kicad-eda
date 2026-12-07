@@ -42,6 +42,17 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(any(self.select(['README.md']).values()))
         self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
 
+    def test_pads_inputs_and_branch_admission(self):
+        self.assertNotIn('original_workflow', self.jobs['pads'])
+        for path in ('port/cases/common.io.pads.application.pure.p001.jsonl',
+                     'port/oracle/test_pads_inputs.py', 'port/oracle/test_pads_closure.py',
+                     'port/oracle/shims/pads.cpp', 'rust/kicad-io/src/pads.rs',
+                     'rust/kicad-pads-shim/src/lib.rs', '.github/workflows/rust-pads-check.yml'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['pads'])
+                self.assertFalse(self.select([path], branch='main')['pads'])
+        self.assertFalse(self.select(['port/oracle/shims/pads.cpp.backup'])['pads'])
+
     def test_common_policy_changes_and_manual_select_every_member(self):
         for path in p.COMMON:
             with self.subTest(path=path):

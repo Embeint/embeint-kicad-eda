@@ -1207,6 +1207,7 @@ dependencies = [
  "kicad-core",
  "kicad-hash",
  "kicad-map-helpers",
+ "libm",
 ]
 
 [[package]]
@@ -1460,6 +1461,15 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-md5",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-pads-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-io",
  "serde_json",
 ]
 

@@ -64,5 +64,7 @@ SOURCE_PATHS = (
     "common/preview_items/arc_geom_manager.cpp", "common/preview_items/bezier_geom_manager.cpp",
     "common/preview_items/ellipse_geom_manager.cpp", "common/preview_items/polygon_geom_manager.cpp",
     "common/preview_items/simple_overlay_item.cpp",
+    "common/io/pads/pads_attribute_mapper.cpp", "common/io/pads/pads_attribute_mapper.h",
+    "common/io/pads/pads_unit_converter.cpp", "common/io/pads/pads_unit_converter.h",
     "common/kiid.cpp", "common/plotters/pdf_unicode.cpp",
 )

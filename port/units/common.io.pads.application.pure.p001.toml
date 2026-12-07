@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/io/pads/pads_attribute_mapper.cpp:1:130", "common/io/pads/pads_attribute_mapper.h:1:74", "common/io/pads/pads_unit_converter.cpp:1:186", "common/io/pads/pads_unit_converter.h:1:119"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-pads-shim"
+rust_binary = "kicad-pads-shim"

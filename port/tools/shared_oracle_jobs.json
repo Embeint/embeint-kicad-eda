@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "pads": {
+    "workflow": ".github/workflows/rust-pads-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
