@@ -15,8 +15,9 @@ parent tokens name either of two real fixture parent sets or null. Metadata and
 geometric integer parameters preserve their complete signed carriers.
 
 The native adapter invokes genuine unchanged headers and source dependencies.
-Nondefault ROUNDRECT construction and VERTEX::updateOrder retain precise Rust
-source-owner deferrals. Every owned continuation is implemented. A returning
+Nondefault ROUNDRECT construction retains its precise Rust source-owner
+deferral. The vertex-set source unit now supplies VERTEX::updateOrder on the
+same canonical arena with both genuine parent fixture contexts. Every owned continuation is implemented. A returning
 Rust host tests the continuation without fabricating a native method. Declaration
 headers do not transfer ownership of the bodies they merely declare.
 
@@ -36,3 +37,11 @@ is under `validation/2026-12-06-c6b67da4/`.
 
 Local GCC15.2/glibc2.43/wx3.2.9 is diagnostic. Target qualification and separate
 review remain pending. The unit is partial and no golden is proposed.
+
+The vertex-set source wiring retains all 1,583 original public requests and
+appends four continuation cases. Current comparison is 1,510 exact public replies
+and 77 actual-owner deferrals (37 distinct-NaN vector arithmetic and 40 ROUNDRECT
+constructors), plus all 14 controls and followups. The null-parent update control
+now refuses at the native invalid access instead of deferring before it. Historical
+validation above remains frozen; see `../kicad-vertex-set-shim/AUDIT.md` for the
+source/caller audit and new checkpoint evidence.

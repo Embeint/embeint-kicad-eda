@@ -6,11 +6,11 @@ depends_on = ["libs.kimath.include.geometry.application.pure.p002", "libs.kimath
 soft_depends_on = []
 est_lines = 396
 layer = 14
-tests = []
-status = "claimed"
+tests = ["rust/kicad-math/src/vertex_set_source.rs", "rust/kicad-vertex-set-shim/AUDIT.md", "rust/kicad-vertex-set-shim/generate_cases.py", "rust/kicad-vertex-set-shim/examples/corpus_parity.rs", "port/oracle/test_vertex_set_source_inputs.py", "port/oracle/test_vertex_set_source_closure.py", ".github/workflows/rust-vertex-set-source-check.yml"]
+status = "partial"
 claimed_by = "Karl Von Richter (Codex)"
 claimed_at = "2026-12-07T04:05:32Z"
-notes = "Claim all 14 vertex_set.cpp definitions and every continuation on canonical Vertex/VertexSet/VertexArena types: construction/insertion, bbox/Morton order, area, reflex indexing, outline navigation, inside/ear predicates, split and updateOrder. Extend request-owned stable identity/storage context rather than duplicate canonical types; wire the actual updateOrder header dependency and requalify callers. Genuine native graph/guard/replay/wasm and separate review remain required; implementation and target qualification not claimed."
+notes = "All 14 source definitions and continuations implemented in kicad_math::vertex_set_source on canonical request-owned Vertex/VertexSet/VertexArena types. Stable allocation identities, parent-owned deque order, cached/reflex state, split aliasing, exact area bits and source short circuits are observable. Header updateOrder now calls the implementation with both genuine parent contexts. Initial clean native892acb4c passes42CTest and2707public+27controls+27followups=2761exact replies; header1510exact/77actual-owner deferrals over1587public and all controls match. Final additions cover default-invalid bbox copying and precise fixture/resource refusals, with guard recording paused. Final-bound native validation, hosted reference runtime, separate review and golden remain pending; no owned stub or continuation gap."
 coverage_gaps = []
 functions = ["c:@S@VERTEX@F@isEar#b#1", "c:@S@VERTEX@F@split#*$@S@VERTEX#", "c:@S@VERTEX@F@updateOrder#", "c:@S@VERTEX_SET@F@SetBoundingBox#&1$@S@BOX2>#$@S@VECTOR2>#I#", "c:@S@VERTEX_SET@F@area#*1$@S@VERTEX#S0_#S0_#1", "c:@S@VERTEX_SET@F@buildReflexIndex#*$@S@VERTEX#", "c:@S@VERTEX_SET@F@createList#&1$@S@SHAPE_LINE_CHAIN#*$@S@VERTEX#*v#", "c:@S@VERTEX_SET@F@getNextOutlineVertex#*1$@S@VERTEX#1", "c:@S@VERTEX_SET@F@getPrevOutlineVertex#*1$@S@VERTEX#1", "c:@S@VERTEX_SET@F@insertVertex#I#&1$@S@VECTOR2>#I#*$@S@VERTEX#*v#", "c:@S@VERTEX_SET@F@locallyInside#*1$@S@VERTEX#S0_#1", "c:@S@VERTEX_SET@F@middleInside#*1$@S@VERTEX#S0_#1", "c:@S@VERTEX_SET@F@same_point#*1$@S@VERTEX#S0_#1", "c:@S@VERTEX_SET@F@zOrder#d#d#1"]
 schema_version = 1
