@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "pdf-unicode": {
+    "workflow": ".github/workflows/rust-pdf-unicode-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

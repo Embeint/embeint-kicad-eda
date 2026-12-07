@@ -1,0 +1,17 @@
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-0","input":{}},"error":{"kind":"invalid_input","message":"expected codepoint field"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-1","input":{"codepoint":0,"extra":0}},"error":{"kind":"invalid_input","message":"expected codepoint field"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-2","input":{"value":0}},"error":{"kind":"invalid_input","message":"expected codepoint field"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-3","input":{"codepoint":-1}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-4","input":{"codepoint":-2147483648}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-5","input":{"codepoint":4294967296}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-6","input":{"codepoint":18446744073709551615}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-7","input":{"codepoint":1.0}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-8","input":{"codepoint":-0.0}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-9","input":{"codepoint":1e-300}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-10","input":{"codepoint":true}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-11","input":{"codepoint":false}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-12","input":{"codepoint":null}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-13","input":{"codepoint":"65"}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-14","input":{"codepoint":[]}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-15","input":{"codepoint":{}}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
+{"request":{"unit":"common.plotters.application.pure.p001","case":"control-16","input":{"codepoint":{"$serde_json::private::Number":"65"}}},"error":{"kind":"invalid_input","message":"codepoint outside uint32"}}
