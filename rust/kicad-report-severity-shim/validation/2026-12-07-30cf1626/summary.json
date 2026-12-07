@@ -1,0 +1,48 @@
+{
+  "compiled_head": "30cf16268e3760f2da377807ce7bb74d4e8e58d8",
+  "compiled_tree": "d67bba020bd680db1d5e362468020e3df0bd7121",
+  "source_definitions": 1,
+  "source_public": 2529,
+  "total_replies": 2589,
+  "fixture_controls": 19,
+  "raw_protocol_probes": 11,
+  "immediate_followups": 30,
+  "controls_probe_rows": 30,
+  "defined_negative_zero_probe": 1,
+  "compared": 2589,
+  "deferred": 0,
+  "failures": 0,
+  "ctest_passed": 42,
+  "compilation_entries": 379,
+  "pin_files": 1297,
+  "overlay_files": 306,
+  "runtime_libraries": 146,
+  "elf_sha256": "6c46565e61842f600a98764f6e8a3f8e24ae98f46908293ce1413043ea56ee18",
+  "source_symbol": "formatSeverities(int)",
+  "portable_symbol": "kicad_io::report_severity::format_severities",
+  "runtime": {
+    "compiler": "GCC15.2",
+    "libc": "glibc2.43",
+    "wx": "3.2.9",
+    "rust_windows": "1.99.0",
+    "msrv": "1.85.0",
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35",
+    "qualification": "diagnostic"
+  },
+  "wasm": {
+    "requests": 2589,
+    "imports": 0,
+    "example": "report_severity_parity"
+  },
+  "artifact_hashes": {
+    "native-artifacts-30cf.tar.gz": "e8b0a04435c4d0d07d805b6d5ef57c095fed866fa71d83772b2c00d61fd963ad",
+    "report-severity-shim.exe": "83e1c47e5e2f91849c7576c919e9087c6d4fa9e180188c923ca0e3d1c615b48e",
+    "report_severity_parity.wasm": "3e0c411302fbcfb887a90fd5e035632bdd108182666281ffa939904cc08fb0e4",
+    "requests.jsonl": "6fa2fa1b0278ae5f06eb915b0774270daabefd4a4872d07c6a1bb71fb0e0dac3",
+    "cpp-native.jsonl": "414b0b41fc3d920c9f5d4072822e1afdc86a8dbdc8bd144a6b66f3264574bf77",
+    "rust-native.jsonl": "547f91e0c1b431ace4174417bcf522971bb57e29bfb19ebe81ab7df5876bfbf6",
+    "controls.jsonl": "cd1a5022f7f53a2b010f5566c62d9fdb3bc22af7825a52533ac4ca26da30632f"
+  },
+  "qualification": "target CI and independent review pending; partial; no golden"
+}

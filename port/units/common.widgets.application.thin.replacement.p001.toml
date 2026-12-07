@@ -6,11 +6,11 @@ depends_on = []
 soft_depends_on = []
 est_lines = 53
 layer = 0
-tests = []
-status = "claimed"
+tests = ["rust/kicad-io/src/report_severity.rs", "rust/kicad-report-severity-shim/generate_cases.py", "rust/kicad-report-severity-shim/examples/report_severity_parity.rs", "port/oracle/test_report_severity_inputs.py", "port/oracle/test_report_severity_closure.py", ".github/workflows/rust-report-severity-check.yml"]
+status = "partial"
 claimed_by = "Karl Von Richter (Codex)"
 claimed_at = "2026-12-07T05:49:52.393612+00:00"
-notes = "Claim the complete formatSeverities(int) source body, retaining full signed32 mask input, Errors/Warnings/Exclusions ordering, ignored bits and literal source text. Reuse canonical kicad_io::io_base::Severity constants without narrowing the int parameter to the enum range. No open-topic imports; genuine pinned wxString native comparison, strict protocol controls, import-free wasm, exact MSRV and separate review remain required."
+notes = "Complete formatSeverities(int) source body in kicad_io::report_severity, reusing canonical io_base::Severity. Every int32 is retained, including negative/unknown bits independently of enum range; literal Errors/Warnings/Exclusions ordering, separators and None preserve the pin without adding translation. Clean30cf16268e/tree d67bba02 passes42CTest and2529public+60control/protocol/followup rows=2589exact C++/WindowsRust/import-free-wasm replies, zero failures/deferrals. The30probe rows include19fixturecontrols,10raw/malformed refusals and1definednegativezero probe, each followed by success. Raw1297pin/306overlay,379compilation entries, both genuine source/adapter archive links, directELF6c46565e/embedded provenance and146runtime hashes verified. All13IO tests/fmt/clippy/MSRV1.85/generator/selection/transport/trigger/actionlint/accounting pass. No existing Rust formatter stub/caller to wire. See shim AUDIT and validation/2026-12-07-30cf1626. Target-runtime qualification and independent review pending; diagnostic GCC15.2/glibc2.43/wx3.2.9, partial/no golden."
 coverage_gaps = []
 functions = ["c:@F@formatSeverities#I#"]
 schema_version = 1
