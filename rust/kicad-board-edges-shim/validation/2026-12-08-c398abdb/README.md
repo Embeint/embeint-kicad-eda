@@ -1,0 +1,13 @@
+# Board-edge bounding item validation
+
+Clean compiled checkpoint `c398abdbeefc3f3b4af5ef7c759ef94294fd8ad3`, tree `2a949075613a76373bb31f455793fbf35e09c145`, pin `4cf939778df04d2b747bb2c4714fc5014a7565c7`.
+
+All 42 genuine CTests pass, including source/link closure and six rejected closure mutations. Public corpus: 1,489 rows, 1,486 exact results, three precise inherited view-destructor dependency deferrals, zero failures/unprocessed. All 118 malformed-input/raw-number controls and immediate successful continuations pass on C++ and Rust. The complete replay has 1,607 rows: 1,604 exact comparisons and three explicit deferrals. Windows/Linux Rust replies are byte-identical; a fresh import-free wasm build agrees on all 1,607 rows.
+
+Current and exact Rust 1.85.0 tests pass (two scoped API tests), as do fmt, all-target Clippy with warnings denied, wasm portability, corpus regeneration, unit/source accounting, 14 planner/19 transport/16 trigger/16 policy tests, all 47 filters, and actionlint. The job catalog contains the real new reusable workflow and no invented predecessor. Scoped implementation, adapter and closure-test changes select this consumer; main/master remain excluded.
+
+The 1,298 raw pin blobs and all 305 overlay blobs match native Windows Git exactly. Audit records 379 compilation entries. The unchanged source and adapter each compile once in board-edges-reference and both final executables retain the accepted adapter order and genuine view base. The direct ELF embeds its clean checkpoint provenance; embedded/file provenance agrees and 146 runtime library hashes are retained. No launch wrapper or preload supplies reference behavior.
+
+The native runtime is GCC 15.2/glibc 2.43/wxWidgets 3.2.9: diagnostic only. Exact-head GCC 13.3/glibc 2.39/wxWidgets 3.2.4 CI and separate independent review remain required. Registered-view lifetime, toolkit allocation and standard-container allocation traces are not qualified. Explicit destruction returns the canonical `common.view.application.ui.p002` / `KIGFX::VIEW_ITEM::~VIEW_ITEM` deferral. All four owned definitions are implemented; status remains partial and no golden is introduced.
+
+Full original artifacts, source staging, native build and validation scripts/logs are preserved in `D:/agent-port-scratch/board-edges191-20261208`; `bindings.json` records hashes and retained roots. The native build stays in its dedicated Linux root. Scratch and Rust output moved to D: after the Windows drive filled; no prior evidence was removed. The original PowerShell validation capture labels normal Cargo stderr as NativeCommandError; a separate direct-process confirmation records the actual WSL exit status without changing the frozen archive.
