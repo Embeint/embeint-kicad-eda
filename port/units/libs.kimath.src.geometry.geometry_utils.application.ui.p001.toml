@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["libs/kimath/src/geometry/geometry_utils.cpp:1:315"]
 wx_class = "UI"
+
+[difftest]
+rust_binary = "kicad-geometry-utils-shim"
+rust_package = "kicad-geometry-utils-shim"
