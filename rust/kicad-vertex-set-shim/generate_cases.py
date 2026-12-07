@@ -19,6 +19,8 @@ def generate():
  def add(name,inp):cases.append(dict(unit=UNIT,case=name,input=inp))
  def refuse(name,inp,message='undefined vertex source operation'):
   controls.append(dict(request=dict(unit=UNIT,case=name,input=inp),error=dict(kind='invalid_input',message=message)))
+ add('default-invalid-bbox',graph([], [dict(op='z_order',x=f(1),y=f(-1))],[dict(level=0,bbox=None)]))
+ add('copy-invalid-bbox',graph([], [dict(op='bbox',box=None),dict(op='z_order',x=f(1),y=f(-1))]))
  add('empty',graph())
  for n in [0,1,2,3,4,16,17,32,64]:
   for level in [0,-1,1,2,2147483647,-2147483648]:
@@ -61,7 +63,7 @@ def generate():
   # Live, stale and dead cached blockers with both user-data modes.
   for j,v in enumerate(vertices):v.update(user=0,z=0,blocker=3)
   vertices[3].update(next=None,prev=None)
-  index=[dict(z=z,x=f(x),y=f(y),v=3) for z,x,y in [(0,2,2),(2147483647,2,2)]]
+  index=[dict(z=z,x=f(x),y=f(y),v=3) for z,x,y in [(268435455,2,2),(805306368,2,2)]]
   parents=[dict(level=0,bbox=[-100,-100,200,200],valid=True,index=index)]
   add(f'stale-index-{i}',graph(vertices,[dict(op='is_ear',v=i%3,matching=bool(i%2))],parents))
  for x in [-2147483648.5,2147483647.5,-0.5,0.5]:
@@ -97,7 +99,13 @@ def generate():
  entries=[dict(z=z,x=f(2),y=f(2),v=0) for z in [2147483647,1073741823]]
  add('partitioned-unsorted-index',graph(vs,[dict(op='is_ear',v=1)],[dict(level=0,bbox=[-100,-100,200,200],valid=True,index=entries)]))
  refuse('distance-overflow',graph([], [dict(op='create',points=[[-2147483648,-2147483648],[2147483647,2147483647]],tail=None)]))
+ refuse('same-invalid-fixture-id',graph([], [dict(op='same',a=None,b=0)]))
  refuse('bad-parent',graph([], [dict(op='z_order',parent=4,x=f(0),y=f(0))]),'invalid parent')
+ add('same-null-short-circuit',graph([], [dict(op='same',a=None,b=None)]))
+ refuse('vertices-resource-bound',graph([dict(i=0,x=f(0),y=f(0))]*129),'input budget exceeded')
+ refuse('points-resource-bound',graph([], [dict(op='create',points=[[0,0]]*65,tail=None)]),'input budget exceeded')
+ refuse('steps-resource-bound',graph([], [dict(op='same',a=None,b=None)]*65),'input budget exceeded')
+ refuse('bad-hex',graph([], [dict(op='z_order',x='+'+'0'*15,y=f(0))]),'expected binary64 hex')
  refuse('bad-op',graph([], [dict(op='bad')]),'unknown vertex action')
  refuse('extra-key',dict(**graph(),extra=0),'unexpected or missing field')
  assert len({c['case'] for c in cases})==len(cases)

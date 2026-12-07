@@ -129,6 +129,8 @@ uint32_t zvalue( const JSON& v )
 }
 BOX2I bbox( const JSON& v )
 {
+    if( v.is_null() )
+        return BOX2I();
     array( v, 4 );
     if( v.size() != 4 )
         throw std::invalid_argument( "expected box" );
@@ -775,7 +777,10 @@ JSON run( const JSON& v, bool checking )
 }
 JSON Run( const JSON& v )
 {
-    run( v, true );
+    {
+        oracle::kimath_log::PAUSE pause;
+        run( v, true );
+    }
     return run( v, false );
 }
 } // namespace
