@@ -68,6 +68,62 @@ state; JSON wire has depth eight, 4,096 nodes, 32,768 aggregate bytes, 64 childr
 1,024 bytes/string and 128 bytes/key. These are harness bounds, not C++ undefined
 domains. JSON conversion may produce 64 fields from a wire array; that result is
 observed without imposing the separate raw-fixture field limit. Integer -0 is
-valid where integers are required; float spellings are refused. Portable BOM code uses fallibly reserved allocation and introduces no
-input-driven recursion, I/O, GUI type, clock or global mutable state. Existing caller/UNPORTED wiring and final counts will be recorded after
-genuine validation. No golden or completed target qualification is claimed.
+valid where integers are required; float spellings are refused. Portable BOM code
+uses fallibly reserved allocation and introduces no input-driven recursion, I/O,
+GUI type, clock or global mutable state.
+
+## Clean checkpoint validation
+
+Compiled head `83309ce01f14081709f8e123b69285a3c8bf1118`, tree
+`b7bf9b52251c93f18c734ea457b2ab402dde4ea2`, passes the genuine audited build
+and all 42 CTests, including eight source/owner/link mutations. Actual unchanged
+BOM source, including its PARAM_LIST instantiations, compiles once. No fake base
+or settings implementation is linked. Native Windows Git verifies 1,297 pin and
+306 overlay blobs; provenance binds 379 compilation entries. Embedded and sidecar
+provenance agree at the clean checkpoint.
+
+The 1,011 public programs (295 field, 362 view, 354 format) give 944 exact and 67
+precise production wxOnAssert deferrals, zero failed/unprocessed. Native records
+3,350 successful steps and 1,029 genuine JSON exceptions: 587 id403, 421 id302,
+21 id304, with state after every operation. The 43 refusal/lexical probes plus
+43 immediate conversions give 86 control rows. C++ matches 1,030 of all 1,097 rows
+exactly and produces genuine defined results for every deferred row. Windows/
+Linux Rust bytes and import-free wasm agree on all 1,097 replies, deferrals included.
+
+All 67 deferred programs were also replayed with the returning assertion host:
+their complete continuations match C++, Windows Rust, Linux Rust and fresh wasm.
+The extended wasm run has 1,164 rows. Original cases, deferrals and frozen evidence
+remain unchanged; this does not qualify the production assertion host or make a
+deferred public case green. It verifies the continuation after every reached
+unavailable call.
+
+Current Rust and exact MSRV1.85.0 pass two scoped tests. fmt, clippy with warnings
+denied, portable BOM wasm, generator and both fresh wasm runs pass. Linux build/
+tests/clippy/controls/partial comparison finish with captured Bash exit0. The
+14 planner, 19 transport, 16 trigger, 16 policy and two export tests, all 47 filters,
+actionlint, unit/source accounting and golden policy pass. All 94 corpus runners
+resolve to actual Cargo binaries. Wasm uses Node22.22.1/V8 12.4.254.21-node.35.
+No existing Rust UNPORTED caller names these new functions/types. Existing opaque
+FIELDS_TABLE_BOM_SETTINGS slots and other settings constructors are unchanged.
+The header owner preserves every field except minimum co-port notes.
+
+Bindings/reports: `validation/2026-12-07-83309ce0/`. Retained Linux
+`/home/karlvonrichter/bom-settings-p001-native-20261207/evidence-8330` preserves
+both drivers, source archive, compile/link/provenance/CTest data, all streams,
+Windows/Linux Rust binaries, raw logs/exit receipt, wasm and 146 startup dependency
+hashes (not full lazy-module traces). Main archive:
+`C:/Users/KarlVonRichter/AppData/Local/Temp/bom-settings-next/native-artifacts-8330.tar.gz`,
+SHA256 `fa9d8e3354e3621fbc684169996f419be1f4d4c3ba76ffb03d474ebf4650294a`.
+ELF SHA256
+`85b792ec8f60ff5bcd2eb00c5c09684277c59d801a5e762c1435bea33ee3aeff`.
+Separate `assert-continuation-evidence-8330.tar.gz` beside it preserves continuation
+data/extended wasm, SHA256
+`0207ee6739930ebf5b887da028511ae10206c75cac5cd6d648f89975daeadc92`.
+
+All 24 owned bodies/continuations and two minimum enum mapping bodies are
+implemented. Status remains partial, no golden: actual GCC15.2/glibc2.43/wx3.2.9
+is diagnostic. Exact-head GCC13.3/glibc2.39/wx3.2.4 CI and independent review remain
+pending. Production assertion availability, standard allocation/copy/static-table
+traces, other settings bodies and other runtime environments remain unqualified.
+Final publication must preserve all compiled sources, adapters, corpus and
+build/workflow inputs unchanged from the checkpoint.

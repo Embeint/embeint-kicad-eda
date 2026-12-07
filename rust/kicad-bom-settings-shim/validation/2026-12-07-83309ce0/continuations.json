@@ -1,0 +1,15 @@
+{
+  "continuation_programs": 67,
+  "cpp_windows_linux_wasm_exact": 67,
+  "extended_wasm_rows": 1164,
+  "original_frozen_artifacts_unchanged": true,
+  "wasm_sha256": "ebcf6223cdb5d169de992ea410c4094e259304a36c27df29d92ce136d7e7bda6",
+  "compiled_head": "83309ce01f14081709f8e123b69285a3c8bf1118",
+  "native_elf_sha256": "85b792ec8f60ff5bcd2eb00c5c09684277c59d801a5e762c1435bea33ee3aeff",
+  "glibc_tunables": "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F",
+  "archive_sha256": "0207ee6739930ebf5b887da028511ae10206c75cac5cd6d648f89975daeadc92",
+  "archive": "C:\\Users\\KarlVonRichter\\AppData\\Local\\Temp\\bom-settings-next\\assert-continuation-evidence-8330.tar.gz",
+  "requests_sha256": "e05fd8e9643ed78efc8603ed8687a934ac5ca3d9d1c35230321c50d0327b2c5d",
+  "cpp_replies_sha256": "6e014b5f4159cac3896dc62f717eeebdd122cb49c56318dafa3b2877398b8f31",
+  "rust_replies_sha256": "c0024e72aa1ce83c37c8cb7a98f7d395306dadadd1c66f435a91af03b7e2140e"
+}

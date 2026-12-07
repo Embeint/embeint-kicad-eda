@@ -1,0 +1,22 @@
+{
+  "unit": "common.settings.application.thin.replacement.p001",
+  "status": "partial",
+  "action": "compare",
+  "mode": "partial",
+  "cases": 1011,
+  "compared": 944,
+  "deferred": 67,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "cases_sha256": "1b3175195d0887544536f4e88a6180bfb88ebaf94fe927f0de7edf34911ef64e",
+  "oracle_output_sha256": "b2586badb94ada6795e3794bf5ec5208aaeb6dea84d60116a550b38abc39c4aa",
+  "rust_output_sha256": "6e6119e16b9ba1a9d83134d899c9fa266186f10cbc3614d3ac04891e9da00c88",
+  "oracle_sha256": "85b792ec8f60ff5bcd2eb00c5c09684277c59d801a5e762c1435bea33ee3aeff",
+  "rust_sha256": "830f4169ea1155da48f33d7c09b869944a5cc9c22779c09265c4b6827fcd0546"
+}
