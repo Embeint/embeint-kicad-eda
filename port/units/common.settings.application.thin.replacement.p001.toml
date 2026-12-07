@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["common/settings/bom_settings.cpp:1:308"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_package = "kicad-bom-settings-shim"
+rust_binary = "kicad-bom-settings-shim"

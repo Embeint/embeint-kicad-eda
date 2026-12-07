@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "bom-settings": {
+    "workflow": ".github/workflows/rust-bom-settings-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

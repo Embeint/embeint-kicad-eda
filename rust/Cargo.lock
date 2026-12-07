@@ -702,6 +702,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-bom-settings"
+version = "0.1.0"
+dependencies = [
+ "kicad-core-json",
+ "kicad-font",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-bom-settings-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-bom-settings",
+ "kicad-core-json",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-boost-random"
 version = "0.1.0"
 

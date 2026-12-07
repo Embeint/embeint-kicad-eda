@@ -11,6 +11,8 @@ on:
       - rust/kicad-arc-chord-shim/**
       - rust/kicad-arc-construction-shim/**
       - rust/kicad-bezier-curves-shim/**
+      - rust/kicad-bom-settings-shim/**
+      - rust/kicad-bom-settings/**
       - rust/kicad-boost-random/**
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
@@ -111,6 +113,7 @@ on:
       - port/oracle/fixtures/arc-chord-controls.jsonl
       - port/oracle/fixtures/arc-construction-controls.jsonl
       - port/oracle/fixtures/bezier-curves-controls.jsonl
+      - port/oracle/fixtures/bom-settings-controls.jsonl
       - port/oracle/fixtures/circle-controls.jsonl
       - port/oracle/fixtures/common-io-p001-controls.jsonl
       - port/oracle/fixtures/convex-hull-controls.jsonl
@@ -195,6 +198,7 @@ on:
       - port/oracle/reference/resistors_access.h
       - port/oracle/reference/tool_framework_calls.cpp
       - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/shims/bom_settings.cpp
       - port/oracle/shims/clipper2_core_engine.cpp
       - port/oracle/shims/clipper2_engine_p001.cpp
       - port/oracle/shims/clipper2_engine_p002.cpp
@@ -295,6 +299,8 @@ on:
       - port/oracle/shims/vector2wx.cpp
       - port/oracle/shims/view_headers_p001.cpp
       - port/oracle/shims/view_p001.cpp
+      - port/oracle/test_bom_settings_closure.py
+      - port/oracle/test_bom_settings_inputs.py
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
       - port/oracle/test_convex_hull_closure.py
@@ -328,6 +334,10 @@ on:
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
       - port/units/common.properties.application.ui.p002.toml
+      - port/cases/common.settings.application.thin.replacement.p001.jsonl
+      - port/goldens/common.settings.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.settings.application.thin.replacement.p001*
+      - port/units/common.settings.application.thin.replacement.p001.toml
       - port/cases/include.api.application.pure.p001.jsonl
       - port/goldens/include.api.application.pure.p001.jsonl
       - port/goldens/evidence/include.api.application.pure.p001*
@@ -489,6 +499,7 @@ on:
       - .github/workflows/rust-arc-chord-check.yml
       - .github/workflows/rust-arc-construction-check.yml
       - .github/workflows/rust-bezier-curves-check.yml
+      - .github/workflows/rust-bom-settings-check.yml
       - .github/workflows/rust-circle-check.yml
       - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-convex-hull-check.yml
@@ -877,6 +888,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  bom-settings:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['bom-settings']
+    uses: ./.github/workflows/rust-bom-settings-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
