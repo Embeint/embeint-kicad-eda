@@ -1085,7 +1085,7 @@ target_link_libraries( geometry-pure-p002-adapter PUBLIC kimath nlohmann_json )
 add_library( identity-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/diff_merge/identity_reconciler.cpp" )
 target_include_directories( identity-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/libs/kimath/include" )
-target_link_libraries( identity-reference PUBLIC kimath )
+target_link_libraries( identity-reference PUBLIC kimath nlohmann_json )
 
 add_library( pdf-unicode-reference STATIC
     "${KICAD_REFERENCE_SOURCE}/common/plotters/pdf_unicode.cpp" )
