@@ -315,6 +315,7 @@ on:
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_vector_inputs.py
+      - port/oracle/test_vertex_set_sort_domain.py
       - port/oracle/test_vertex_set_source_closure.py
       - port/oracle/test_vertex_set_source_inputs.py
       - port/oracle/vector-invalid-inputs.json

@@ -1560,3 +1560,8 @@ add_test( NAME oracle-vertex-set-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vertex_set_source_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-vertex-set-source-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-vertex-set-sort-domain
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_vertex_set_sort_domain.py"
+            "$<TARGET_FILE:kicad-oracle>" --report "${CMAKE_BINARY_DIR}/vertex-sort-domain.json" )
+set_tests_properties( oracle-vertex-set-sort-domain PROPERTIES TIMEOUT 90 )
