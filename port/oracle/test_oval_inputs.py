@@ -36,6 +36,17 @@ def requests():
     invalid=dict(unit=None,case=None,error=dict(kind='invalid_request',message='invalid JSON or duplicate key'))
     for line in ['', '[', '{"x":1,"x":2}', '{"x":1e1000}', '{"x":'+('9'*400)+'}']:
         rows.append((line,invalid))
+    # Retain every prior row. SEG::Length subtracts A-B, whereas GetAngle subtracts
+    # B-A; a representable INT_MIN in one direction does not validate its reverse.
+    for a,b in [([0,0],[-2147483648,0]), ([0,0],[0,-2147483648]),
+                ([0,0],[-2147483648,-2147483648]),
+                ([2147483647,17],[-1,17]), ([17,2147483647],[17,-1]),
+                ([-2147483648,0],[0,0]), ([0,-2147483648],[0,0])]:
+        add(dict(good,a=a,b=b,width=0,flags=0),'undefined oval operation')
+    for b in [[-2147483647,0],[2147483647,0],[0,-2147483647],[0,2147483647]]:
+        request=dict(unit=UNIT,case='defined-difference-'+str(len(rows)),
+                     input=dict(good,b=b,width=0,flags=0))
+        rows.append((json.dumps(request),dict(unit=UNIT,case=request['case'],result=dict(points=[]))))
     followup=json.dumps(dict(unit=UNIT,case='followup',input=good))
     expected=dict(unit=UNIT,case='followup',result=dict(points=[dict(point=[50,0],types=1)]))
     return [pair for row in rows for pair in (row,(followup,expected))]

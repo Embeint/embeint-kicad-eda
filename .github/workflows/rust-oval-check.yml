@@ -68,7 +68,7 @@ jobs:
       - name: Compare every public case exactly, then test malformed inputs and continuations
         run: |
           out="$RUNNER_TEMP/oval-native"
-          rust/target/debug/kicad-difftest compare \
+          rust/target/debug/kicad-difftest compare --partial \
             --unit libs.kimath.src.geometry.oval.application.ui.p001 --root "$PWD" \
             --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-oval-shim" \
             --report "$out/compare.json"

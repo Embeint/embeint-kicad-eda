@@ -54,9 +54,12 @@ void guardPoints( const SHAPE_SEGMENT& oval, unsigned int flags )
 {
     oracle::kimath_log::PAUSE pause;
     const SEG& seg = oval.GetSeg();
-    subI( seg.B, seg.A );
     const int halfWidth = oval.GetWidth() / 2;
+    // SEG::Length evaluates A-B, while GetAngle below evaluates B-A. One direction
+    // can be INT_MIN even when its reverse is outside int; guard each actual callee.
+    subI( seg.A, seg.B );
     const int halfLen = I( int64_t( seg.Length() ) + oval.GetWidth() ) / 2;
+    subI( seg.B, seg.A );
     const EDA_ANGLE rotation = oval.GetAngle() - ANGLE_90;
     std::vector<VECTOR2I> pts;
     using namespace KIGEOM;
