@@ -746,6 +746,16 @@ impl Shape for ShapeLineChain {
         ShapeLineChain::format(self, cplus_plus)
     }
 
+    /// `TransformToPolygon`: the `SHAPE_LINE_CHAIN` override (shape_line_chain.cpp,
+    /// [`ShapeLineChain::transform_to_polygon_impl`]), not the base's empty body.
+    fn transform_to_polygon(
+        &self,
+        buffer: &mut crate::shape_poly_set::ShapePolySet,
+        error: i32,
+        error_loc: crate::approximation::ErrorLoc,
+    ) -> ShapeResult<()> {
+        self.transform_to_polygon_impl(buffer, error, error_loc)
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -792,16 +802,5 @@ impl ShapeLineChainBase for ShapeLineChain {
         log: &dyn crate::math_util::KimathLog,
     ) -> ShapeResult<bool> {
         self.point_inside_chain_with(pt, accuracy, use_bbox_cache, log)
-    }
-
-    /// `TransformToPolygon`: the `SHAPE_LINE_CHAIN` override (shape_line_chain.cpp,
-    /// [`ShapeLineChain::transform_to_polygon_impl`]), not the base's empty body.
-    fn transform_to_polygon(
-        &self,
-        buffer: &mut crate::shape_poly_set::ShapePolySet,
-        error: i32,
-        error_loc: crate::approximation::ErrorLoc,
-    ) -> ShapeResult<()> {
-        self.transform_to_polygon_impl(buffer, error, error_loc)
     }
 }

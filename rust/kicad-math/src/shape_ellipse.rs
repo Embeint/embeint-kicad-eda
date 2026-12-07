@@ -261,6 +261,18 @@ impl Shape for ShapeEllipse {
         unported("SHAPE_ELLIPSE::Format", SHAPE_ELLIPSE_UNIT)
     }
 
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut crate::shape_poly_set::ShapePolySet,
+        _error: i32,
+        _error_loc: crate::approximation::ErrorLoc,
+    ) -> crate::shape::ShapeResult<()> {
+        // UNPORTED(libs.kimath.src.geometry.shape_ellipse.application.ui.p001): SHAPE_ELLIPSE::TransformToPolygon
+        Err(crate::shape::ShapeError::Unported {
+            upstream: "SHAPE_ELLIPSE::TransformToPolygon",
+            unit: "libs.kimath.src.geometry.shape_ellipse.application.ui.p001",
+        })
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

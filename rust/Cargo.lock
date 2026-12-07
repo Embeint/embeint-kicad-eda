@@ -1008,6 +1008,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-geometry-pure-p002-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-rtree-cow-packed",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-geometry-pure-shim"
 version = "0.1.0"
 dependencies = [
@@ -1423,6 +1433,7 @@ name = "kicad-math"
 version = "0.1.0"
 dependencies = [
  "kicad-boost-random",
+ "kicad-rtree",
  "kicad-rtree-cow-packed",
  "kicad-rtree-node",
 ]

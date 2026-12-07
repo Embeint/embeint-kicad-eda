@@ -133,6 +133,18 @@ impl Shape for ShapeSimple {
     fn is_solid(&self) -> ShapeResult<bool> {
         Ok(true)
     }
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut crate::shape_poly_set::ShapePolySet,
+        _error: i32,
+        _error_loc: crate::approximation::ErrorLoc,
+    ) -> ShapeResult<()> {
+        // UNPORTED(libs.kimath.src.geometry.shape.application.ui.p001): SHAPE_SIMPLE::TransformToPolygon
+        unported(
+            "SHAPE_SIMPLE::TransformToPolygon",
+            "libs.kimath.src.geometry.shape.application.ui.p001",
+        )
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -153,17 +165,5 @@ impl ShapeLineChainBase for ShapeSimple {
     }
     fn is_closed(&self) -> bool {
         true
-    }
-    fn transform_to_polygon(
-        &self,
-        _buffer: &mut crate::shape_poly_set::ShapePolySet,
-        _error: i32,
-        _error_loc: crate::approximation::ErrorLoc,
-    ) -> ShapeResult<()> {
-        // UNPORTED(libs.kimath.src.geometry.shape.application.ui.p001): SHAPE_SIMPLE::TransformToPolygon
-        unported(
-            "SHAPE_SIMPLE::TransformToPolygon",
-            "libs.kimath.src.geometry.shape.application.ui.p001",
-        )
     }
 }

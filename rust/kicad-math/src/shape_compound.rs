@@ -261,6 +261,18 @@ impl Shape for ShapeCompound {
         unported("SHAPE_COMPOUND::Format", SHAPE_COMPOUND_UNIT)
     }
 
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut crate::shape_poly_set::ShapePolySet,
+        _error: i32,
+        _error_loc: crate::approximation::ErrorLoc,
+    ) -> crate::shape::ShapeResult<()> {
+        // UNPORTED(libs.kimath.src.geometry.shape_compound.application.ui.p001): SHAPE_COMPOUND::TransformToPolygon
+        Err(crate::shape::ShapeError::Unported {
+            upstream: "SHAPE_COMPOUND::TransformToPolygon",
+            unit: "libs.kimath.src.geometry.shape_compound.application.ui.p001",
+        })
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

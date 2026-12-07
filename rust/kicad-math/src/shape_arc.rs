@@ -259,6 +259,14 @@ impl Shape for ShapeArc {
         Ok(true)
     }
 
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut crate::shape_poly_set::ShapePolySet,
+        error: i32,
+        error_loc: crate::approximation::ErrorLoc,
+    ) -> crate::shape::ShapeResult<()> {
+        ShapeArc::transform_to_polygon(self, error, error_loc)
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

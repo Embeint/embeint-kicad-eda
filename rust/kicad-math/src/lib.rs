@@ -86,6 +86,7 @@ mod fp;
 pub mod fracture_edge_index_utils;
 pub mod geometry_headers;
 pub mod geometry_predicates;
+pub mod geometry_pure_headers_p002;
 pub mod geometry_utils;
 pub mod grid_geometry;
 pub mod half_line;
@@ -98,6 +99,7 @@ pub mod math_util;
 pub mod mirror;
 pub mod nearest;
 pub mod oval;
+pub mod point_types;
 pub mod poisson_disk;
 pub mod poly_ystripes;
 pub mod seg;
@@ -135,6 +137,7 @@ mod shape_tests;
 pub mod transform_trs;
 pub mod trigo;
 pub mod trigo_header;
+pub mod vertex_set;
 
 // `generated.rs` is emitter output (sha256 d24ff0f2..., from the reviewed graph locks of the
 // pinned oracle; port/tools/kimath_nan/README.md). It is bound byte for byte by
