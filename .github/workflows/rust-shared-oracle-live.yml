@@ -42,6 +42,7 @@ on:
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
+      - rust/kicad-oval-shim/**
       - rust/kicad-pdf-unicode-shim/**
       - rust/kicad-plotters/**
       - rust/kicad-preview-items-shim/**
@@ -271,6 +272,7 @@ on:
       - port/oracle/shims/line_source_p001.cpp
       - port/oracle/shims/math_util.cpp
       - port/oracle/shims/md5.cpp
+      - port/oracle/shims/oval_source.cpp
       - port/oracle/shims/pdf_unicode.cpp
       - port/oracle/shims/preview_items_p001.cpp
       - port/oracle/shims/preview_items_pure_p001.cpp
@@ -303,6 +305,8 @@ on:
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - port/oracle/test_oval_closure.py
+      - port/oracle/test_oval_inputs.py
       - port/oracle/test_pdf_unicode_closure.py
       - port/oracle/test_pdf_unicode_inputs.py
       - port/oracle/test_properties_baseline.py
@@ -440,6 +444,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.line.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.line.application.ui.p001*
       - port/units/libs.kimath.src.geometry.line.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.oval.application.ui.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.oval.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.oval.application.ui.p001*
+      - port/units/libs.kimath.src.geometry.oval.application.ui.p001.toml
       - port/cases/libs.kimath.src.geometry.seg.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.geometry.seg.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.seg.application.ui.p001*
@@ -502,6 +510,7 @@ on:
       - .github/workflows/rust-half-line-source-check.yml
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
+      - .github/workflows/rust-oval-check.yml
       - .github/workflows/rust-pdf-unicode-check.yml
       - .github/workflows/rust-preview-items-check.yml
       - .github/workflows/rust-preview-items-pure-check.yml
@@ -877,6 +886,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  oval:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['oval']
+    uses: ./.github/workflows/rust-oval-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

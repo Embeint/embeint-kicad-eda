@@ -3,6 +3,7 @@
 
 namespace oracle
 {
+void RegisterOvalSource( REGISTRY& aRegistry );
 void RegisterConvexHullSource( REGISTRY& aRegistry );
 void RegisterPdfUnicode( REGISTRY& aRegistry );
 void RegisterPreviewItemsPureP001( REGISTRY& aRegistry );
@@ -234,6 +235,7 @@ REGISTRY MakeRegistry()
     RegisterPreviewItemsPureP001( registry );
     RegisterConvexHullSource( registry );
     RegisterGeometryPureP002( registry );
+    RegisterOvalSource( registry );
     return registry;
 }
 #endif

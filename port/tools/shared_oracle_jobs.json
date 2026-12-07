@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "oval": {
+    "workflow": ".github/workflows/rust-oval-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

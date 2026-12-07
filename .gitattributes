@@ -82,3 +82,6 @@ rust/kicad-kiplatform-common-shim/expected-replies.json text eol=lf
 port/cases/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl text eol=lf
 # Generated PDF Unicode public corpus is compared as raw bytes on every host.
 port/cases/common.plotters.application.pure.p001.jsonl text eol=lf
+
+# Oval generator checks canonical bytes on Windows and Linux.
+port/cases/libs.kimath.src.geometry.oval.application.ui.p001.jsonl text eol=lf

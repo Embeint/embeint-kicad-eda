@@ -98,6 +98,7 @@ pub mod math_util;
 pub mod mirror;
 pub mod nearest;
 pub mod oval;
+pub mod oval_source;
 pub mod point_types;
 pub mod poisson_disk;
 pub mod poly_ystripes;
