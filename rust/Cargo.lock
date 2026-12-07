@@ -1464,6 +1464,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-pcb"
+version = "0.1.0"
+dependencies = [
+ "kicad-math",
+]
+
+[[package]]
 name = "kicad-pdf-unicode-shim"
 version = "0.1.0"
 dependencies = [
@@ -1742,6 +1749,15 @@ dependencies = [
  "kicad-difftest",
  "kicad-math",
  "kicad-snap",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-teardrop-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-pcb",
  "serde_json",
 ]
 

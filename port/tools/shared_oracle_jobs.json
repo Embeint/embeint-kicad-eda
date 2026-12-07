@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "teardrop": {
+    "workflow": ".github/workflows/rust-teardrop-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

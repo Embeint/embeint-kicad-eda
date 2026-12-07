@@ -65,4 +65,6 @@ SOURCE_PATHS = (
     "common/preview_items/ellipse_geom_manager.cpp", "common/preview_items/polygon_geom_manager.cpp",
     "common/preview_items/simple_overlay_item.cpp",
     "common/kiid.cpp", "common/plotters/pdf_unicode.cpp",
+    "pcbnew/teardrop/teardrop_parameters.cpp", "pcbnew/teardrop/teardrop_parameters.h",
+    "pcbnew/teardrop/teardrop_types.h",
 )

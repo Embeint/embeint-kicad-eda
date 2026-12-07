@@ -6,7 +6,7 @@ depends_on = ["include.application.pure.p001"]
 soft_depends_on = []
 est_lines = 283
 layer = 4
-tests = []
+tests = ["rust/kicad-pcb/src/teardrop.rs", "rust/kicad-teardrop-shim/generate_cases.py", "rust/kicad-teardrop-shim/examples/teardrop_parity.rs", "port/oracle/test_teardrop_inputs.py", "port/oracle/test_teardrop_closure.py", "port/cases/pcbnew.teardrop.application.pure.p001.jsonl", ".github/workflows/rust-teardrop-check.yml"]
 status = "claimed"
 claimed_by = "Karl Von Richter / Codex"
 claimed_at = "2026-12-07T00:00:00+10:00"
@@ -17,3 +17,7 @@ schema_version = 1
 source_category = "application"
 source_ranges = ["pcbnew/teardrop/teardrop_parameters.cpp:1:58", "pcbnew/teardrop/teardrop_parameters.h:1:187", "pcbnew/teardrop/teardrop_types.h:1:38"]
 wx_class = "pure"
+
+[difftest]
+rust_binary = "kicad-teardrop-shim"
+rust_package = "kicad-teardrop-shim"
