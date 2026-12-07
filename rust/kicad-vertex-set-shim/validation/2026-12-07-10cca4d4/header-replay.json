@@ -1,0 +1,19 @@
+{
+  "rows": 1615,
+  "public": 1587,
+  "public_compared": 1510,
+  "compared": 1538,
+  "deferred": 77,
+  "failures": 0,
+  "controls": 14,
+  "successful_followups": 14,
+  "owners": {
+    "libs.kimath.include.math.application.ui.p002 VECTOR floating arithmetic: distinct NaN operands": 37,
+    "libs.kimath.src.geometry.roundrect.application.ui.p001 ROUNDRECT::ROUNDRECT(SHAPE_RECT, int, bool)": 40
+  },
+  "hashes": {
+    "requests.jsonl": "59b8b27379b0ac08d86f413eed507ad13c4a1d03da851ad63eb0b9e30145e02a",
+    "rust-native.jsonl": "2af04d432cc1b6693a5f84e59a50633d3473f9b54f550fe253ebe27f98cd1174",
+    "cpp-native.jsonl": "635b41e398ab3ce95a3598af041ce61e71ba8361fd97ee138310ae9c1b170e66"
+  }
+}

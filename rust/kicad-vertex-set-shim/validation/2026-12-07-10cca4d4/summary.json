@@ -1,0 +1,53 @@
+{
+  "compiled_head": "10cca4d4877b7dfd1c6c8734f4faec475d395628",
+  "compiled_tree": "554de6f119e1885ac9bb6640cfae49df93ef165a",
+  "source_owned_definitions": 14,
+  "ctest_passed": 42,
+  "compilation_entries": 378,
+  "pinned_files": 1296,
+  "overlay_files": 306,
+  "runtime_libraries": 146,
+  "source_rows": 2841,
+  "source_public": 2773,
+  "source_controls": 34,
+  "source_followups": 34,
+  "source_compared": 2841,
+  "source_deferred": 0,
+  "source_failures": 0,
+  "header_rows": 1615,
+  "header_public": 1587,
+  "header_public_compared": 1510,
+  "header_deferred": 77,
+  "header_newly_resolved": 109,
+  "header_controls": 14,
+  "header_followups": 14,
+  "native_elf_sha256": "587aa93c2b03842a5137cd6c55df1f4a8cff439cf1034a84d336ee4a6cbc4f7f",
+  "runtime": {
+    "compiler": "GCC15.2",
+    "libc": "glibc2.43",
+    "wx": "3.2.9",
+    "rust_windows": "1.99.0",
+    "msrv": "1.85.0",
+    "node": "22.22.1",
+    "v8": "12.4.254.21-node.35",
+    "qualification": "diagnostic"
+  },
+  "wasm": {
+    "source_requests": 2841,
+    "header_requests": 1615,
+    "imports": 0,
+    "distinct_embedded_corpora_verified": true
+  },
+  "artifacts": {
+    "vertex-set-shim.exe": "443e5e989430dea495d0c612d0d3b98ce218fc3762e41a169711b12457a1750c",
+    "header-shim.exe": "58c521484e8941db182368d5d2f83eb30501d60f8e68c70f802466ec51ff2bb1",
+    "source-corpus-parity.wasm": "70cfe3bc63695c5c398b8097cc9a8eee6fc393c636b2143bd54811992758d85b",
+    "caller-corpus-parity.wasm": "2fa40bb44ac78a87d1df1a19e963602cca063855a67d1a17e6869c33590b4d40",
+    "native-artifacts-10cc.tar.gz": "b8e84b2194df6b8ee5d1472e7abad71b48dd08a43abdc7267a2f7b5112678919",
+    "build.log": "ea539f8399a56bd06ff1b9c070d770d2132a649d37d61ce70800f38598f66fd6",
+    "build-17949-failed.log": "ac5b6f087698baadcbdbb31c9b057f58be46e3ba4a165a12f89550ea56d2a896",
+    "embedded-provenance.json": "a16be787bc63b54236781beca59cccb6e694c40d2a05efe8f43c4b9cbbf28114",
+    "stage/source-manifest.json": "20ee399f1e64a9d85d34b0f0f876a1e41bf5c1f8504d8f350804e70442501077"
+  },
+  "qualification": "target runtime and independent review pending; partial; no golden"
+}

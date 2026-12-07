@@ -1,0 +1,17 @@
+<VERTEX_SET::area(VERTEX const*, VERTEX const*, VERTEX const*) const>:
+     5f0:	f3 0f 1e fa          	endbr64
+     5f4:	f2 0f 10 5a 10       	movsd  0x10(%rdx),%xmm3
+     5f9:	f2 0f 10 4a 08       	movsd  0x8(%rdx),%xmm1
+     5fe:	f2 0f 10 51 08       	movsd  0x8(%rcx),%xmm2
+     603:	66 0f 28 c3          	movapd %xmm3,%xmm0
+     607:	f2 0f 5c 46 10       	subsd  0x10(%rsi),%xmm0
+     60c:	f2 0f 5c d1          	subsd  %xmm1,%xmm2
+     610:	f2 0f 5c 4e 08       	subsd  0x8(%rsi),%xmm1
+     615:	f2 0f 59 c2          	mulsd  %xmm2,%xmm0
+     619:	f2 0f 10 51 10       	movsd  0x10(%rcx),%xmm2
+     61e:	f2 0f 5c d3          	subsd  %xmm3,%xmm2
+     622:	f2 0f 59 ca          	mulsd  %xmm2,%xmm1
+     626:	f2 0f 5c c1          	subsd  %xmm1,%xmm0
+     62a:	c3                   	ret
+     62b:	90                   	nop
+     62c:	0f 1f 40 00          	nopl   0x0(%rax)
