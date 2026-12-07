@@ -7,10 +7,10 @@ soft_depends_on = []
 est_lines = 158
 layer = 13
 tests = ["rust/kicad-math/src/oval_source.rs", "rust/kicad-oval-shim/generate_cases.py", "rust/kicad-oval-shim/examples/oval_parity.rs", "port/oracle/test_oval_inputs.py", "port/oracle/test_oval_closure.py", "port/cases/libs.kimath.src.geometry.oval.application.ui.p001.jsonl", ".github/workflows/rust-oval-check.yml"]
-status = "claimed"
+status = "partial"
 claimed_by = "Codex"
 claimed_at = "2026-12-07"
-notes = "Own both oval.cpp definitions, ConvertToChain and GetOvalKeyPoints. Reuse accepted ShapeSegment, arc/chain ports, point types and oval flags. Implement full continuations, genuine native oracle and fixed-seed public corpus; qualification and independent review pending."
+notes = "Complete ConvertToChain and GetOvalKeyPoints source bodies in kicad_math::oval_source; canonical ShapeSegment/ShapeArc/ShapeLineChain/TypedPoint2I and flags reused. Both real arc appends and closed-chain continuation implemented. Diagnostic native replay: 4792 key-point successes plus 206 chain successes = 4998 exact of 5013 public requests, 15 actual-owner geometry_utils deferrals, zero mismatches; 76 control/followup replies pass. All42 CTests, Windows MSRV1.85 tests, lint, import-free wasm5089 rows,49 infrastructure tests,47 filters, source accounting and actionlint pass. Clean compiled fad6596bae/tree eade3cb550; raw1296 pin and305 overlay bindings verified. Local GCC15.2/glibc2.43/wx3.2.9 is diagnostic. Target-runtime CI, separate review and golden pending. No unavailable owned body/continuation; no existing oval caller stub found. See shim AUDIT.md for evidence and remaining qualification."
 coverage_gaps = []
 functions = ["c:@N@KIGEOM@F@ConvertToChain#&1$@S@SHAPE_SEGMENT#", "c:@N@KIGEOM@F@GetOvalKeyPoints#&1$@S@SHAPE_SEGMENT#i#"]
 schema_version = 1
