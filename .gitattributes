@@ -83,3 +83,5 @@ port/cases/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl text e
 
 # Geometry-utils generators check the corpus as canonical bytes on both hosts.
 port/cases/libs.kimath.src.geometry.geometry_utils.application.ui.p001.jsonl text eol=lf
+# Generated PDF Unicode public corpus is compared as raw bytes on every host.
+port/cases/common.plotters.application.pure.p001.jsonl text eol=lf

@@ -300,5 +300,12 @@
       "port/oracle/geometry_utils_outcode.py",
       "port/oracle/geometry_utils_collision_guard.py"
     ]
+  },
+  "pdf-unicode": {
+    "workflow": ".github/workflows/rust-pdf-unicode-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

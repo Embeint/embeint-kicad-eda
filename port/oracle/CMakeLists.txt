@@ -1100,6 +1100,10 @@ target_link_libraries(geometry-utils-source-adapter PUBLIC kimath nlohmann_json)
 add_library( geometry-pure-p002-adapter STATIC "${GEOMETRY_PURE_P002_SHIM}" )
 target_include_directories( geometry-pure-p002-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( geometry-pure-p002-adapter PUBLIC kimath nlohmann_json )
+add_library( pdf-unicode-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/plotters/pdf_unicode.cpp" )
+target_include_directories( pdf-unicode-reference PRIVATE "${KICAD_REFERENCE_SOURCE}/include" )
+target_link_libraries( pdf-unicode-reference PUBLIC fmt )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1182,7 +1186,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
-                       io-idf-reference common-io-reference
+                       io-idf-reference common-io-reference pdf-unicode-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter geometry-utils-source-adapter )
@@ -1259,7 +1263,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
          library-manager-reference array-options-reference
-         eda-item-reference io-idf-reference common-io-reference kicad-oracle
+         eda-item-reference io-idf-reference common-io-reference pdf-unicode-reference kicad-oracle
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1359,7 +1363,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        library-manager-reference
                        # After library-manager-reference: the include.application.pure.p001 archive.
                        array-options-reference
-                       io-idf-reference common-io-reference
+                       io-idf-reference common-io-reference pdf-unicode-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter geometry-utils-source-adapter )
@@ -1555,3 +1559,12 @@ add_test(NAME oracle-geometry-utils-source
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_geometry_utils_source.py"
         "$<TARGET_FILE:kicad-oracle>" --source "${KICAD_REFERENCE_SOURCE}" --build "${CMAKE_BINARY_DIR}")
 set_tests_properties(oracle-geometry-utils-source PROPERTIES TIMEOUT 60)
+add_test( NAME oracle-pdf-unicode-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pdf_unicode_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-pdf-unicode-inputs PROPERTIES TIMEOUT 120 )
+
+add_test( NAME oracle-pdf-unicode-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pdf_unicode_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-pdf-unicode-closure PROPERTIES TIMEOUT 60 )

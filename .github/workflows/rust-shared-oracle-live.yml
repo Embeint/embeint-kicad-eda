@@ -34,6 +34,7 @@ on:
       - rust/kicad-include-base/**
       - rust/kicad-include-pure-p005/**
       - rust/kicad-include-pure/**
+      - rust/kicad-include-thin/**
       - rust/kicad-io-shim/**
       - rust/kicad-io/**
       - rust/kicad-kiplatform-wxgtk/**
@@ -42,6 +43,8 @@ on:
       - rust/kicad-map-helpers/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
+      - rust/kicad-pdf-unicode-shim/**
+      - rust/kicad-plotters/**
       - rust/kicad-preview-items-shim/**
       - rust/kicad-preview-items/**
       - rust/kicad-properties-p001-shim/**
@@ -126,6 +129,7 @@ on:
       - port/oracle/fixtures/include-api-controls.jsonl
       - port/oracle/fixtures/include-io-controls.jsonl
       - port/oracle/fixtures/line-source-controls.jsonl
+      - port/oracle/fixtures/pdf-unicode-controls.jsonl
       - port/oracle/fixtures/preview-items-controls.jsonl
       - port/oracle/fixtures/preview-items-pure-controls.jsonl
       - port/oracle/fixtures/properties-p001-controls.jsonl
@@ -274,6 +278,7 @@ on:
       - port/oracle/shims/line_source_p001.cpp
       - port/oracle/shims/math_util.cpp
       - port/oracle/shims/md5.cpp
+      - port/oracle/shims/pdf_unicode.cpp
       - port/oracle/shims/preview_items_p001.cpp
       - port/oracle/shims/preview_items_pure_p001.cpp
       - port/oracle/shims/properties_p001.cpp
@@ -306,6 +311,8 @@ on:
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - port/oracle/test_pdf_unicode_closure.py
+      - port/oracle/test_pdf_unicode_inputs.py
       - port/oracle/test_properties_baseline.py
       - port/oracle/test_properties_bootstrap.py
       - port/oracle/test_properties_source_audit.py
@@ -321,6 +328,10 @@ on:
       - port/goldens/common.io.application.ui.p001.jsonl
       - port/goldens/evidence/common.io.application.ui.p001*
       - port/units/common.io.application.ui.p001.toml
+      - port/cases/common.plotters.application.pure.p001.jsonl
+      - port/goldens/common.plotters.application.pure.p001.jsonl
+      - port/goldens/evidence/common.plotters.application.pure.p001*
+      - port/units/common.plotters.application.pure.p001.toml
       - port/cases/common.properties.application.ui.p002.jsonl
       - port/goldens/common.properties.application.ui.p002.jsonl
       - port/goldens/evidence/common.properties.application.ui.p002*
@@ -504,6 +515,7 @@ on:
       - .github/workflows/rust-half-line-source-check.yml
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
+      - .github/workflows/rust-pdf-unicode-check.yml
       - .github/workflows/rust-preview-items-check.yml
       - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-properties-source-check.yml
@@ -878,6 +890,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-utils']
     uses: ./.github/workflows/rust-geometry-utils-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  pdf-unicode:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['pdf-unicode']
+    uses: ./.github/workflows/rust-pdf-unicode-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

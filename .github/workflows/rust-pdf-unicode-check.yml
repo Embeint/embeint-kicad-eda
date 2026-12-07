@@ -1,0 +1,100 @@
+name: Rust PDF Unicode formatter live validation
+on:
+  workflow_call:
+    inputs:
+      oracle_artifact:
+        required: true
+        type: string
+      oracle_attempt:
+        required: true
+        type: string
+      oracle_checksum:
+        required: true
+        type: string
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pdf-unicode-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-plotters -p kicad-pdf-unicode-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-plotters -p kicad-pdf-unicode-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-plotters -p kicad-pdf-unicode-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-plotters --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-pdf-unicode-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-pdf-unicode-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        if: inputs.oracle_artifact == ''
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/pdf-unicode-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/pdf-unicode-stage" "$PWD/port/oracle" "$RUNNER_TEMP/pdf-unicode-native"
+      - name: Download same-run audited oracle
+        if: inputs.oracle_artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.oracle_artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: inputs.oracle_artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ inputs.oracle_attempt }}
+          SHARED_CHECKSUM: ${{ inputs.oracle_checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/pdf-unicode-native" --stage "$RUNNER_TEMP/pdf-unicode-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/pdf-unicode-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.plotters.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-pdf-unicode-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_pdf_unicode_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_pdf_unicode_inputs.py "$PWD/rust/target/debug/kicad-pdf-unicode-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/pdf-unicode-native"
+          cat port/cases/common.plotters.application.pure.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-pdf-unicode-shim > "$out/rust-native.jsonl"
+          export KICAD_PDF_UNICODE_CONTROLS="$out/controls.jsonl"
+          export KICAD_PDF_UNICODE_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-pdf-unicode-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-pdf-unicode-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pdf-unicode-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pdf-unicode-native/compare.json
+            ${{ runner.temp }}/pdf-unicode-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/pdf-unicode-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/pdf-unicode-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/pdf-unicode-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/pdf-unicode-stage/source-manifest.json
+            ${{ runner.temp }}/pdf-unicode-native/shared-oracle-verification.json
+          retention-days: 14
