@@ -138,8 +138,7 @@ BOX2I bbox( const JSON& v )
     b.SetOrigin( { integer( v[0] ), integer( v[1] ) } );
     const auto size = []( const JSON& value ) -> int64_t
     {
-        if( !value.is_number_integer()
-            || ( value.is_number_unsigned() && value.get<uint64_t>() > INT64_MAX ) )
+        if( !value.is_number_integer() || ( value.is_number_unsigned() && value.get<uint64_t>() > INT64_MAX ) )
             throw std::invalid_argument( "box size out of range" );
         return value.get<int64_t>();
     };
@@ -491,21 +490,49 @@ void guardSort( VERTEX* start, size_t n )
                           return std::isnan( p->x ) || std::isnan( p->y );
                       } ) )
         return;
-    // Check strict-weak ordering on the actual bounded fixture domain, rather than
-    // treating all NaNs as undefined. Pure equivalence classes of NaNs are defined.
-    for( auto a : rows )
-        for( auto b : rows )
-            for( auto c : rows )
-            {
-                if( vertexLess( a, b ) && vertexLess( b, c ) && !vertexLess( a, c ) )
-                    undefined();
-                const auto eq = []( auto x, auto y )
-                {
-                    return !vertexLess( x, y ) && !vertexLess( y, x );
-                };
-                if( eq( a, b ) && eq( b, c ) && !eq( a, c ) )
-                    undefined();
-            }
+    // z partitions the comparator before any coordinate is read. Within one z
+    // group, a NaN x compares equivalent to every member, so all finite-x
+    // members must be one equivalence class. The same rule applies to NaN y
+    // within an equal finite-x group. Finite (y, i) keys are totally ordered;
+    // comparing them to one finite representative detects every distinct key.
+    // NaNs never enter std::map's own ordered keys. This takes O(n log n), even
+    // when source insertions grow the list far beyond the initial fixture cap.
+    struct Y_GROUP
+    {
+        bool          nan = false;
+        bool          distinct = false;
+        const VERTEX* finite = nullptr;
+    };
+    struct Z_GROUP
+    {
+        bool                      nan = false;
+        std::map<double, Y_GROUP> finite;
+    };
+    std::map<uint32_t, Z_GROUP> groups;
+    for( const VERTEX* v : rows )
+    {
+        auto& z = groups[v->z];
+        if( std::isnan( v->x ) )
+        {
+            z.nan = true;
+            continue;
+        }
+        auto& y = z.finite[v->x];
+        if( std::isnan( v->y ) )
+            y.nan = true;
+        else if( !y.finite )
+            y.finite = v;
+        else if( vertexLess( y.finite, v ) || vertexLess( v, y.finite ) )
+            y.distinct = true;
+    }
+    for( const auto& [zKey, z] : groups )
+    {
+        if( z.nan && z.finite.size() > 1 )
+            undefined();
+        for( const auto& [xKey, y] : z.finite )
+            if( y.distinct && ( z.nan || y.nan ) )
+                undefined();
+    }
 }
 void guardUpdate( VERTEX* start, size_t n )
 {
