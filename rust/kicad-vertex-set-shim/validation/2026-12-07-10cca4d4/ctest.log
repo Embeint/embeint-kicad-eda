@@ -1,0 +1,689 @@
+Start testing: Dec 07 14:46 AEST
+----------------------------------------------------------
+1/42 Testing: oracle-preview-items-pure-source-audit
+1/42 Test: oracle-preview-items-pure-source-audit
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/check_preview_items_pure.py" "--build" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build" "--source" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/reference"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-preview-items-pure-source-audit" start time: Dec 07 14:46 AEST
+Output:
+----------------------------------------------------------
+Raw pin verified; five preview sources and shared properties-owned KIID compiled uniquely, unchanged; final adapter/reference closure in both executables
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-preview-items-pure-source-audit" end time: Dec 07 14:46 AEST
+"oracle-preview-items-pure-source-audit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/42 Testing: oracle-protocol
+2/42 Test: oracle-protocol
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_protocol.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-protocol" start time: Dec 07 14:46 AEST
+Output:
+----------------------------------------------------------
+Oracle protocol: 263 actual kimath calls, 21 refusals, streaming OK
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-protocol" end time: Dec 07 14:46 AEST
+"oracle-protocol" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/42 Testing: oracle-build-guards
+3/42 Test: oracle-build-guards
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_guards.py"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-build-guards" start time: Dec 07 14:46 AEST
+Output:
+----------------------------------------------------------
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.104s
+
+OK
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-build-guards" end time: Dec 07 14:46 AEST
+"oracle-build-guards" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/42 Testing: oracle-iec60664-build-guards
+4/42 Test: oracle-iec60664-build-guards
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_iec60664_guards.py"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-iec60664-build-guards" start time: Dec 07 14:46 AEST
+Output:
+----------------------------------------------------------
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.091s
+
+OK
+Oracle audit: 71 compilations, pin 4cf939778df04d2b747bb2c4714fc5014a7565c7, strict FP flags verified
+<end of output>
+Test time =   0.15 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-iec60664-build-guards" end time: Dec 07 14:46 AEST
+"oracle-iec60664-build-guards" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/42 Testing: oracle-dispatch
+5/42 Test: oracle-dispatch
+Command: "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-dispatch-test"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-dispatch" start time: Dec 07 14:46 AEST
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-dispatch" end time: Dec 07 14:46 AEST
+"oracle-dispatch" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/42 Testing: oracle-tool-framework-instantiations
+6/42 Test: oracle-tool-framework-instantiations
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_tool_framework_instantiations.py" "--source" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/reference" "--build" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build" "--report" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/tool-framework-instantiations.json"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-tool-framework-instantiations" start time: Dec 07 14:46 AEST
+Output:
+----------------------------------------------------------
+26 genuine-header instantiations and 9 compile-time refusals
+<end of output>
+Test time =  66.52 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-tool-framework-instantiations" end time: Dec 07 14:47 AEST
+"oracle-tool-framework-instantiations" time elapsed: 00:01:06
+----------------------------------------------------------
+
+7/42 Testing: oracle-tool-framework-child
+7/42 Test: oracle-tool-framework-child
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_tool_framework_child.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-tool-framework-child" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+unexpected child: one failure; two following requests: one reply each, clean state
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-tool-framework-child" end time: Dec 07 14:47 AEST
+"oracle-tool-framework-child" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/42 Testing: oracle-md5-inputs
+8/42 Test: oracle-md5-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_md5_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-md5-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+MD5 adapter: 197 complete refusal envelopes and 6 complete successes passed per adapter
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-md5-inputs" end time: Dec 07 14:47 AEST
+"oracle-md5-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/42 Testing: oracle-iec60664-inputs
+9/42 Test: oracle-iec60664-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_iec60664_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-iec60664-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+kicad-oracle: 636 complete refusal envelopes, raw -0, u64 bits and recovery passed
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-iec60664-inputs" end time: Dec 07 14:47 AEST
+"oracle-iec60664-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/42 Testing: oracle-resistor-inputs
+10/42 Test: oracle-resistor-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_resistor_collector_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-resistor-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+Seven complete collector refusals and the legitimate empty result passed
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-resistor-inputs" end time: Dec 07 14:47 AEST
+"oracle-resistor-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/42 Testing: oracle-resistor-private-keys
+11/42 Test: oracle-resistor-private-keys
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_resistor_private_keys.py" "--byte-identical" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-resistor-private-keys" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+1088 literal private-marker-key envelopes matched for 1 adapter(s): 65 results, 1023 refusals
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-resistor-private-keys" end time: Dec 07 14:47 AEST
+"oracle-resistor-private-keys" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/42 Testing: oracle-properties-bootstrap
+12/42 Test: oracle-properties-bootstrap
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_properties_bootstrap.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-properties-bootstrap"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-properties-bootstrap" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+24 bootstrap requests observed the constructed manager; 12 refusals
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-properties-bootstrap" end time: Dec 07 14:47 AEST
+"oracle-properties-bootstrap" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/42 Testing: oracle-properties-baseline
+13/42 Test: oracle-properties-baseline
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_properties_baseline.py" "--oracle" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle" "--probe" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-properties-probe" "--expect-eda-item"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-properties-baseline" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+601 requests: identical replies from kicad-oracle and the probe, with and without isolated registrations; 20 leak-control requests detected the leak
+<end of output>
+Test time =   0.93 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-properties-baseline" end time: Dec 07 14:47 AEST
+"oracle-properties-baseline" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/42 Testing: oracle-vector-inputs
+14/42 Test: oracle-vector-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_vector_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-vector-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+30 vector UB guard refusals; 30 subsequent operations preserved; 12 malformed-input controls
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-vector-inputs" end time: Dec 07 14:47 AEST
+"oracle-vector-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/42 Testing: oracle-math-util-inputs
+15/42 Test: oracle-math-util-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_math_util_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-math-util-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 548 refusals, 0 explicit host deferrals, 548 successful continuations
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 3 literal integer -0 successes and 4 literal float/negative refusals
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-math-util-inputs" end time: Dec 07 14:47 AEST
+"oracle-math-util-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/42 Testing: oracle-core-p001-inputs
+16/42 Test: oracle-core-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_core_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-core-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 127 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-core-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-core-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/42 Testing: oracle-core-include-p001-inputs
+17/42 Test: oracle-core-include-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_core_include_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-core-include-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 49 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-core-include-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-core-include-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/42 Testing: oracle-vector2wx-inputs
+18/42 Test: oracle-vector2wx-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_vector2wx_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-vector2wx-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 45 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-vector2wx-inputs" end time: Dec 07 14:47 AEST
+"oracle-vector2wx-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/42 Testing: oracle-kiplatform-policy-inputs
+19/42 Test: oracle-kiplatform-policy-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_policy_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-policy-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 25 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-policy-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-policy-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/42 Testing: oracle-kiplatform-unix-p001-inputs
+20/42 Test: oracle-kiplatform-unix-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_unix_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-unix-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 67 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-unix-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-unix-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/42 Testing: oracle-kiplatform-include-p001-inputs
+21/42 Test: oracle-kiplatform-include-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_include_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-include-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 219 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-include-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-include-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/42 Testing: oracle-kiplatform-unix-ui-p001-inputs
+22/42 Test: oracle-kiplatform-unix-ui-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_unix_ui_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-unix-ui-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 58 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-unix-ui-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-unix-ui-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/42 Testing: oracle-kiplatform-unix-ui-p001-unarmed
+23/42 Test: oracle-kiplatform-unix-ui-p001-unarmed
+Command: "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-kiplatform-unix-ui-p001-unarmed"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-unix-ui-p001-unarmed" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+** Message: 14:47:28.359: kiplatform unix ui unarmed forwarding
+125 checks, 0 failures, 36 expected criticals
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-unix-ui-p001-unarmed" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-unix-ui-p001-unarmed" time elapsed: 00:00:00
+----------------------------------------------------------
+
+24/42 Testing: oracle-kiplatform-unix-ui-p001-forwarding
+24/42 Test: oracle-kiplatform-unix-ui-p001-forwarding
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_unix_ui_p001_forwarding.py"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-unix-ui-p001-forwarding" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+128 wrapped symbols: each forwards unarmed and is called by the test
+<end of output>
+Test time =   0.20 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-unix-ui-p001-forwarding" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-unix-ui-p001-forwarding" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/42 Testing: oracle-kiplatform-os-common-ui-p001-inputs
+25/42 Test: oracle-kiplatform-os-common-ui-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_os_common_ui_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-os-common-ui-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 42 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-os-common-ui-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-os-common-ui-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+26/42 Testing: oracle-kiplatform-printing-p001-inputs
+26/42 Test: oracle-kiplatform-printing-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_printing_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-printing-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 110 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-printing-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-printing-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/42 Testing: oracle-kiplatform-policy-header-p001-inputs
+27/42 Test: oracle-kiplatform-policy-header-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_policy_header_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-policy-header-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 100 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-policy-header-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-policy-header-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+28/42 Testing: oracle-wx-stl-compat-inputs
+28/42 Test: oracle-wx-stl-compat-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_wx_stl_compat_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-wx-stl-compat-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 217 refusals, each followed by successful continuations
+<end of output>
+Test time =   0.36 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-wx-stl-compat-inputs" end time: Dec 07 14:47 AEST
+"oracle-wx-stl-compat-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+29/42 Testing: oracle-kiplatform-wxgtk-p001-inputs
+29/42 Test: oracle-kiplatform-wxgtk-p001-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kiplatform_wxgtk_p001_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kiplatform-wxgtk-p001-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 216 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kiplatform-wxgtk-p001-inputs" end time: Dec 07 14:47 AEST
+"oracle-kiplatform-wxgtk-p001-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+30/42 Testing: oracle-kinng-inputs
+30/42 Test: oracle-kinng-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_kinng_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kinng-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle: 158 refusals, each followed by a successful continuation
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kinng-inputs" end time: Dec 07 14:47 AEST
+"oracle-kinng-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+31/42 Testing: oracle-kinng-setcallback-copy
+31/42 Test: oracle-kinng-setcallback-copy
+Command: "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-kinng-setcallback-copy"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kinng-setcallback-copy" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+C++ leaves D for the listener (2 copies while armed)
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kinng-setcallback-copy" end time: Dec 07 14:47 AEST
+"oracle-kinng-setcallback-copy" time elapsed: 00:00:00
+----------------------------------------------------------
+
+32/42 Testing: oracle-kinng-destructor-order
+32/42 Test: oracle-kinng-destructor-order
+Command: "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-kinng-destructor-order"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-kinng-destructor-order" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+C++ sends B (42): [{"call":"wxLogTrace","mask":"KINNG","message":"KINNG_REQUEST_SERVER starting"},{"call":"nng_rep0_open"},{"call":"nng_listener_create","socket":1,"url":"6970633a2f2f2f746d702f6b696361642f6170692e736f636b"},{"call":"nng_socket_set_ms","duration":500,"option":"recv-timeout","socket":1},{"call":"nng_listener_start","flags":0,"listener":2},{"call":"wxLogTrace","mask":"KINNG","message":"KINNG_REQUEST_SERVER listener has started"},{"call":"nng_recv","flags":1,"socket":1},{"buffer":0,"call":"nng_free","size":3},{"call":"nng_send","data":"42","flags":0,"socket":1},{"call":"nng_recv","flags":1,"socket":1},{"call":"wxLogTrace","mask":"KINNG","message":"KINNG_REQUEST_SERVER shutting down"},{"call":"nng_close","socket":1}]
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-kinng-destructor-order" end time: Dec 07 14:47 AEST
+"oracle-kinng-destructor-order" time elapsed: 00:00:00
+----------------------------------------------------------
+
+33/42 Testing: oracle-properties-source-audit
+33/42 Test: oracle-properties-source-audit
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_properties_source_audit.py"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-properties-source-audit" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.005s
+
+OK
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-properties-source-audit" end time: Dec 07 14:47 AEST
+"oracle-properties-source-audit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+34/42 Testing: oracle-common-io-liveness
+34/42 Test: oracle-common-io-liveness
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_common_io_liveness.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/oracle-common-io-liveness" "--report" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/common-io-liveness.json"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-common-io-liveness" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+{"classification": "harness_nontermination", "probes": [{"kind": "directory", "bytes": "", "pid": 630664, "timeout_seconds": 0.25, "returncode": -9, "trace": {"open_ok": true, "trace": [{"after_eof": false, "before_eof": false, "empty": true, "error": 3}, {"after_eof": false, "before_eof": false, "empty": true, "error": 3}, {"after_eof": false, "before_eof": false, "empty": true, "error": 3}]}, "stdout": "", "stderr": ""}, {"kind": "bom-file", "bytes": "efbbbfffffffffffffff", "pid": 630666, "timeout_seconds": 0.25, "returncode": -9, "trace": {"open_ok": true, "trace": [{"after_eof": false, "before_eof": false, "empty": true, "error": 3}, {"after_eof": false, "before_eof": false, "empty": true, "error": 3}, {"after_eof": false, "before_eof": false, "empty": true, "error": 3}]}, "stdout": "", "stderr": ""}, {"kind": "bom-file", "bytes": "efbbbfffffffffffffff610a", "pid": 630668, "timeout_seconds": 0.25, "returncode": -9, "trace": {"open_ok": true, "trace": [{"after_eof": false, "before_eof": false, "empty": true, "error": 3}, {"after_eof": false, "before_eof": false, "empty": true, "error": 3}, {"after_eof": false, "before_eof": false, "empty": true, "error": 3}]}, "stdout": "", "stderr": ""}], "wx": "3.2.9", "glibc": "glibc 2.43"}
+<end of output>
+Test time =   0.81 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-common-io-liveness" end time: Dec 07 14:47 AEST
+"oracle-common-io-liveness" time elapsed: 00:00:00
+----------------------------------------------------------
+
+35/42 Testing: oracle-shape-basic-inputs
+35/42 Test: oracle-shape-basic-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_shape_basic_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-shape-basic-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+57 exact controls and 74 successful continuations/allocation probes
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-shape-basic-inputs" end time: Dec 07 14:47 AEST
+"oracle-shape-basic-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/42 Testing: oracle-convex-hull-closure
+36/42 Test: oracle-convex-hull-closure
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_convex_hull_closure.py" "--build" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build" "--source" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/reference" "--overlay" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-convex-hull-closure" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+libs.kimath.src.geometry.convex_hull.application.ui.p001: actual compilation/link closure and seven mutation controls pass
+<end of output>
+Test time =   0.33 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-convex-hull-closure" end time: Dec 07 14:47 AEST
+"oracle-convex-hull-closure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+37/42 Testing: oracle-geometry-pure-p002-inputs
+37/42 Test: oracle-geometry-pure-p002-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_geometry_pure_p002_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-geometry-pure-p002-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+14 genuine undefined/liveness/parser refusals and immediate successful followups pass
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-geometry-pure-p002-inputs" end time: Dec 07 14:47 AEST
+"oracle-geometry-pure-p002-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+38/42 Testing: oracle-geometry-pure-p002-closure
+38/42 Test: oracle-geometry-pure-p002-closure
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_geometry_pure_p002_closure.py" "--build" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build" "--source" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/reference" "--overlay" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-geometry-pure-p002-closure" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+libs.kimath.include.geometry.application.pure.p002: real source owners, both final links and 8 mutation controls pass
+<end of output>
+Test time =   0.35 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-geometry-pure-p002-closure" end time: Dec 07 14:47 AEST
+"oracle-geometry-pure-p002-closure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+39/42 Testing: oracle-pdf-unicode-inputs
+39/42 Test: oracle-pdf-unicode-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_pdf_unicode_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-pdf-unicode-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+56 exact controls/protocol probes and immediate successes
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-pdf-unicode-inputs" end time: Dec 07 14:47 AEST
+"oracle-pdf-unicode-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+40/42 Testing: oracle-pdf-unicode-closure
+40/42 Test: oracle-pdf-unicode-closure
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_pdf_unicode_closure.py" "--build" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build" "--source" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/reference" "--overlay" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-pdf-unicode-closure" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+common.plotters.application.pure.p001: genuine source, both final links and 6 mutation controls pass
+<end of output>
+Test time =   0.32 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-pdf-unicode-closure" end time: Dec 07 14:47 AEST
+"oracle-pdf-unicode-closure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+41/42 Testing: oracle-vertex-set-source-inputs
+41/42 Test: oracle-vertex-set-source-inputs
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_vertex_set_source_inputs.py" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build/kicad-oracle"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-vertex-set-source-inputs" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+34 precise refusals and genuine immediate source successes pass
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-vertex-set-source-inputs" end time: Dec 07 14:47 AEST
+"oracle-vertex-set-source-inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+42/42 Testing: oracle-vertex-set-source-closure
+42/42 Test: oracle-vertex-set-source-closure
+Command: "/usr/bin/python3" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay/test_vertex_set_source_closure.py" "--build" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build" "--source" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/reference" "--overlay" "/home/karlvonrichter/vertex-set-p001-native-20261207/oracle-src/overlay"
+Directory: /home/karlvonrichter/vertex-set-p001-native-20261207/oracle-build
+"oracle-vertex-set-source-closure" start time: Dec 07 14:47 AEST
+Output:
+----------------------------------------------------------
+libs.kimath.src.geometry.vertex_set.application.pure.p001: real source owners, both final links and 6 mutation controls pass
+<end of output>
+Test time =   0.32 sec
+----------------------------------------------------------
+Test Passed.
+"oracle-vertex-set-source-closure" end time: Dec 07 14:47 AEST
+"oracle-vertex-set-source-closure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 07 14:47 AEST

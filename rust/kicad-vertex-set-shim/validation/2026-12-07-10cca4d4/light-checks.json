@@ -1,0 +1,120 @@
+[
+  {
+    "check": "fmt",
+    "command": [
+      "cargo",
+      "fmt",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "-p",
+      "kicad-math",
+      "-p",
+      "kicad-vertex-set-shim",
+      "-p",
+      "kicad-geometry-pure-p002-shim",
+      "--check"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "-p",
+      "kicad-math",
+      "-p",
+      "kicad-vertex-set-shim",
+      "-p",
+      "kicad-geometry-pure-p002-shim",
+      "--all-targets",
+      "-j2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "core-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "-p",
+      "kicad-math",
+      "vertex_set",
+      "--lib",
+      "-j2"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "msrv",
+    "command": [
+      "cargo",
+      "+1.85.0",
+      "check",
+      "--locked",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "-p",
+      "kicad-math",
+      "-p",
+      "kicad-vertex-set-shim",
+      "-p",
+      "kicad-geometry-pure-p002-shim",
+      "-j2"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "source-generator",
+    "command": [
+      "python",
+      "rust/kicad-vertex-set-shim/generate_cases.py",
+      "--check"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "caller-generator",
+    "command": [
+      "python",
+      "rust/kicad-geometry-pure-p002-shim/generate_cases.py",
+      "--check"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "filters",
+    "command": [
+      "python",
+      "port/tools/check_live_triggers.py"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "unit-accounting",
+    "command": [
+      "python",
+      "port/tools/validate_units.py"
+    ],
+    "exit_code": 0
+  },
+  {
+    "check": "golden-policy",
+    "command": [
+      "python",
+      "port/tools/check_goldens_policy.py",
+      "--base",
+      "origin/rust"
+    ],
+    "exit_code": 0
+  }
+]
