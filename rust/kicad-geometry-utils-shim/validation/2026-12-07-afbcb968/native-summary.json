@@ -1,0 +1,26 @@
+{
+  "rows": 8422,
+  "exact": 6915,
+  "deferred": 1507,
+  "failures": 0,
+  "cpp_kinds": {
+    "result": 8284,
+    "invalid_input": 138
+  },
+  "reply_sha256": {
+    "cpp": "5c21887e4264f51043f0ef80cbfa37e81af101acf9895a1c56ffa48c1412d6b8",
+    "rust": "9e4ef5af83599a8eb9bcf51f2985984c05d8c5cbef5d74fcb8504254c2562ebe"
+  },
+  "compiled_head": "afbcb9680fe20f664296e4bd1c60e30d82b83e26",
+  "compiled_tree": "66c2c8e0ec4901e949e097858a30239eed0abba3",
+  "ctests": 39,
+  "compile_entries": 375,
+  "pinned_files": 1295,
+  "overlay_files": 305,
+  "target_qualified": false,
+  "runtime": {
+    "wx": "3.2.9",
+    "glibc": "glibc 2.43"
+  },
+  "elf_sha256": "f04bf5a55937a21cc9963005218e53300053e02d72e25c009c42e04455b84510"
+}
