@@ -1,0 +1,51 @@
+{
+  "parent_head": "1d96bda6f25384cd8774f3e6bcf8aaa9e0d98c17",
+  "compiled_head": "82e69b9602fff46a54ccbec7cdd8bbd9b9d2f838",
+  "compiled_tree": "d2b47b5e199f2e0b2589e980708376f4c69bc664",
+  "pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "source_blobs": 1297,
+  "overlay_blobs": 305,
+  "compile_entries": 380,
+  "ctests_passed": 42,
+  "ctests_failed": 0,
+  "closure_mutations_rejected": 10,
+  "public_cases": 1731,
+  "controls_and_followups": 204,
+  "replay_rows": 1935,
+  "exact_replies": 1935,
+  "deferred": 0,
+  "failed": 0,
+  "reexecuted_unchanged_rust_replies_sha256": "4050819de933471357ce6ec39ee0bf5ca0736c146a7c256f0ecf8efaa0f7f2e9",
+  "native_elf_sha256": "9191ea57b77c29f9db7403de33f81a3f64298fcd47b50fb1469cf1ce75ec74b7",
+  "runtime_library_count": 146,
+  "native_runtime": {
+    "compilers": {
+      "/usr/bin/g++": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "/usr/bin/gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+    },
+    "glibc": "glibc 2.43",
+    "wx": "3.2.9",
+    "diagnostic_only": true
+  },
+  "source_manifest_sha256": "aeb3b8c011f138b831301fae87ae4bc227b2c94ac5bb3b5a1e9b164a3bd12fe9",
+  "native_archive_sha256": "0de57752f294921a1a93a10299403bb3456b68d5e9f9c7dbf3b722a20de29644",
+  "failed_ci_compile_graph_rejected_by_new_guard": true,
+  "saved_import_free_wasm_replay": {
+    "rows": 1935,
+    "exit": 0,
+    "freshly_built": false,
+    "portable_inputs_unchanged": true
+  },
+  "fresh_rust_or_msrv_build": false,
+  "original_review_and_rust_validation_preserved": true,
+  "planner_tests": 15,
+  "transport_tests": 19,
+  "trigger_tests": 16,
+  "workflow_filters": 47,
+  "unit_accounting": "pass",
+  "target_qualified": false,
+  "golden_created": false,
+  "evidence_root": "D:\\agent-port-scratch\\identity187-json-dependency-20261208",
+  "native_root": "/tmp/identity187-json-20261208.hd153e",
+  "independent_recheck": "pending"
+}
