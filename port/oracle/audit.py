@@ -594,6 +594,43 @@ def check_common_io_reference(commands, links, source, overlay, build):
         raise ValueError('Liveness probe must link the genuine CSV/I/O archive')
 
 
+def check_geometry_utils_source(commands, links, source, overlay, build):
+    from geometry_utils_outcode import extract as outcode_fragment
+    from geometry_utils_collision_guard import extract as collision_fragment
+    expected = ((source / 'libs/kimath/src/geometry/geometry_utils.cpp', 'kimath'),
+                (source / 'libs/kimath/src/geometry/shape_collisions.cpp', 'kimath'),
+                (overlay / 'shims/geometry_utils_source.cpp', 'geometry-utils-source-adapter'))
+    for path, owner in expected:
+        rows = [r for r in commands if Path(r['file']) == path]
+        if len(rows) != 1 or not any('CMakeFiles/' + owner + '.dir/' in t for t in rows[0]['arguments']):
+            raise ValueError('Geometry-utils unique compilation owner: ' + str(path))
+    for driver in ('kicad-oracle', 'oracle-dispatch-test'):
+        selected = set(c for c in links if '-o ' + driver + ' ' in c)
+        if len(selected) != 1:
+            raise ValueError('Geometry-utils missing final driver link: ' + driver)
+        tokens = shlex.split(next(iter(selected)))
+        suffixes = ('libpreview-items-pure-reference.a', 'libconvex-hull-adapter.a',
+                    'libgeometry-pure-p002-adapter.a', 'libgeometry-utils-source-adapter.a')
+        positions = []
+        for suffix in suffixes:
+            matches = [i for i, token in enumerate(tokens) if token.endswith(suffix)]
+            if len(matches) != 1:
+                raise ValueError('Geometry-utils missing/duplicate archive: ' + suffix)
+            positions.extend(matches)
+        if positions != sorted(positions) or not any(t.endswith('libkimath.a') for t in tokens[positions[-1]+1:]):
+            raise ValueError('Geometry-utils changed accepted archive order/resolution')
+    result = {}
+    for filename, upstream, extract in (
+            ('geometry-utils-outcode.inc', 'geometry_utils.cpp', outcode_fragment),
+            ('geometry-utils-collision-guard.inc', 'shape_collisions.cpp', collision_fragment)):
+        raw = source / 'libs/kimath/src/geometry' / upstream
+        generated = build / filename
+        if generated.read_bytes() != extract(raw.read_bytes()):
+            raise ValueError('Geometry-utils generated fragment differs from pin: ' + filename)
+        result[filename] = {'upstream': str(raw), 'source_sha256': sha(raw), 'generated_sha256': sha(generated)}
+    return result
+
+
 def audit(build, source, overlay):
     manifest, manifest_sha = verify_source(source)
     database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
@@ -661,6 +698,8 @@ def audit(build, source, overlay):
         ["ninja", "-C", str(build), "-t", "commands", "oracle-dispatch-test"],
         text=True).splitlines()
     check_properties_source(commands, link_commands + property_dispatch_links, source, overlay)
+    geometry_utils_generated = check_geometry_utils_source(
+        commands, link_commands + property_dispatch_links, source, overlay, build)
     check_eda_item_reference(commands, link_commands, source)
     bootstrap_link = subprocess.check_output(
         ["ninja", "-C", str(build), "-t", "commands", "oracle-properties-bootstrap"],
@@ -691,6 +730,7 @@ def audit(build, source, overlay):
         "cmake_version": subprocess.check_output(["cmake", "--version"], text=True).strip(),
         "compile_commands": commands, "build_commands": link_commands,
         "reader_generated": generated,
+        "geometry_utils_generated": geometry_utils_generated,
         "stroke_params_generated": stroke_params_generated,
         "config_h_sha256": sha(build / "config.h"),
         "floating_point": {"contract": "off", "fast_math": False},
