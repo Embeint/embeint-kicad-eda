@@ -1,0 +1,22 @@
+{
+  "unit": "pcbnew.zone_manager.application.thin.replacement.p001",
+  "status": "partial",
+  "action": "compare",
+  "mode": "partial",
+  "cases": 1489,
+  "compared": 1486,
+  "deferred": 3,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "cases_sha256": "4cc97d2b7f06724e3797b2e93e4c8dc475490d25ff107232a7927ddc42857fd7",
+  "oracle_output_sha256": "26547a19d8a9fe6e029e7875f1732e5cbb31c18efa23097cd780658ae87d925e",
+  "rust_output_sha256": "2f5511979f478e65d8a085b712cf636df20e409c46f73b2e08f72bec6b46f84c",
+  "oracle_sha256": "97dec201caf9e0241b98542b2c8970d82736e9c6482b06affb222ec6a76f9425",
+  "rust_sha256": "1447efbeb7ca68fac77416f1db1891ad1969022fc58c3cb5a6c697586df50730"
+}
