@@ -1,0 +1,70 @@
+{
+  "head": "fd2d60b56640c03274ad9007a306dcda5bfb7ffd",
+  "tree": "feaec50014db915ed082264ab82804ad72d08014",
+  "verified_overlay_files": 305,
+  "reference_count": 1299,
+  "compilation_entries": 379,
+  "accepted_base": "81ef53d372919879e215c2778244fc1cc9af33e7",
+  "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "public_cases": 2627,
+  "exact": 2627,
+  "deferred": 0,
+  "failed": 0,
+  "unprocessed": 0,
+  "controls": 46,
+  "immediate_successful_followups": 46,
+  "full_native_windows_linux_wasm_replies": 2719,
+  "ctests_passed": 42,
+  "ctests_total": 42,
+  "ctest_seconds": 72.14,
+  "operation_counts": {
+    "operations": {
+      "target_name": 8,
+      "type": 14,
+      "target_type": 827,
+      "parameters": 1642,
+      "list": 136
+    },
+    "list_exceptions": 635
+  },
+  "comparison": {
+    "unit": "pcbnew.teardrop.application.pure.p001",
+    "status": "green",
+    "action": "compare",
+    "mode": "strict",
+    "cases": 2627,
+    "compared": 2627,
+    "deferred": 0,
+    "failures": 0,
+    "unprocessed": 0,
+    "golden_checked": false,
+    "golden": {
+      "status": "not_requested"
+    },
+    "run_faults": [],
+    "extra_replies": [],
+    "cases_sha256": "152b8b74a422a726162a22bbfb0ea68c935ffe7f8c0e0e524c12b30df3083418",
+    "oracle_output_sha256": "55b45836da73323c659822c3560db4f0dc192a8fd5dfbf7032094faeb438d1ce",
+    "rust_output_sha256": "70bc89c56fd9e59b657bf361854fe8e98fd5e05ae0f9492b68762bbb2a22758a",
+    "oracle_sha256": "0cf6a5efd57b4c66394a05dbd73f05eecb8823d8f7f896cc8f8a642e8513570d",
+    "rust_sha256": "96f086351012e03c774aafc343e39e82fb5a7604dd67e1b1bb6e30a1444a6097",
+    "full_report_sha256": "f441c70f051eb43b626ca28a0f9087ecfb3f64dbec250c59b40a376add0065d0"
+  },
+  "diagnostic_runtime": {
+    "gcc": "15.2.0",
+    "glibc": "2.43",
+    "wx": "3.2.9"
+  },
+  "runtime_libraries": 146,
+  "target_qualification": false,
+  "separate_review": "pending",
+  "unit_status": "partial pending qualification",
+  "golden": false,
+  "archive_sha256": "950d1194f38c28cc0112607d4646fb3f542ec960ee8a43adac9c77232c367e71",
+  "windows_shim_sha256": "63ccce20166d04f4b5b594f27a87cd730cd33f4dcae1f02231fb133f4f534727",
+  "wasm_sha256": "9afd7772711a3b7fed284da6bf1f7e791e44c04c8512daf474c3c35a921bf885",
+  "requests_sha256": "6dfa0c88f9630b5e77f867be4385a3b067ee259e883b8a9fc4a29fadd6f3274c",
+  "cpp_replies_sha256": "a247f05c4073008b83adb433b75c845866fa1dc74da8812814ee41cf4588bcf8",
+  "windows_replies_sha256": "576ed02b41cd66f36ab7729b1025a9743014c6b8b4c1d31bbddfff2449a80cfb",
+  "linux_replies_sha256": "576ed02b41cd66f36ab7729b1025a9743014c6b8b4c1d31bbddfff2449a80cfb"
+}
