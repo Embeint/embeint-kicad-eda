@@ -11,3 +11,19 @@ Clean source head `10cca4d4877b7dfd1c6c8734f4faec475d395628`, tree `554de6f119e1
 [Evidence and exact bindings](../../rust/kicad-vertex-set-shim/validation/2026-12-07-10cca4d4/README.md) include the direct ELF hash, 1,296 raw reference files, 306 overlay files, 378 compilation entries, both links and 146 runtime hashes. Windows portable build inputs have explicit canonical/CRLF projection hashes. Distinct saved source/caller wasm modules were identified from their embedded corpora and executed separately.
 
 Local GCC15.2/glibc2.43/wx3.2.9 is diagnostic. Hosted reference-runtime qualification and independent review remain pending. No golden is created or mismatch blessed.
+
+
+## Native sort-domain preflight correction
+
+Independent review found a P2 cost defect: one NaN caused cubic preflight work
+on allocation-grown lists. Grouping by z and finite x now checks precisely the
+NaN-connected comparator equivalence classes in O(n log n) time/O(n) space.
+No source implementation, input limit, replay timeout or corpus changes.
+
+Clean correction `625a7b083ca7fe14d0945815ecb0a3765595c2e4` passes 43 CTests,
+2,296 exhaustive small-domain relations (1,474 accepted / 822 refused) and two
+4,033-node requests, both matching Rust exactly. Complete z_sort/update_list
+requests take 1.223/1.266 seconds. Both original native streams remain
+byte-identical. Fresh native artifact/source/runtime bindings and the untouched
+old evidence are recorded in [correction evidence](../../rust/kicad-vertex-set-shim/validation/2026-12-07-625a7b08/README.md).
+Corrected-head independent recheck and target qualification remain pending.
