@@ -7,10 +7,10 @@ soft_depends_on = []
 est_lines = 283
 layer = 4
 tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases."
+status = "claimed"
+claimed_by = "Karl Von Richter / Codex"
+claimed_at = "2026-12-07T00:00:00+10:00"
+notes = "Own all ten definitions and enum/type declarations in the three teardrop parameter files. Implement canonical portable PCB parameter/list types, defaults, setters, equality, target names and real referenced list mutation using accepted base-unit scales. Genuine pinned native oracle, public fixed-seed corpus, controls, wasm, target CI and independent review pending."
 coverage_gaps = []
 functions = ["c:@F@GetTeardropTargetCanonicalName#$@E@TARGET_TD#", "c:@F@GetTeardropTargetTypeFromCanonicalName#&1$@N@std@N@__cxx11@S@basic_string>#C#$@N@std@S@char_traits>#C#$@N@std@S@allocator>#C#", "c:@S@TEARDROP_PARAMETERS@F@SetTeardropMaxSize#I#I#", "c:@S@TEARDROP_PARAMETERS@F@SetTeardropSizeRatio#d#d#", "c:@S@TEARDROP_PARAMETERS@F@TEARDROP_PARAMETERS#", "c:@S@TEARDROP_PARAMETERS@F@operator!=#&1$@S@TEARDROP_PARAMETERS#1", "c:@S@TEARDROP_PARAMETERS@F@operator==#&1$@S@TEARDROP_PARAMETERS#1", "c:@S@TEARDROP_PARAMETERS_LIST@F@GetParameters#$@E@TARGET_TD#", "c:@S@TEARDROP_PARAMETERS_LIST@F@GetParametersCount#", "c:@S@TEARDROP_PARAMETERS_LIST@F@TEARDROP_PARAMETERS_LIST#"]
 schema_version = 1
