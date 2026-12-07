@@ -1,0 +1,82 @@
+[
+  {
+    "package": "kicad-shape-arc-shim",
+    "example": "corpus_parity",
+    "rows": 4149,
+    "exit": 0,
+    "seconds": 10.625,
+    "wasm_sha256": "444293b0bd283eb85b6adc3934b1b21511ae90b6495db819ed9c234d091853f6"
+  },
+  {
+    "package": "kicad-shape-line-chain-source-p001-shim",
+    "example": "corpus_parity",
+    "rows": 4082,
+    "exit": 0,
+    "seconds": 5.9689999999827705,
+    "wasm_sha256": "bc2660b58c5b85078749226809859cd830121919a551ad5e268ef3f45eac7c9f"
+  },
+  {
+    "package": "kicad-shape-line-chain-source-shim",
+    "example": "corpus_parity",
+    "rows": 2724,
+    "exit": 0,
+    "seconds": 5.64000000001397,
+    "wasm_sha256": "7fb1ddb35f5a5649a6d1ea55f6e3648950c18534e5fe70cf3e997428bc8fd3c2"
+  },
+  {
+    "package": "kicad-shape-line-chain-shim",
+    "example": "corpus_parity",
+    "rows": 5809,
+    "exit": 0,
+    "seconds": 7.594000000011874,
+    "wasm_sha256": "35e6caac6505d3e3bf609f107176b8a4cffb5592bb4aa896a96ef6059aa0ac84"
+  },
+  {
+    "package": "kicad-geometry-pure-shim",
+    "example": "corpus_parity",
+    "rows": 8762,
+    "exit": 0,
+    "seconds": 5.796999999991385,
+    "wasm_sha256": "f35289538b1faf5d257d2fb786d2f7f14b65e5af696cd1d663f9e3c15014213b"
+  },
+  {
+    "package": "kicad-shape-headers-shim",
+    "example": "corpus_parity",
+    "rows": 4947,
+    "exit": 0,
+    "seconds": 6.5,
+    "wasm_sha256": "fc646302bf9a4f74fc3d773fafc6f9029ddccfa3c7f685d64c3dc146d8d590dc"
+  },
+  {
+    "package": "kicad-shape-basic-shim",
+    "example": "corpus_parity",
+    "rows": 2242,
+    "exit": 0,
+    "seconds": 5.030999999988126,
+    "wasm_sha256": "50b46307fddd44a366e270f613da6a6ca52a2762bda6f0810e770ec9bb69f1b7"
+  },
+  {
+    "package": "kicad-preview-items-shim",
+    "example": "pure_corpus_parity",
+    "rows": 1378,
+    "exit": 0,
+    "seconds": 6.546999999991385,
+    "wasm_sha256": "5ca04bf5b3e766f564090e24c754c75fda048e1397c11b1936ea8e2f9bf03b5e"
+  },
+  {
+    "package": "kicad-shape-poly-set-headers-shim",
+    "example": "corpus_parity",
+    "rows": 5679,
+    "exit": 0,
+    "seconds": 5.984000000025844,
+    "wasm_sha256": "a56aeb6363edff0c2f58d7846a5ff7555773ac307e8b800479b39d05c5637126"
+  },
+  {
+    "package": "kicad-geometry-pure-p002-shim",
+    "example": "corpus_parity",
+    "rows": 1611,
+    "exit": 0,
+    "seconds": 5.73499999998603,
+    "wasm_sha256": "129a1210ed40b337856ab908caa352a6811be60621638be044c9b6d536531b85"
+  }
+]

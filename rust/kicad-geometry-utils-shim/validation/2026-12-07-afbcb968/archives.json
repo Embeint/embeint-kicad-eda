@@ -1,0 +1,14 @@
+{
+  "native_archive": {
+    "file": "native-artifacts-afbcb.tar.gz",
+    "sha256": "ecbce7461cce375fc92dca269dd57b97d7c562230befb49334e123765423813b"
+  },
+  "source_archive": {
+    "file": "overlay-afbcb.tar",
+    "sha256": "d61a4bcbd77b3aa765bd12655fd01be24c601c9fc70cf37df5c163bb0d1febc4"
+  },
+  "pinned_archive": {
+    "file": "reference.tar",
+    "sha256": "f8d41552a6c5c4bac1265e9ab453ca7c3a30c5faacc667c6796abdeac7104ada"
+  }
+}

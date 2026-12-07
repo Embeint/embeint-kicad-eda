@@ -1,0 +1,12 @@
+{
+  "geometry-utils-collision-guard.inc": {
+    "generated_sha256": "eb00f53127c71881df71b69f499ff1a3a6011940867db368c675f449655c7aae",
+    "source_sha256": "61b5471f619d7ab61fc090f39c40b059b42613746200592a28afe48af7e621ca",
+    "upstream": "/home/karlvonrichter/geometry-utils-p001-native-20261207/oracle-src/reference/libs/kimath/src/geometry/shape_collisions.cpp"
+  },
+  "geometry-utils-outcode.inc": {
+    "generated_sha256": "c03398988f9a75de37779a4fd718d8e7a2522bc742a238bcd9291de2a4e0f204",
+    "source_sha256": "98d1e37fdd8ec81ec32c969bdb01efaed31de6dc48d23f612cab0d85088528fa",
+    "upstream": "/home/karlvonrichter/geometry-utils-p001-native-20261207/oracle-src/reference/libs/kimath/src/geometry/geometry_utils.cpp"
+  }
+}
