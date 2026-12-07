@@ -129,8 +129,6 @@ class BatchTest(unittest.TestCase):
     def test_each_jobs_artifact_is_snapshotted_before_a_shared_path_is_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            shared = root/'core-native/compare.json'
-            shared.parent.mkdir()
             entries = []
             for name in ('first', 'second'):
                 entries.append({'workflow':name+'.yml','job':name,'index':0,'name':'compare',
@@ -139,6 +137,8 @@ class BatchTest(unittest.TestCase):
                                 'artifact_paths':['${{ runner.temp }}/core-native/compare.json']})
             def run(*args, **kwargs):
                 script=Path(args[0][-1]).read_text()
+                shared=Path(kwargs['env']['RUNNER_TEMP'])/'core-native/compare.json'
+                shared.parent.mkdir()
                 shared.write_text('first' if script.endswith('first') else 'second')
                 return mock.Mock(returncode=0)
             with mock.patch.dict(os.environ,{'RUNNER_TEMP':str(root)}), mock.patch.object(batch.subprocess,'run',side_effect=run):
@@ -146,8 +146,32 @@ class BatchTest(unittest.TestCase):
             artifacts=root/'results/artifacts'
             selections=json.loads((artifacts/'selections.json').read_text())
             self.assertEqual(len(selections),2)
-            values=[(artifacts/'blobs'/s['files'][str(shared)]).read_text() for s in selections]
+            values=[(artifacts/'blobs'/next(iter(s['files'].values()))).read_text() for s in selections]
             self.assertEqual(values,['first','second'])
+            self.assertNotEqual(selections[0]['runner_temp'],selections[1]['runner_temp'])
+
+    def test_failure_before_output_cannot_capture_an_earlier_jobs_report(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            entries=[]
+            for name in ('first','second'):
+                entries.append({'workflow':name+'.yml','job':name,'index':0,'name':'compare',
+                                'env':{},'cwd':'.','run':name})
+                entries.append({'workflow':name+'.yml','job':name,'index':1,'name':'upload',
+                                'artifact_paths':['${{ runner.temp }}/core-native/compare.json']})
+            def run(*args,**kwargs):
+                if Path(args[0][-1]).read_text().endswith('first'):
+                    path=Path(kwargs['env']['RUNNER_TEMP'])/'core-native/compare.json'
+                    path.parent.mkdir()
+                    path.write_text('first report')
+                    return mock.Mock(returncode=0)
+                return mock.Mock(returncode=1)
+            with mock.patch.dict(os.environ,{'RUNNER_TEMP':str(root)}),mock.patch.object(batch.subprocess,'run',side_effect=run):
+                self.assertEqual(batch.execute(root,root/'results',entries),1)
+            selections=json.loads((root/'results/artifacts/selections.json').read_text())
+            self.assertEqual(len(selections[0]['files']),1)
+            self.assertEqual(selections[1]['files'],{})
+            self.assertEqual(len(selections[1]['missing']),1)
 
 
 if __name__ == '__main__':
