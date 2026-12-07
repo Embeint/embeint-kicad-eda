@@ -1,0 +1,29 @@
+{
+  "rows": 1564,
+  "exact": 1564,
+  "deferred": 0,
+  "failures": 0,
+  "rust_kinds": {
+    "result": 1341,
+    "invalid_input": 223
+  },
+  "rust_reply_sha256": "de833286be466de148dfd04a0d61f5822a9d4d7b7b0b48715f332b9499e0019d",
+  "cpp_reply_sha256": "742fee3baa19ed6daf3621c6ccb4e3f4e8888a90fa6f4d0cf028d6be57f05c3f",
+  "public": 1118,
+  "controls": 223,
+  "successful_followups": 223,
+  "compiled_head": "86e00c70ace8b2ab0fbe4b635c5e40aae2a47dd2",
+  "compiled_tree": "b65fdf9c88d120781a9ea62638eecf3a7e43403f",
+  "ctests": 40,
+  "compile_entries": 375,
+  "pinned_files": 1295,
+  "overlay_files": 302,
+  "target_qualified": false,
+  "runtime": {
+    "wx": "3.2.9",
+    "glibc": "glibc 2.43"
+  },
+  "elf_sha256": "97f73bf851405c96d0519ee7bc60a0c1240ef1f119cc64aac46f35f1b73afc8b",
+  "embedded_equals_file": true,
+  "raw_git_bindings_verified": true
+}

@@ -1,0 +1,13 @@
+{
+  "rows": 1381,
+  "exact": 1375,
+  "deferred": 6,
+  "failures": 0,
+  "rust_kinds": {
+    "result": 1245,
+    "unported": 6,
+    "invalid_input": 130
+  },
+  "rust_reply_sha256": "7ac579bf550f15e373935868c56bb15f4512287bb3c0820d33c7abba70e58d31",
+  "cpp_reply_sha256": "f5ebfa6d353e93366bb4a79d6326b9ce48a5a26e85e2bc133b730f39e4aa36c4"
+}
