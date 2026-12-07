@@ -1,0 +1,779 @@
+{
+  "head": "10cca4d4877b7dfd1c6c8734f4faec475d395628",
+  "files": {
+    "port/cases/libs.kimath.include.geometry.application.pure.p002.jsonl": {
+      "git_blob": "55d17f09fe613685f59dcfcf3375dd9acaf9adee",
+      "git_sha256": "a6b63d438fdf3596131466f69e706700209250e9ebbbb054680ef9b2ed297d9d",
+      "checkout_sha256": "a6b63d438fdf3596131466f69e706700209250e9ebbbb054680ef9b2ed297d9d",
+      "projection": "identical"
+    },
+    "port/cases/libs.kimath.src.geometry.vertex_set.application.pure.p001.jsonl": {
+      "git_blob": "d2a3722debdbf40a48a36c7ca21f372adb37d5d9",
+      "git_sha256": "6c42e425ce2bc6f18c51e12ce7664d330d305de2fd99f83f02614fbad722f1fb",
+      "checkout_sha256": "6c42e425ce2bc6f18c51e12ce7664d330d305de2fd99f83f02614fbad722f1fb",
+      "projection": "identical"
+    },
+    "rust/Cargo.lock": {
+      "git_blob": "fe489a77ca2ca3fe22aa8313795a72de17765d90",
+      "git_sha256": "1d9261d18bf755450ec3cb5789e705b4ef794f3860b0c495ef273e8a74007ad7",
+      "checkout_sha256": "1d9261d18bf755450ec3cb5789e705b4ef794f3860b0c495ef273e8a74007ad7",
+      "projection": "identical"
+    },
+    "rust/Cargo.toml": {
+      "git_blob": "9c25c959688a825c8cc3f1f68d5692ed5a7ed286",
+      "git_sha256": "a194b42529fe58272183a622f8d05afaa444057c69dcfebfb17eaa270ab62adc",
+      "checkout_sha256": "c1186191f6d8528d41c280b69ce68aa3016df156709d7df0a1f19006cb343815",
+      "projection": "CRLF"
+    },
+    "rust/kicad-geometry-pure-p002-shim/Cargo.toml": {
+      "git_blob": "d74defcff5fa9089f3d94fcf5d658c8cce8be66d",
+      "git_sha256": "496b2311e03af4b3e2b7583e962990bd82c3f8365d1cea0dd01f3ff1f554df73",
+      "checkout_sha256": "a0d822eca900eb47d9747bb6adbcb52e438a999747f701201ba764a5ef80c97b",
+      "projection": "CRLF"
+    },
+    "rust/kicad-geometry-pure-p002-shim/examples/corpus_parity.rs": {
+      "git_blob": "bbb02714799f9026a11860d38c1f9468b4f8371b",
+      "git_sha256": "d05bffce7ef895d725ba65b418eead92d31df2389fa7bf7ca5137e839a311c0c",
+      "checkout_sha256": "f986beb0f66222f57400a10055b256b9a8b3510f1a7f56f01d4f14a3f4edff81",
+      "projection": "CRLF"
+    },
+    "rust/kicad-geometry-pure-p002-shim/generate_cases.py": {
+      "git_blob": "2f3e09931049ddc856fd4cd55f9a1a6f0f85ea5b",
+      "git_sha256": "0e59c5ebb7ddd23e8be9c5b6202f1024ad2784aeec981444af47f7123617d450",
+      "checkout_sha256": "a4b302a2f370f69c29f1e47619d37e5fc1b1ff6f4f3974107545d1bf65766896",
+      "projection": "CRLF"
+    },
+    "rust/kicad-geometry-pure-p002-shim/src/lib.rs": {
+      "git_blob": "9bcb6864a7ca120968eb0530ad4aaf1e8da5d282",
+      "git_sha256": "cf25169a0beb683ecad2ca45bcda799dc3a9ae858161fba311b9550a812a441d",
+      "checkout_sha256": "e222709e0e717b3a9a7249d566069b52dc767ead292c00cf273d21f6f8f51b86",
+      "projection": "CRLF"
+    },
+    "rust/kicad-geometry-pure-p002-shim/src/main.rs": {
+      "git_blob": "6a86ab26b445f4b3a2bbae5bd8ea65e4e73b3e87",
+      "git_sha256": "196cd71bb3621170bc68e1e507910337b4c965cc6bd0d2e2b0a1b9578e984311",
+      "checkout_sha256": "f540f012f1afcaa8dbad1ce21d8b3346a72973d9f2230e1907a93d7205505991",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/.gitattributes": {
+      "git_blob": "b9908a1fdedb987ffc9aae8dff2f3f040a3c37e0",
+      "git_sha256": "78ed001675314547441678047f999f3089b49e9d4b456fc9e91123b0084a2cc9",
+      "checkout_sha256": "18854dfbecebd3f837958bbc31b087af79623ef979a68bdc111682e2f7128e5c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/Cargo.toml": {
+      "git_blob": "bd72b1248a91e6d61e9f83347b71b705c79968ae",
+      "git_sha256": "f3111271641e687717f20d8a457661b477f4c7a62ab96fbd61a64bec7c62538b",
+      "checkout_sha256": "67ce79756c7237a5fd21e41cf0c173916af737152fd98855cf65051b9f433e29",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/TYPE_SUPPORT.md": {
+      "git_blob": "1b73b4465e1ce4cfb9364e751851ec94fdc22caa",
+      "git_sha256": "d7edc15beea06ab49f3fde7ad805ba15c265735f3d6a9945895863e86fcbbb81",
+      "checkout_sha256": "6aa167a8a84d0607dde5383c21c775edc79c6194d57d6a7851c0f59d66e3b7ac",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/approximation.rs": {
+      "git_blob": "cbde974ea4f33607c7fa288b3072fd11b1f54876",
+      "git_sha256": "d3f68150b5628423bbf1124d2b0e135098e4611c122d0fdc32f7d07bd1a90037",
+      "checkout_sha256": "d47e000365e1386e1b59489fabdd778a74a8446ac35bdd6912e28aa1332d3523",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/arc_chord_params.rs": {
+      "git_blob": "09b43b39e3772293713b8854692212c55e488a8a",
+      "git_sha256": "627224740c8dde3a79cedf716c5377e9fd2520a9d3082319489d785e6185ff08",
+      "checkout_sha256": "7b8956e6252662e6d82ea96f8e057824cbd33641a9f5fde394058902ee884452",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/arc_construction.rs": {
+      "git_blob": "a173ca5d46ee079d8c2bce3200ef487fa387cd89",
+      "git_sha256": "d8fd8aa2a35841b015858734d56eeeca1c8af57bdffed9f41f6511224da2fbc1",
+      "checkout_sha256": "2a1859fd73a15c3391677d47f9ce2d0ed848d8544daa4a166346acf1d732376b",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/base_units.rs": {
+      "git_blob": "88c24b2c04e1c94f032ca5ad1ce3a524b8473d38",
+      "git_sha256": "72c7f2ffd23b6e8399f9e81c8c5b5da06891aab5527c32d573e9a79f96e845cc",
+      "checkout_sha256": "0bcde3e4b4a4f26559c8265cf82064604c7cf206d67c03c6e87419b6908a57ec",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/box2.rs": {
+      "git_blob": "acccc62c6530b778b5058ea4460c4ec429db6bd9",
+      "git_sha256": "68e79f25f4dc5a90a7369b3f07b51baa58dc068bed829548fbf4645d06f3b4a5",
+      "checkout_sha256": "e94bf08dda63434fd769781ab3d51d7197912e0b19bf9e28f297f640ec3d0c00",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/circle.rs": {
+      "git_blob": "c194d786520c728e727325fa696944e7abd9d77f",
+      "git_sha256": "e6796aef188e16ed8a1a8fffa9d838ddfe2689ecfeb76bd2f3d93d49a4df739c",
+      "checkout_sha256": "4b8a14eaa6e82daadbce718288f20740397c68f99ba943b1022c3e294c1d59e1",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/convex_hull.rs": {
+      "git_blob": "9a435edd73a79bf2dcca5e742bcddb763a159270",
+      "git_sha256": "6eb40c8e6571da4ea625cdada9ff3050d71924c8f7acd20b46aa3a7c7866b196",
+      "checkout_sha256": "e4a2744115420937866dc44bfcddbbfecd220d38c93d094950166732f9e9f694",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/corner_operations.rs": {
+      "git_blob": "f06315fd264081fb7f3eca0039583c0c867f6784",
+      "git_sha256": "73bb89602b9bca1d1166ba892f7adecc7760ec6bfdea8518b6166fb9b36b50a3",
+      "checkout_sha256": "36dcda500886bc512fec17ab8656b7c0a0c29895cd001c552c2299b1e10132d2",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/corner_strategy.rs": {
+      "git_blob": "10748782b7d7491296df41c3cba5db2b67a49956",
+      "git_sha256": "6a2a1c901d6e1e0ac63fbd97becacb4ef2edaa94f1199ed6222c163c402320aa",
+      "checkout_sha256": "2623e900962587a8c79f249b8354187d7f04bd341d7af65ed782f3b4c5a80fd5",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/direction45.rs": {
+      "git_blob": "f2b939e32e6743ff11079218866131449d0cf15a",
+      "git_sha256": "04147c868c2374487958d7836c4ffa7a2269a6a51ca1371e348f2b7b66fb7ac5",
+      "checkout_sha256": "cb12fa81478098ebd63398b3487731fdd114f64cc5b7ef805c85ea14b6533d94",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/distribute.rs": {
+      "git_blob": "2305b8d03b10fc26711c448cde20be2f54e99876",
+      "git_sha256": "dcc0241875604198214006561fc458a5436bcd7e8dfeec50f952edffdef82a6f",
+      "checkout_sha256": "821c51486ff660d19c3e589b2295c8220b233e1b90f112b38ae37333c3615b4d",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/eda_angle.rs": {
+      "git_blob": "39632a94441a5ef017e7b159e67a5fc3be916fe1",
+      "git_sha256": "369b84912b2fed2670862e3934e513aecde572c84eb33657dad1998c592e1881",
+      "checkout_sha256": "4d555ad3dba2c0e8aeae0ad98e3ee20cdfaae9681667afc2747e42364785a397",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/eda_angle_source.rs": {
+      "git_blob": "c6fbcc6a3890b0c827081f24878454185019a303",
+      "git_sha256": "4f34b0a2379d6ce660d099ff39b3306e6abb117fbfde1b7b7839208d93325efd",
+      "checkout_sha256": "d53f6d57b76e18034618ffd2750c906ad962d82a8a424beb99bc9c4f91ee15a2",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/ellipse.rs": {
+      "git_blob": "5c0acbc67f8d7d6f2dc2b12901bd505834e6b3f1",
+      "git_sha256": "eea6e0919f8806c89cafc6436a1a9ff8bfd4d931fae97eedcf4b536c831a12ab",
+      "checkout_sha256": "ca1277dea10741ae4964e951911dffba2193ee5cfdf18285a43ea25f99345a10",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/fp.rs": {
+      "git_blob": "f02ddd7f94648beee9532d8ef2f2f7414975cbcf",
+      "git_sha256": "708074a86aca5b6482d78dcd34591482e7daecec0a1542bcce71ef712bc82aa5",
+      "checkout_sha256": "76f212d29dd3ba2cc4991fb44dbcc34124cebe93f0c4665f31abfb65ddd526db",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/fracture_edge_index_utils.rs": {
+      "git_blob": "efc8b5717a8c57a289d630fed01fed6b576a5b24",
+      "git_sha256": "b60ddf9ea724ebaefce3a8bef4f43eee4ec0a2917e3f7e0d02326b99e92d0f48",
+      "checkout_sha256": "6e6a1111d7520be56ab4f91ecc96066d75cc65af111e617a85fae7548c653c7b",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/generated.rs": {
+      "git_blob": "9dea5a97b31a117e38195f640295ab44bbfaf437",
+      "git_sha256": "d24ff0f24a1fae55cc8e9eb85fa783282030083802d58eb0e332be331c6935af",
+      "checkout_sha256": "d24ff0f24a1fae55cc8e9eb85fa783282030083802d58eb0e332be331c6935af",
+      "projection": "identical"
+    },
+    "rust/kicad-math/src/geometry_headers.rs": {
+      "git_blob": "b8280abd92996294d5749c2b26651524aeb3c1bd",
+      "git_sha256": "26c957e0501d7509741c44a7f881e560ed05a735abcf2a9ffacdda8b55d62f69",
+      "checkout_sha256": "7e1e38124bbc8868b8db9c0db394cc35896596cdc8ee345c11f6140642cada02",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/geometry_predicates.rs": {
+      "git_blob": "7c1d0110431ff2ad3d061b5c9e76358a19d259fd",
+      "git_sha256": "49862b4c5310254d26f37fca8ef4df0d357487293f9a8e5e6a29b3fb3ba7627a",
+      "checkout_sha256": "8c1cc1e34f8bad8793c994f9071efac33adbc772fd12c6f992a12a84e629dc16",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/geometry_pure_headers_p002.rs": {
+      "git_blob": "d9387ab70547776c731bc4b9dba2993d43b12481",
+      "git_sha256": "f3a490203ef89e79161a62d77c5f4c5599e2489a782410dbb01f0cf7112f9054",
+      "checkout_sha256": "64f900d16525985557f6ad6b567b257afc5ad6d664480c1feb6fa30371bdeb8e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/geometry_utils.rs": {
+      "git_blob": "47a3699ceaa79243036d447663579598aa13cf11",
+      "git_sha256": "d9c87657da44e7b1a4b915c245af17130f84d542e5cc235ee019037268062d4d",
+      "checkout_sha256": "7451c2ba186115cec696e1a39d6df7ff50ccbf7476ca8b10f5e47bd61017f661",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm.rs": {
+      "git_blob": "24bd7d5b6182abd31efadfedecb87c0b8925089b",
+      "git_sha256": "f5cf18c95aa57fdad307c25f927bccb9b95b433e28b3bd54141fb3f8db8a5896",
+      "checkout_sha256": "7be931e05ade67f7b443c0c6220179e501199dcfae28f064e3b87ffa013f598f",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/asin.rs": {
+      "git_blob": "492810733f138c8ee7a1b8e363a4496ccb0532e2",
+      "git_sha256": "cf6912fdb4aff386bb808fff3b94107d1e5f78a9bb69e1c6b5cbd682995909f6",
+      "checkout_sha256": "f39c52d88953cc47bbb36181d8f907846383ecbbb57221bbb2ad90cc005eee76",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/asin_table.rs": {
+      "git_blob": "54d78ccd3c3f9ebf07c8bccd0bba5360e5b90586",
+      "git_sha256": "68962459e6930afec4dd7349395d5c73533a98c6d652efb59a7acc8a237df7b8",
+      "checkout_sha256": "e003ab75b70d8f83e3bad15e23de059c50e678786a056ed21547eca9c00f859f",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/atan.rs": {
+      "git_blob": "5e03f2a0263fc48288ec56fb8e23340a7f1894c5",
+      "git_sha256": "49200e1c9bb3ce001ad2e668d25a9380b7f6567f056fd94e26cb5cb79a09f597",
+      "checkout_sha256": "dc6fabb8e399c01e562a39e8b47985ffcc2ff64e9bfa6d1dc1f2a6704f503e79",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/atan_table.rs": {
+      "git_blob": "2549288700b9b8e54607b06125150cd9e7c946e8",
+      "git_sha256": "734fd7d6733e04ea9324fdd5d1a86952e42514b4577635af79299b52ad9fc6f0",
+      "checkout_sha256": "62d9051452c446e33114ab3bcffefb83bd01f5de3c11d2415979ea478262f308",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/fma.rs": {
+      "git_blob": "a7088e9be2d5537b41240d3a6bc06641424737c0",
+      "git_sha256": "09807026141bb7cba0a5a556941c47eb3d0f83c0a6ccfae9fb7f7219a70d71ac",
+      "checkout_sha256": "b12afd43cae9ad915fe427b81e9f5e949e88aa5bf19926c4530b46162bcad9c0",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/pow.rs": {
+      "git_blob": "763831f6186964d8e29e26f7a654d704e42e8e85",
+      "git_sha256": "21aee5121762c09629ded982b2d7ac847fedb299302d3b81e24f9ee22bfc15bf",
+      "checkout_sha256": "85081d1b8994260a6e8898b55b65c4d240bab232d7f4fb79b77eff5beb627ca0",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/pow_table.rs": {
+      "git_blob": "1b1d0b64e2bf3db6f15711a5449e8588ffdef0fd",
+      "git_sha256": "b0a772c85dcbe916821191d63340fdd48b475ca7789854638e80bda90bd6e60f",
+      "checkout_sha256": "f82aa5e9dff0d24dc40ba64a04c49264ff81338b39192ea3c609038f1bed868a",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/tan.rs": {
+      "git_blob": "9d65bf3cf9ff2e132175ccb7d12306eb48eed6de",
+      "git_sha256": "855c60babae877c91cccc1321b4431ae448138932fca4291ea2d7c3298749990",
+      "checkout_sha256": "1f663746cee4f31657c1f2d539650ea60347d7fb8dae11639b0b4d0922ca0b93",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/tan_table.rs": {
+      "git_blob": "759324e9707603992397d703d7da6be1af03865c",
+      "git_sha256": "95a52fa14b28fb9684801d4cf6cd54672e7cb345c837ce9a746c7a964f1fec67",
+      "checkout_sha256": "19dc42af2941f5a24ba9656bbbfef5a7e05790bc55f079382472d0cdaf90f9a0",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_libm/tests.rs": {
+      "git_blob": "05b882f9d9a981ca9a45e69e6d5944aed863b1d5",
+      "git_sha256": "9182015462fc09c5801b0018ed80f093a93e746f9f7fd827a748d5c6814dad6a",
+      "checkout_sha256": "d0ef065835a31d9d4335b7d9cf7976f1b233b2e1893363b33704c3ac3d6cd041",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_trig.rs": {
+      "git_blob": "9469447053806ff29498dec3a05ca4b62fbfc228",
+      "git_sha256": "78e43f878c18f390bbd1d70f0f7b1f242f3de45d2fb467b362d2afa7251f70f1",
+      "checkout_sha256": "f2c50068084fb76d910617cb9b37723a44a49f9246229451435f1df5b568eb62",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/glibc_trig/tests.rs": {
+      "git_blob": "88d64b68f64753e55ec2d2baa2113f0053d2a484",
+      "git_sha256": "ec173f0075e027cccc694af8bbf1450e2ecb44d114da7e4149aabfc226cb9278",
+      "checkout_sha256": "998ce5eedd5798ba0d82ac010948fd03f4462ec5fe77523d579780d7d916c21f",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/grid_geometry.rs": {
+      "git_blob": "0a4222dae977f32a4b460072856e7f3743add0f0",
+      "git_sha256": "d6af1436977860fba33d888b799447c1e4f0d490369f9824320202f2de8b5e53",
+      "checkout_sha256": "0969b4d0193ec49eb4d977c8c56fbfdb1f8c3f2075c61c18308aec7e1523b585",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/grid_geometry_tests.rs": {
+      "git_blob": "b6d289670fb041804a9a8789227a643374b645da",
+      "git_sha256": "6bde9206031b260db9306a7d78ea3fbc559b617b62b77ced4c5069642684055f",
+      "checkout_sha256": "42e01cf6860beb50ec98fa0a1fd93f98a67af801fff3129e7ae0285ecda22572",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/half_line.rs": {
+      "git_blob": "443b217b3898df00489aec2d3ad5a44add823ef0",
+      "git_sha256": "4a70fbdf0144139fef92f0f9197e384139132702e3f8eec9e80611fce2e9045c",
+      "checkout_sha256": "4d6f0a94eb019be3e3df400f537f109b8e3806c1baecf91f0a7f94a3b96b49cb",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/half_line_source.rs": {
+      "git_blob": "cf6cd5ecc54a596c26b4a936033a08a0893979aa",
+      "git_sha256": "7de629375909c763be980b37ab3c60707eae13ce041fcf07e53ab65e3c268442",
+      "checkout_sha256": "9aa561bb9bac793d5433adc25208b60914d17a7f108a32e0516493466c371dfb",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/hypot.rs": {
+      "git_blob": "506e54f14b5cd450537e53373d174c43c59a5447",
+      "git_sha256": "c1ac667fd105ddb1841f1924c9f3e33d65fbdd0b9bf810efb5261742af7d4db7",
+      "checkout_sha256": "5ea4c7699abad24c8446a37fda9c3a0807630b5f168786fb92f90d62efa629fe",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/intersection.rs": {
+      "git_blob": "5c487c712ecd310842e74c6d78453ecc9216336b",
+      "git_sha256": "8fae1a0aa6b4480fd91a4709e604dc194c5231f5935ef53537edfd705ee444e8",
+      "checkout_sha256": "33103bba6be2a6fb3d619287997eceb7ae7e62fce2e89b6a5f2cf07028c6d477",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/lib.rs": {
+      "git_blob": "3c1b0580b8c910b1b5b60d46138c742f3f0a19ba",
+      "git_sha256": "c2350d855767025e1b263360a640ff1d49391fd1ed1438330ed1b45a3414aa2e",
+      "checkout_sha256": "f3bdb246ac0b3068187bdaba69c5d1b38cd62ae31a53b57a40620c3e7a5ce4f2",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/line.rs": {
+      "git_blob": "72e47e6d665fbffb1649591b156b1e2232291af6",
+      "git_sha256": "e2437ab6cf2ac426481240f00e61c7533e80f16a47cb83793f2d3127419441c7",
+      "checkout_sha256": "3da51cfcb29d5ce9abb67912975ca9b936b75bca92eb7435da4996936832c079",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/line_source.rs": {
+      "git_blob": "b7620eb9beb6ecebf5a36f23c7ee637b77ba5160",
+      "git_sha256": "bc0076df0728d3b19c56df8600b89c4aae0b3218e7b55e6fbe662d980f3de524",
+      "checkout_sha256": "0c0a3dd0531993b044ef5085f0f200001aeb1336faecafcffcae5c50a850d60e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/math_util.rs": {
+      "git_blob": "00e6504a3453ccb54388b376093d7a73ea6e3e6b",
+      "git_sha256": "3bdb3e1998aa7dec84a3068142d5abc1bc1a346d6b4abfa6ec0b926953d94b15",
+      "checkout_sha256": "b9520665cf7b845d7b46cf5e0791e6346f23bcaecb4d0228ee779a3dc08a95df",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/math_util/printf.rs": {
+      "git_blob": "dc4a89d677c5aa4b43c96fd9ba80e0cbdb9a3313",
+      "git_sha256": "3dfce808c02d9ac54bf04f1f5386d3706dfcc77a29000fde5567ce21a1fab1e3",
+      "checkout_sha256": "347961d9f2fef91d79b868a488e4c753ce0433c3e700512d041dd2945ac684b5",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/matrix3x3.rs": {
+      "git_blob": "dfd745265478facf18fae57afb191c4e031d879e",
+      "git_sha256": "34822c9d5997d844eda685ab1776b24f7f8e4ebe68714306678b83b8b281fb4b",
+      "checkout_sha256": "b62d87d30f345de6c1904d45e123b6410ae65d373a1b6ebc37819ea2d73ad3fc",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/mirror.rs": {
+      "git_blob": "d03fe4105b9d16f5967e6abee39da6e89fa4c60e",
+      "git_sha256": "9f6e132c207ac51e03f9ab9df0796d7b0d208577d863a2f27388fdda9c1ae9a8",
+      "checkout_sha256": "b7220b77e7db065bfa6b28bdf9921af8a32248611e57d4979708dcce7529f3f7",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/nearest.rs": {
+      "git_blob": "057984989cb10d0ca388fc2c65dd0d063e038e39",
+      "git_sha256": "90e10aff2ac3a54ec4f55d7ed33fbec8ccb1301e6d801a28584d100940ab8c9a",
+      "checkout_sha256": "001405b4d526bfceb2424f15b9862adaac1343ba1d25ab293be178bc8e064f0f",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/oval.rs": {
+      "git_blob": "1cd7b1af4a36ad6909ae56cdc79dbaaa9acee94e",
+      "git_sha256": "825c529cc3873e56a67b1d7ab9d7196275b026c86eb7a2c9ff514b099e1e7410",
+      "checkout_sha256": "277001f3e48db5e314fe13b70b6102a18bc5ff544c4473505be5f758fd5604db",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/point_types.rs": {
+      "git_blob": "2482f641e8efd6ec763eae22fcc655591af46dfa",
+      "git_sha256": "f16c800d66f7d02f58e7cec10e74f6de0dbc22b9e02875e58396000086a45a7f",
+      "checkout_sha256": "7220035548125805ac51d269d486ede4e38c47dc7164b0b61495259bb9eb9645",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/poisson_disk.rs": {
+      "git_blob": "c883c8f5e2d07792aa0b0822b95a3926235066ff",
+      "git_sha256": "347cbdb77a9b1a92cb56ec54870380238dea43edbbf1a3f66904fe85875ae20c",
+      "checkout_sha256": "5b160a1b8d69e22ae707c08c32121c4393cddc0f7bb604a60ae7d4dcf33196ad",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/poly_ystripes.rs": {
+      "git_blob": "b5d63d98c64e8d6f455efabd2fe76e74ab4954c4",
+      "git_sha256": "3bb8f54aef52210b0e3a6a3edfb1859bbe992682ac82da1069b4a72889fe4e3a",
+      "checkout_sha256": "95c1239c761467f111d794f4c0f8201df28ce9779efe5f7e618ef06ce61fd2a6",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/reference_libm.rs": {
+      "git_blob": "ce23cbd8e906907af9c30f5e14058eaf881ba731",
+      "git_sha256": "a628fa3b65a98b031b3beff0aea2968f0a714a3ab2b67284e58fe8af5f4e6351",
+      "checkout_sha256": "b54f3607e6a324754aa27503586620a5acaf740b992a730edb46054d3ff55d9c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/seg.rs": {
+      "git_blob": "852fa83477d99b8fe378e346d5543c4a29e9024e",
+      "git_sha256": "d965f2573698bfe796f015bdd860a7325b229fddd06c240998c29afa915de795",
+      "checkout_sha256": "96afd6f75f4af6af21f80d14b2297dfb45381e42a617b47f4ac60d20e8121ca7",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/seg_header.rs": {
+      "git_blob": "c22aa939de89f83ffb02aafcbbd504db2ab5aea2",
+      "git_sha256": "da750242d05fc34d840ee2e64fd7ab6bc221ef0cade905e737c83c9030ce522c",
+      "checkout_sha256": "046ff4ffd2d12c71541bb92ea6d7ef42395fa53dafeced91c94343d0bc552bb6",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape.rs": {
+      "git_blob": "1cc7620d38953e46107ec3db23f48ec355d29058",
+      "git_sha256": "bbfc8ce2682ff9f96485c024bf4d28b1639b175a2cef881bb4d42faaff6e13f2",
+      "checkout_sha256": "3a38ebb67e65d4dc3189ad8e236c49d60f320d241fd2c908c1b9845fb29c5c8b",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_arc.rs": {
+      "git_blob": "fb3d108388359f647894bd1ca414442c19ff6967",
+      "git_sha256": "8dc6068a34fe797eb64707662c352d53a36168e385dc2a27b28ad5add216d8c2",
+      "checkout_sha256": "3918c3e5d507b4d1f74dc214cfd7bdf1e614785231a91067120e9ee01deb486a",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_arc_source.rs": {
+      "git_blob": "2ca291c610086414af70601a906380039c1b1649",
+      "git_sha256": "317270eb4c6b2382b70f0ecb9fbfbe41fa2e448170f836d4d9c2f5cd0a1d8194",
+      "checkout_sha256": "b4a0e79c321fa4ab8c152d60a9e6ec252b04f65de8360fccfc2597ea09f5a8ea",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_arc_source_tests.rs": {
+      "git_blob": "3f5d40efd7d89d5487aa32a66353e507fcde304f",
+      "git_sha256": "fa0f9ef291e7119afbfcf683e7d17e8842f3a54fc5e3ab9cd2395622c7a9ac4d",
+      "checkout_sha256": "3f875ca2acba26e777b4f3f4bc0b47b4c52a203ebb949a149a647b9216257959",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_circle.rs": {
+      "git_blob": "07941a078544fa8ca855ad9cf7a178f83a11942c",
+      "git_sha256": "6fcbac8abf878d8c39a56d8621224a9625e0f041379187cbdb48f65e29390804",
+      "checkout_sha256": "a92e806f586b2fe98163333982bba1e32bb2338bbf15757dfbcd39f434949803",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_compound.rs": {
+      "git_blob": "371e5647b65ccd8ac74b76a3758ba965546a9752",
+      "git_sha256": "0df169ab83664cd765d3a75f8bc07797e1a0b3a3edcf9bc549c730b7a3465196",
+      "checkout_sha256": "4c9a49d3c7f9333a428593dd0cb2fe5dfa4f18b6f05fdb9164e5343bfdcba144",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_ellipse.rs": {
+      "git_blob": "4eeeafd6461484e3b1921ef115b1ac9a369d4c24",
+      "git_sha256": "333c54a06ba2704534540d749018199f5a267db1533220c86b158702a07546e8",
+      "checkout_sha256": "9ec47e80f5aa3efac113d30e12cf42612c4278aa6c9a078c7731adbf023e180d",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_file_io.rs": {
+      "git_blob": "c410ce240ed513f8a66c506a4e36bf26a3571776",
+      "git_sha256": "bda53ba5c046e83d66489db71c7c49ee87581e0a531c2c3089362ea96fa026c5",
+      "checkout_sha256": "3533a6d1959ab5e49d63ff5d2b76e61d79b9a558bf87225b43a1aeca20370ed1",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_file_io_tests.rs": {
+      "git_blob": "f79c2692ba2b81fe531bcd71aa840bdaddb29625",
+      "git_sha256": "5737480d9008f90d1b5cccb9c8ec63f890c1b99759439d3d9807f37bde5aea82",
+      "checkout_sha256": "377ed81e18d1f636b46618d9071f3538dbd1ffc8bc538f348294f6361c41b9fc",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_header_alloc.rs": {
+      "git_blob": "ae075d5a346375478e701107f5f81355f88938ec",
+      "git_sha256": "419880d38b180c31403cf6b2dc6fd092a337a764023ecc0f2790408479125c50",
+      "checkout_sha256": "8dea86455ac09326bc007bd6b240ffd26fb167f2789863326e2b9508ee6173f4",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_index.rs": {
+      "git_blob": "cbefde57a05b42c70aee2131d2d897754be00613",
+      "git_sha256": "a1c3b1ff850fa6cd32e1ca0f2119a201b1070e6d5a56704a21dc12b40cb08919",
+      "checkout_sha256": "c88612e3a1be0af86291914fc60f3f74b3c261273c962c09d3e6b8b08799167e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_index_list.rs": {
+      "git_blob": "6e76724eca587a0e81f24da26fb11d28c5bb8cc7",
+      "git_sha256": "805f304cf68d3b84ee3e4d41c194fae6f84df29cddee0d615bec7c2077804954",
+      "checkout_sha256": "950963f267627515230d5fcf05baf20934e7bb27573e2ca49cf253327f168e9e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_line_chain.rs": {
+      "git_blob": "c0f09b374dd32bd3ebdf53db3e0a6046c940d4a1",
+      "git_sha256": "7a83d2ef0f5e3ce38076600c9fdf02378e914acada3476dd1995885463702fe2",
+      "checkout_sha256": "6de6cb3e4ae75f19786a7efb669802fbca512c9e22a407e055392bb280ef34a5",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_line_chain_source.rs": {
+      "git_blob": "d4f05b7801ff63a1396470b5d95ace87364d6bdb",
+      "git_sha256": "0efb7ee7c09ee26601a5453931681045850c2263bb5e97b94fcab1b9e6eadf74",
+      "checkout_sha256": "67ff4d25774fa27b60866cfca7763951aadc20d888c7ca8406982debeb2f23bc",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_line_chain_source_p001.rs": {
+      "git_blob": "7eea4143843af4b18bc27e7441a83da9bc15fa8f",
+      "git_sha256": "ce53ac556707e100e782f4c8139824d8f0b49d6efa134b6e0b302ba2dd88c7e4",
+      "checkout_sha256": "1b3161f5180462b1f961c18e552600d18958739b1767a8e9e0df7317642c32f4",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_line_chain_source_p001_tests.rs": {
+      "git_blob": "4e4edffd3fe2896714e713eb2dae401b042d1514",
+      "git_sha256": "ec05dab98d0ed1ed182a1ba1cc00a30e1ed0691267ab054b2c97acc9430a3937",
+      "checkout_sha256": "5e44885af36269474db1729b7f2b960c19081fab9317457eb533f520f1b66c66",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_line_chain_source_tests.rs": {
+      "git_blob": "149a2a3522c6f2ae83c59488fab049e4459a5b0c",
+      "git_sha256": "2e3705d4ba2b4169f887b5f75e1bbf7a600682051ebf06f38ceaa3adbc089fd2",
+      "checkout_sha256": "3d64b4d15cbb1dad07c921206a89412ad6439e2c9165ff11e93927da7c435628",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_line_chain_tests.rs": {
+      "git_blob": "0463ab29aef81149bad4cbbb60ebccc4f35822fa",
+      "git_sha256": "7cd72dfbcd91f2eba65229563e5d7c4d8f5f57efc8e52a8ecf2dd9dc8812237d",
+      "checkout_sha256": "621a04a5a1e540d2d24231b032798585a52cff777eee861abd58ffb2a1dcd1f8",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_poly_set.rs": {
+      "git_blob": "7b8ed360c9dfe305620ea935665036944904d1a7",
+      "git_sha256": "84118f1178278ca9c38fb9c98b4843c367816275cf66ab8cf5f49e4d19055658",
+      "checkout_sha256": "a3d859475151b3713d75cd4c22482c5dca2a619591fa87d6c888fe453aa5c4ed",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_poly_set_tests.rs": {
+      "git_blob": "c01e5a935a5377b4be6af55a26ef74dcaf513bfc",
+      "git_sha256": "dc84275c3d3a95c16be22d17cd4c4be9fa8f0bcca4c74371306130e44a0f0ab6",
+      "checkout_sha256": "20a4636d63b0bbcaa850ebe563513e5e0bec36508abb8ae2cc3b2d6538add7fc",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_poly_tri_index.rs": {
+      "git_blob": "51bedbc247dc5ec6d3fca695b27e817184ddfcbf",
+      "git_sha256": "901df19f2f4daf61c712a1e12a140b93fc8416f78e6b9e187240812df674b715",
+      "checkout_sha256": "05fc7e95c710a2b21bf2c164c0ed896c085f11f198ad63390e381870dfbb3621",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_rect.rs": {
+      "git_blob": "3aa9a7d30d78dfa391a967a0fc047583eb539f6e",
+      "git_sha256": "dd15304e7a8c50dce579b99b3df41e70a3e1307f4e32adf9450963ba39197752",
+      "checkout_sha256": "ead65d68e62e91c0fa175283636d05645d23bef51521b634e3a72ba01049e7d9",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_segment.rs": {
+      "git_blob": "c7c15fa7fcf0f835d0ae892457edb68a327517e8",
+      "git_sha256": "b0be25e47955d5b3b74e0d1cbb0dfa7a7ac4cdce9532abff52b3c916fc59b98d",
+      "checkout_sha256": "05472f9a644356bc71aa4a9c29c53da567d0497c5bff41e47f48617e4f037d76",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_simple.rs": {
+      "git_blob": "539d83ec511dcfc952d0a4696a94f30843788548",
+      "git_sha256": "c24fda1b933171fb7a9be3d64e244a28ce2b1f596d9f64b0c590e36cf86c427d",
+      "checkout_sha256": "49b7a1eb3bf3052f862653a61625bc5be6d3c5efcb92431d7e85cba4e4faac23",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/shape_tests.rs": {
+      "git_blob": "07ee167edbcd18db10a6007d8a76e78eaca86412",
+      "git_sha256": "613482e95030a1638f7ce57713c6189436680b9b1115edaab6a0bd67edff8e95",
+      "checkout_sha256": "25bf54b6074f754ca6f470cf12aa9f3b039eef9c3fa93f2402a919d96c1fa92c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/sse2.rs": {
+      "git_blob": "17907e689cd2b13df70595dd7c9f3bb61af910e5",
+      "git_sha256": "04458c0141cc3ea9c2e28f91133172547cc5b0b2f8c6b8de7ef98012604825d5",
+      "checkout_sha256": "e0694f5cc61529adb22d3bb47f647e987ba2e907c859defabdb8ca94d5224c20",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/stream.rs": {
+      "git_blob": "514e69212d737326d11a60dd3dd90cf1f39be634",
+      "git_sha256": "d21eaea86627ae34669f2851a235bdc18818b922e2e18317b6e6ceb0c40aaccc",
+      "checkout_sha256": "baa36e24e7f351e0cd89fbab31455d75ba64519cd815f969dc914509362363f7",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/transform_trs.rs": {
+      "git_blob": "f4d821e92515196ad84ec63239af3b37fb56fa67",
+      "git_sha256": "763f8414115e4ed94d662acf74529c8571a2f15d0c7eba20ee6f1fb3752d8dff",
+      "checkout_sha256": "5290f7236942e0ba471882099f78b39e23cb2c69c94e1f0940252fb0e42fa8a9",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/transform_trs_tests.rs": {
+      "git_blob": "255cd2ee99dd53b9d7a72563fe24733ddab38efc",
+      "git_sha256": "500de306f03bc1bd4fd33581bcabf70b18ebedac501bd39d990f2f6a50fa2133",
+      "checkout_sha256": "7e7d3622b11e66dec70396004e85cc902b482945f68b47d93b01038ab9bb8595",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/trigo.rs": {
+      "git_blob": "08b6f9cde7bb191e1381f84757275a2c0dbfe8af",
+      "git_sha256": "59d57a57733ec89179e7186a33d9ad3d54af0fde472d852e1edef5fc17ebe5df",
+      "checkout_sha256": "5a86c639a26cb830e9fbaa9a64fadbae569ac80bac83c3e6e3258a3388547034",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/trigo_header.rs": {
+      "git_blob": "3c3458d7fe45ff7f0cecd9218c80938e393e7e95",
+      "git_sha256": "3cbb535f38e7418336dc36ad66061b92fadea83aa972329908aac31b64d2fad6",
+      "checkout_sha256": "4d5f54339f03a1cd3c879672ba290399b696d28cb0345d969abe3b1ef2e247d4",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/trigo_header_tests.rs": {
+      "git_blob": "4c03af95f9a81c4ea80626457c8a5b09d93bf7f3",
+      "git_sha256": "c6b6f14d117bc15510f8e42552469f218c866af12398cada76f11e56c853cd1d",
+      "checkout_sha256": "143f34a34fde55305add11f6bf2e10402a11bd988f28170533c9be8ffc684a41",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/trigo_tests.rs": {
+      "git_blob": "e8d308886b394043bee7809c36f2a78a98b2c6f2",
+      "git_sha256": "7898d17dab5c49ac813738e5a1c3c57397bc15a2a457e7dfb112b20a6517613d",
+      "checkout_sha256": "afc3cda16ade9dfe3e718d21670c975301b03d20d0ddf005af45d67abeb3c718",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/util.rs": {
+      "git_blob": "a45817d4c3d0e7d7e92d3138ba1ac48aa07ce34a",
+      "git_sha256": "ba3e54a4698029a9a4bafeebbafb75368ac707a0ba36667dae52670058a7069b",
+      "checkout_sha256": "1f2a49f813f370dd55d96a00f71fe5cc940d344430253fb41f28b6f5f57628c2",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/vector.rs": {
+      "git_blob": "06f1fd817d66289bc30824ca6b2b6012971e6b70",
+      "git_sha256": "68eb30e50dbe337556fa94692fd801be49bc1a58ec2239c822b52d0a5e201bf9",
+      "checkout_sha256": "cd446eee35aa6bcb089122b1874ce8b2b6032a1f123846a730ed15ea2f81cf66",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/vector2wx.rs": {
+      "git_blob": "ece03ae5b313e712d87d2ab2f1a7699c9c6ff900",
+      "git_sha256": "3a7c4ef0b5ca967838082dfe2d48c421a7be3f63f3468091d9bc883cd747395b",
+      "checkout_sha256": "936dcc8a52fbf65b869ad0a5c86f1298ad5c9c9b570e29c96da31377e1e8f47f",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/vertex_set.rs": {
+      "git_blob": "b0ae5b82dfb27fd8c90c2d34dc80a2b0e3b49a6f",
+      "git_sha256": "48ad11c84605e3fbf2b978bb7da07b103264162523eac98dfd78a6d59611c443",
+      "checkout_sha256": "48ad11c84605e3fbf2b978bb7da07b103264162523eac98dfd78a6d59611c443",
+      "projection": "identical"
+    },
+    "rust/kicad-math/src/vertex_set_source.rs": {
+      "git_blob": "33c62962035e6bc88be4330b096ff43f50a6d39f",
+      "git_sha256": "88e9c22747d362467e973c767c3d7b03c8424103d1331b37f2f8e957e6661cad",
+      "checkout_sha256": "04106e7eab9325304d5ce1a41daa9bc6b7bfe9e88bf1117bc8fee98cc0e1675c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/src/wide_int.rs": {
+      "git_blob": "06a8bd0f00e81cca8e28b320d6612f31fae68eb6",
+      "git_sha256": "058558ae0824abe8ff0d79124f049f6924d85c6fda091f5f21d7df2d33b739a5",
+      "checkout_sha256": "4c7faa6961a7ccd296b359dc6191d24a56640db02e3738182e302bbadfa45176",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/bezier_operations.rs": {
+      "git_blob": "dda3a8e543f73f48ceb2f20d0c974cb8fd5ef27a",
+      "git_sha256": "ce3dde063c7fa8b18ed6d3fa97737cca52ff2ead1de8db9624f55f985dcd1f2b",
+      "checkout_sha256": "ca7d14a0ce9f0305a8d9c9c6486705d6caeeda65dfc79ad615d1672224078edf",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/data/glibc_trig/README.md": {
+      "git_blob": "500f6c0f9c2c15fc143740d050b619ab939cbf7b",
+      "git_sha256": "e0c363d67232d6432695c3915f3fae20cc2a2ff4504bfc1093656f7581ff3d35",
+      "checkout_sha256": "d92249816aa772598d9d2913cb084b40e722ba576d3b49476f0be74c972fb5de",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/data/glibc_trig/emulated_domain.txt": {
+      "git_blob": "e6c1581d6b57293db4c91d021bee8eda0add423e",
+      "git_sha256": "636229ff03058d9afd80fb3a0e426a7cc93c1076a99bac08cedaed837ce4389a",
+      "checkout_sha256": "5283a1a1d59a2517d4ac8f0c1f4b17f0062a568328c6aca5d5e872a8cb663d5c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/data/glibc_trig/genuine_libm_values.txt": {
+      "git_blob": "b756b950bca816c423d8bcb7dcc9244d00968872",
+      "git_sha256": "5a612d83a33281436bace15e248fd383effdff38fa0c2e1f68b28cc4ac2519d8",
+      "checkout_sha256": "04ecb8b5dee267e04ac26ebe29b3a206bb1e1a828048f6ff98ab1453a6beccd2",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/data/glibc_trig/genuine_set_rotation.txt": {
+      "git_blob": "4a1a88f4bcd546d51140753971197ae2776acb56",
+      "git_sha256": "c8a518922b15c6dce83fa8bfa33e1cf4ff0383de858f6f1302f777e9bf420af8",
+      "checkout_sha256": "959a120692dce6dc11de2af537384ef06cbadf79db15a1553460e3c17ddaab1e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/data/glibc_trig/genuine_sweep_sample.txt": {
+      "git_blob": "954fb3d1cfd0c0d3baba83e68dce95f66e5c3031",
+      "git_sha256": "76cac31b4b53fdd22db3426aea47215dc961f280d97b60eaff1fb00f3314a030",
+      "checkout_sha256": "1848e41bca1c08164cdf429f9d26532516bbca6ed250f87fb9df3a1fcd8a5e13",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/data/nan_priority_witnesses.txt": {
+      "git_blob": "963f745cc1c47f97692ee37087ea2ed82db74140",
+      "git_sha256": "1276196805e98e2d21f06a799a45b0d0474a6c771c9c1b72e30e72430ae6a1cd",
+      "checkout_sha256": "1276196805e98e2d21f06a799a45b0d0474a6c771c9c1b72e30e72430ae6a1cd",
+      "projection": "identical"
+    },
+    "rust/kicad-math/tests/data/sse2_primitives.txt": {
+      "git_blob": "1f4063f9b300e7b8708aa8dafa183eea815304ac",
+      "git_sha256": "f5f4716f710322454671a7ffd7e0466389f6bb481705119e60b9cfcdf84c20ba",
+      "checkout_sha256": "f5f4716f710322454671a7ffd7e0466389f6bb481705119e60b9cfcdf84c20ba",
+      "projection": "identical"
+    },
+    "rust/kicad-math/tests/geometry_headers.rs": {
+      "git_blob": "a258e0c938f0d6e83ce43b180e9e133261df2bbd",
+      "git_sha256": "d057b55e8d4a7a41bae5ad6b9f4471938c28ad8d0ec25212c856e3650d8e5948",
+      "checkout_sha256": "951e5d709e7224ef3f0275ce0316678906251d58f25b317faca5652bc62d83ca",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/grid_geometry_kind.rs": {
+      "git_blob": "5b1f78c3849c5a7f34cbf76a5a118114ad55face",
+      "git_sha256": "426cc15350826686ba6157d4d0b11174feee36c2ab7eada1b81af45e50589704",
+      "checkout_sha256": "72cb70d613bc7ef7289fdc7fbd2087b12e82ec39ac6e79ef4557ae5e3be68c7c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/math.rs": {
+      "git_blob": "6952db8bee9c52952bab91f932541f49eb7f18a1",
+      "git_sha256": "099dbe6024a28dfee28494d6eae03688490f43053a21c6caa4fc7109803b7f45",
+      "checkout_sha256": "493988fcc58831b89d9706dd28c1d8d74d8ad49e9b046272b8db6314e4f2e03f",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/math_util.rs": {
+      "git_blob": "9505a6cebab62cb9169acfb68adb69c5dc73a9a9",
+      "git_sha256": "66ffb024c5eb6de77e70bfb40b9866add04ea091b3928c5bfe5a8a7bd2bffce6",
+      "checkout_sha256": "70606573715a3dcb10567f7bc2a717b17bdb69d1bd16bb9ae8cbc46feb00c493",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/nan_priority.rs": {
+      "git_blob": "9ceffb837d3ac68c2b96dc06873668910a4188e1",
+      "git_sha256": "ca038be97df19074b5b85331f0016042347975fb285c40f2be6566ec714a5681",
+      "checkout_sha256": "48dd1f967b456779444840df8dbf3d3b11558fb1758c72337c5d4c7bea9639e4",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/seg.rs": {
+      "git_blob": "247b48892e4e8036c58d60bacbd3c869e0530392",
+      "git_sha256": "6ba11253d1b1c2d38cd833a7e330b5389a53968df138f0ba302af25d28ef4c2f",
+      "checkout_sha256": "1ad694187672fc931df06fcca4d7179b07bfb46b4c0faa30ebf5e6992882651c",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/util_box.rs": {
+      "git_blob": "f5598b6330898a17202d8a5284323897686fa2e6",
+      "git_sha256": "6e293942d20c8b20eef0a49cf6444227c937c1dafa01c9bb9c0a438ee7c36633",
+      "checkout_sha256": "e242d67b522d2d7a0bd1d6a95ad7f397b7f19e63640ad498a2488358ff0b3855",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/vector.rs": {
+      "git_blob": "eb19aaba3b602cd5ddbde3e7b3396daed2e64275",
+      "git_sha256": "8eed95dd4ac77ccef9a4e7ad5653c24b778c4e190fee59b49087ea8daa8d02b7",
+      "checkout_sha256": "a47ff56524cb4baf89273ef8992d1e3eab89557d31c7f886686914c8264cd40a",
+      "projection": "CRLF"
+    },
+    "rust/kicad-math/tests/vector_operations.rs": {
+      "git_blob": "ea78f721c3ef4ebfbf711e7f7e49412032595730",
+      "git_sha256": "314ba4965f43bb7b2b3cb20d06d2dbbe7e03fba968f6308cfce8636795992d2f",
+      "checkout_sha256": "ca8c80bf4439ba3cbf6c3e508b86282a7b510cb92f4a51ba8e1aef997df06e91",
+      "projection": "CRLF"
+    },
+    "rust/kicad-vertex-set-shim/Cargo.toml": {
+      "git_blob": "ae834a63a7c078dce7d5ab3175301dba05a46950",
+      "git_sha256": "7b93d436ee81109f5707e9fa05dd14b7d98ee4199e71341e3df1074746962870",
+      "checkout_sha256": "f52a01e5d31f8d2a26410472d1e84755b9a42f1a2b2a2435c3cd4599be7a4e1b",
+      "projection": "CRLF"
+    },
+    "rust/kicad-vertex-set-shim/compare_controls.py": {
+      "git_blob": "c6f95ebcdca8cbf02ace256fde3858f6b83c8b5c",
+      "git_sha256": "a2ae9e07d020dde1dd59a3745ff76075a22b07efb488d9ec5b7159381b21d23c",
+      "checkout_sha256": "47ea2327baa40c28945087fbffe5fdb89356a42f71adaeec66315aaa29d2b863",
+      "projection": "CRLF"
+    },
+    "rust/kicad-vertex-set-shim/examples/corpus_parity.rs": {
+      "git_blob": "9a3f661880a82b5ca1f2d3a0b709d5c677b138f9",
+      "git_sha256": "8210a4dadf0435d301a051a02ffbea2afe3fedd8b560a58356315cc2f762f3ef",
+      "checkout_sha256": "8210a4dadf0435d301a051a02ffbea2afe3fedd8b560a58356315cc2f762f3ef",
+      "projection": "identical"
+    },
+    "rust/kicad-vertex-set-shim/generate_cases.py": {
+      "git_blob": "059f8d7c5bbd794f081dad04984939f410146a55",
+      "git_sha256": "f5d08a55094d8d2e8907f7bd8624e234357b7b625e8b1eae7674630f71a0470e",
+      "checkout_sha256": "9a44d87f3dc3f0648d3997295e874a870b78b4b497b44de397eb6f78280d2f5e",
+      "projection": "CRLF"
+    },
+    "rust/kicad-vertex-set-shim/src/lib.rs": {
+      "git_blob": "9e9e7b2a47a60445334d2c735fc905d84ae2c474",
+      "git_sha256": "35ac891c8b5b7e3d4888360ed4fcd126d7c1e73fdb47f8c3dc5092cbfeab6895",
+      "checkout_sha256": "35ac891c8b5b7e3d4888360ed4fcd126d7c1e73fdb47f8c3dc5092cbfeab6895",
+      "projection": "identical"
+    },
+    "rust/kicad-vertex-set-shim/src/main.rs": {
+      "git_blob": "1da6812a37f83f8eb3987a083f30dfe06ad8e3af",
+      "git_sha256": "621262022a492ee0c9ac1fc2ad603a75f9a293895cf03f7c7b4527965aa7d7c0",
+      "checkout_sha256": "5a1c9290aa374846dbb78cfdc1930532953b6c9f3317f61ccc6bd26ddc693603",
+      "projection": "CRLF"
+    }
+  }
+}
