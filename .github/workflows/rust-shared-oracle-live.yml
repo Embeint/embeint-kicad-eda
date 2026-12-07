@@ -49,6 +49,8 @@ on:
       - rust/kicad-properties-p001-shim/**
       - rust/kicad-properties-shim/**
       - rust/kicad-properties/**
+      - rust/kicad-router-sizes-shim/**
+      - rust/kicad-router/**
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**
@@ -278,6 +280,7 @@ on:
       - port/oracle/shims/properties_p002.cpp
       - port/oracle/shims/properties_source_p002.cpp
       - port/oracle/shims/resistors.cpp
+      - port/oracle/shims/router_sizes.cpp
       - port/oracle/shims/rtree_node.cpp
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_basic_guard.h
@@ -308,6 +311,8 @@ on:
       - port/oracle/test_properties_baseline.py
       - port/oracle/test_properties_bootstrap.py
       - port/oracle/test_properties_source_audit.py
+      - port/oracle/test_router_sizes_closure.py
+      - port/oracle/test_router_sizes_inputs.py
       - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
@@ -484,6 +489,10 @@ on:
       - port/goldens/libs.snap.include.snap.application.pure.p001.jsonl
       - port/goldens/evidence/libs.snap.include.snap.application.pure.p001*
       - port/units/libs.snap.include.snap.application.pure.p001.toml
+      - port/cases/pcbnew.router.application.thin.replacement.p001.jsonl
+      - port/goldens/pcbnew.router.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/pcbnew.router.application.thin.replacement.p001*
+      - port/units/pcbnew.router.application.thin.replacement.p001.toml
       - .github/workflows/rust-shared-oracle-live.yml
       - .github/workflows/rust-api-headers-check.yml
       - .github/workflows/rust-arc-chord-check.yml
@@ -506,6 +515,7 @@ on:
       - .github/workflows/rust-preview-items-check.yml
       - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-properties-source-check.yml
+      - .github/workflows/rust-router-sizes-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
       - .github/workflows/rust-shape-arc-check.yml
@@ -877,6 +887,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['geometry-pure-p002']
     uses: ./.github/workflows/rust-geometry-pure-p002-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  router-sizes:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['router-sizes']
+    uses: ./.github/workflows/rust-router-sizes-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

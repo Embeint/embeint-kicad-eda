@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-router-sizes-shim"
+description = "Native JSONL adapter for KiCad PNS size settings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.kicad]
+portable = false
+
+[dependencies]
+kicad-router = { path = "../kicad-router" }
+kicad-common = { path = "../kicad-common" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+
+[features]
+live-wasm = []
+
+[[example]]
+name = "router_sizes_parity"
+required-features = ["live-wasm"]

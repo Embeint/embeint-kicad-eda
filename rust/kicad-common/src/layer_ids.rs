@@ -7,6 +7,12 @@
 /// The enumeration has the fixed underlying type `int`, so every `int` is a valid value,
 /// named or not (`UNDEFINED_LAYER` is -1, `UNSELECTED_LAYER` -2, `F_Cu` 0 up to
 /// `PCB_LAYER_ID_COUNT` 128). Equality is equality of the underlying values. The
-/// enumerator names and the header's inline helpers are left to the header unit.
+/// Other enumerator names and the header's inline helpers are left to the header unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PcbLayerId(pub i32);
+
+impl PcbLayerId {
+    /// Minimum constants co-ported for PNS::SIZES_SETTINGS's empty-map defaults.
+    pub const F_CU: Self = Self(0);
+    pub const B_CU: Self = Self(2);
+}

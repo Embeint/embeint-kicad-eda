@@ -297,5 +297,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "router-sizes": {
+    "workflow": ".github/workflows/rust-router-sizes-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

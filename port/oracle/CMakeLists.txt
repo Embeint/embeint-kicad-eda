@@ -407,6 +407,18 @@ add_library( convex-hull-adapter STATIC "${CONVEX_HULL_SHIM}" )
 target_include_directories( convex-hull-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( convex-hull-adapter PUBLIC kimath nlohmann_json )
 
+# Genuine PNS source and board/router header prerequisites, after accepted adapters.
+set( ROUTER_SIZES_SHIM "${ORACLE_OVERLAY}/shims/router_sizes.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ROUTER_SIZES_SHIM}" )
+add_library( router-sizes-reference STATIC "${ROUTER_SIZES_SHIM}"
+             "${KICAD_REFERENCE_SOURCE}/pcbnew/router/pns_sizes_settings.cpp" )
+target_include_directories( router-sizes-reference PRIVATE "${ORACLE_OVERLAY}"
+    "${CMAKE_BINARY_DIR}" "${KICAD_REFERENCE_SOURCE}/pcbnew" "${KICAD_REFERENCE_SOURCE}/pcbnew/router"
+    "${KICAD_REFERENCE_SOURCE}/common" "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset"
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/thread-pool" "${KICAD_REFERENCE_SOURCE}/thirdparty/expected/include"
+    "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
+target_link_libraries( router-sizes-reference PUBLIC kimath nlohmann_json )
+
 set( GEOMETRY_PURE_P002_SHIM "${ORACLE_OVERLAY}/shims/geometry_pure_p002.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${GEOMETRY_PURE_P002_SHIM}" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
@@ -1171,7 +1183,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        io-idf-reference common-io-reference pdf-unicode-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter router-sizes-reference )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1348,7 +1360,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        io-idf-reference common-io-reference pdf-unicode-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter router-sizes-reference )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1545,3 +1557,12 @@ add_test( NAME oracle-pdf-unicode-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_pdf_unicode_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-pdf-unicode-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-router-sizes-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_router_sizes_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-router-sizes-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-router-sizes-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_router_sizes_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-router-sizes-closure PROPERTIES TIMEOUT 60 )

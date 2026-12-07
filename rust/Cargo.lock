@@ -1579,6 +1579,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-router"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-map-helpers",
+]
+
+[[package]]
+name = "kicad-router-sizes-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "kicad-router",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-rtree"
 version = "0.1.0"
 dependencies = [
