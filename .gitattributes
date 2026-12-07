@@ -80,3 +80,6 @@ rust/kicad-kiplatform-common-shim/expected-replies.json text eol=lf
 
 # Convex hull generator checks canonical corpus bytes on Windows as well as Linux.
 port/cases/libs.kimath.src.geometry.convex_hull.application.ui.p001.jsonl text eol=lf
+
+port/cases/libs.kimath.src.geometry.vector_utils.application.pure.p001.jsonl text eol=lf
+port/oracle/fixtures/vector-utils-controls.jsonl text eol=lf

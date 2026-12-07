@@ -70,6 +70,7 @@ on:
       - rust/kicad-trigo-shim/**
       - rust/kicad-util-box-shim/**
       - rust/kicad-vector-shim/**
+      - rust/kicad-vector-utils-shim/**
       - rust/kicad-view/**
       - rust/kicad-wx-stl-compat/**
       - rust/Cargo.toml
@@ -147,6 +148,7 @@ on:
       - port/oracle/fixtures/trigo-controls.jsonl
       - port/oracle/fixtures/trigo-header-controls.jsonl
       - port/oracle/fixtures/util-box-controls.jsonl
+      - port/oracle/fixtures/vector-utils-controls.jsonl
       - port/oracle/isolation.h
       - port/oracle/kimath_log.h
       - port/oracle/properties_baseline/instance_guard.cpp
@@ -288,6 +290,7 @@ on:
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
       - port/oracle/shims/vector2wx.cpp
+      - port/oracle/shims/vector_utils_source.cpp
       - port/oracle/shims/view_headers_p001.cpp
       - port/oracle/shims/view_p001.cpp
       - port/oracle/test_common_io_liveness.cpp
@@ -305,6 +308,8 @@ on:
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_vector_inputs.py
+      - port/oracle/test_vector_utils_closure.py
+      - port/oracle/test_vector_utils_inputs.py
       - port/oracle/vector-invalid-inputs.json
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
@@ -453,6 +458,10 @@ on:
       - port/goldens/libs.kimath.src.geometry.transform_trs.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.geometry.transform_trs.application.ui.p001*
       - port/units/libs.kimath.src.geometry.transform_trs.application.ui.p001.toml
+      - port/cases/libs.kimath.src.geometry.vector_utils.application.pure.p001.jsonl
+      - port/goldens/libs.kimath.src.geometry.vector_utils.application.pure.p001.jsonl
+      - port/goldens/evidence/libs.kimath.src.geometry.vector_utils.application.pure.p001*
+      - port/units/libs.kimath.src.geometry.vector_utils.application.pure.p001.toml
       - port/cases/libs.kimath.src.transform.application.ui.p001.jsonl
       - port/goldens/libs.kimath.src.transform.application.ui.p001.jsonl
       - port/goldens/evidence/libs.kimath.src.transform.application.ui.p001*
@@ -510,6 +519,7 @@ on:
       - .github/workflows/rust-trigo-check.yml
       - .github/workflows/rust-trigo-header-check.yml
       - .github/workflows/rust-util-box-check.yml
+      - .github/workflows/rust-vector-utils-check.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -857,6 +867,15 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['convex-hull']
     uses: ./.github/workflows/rust-convex-hull-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+
+  vector-utils:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['vector-utils']
+    uses: ./.github/workflows/rust-vector-utils-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
