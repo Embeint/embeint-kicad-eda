@@ -407,6 +407,8 @@ add_library( convex-hull-adapter STATIC "${CONVEX_HULL_SHIM}" )
 target_include_directories( convex-hull-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( convex-hull-adapter PUBLIC kimath nlohmann_json )
 
+set( GEOMETRY_PURE_P002_SHIM "${ORACLE_OVERLAY}/shims/geometry_pure_p002.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${GEOMETRY_PURE_P002_SHIM}" )
 # GNU ld keeps the first weak/COMDAT template definition. Preserve the measured
 # matrix adapter's selection when the later hash adapter is present: alphabetical
 # glob order would otherwise put kimath_header_hash before kimath_math and select
@@ -1077,6 +1079,9 @@ target_compile_options( preview-items-pure-reference PRIVATE -ffunction-sections
 target_include_directories( preview-items-pure-reference PRIVATE
     "${KICAD_REFERENCE_SOURCE}/thirdparty/dynamic_bitset" )
 target_link_libraries( preview-items-pure-reference PUBLIC properties-reference kimath nlohmann_json )
+add_library( geometry-pure-p002-adapter STATIC "${GEOMETRY_PURE_P002_SHIM}" )
+target_include_directories( geometry-pure-p002-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( geometry-pure-p002-adapter PUBLIC kimath nlohmann_json )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1162,7 +1167,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1339,7 +1344,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        io-idf-reference common-io-reference
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
-                       preview-items-pure-reference convex-hull-adapter )
+                       preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1519,3 +1524,11 @@ add_test( NAME oracle-convex-hull-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_convex_hull_closure.py"
             --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-convex-hull-closure PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-geometry-pure-p002-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_geometry_pure_p002_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-geometry-pure-p002-inputs PROPERTIES TIMEOUT 45 )
+add_test( NAME oracle-geometry-pure-p002-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_geometry_pure_p002_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-geometry-pure-p002-closure PROPERTIES TIMEOUT 60 )

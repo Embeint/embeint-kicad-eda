@@ -203,6 +203,18 @@ impl Shape for ShapeSegment {
         // UNPORTED(libs.kimath.src.geometry.shape_segment.application.ui.p001): SHAPE_SEGMENT::Format
         unported("SHAPE_SEGMENT::Format", SOURCE_UNIT)
     }
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut crate::shape_poly_set::ShapePolySet,
+        _error: i32,
+        _error_loc: crate::approximation::ErrorLoc,
+    ) -> crate::shape::ShapeResult<()> {
+        // UNPORTED(libs.kimath.src.geometry.shape_segment.application.ui.p001): SHAPE_SEGMENT::TransformToPolygon
+        Err(ShapeError::Unported {
+            upstream: "SHAPE_SEGMENT::TransformToPolygon",
+            unit: "libs.kimath.src.geometry.shape_segment.application.ui.p001",
+        })
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

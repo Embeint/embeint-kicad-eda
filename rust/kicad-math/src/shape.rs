@@ -366,6 +366,16 @@ pub trait Shape: Any + core::fmt::Debug {
     /// `SHAPE::IsSolid`: pure virtual.
     fn is_solid(&self) -> ShapeResult<bool>;
 
+    /// `SHAPE::TransformToPolygon`: pure virtual. This slot belongs to the
+    /// canonical shape interface, including calls through `dyn Shape` and clones.
+    /// Each concrete class supplies its own override or actual-owner deferral.
+    fn transform_to_polygon(
+        &self,
+        buffer: &mut ShapePolySet,
+        error: i32,
+        error_loc: ErrorLoc,
+    ) -> ShapeResult<()>;
+
     /// `SHAPE::Format( bool aCplusPlus = true )`: the virtual slot declared here; the base body
     /// is out of line in shape.cpp, not ported yet. An override is the concrete class's.
     fn format(&self, _cplus_plus: bool) -> ShapeResult<String> {
@@ -420,20 +430,5 @@ pub trait ShapeLineChainBase: Shape {
             use_bbox_cache,
             log,
         )
-    }
-
-    /// `TransformToPolygon( SHAPE_POLY_SET& aBuffer, int aError, ERROR_LOC aErrorLoc )`: the
-    /// base's empty body, which succeeds without touching the buffer. It is the virtual
-    /// override of `SHAPE::TransformToPolygon`, so an implementor whose C++ class overrides it
-    /// (`SHAPE_LINE_CHAIN`) overrides this method too, and a call through the trait (generic or
-    /// `dyn`) reaches that body. The result carries the overriding bodies' typed deferrals;
-    /// `ERROR_LOC` is geometry/approximation.h's [`ErrorLoc`].
-    fn transform_to_polygon(
-        &self,
-        _buffer: &mut ShapePolySet,
-        _error: i32,
-        _error_loc: ErrorLoc,
-    ) -> ShapeResult<()> {
-        Ok(())
     }
 }

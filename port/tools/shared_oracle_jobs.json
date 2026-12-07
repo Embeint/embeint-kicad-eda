@@ -277,6 +277,13 @@
     ],
     "extra_paths": []
   },
+  "geometry-pure-p002": {
+    "workflow": ".github/workflows/rust-geometry-pure-p002-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
+  },
   "convex-hull": {
     "workflow": ".github/workflows/rust-convex-hull-check.yml",
     "branches": [

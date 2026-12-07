@@ -431,6 +431,14 @@ impl crate::shape::Shape for TriShape {
         Ok(true)
     }
 
+    fn transform_to_polygon(
+        &self,
+        _buffer: &mut crate::shape_poly_set::ShapePolySet,
+        _error: i32,
+        _error_loc: crate::approximation::ErrorLoc,
+    ) -> crate::shape::ShapeResult<()> {
+        Ok(())
+    }
     fn as_any(&self) -> &dyn core::any::Any {
         self
     }
