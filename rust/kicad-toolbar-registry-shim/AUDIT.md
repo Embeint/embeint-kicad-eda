@@ -29,7 +29,8 @@ bytes, empty strings, embedded NULs and unsigned-byte lexical order. Null factor
 remain stored entries even though a lookup has the same empty callable result as
 a missing key. New key/value construction precedes insertion. On replacement the
 new value is stored before dropping the old one, matching std::function's moved
-temporary/swap assignment. Copies outlive replacement and evolve independently.
+temporary/swap assignment. Owned copies outlive replacement. Value-captured fixture counters evolve
+independently; host copies retain any intentional sharing of captured referents.
 Standard container node identity, allocation-failure injection and callback
 destructor reentrancy require separate host qualification; this is not a claim
 that sorted-vector allocation traces equal std::map/std::function allocation.
@@ -58,7 +59,50 @@ retained copies after replacement, repeated getters, self-copy and slot aliasing
 throwing copies with unchanged destinations, throwing calls with retained counter
 mutation, null-call exceptions, raw byte keys and maximum budgets.
 
-Public fixed-seed corpus has 1,136 programs. Malformed/refusal/raw-protocol probes
-and immediate successful register/get/call followups have 204 rows. Current/MSRV,
-native, wasm, source bindings and final validation counts will be recorded below.
-No golden or completed target qualification is claimed.
+## Clean checkpoint validation
+
+Compiled head `e28c16ebf8d94037d313c45df70f84d968509960`, tree
+`06d12aef7c65e3c3bc70e77a989218fb7131f693`, passes the genuine audited native
+build and all 42 CTests, including eight closure mutations. Native Windows Git
+independently verifies all 1,297 pinned source blobs and 306 overlay blobs. There
+are 379 compilation entries. Embedded provenance equals the sidecar and binds
+the clean checkpoint. The header co-port record preserves all fields but notes.
+
+All 1,136 public programs compare exactly, zero deferred, failed or unprocessed.
+They perform 23,520 registrations, 17,053 getters, 7,698 retained-copy operations
+and 7,181 clears. Getters observe 5,050 nonempty and 11,335 empty results, plus
+668 genuine target-copy exceptions. Callback traces contain 2,442 successful
+nonnull-callable invocations returning null owned menus and 97 throwing calls;
+7,851 empty-callable invocations raise bad_function_call. Legitimate exception
+results and retained mutation are exact observations, not deferrals or failures.
+The 102 malformed/raw-protocol probes each have an immediate successful
+register/get/call followup, giving 204 rows. All 1,340 C++/Windows Rust/Linux Rust/
+import-free wasm replies agree; Windows/Linux Rust bytes match too.
+
+Current Rust and exact MSRV1.85.0 scoped suites pass six tests, including the
+accepted terminal-cleanup regressions. fmt, clippy with warnings denied, portable
+framework wasm, generated corpus and fresh wasm execution pass. Linux build/
+tests/clippy/controls/strict comparison finish with directly captured Bash exit0.
+14 planner, 19 transport, 16 trigger, 16 policy and two export tests, all 47
+filters, actionlint, source/unit accounting and golden policy pass. All 94 corpus
+runner registrations resolve to actual Cargo binaries. Import-free wasm executes
+with Node22.22.1/V8 12.4.254.21-node.35.
+
+Compact bindings/reports: `validation/2026-12-07-e28c16eb/`. Retained root
+`/home/karlvonrichter/toolbar-registry-p001-native-20261207/evidence-e28c` keeps
+both native drivers, genuine source archive, build/link commands, provenance,
+all CTest results, requests/replies/controls, Windows/Linux Rust executables,
+raw MSRV/Linux logs and exit receipt, wasm and 146 startup ldd dependency hashes.
+This is not a full lazy-module trace. Full archive:
+`C:/Users/KarlVonRichter/AppData/Local/Temp/toolbar-registry-next/native-artifacts-e28c.tar.gz`,
+SHA256 `581d48585618b4208fd45585c18db4f9e603a84c5bcea7d7145cfaeb713ca849`.
+ELF SHA256
+`6676f3b44cc2fa6b187f64bad1e40ac2bdd59270580246e7f59e773662e69d09`.
+
+All owned bodies and continuations are implemented. Status remains partial with
+no golden. Actual local GCC15.2/glibc2.43/wx3.2.9 is diagnostic; exact-head target
+GCC13.3/glibc2.39/wx3.2.4 CI and separate independent review remain pending.
+Standard callable/container storage, allocation/lifecycle/reentrancy traces,
+singleton initialization/teardown and live menus remain host qualification.
+Final evidence publication must preserve every compiled source, adapter, corpus
+and build/workflow input unchanged from the checkpoint.

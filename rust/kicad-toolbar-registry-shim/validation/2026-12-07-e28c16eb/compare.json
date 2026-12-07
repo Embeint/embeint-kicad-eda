@@ -1,0 +1,22 @@
+{
+  "unit": "common.tool.ui.application.pure.p001",
+  "status": "green",
+  "action": "compare",
+  "mode": "strict",
+  "cases": 1136,
+  "compared": 1136,
+  "deferred": 0,
+  "failures": 0,
+  "unprocessed": 0,
+  "golden_checked": false,
+  "golden": {
+    "status": "not_requested"
+  },
+  "run_faults": [],
+  "extra_replies": [],
+  "cases_sha256": "682868a2831647d4204b4ffbd83cc440982a1202436bd4b39d4275513947169b",
+  "oracle_output_sha256": "133bb712a042fa3ac46675232587ecce9441fc373be027f9b18d9362e8a9cf98",
+  "rust_output_sha256": "e544b138d9fa1a81af75186b73b4d39ca4359e466ae425c2db43b6fe034a9adb",
+  "oracle_sha256": "6676f3b44cc2fa6b187f64bad1e40ac2bdd59270580246e7f59e773662e69d09",
+  "rust_sha256": "21b610865cac93e14469d4c26de00ff6591a00a6e6376e1d7d021dfe17e60061"
+}
