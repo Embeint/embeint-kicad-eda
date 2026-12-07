@@ -100,6 +100,7 @@ pub mod math_util;
 pub mod mirror;
 pub mod nearest;
 pub mod oval;
+pub mod oval_source;
 pub mod point_types;
 pub mod poisson_disk;
 pub mod poly_ystripes;
@@ -135,6 +136,7 @@ pub mod shape_segment;
 pub mod shape_simple;
 #[cfg(test)]
 mod shape_tests;
+pub mod track_width;
 pub mod transform_trs;
 pub mod trigo;
 pub mod trigo_header;
@@ -168,3 +170,4 @@ pub use vector::{
 pub use wide_int::{KiInt128, KiUint128, WideIntError};
 
 pub mod vector_utils_source;
+pub mod vertex_set_source;
