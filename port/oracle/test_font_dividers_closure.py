@@ -8,6 +8,8 @@ from pathlib import Path
 import shlex
 import subprocess
 
+UNIT = "common.application.pure.p034"
+
 
 def check(db,links,source,overlay):
     for path in [overlay/'shims/font_dividers.cpp',source/'common/newstroke_font.cpp',source/'common/r_divider_solver.cpp']:
@@ -42,7 +44,7 @@ def main():
         try:check(d,l,a.source,a.overlay)
         except AssertionError:pass
         else:raise AssertionError('closure mutation escaped')
-    print(f'font/dividers: all three source owners, both final links and {len(mutations)} mutation controls pass')
+    print(f'{UNIT}: all three source owners, both final links and {len(mutations)} mutation controls pass')
 
 
 if __name__=='__main__':main()
