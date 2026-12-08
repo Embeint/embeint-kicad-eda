@@ -1995,6 +1995,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-string-utils"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-font",
+ "kicad-map-helpers",
+ "kicad-numeric-evaluator",
+ "kicad-preview-items",
+]
+
+[[package]]
+name = "kicad-string-utils-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common",
+ "kicad-difftest",
+ "kicad-map-helpers",
+ "kicad-string-utils",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-teardrop-shim"
 version = "0.1.0"
 dependencies = [

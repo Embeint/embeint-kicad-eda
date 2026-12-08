@@ -17,6 +17,7 @@ void RegisterU3d( REGISTRY& );
 void RegisterRouterPrimitives( REGISTRY& );
 void RegisterMaterialsPalettes( REGISTRY& );
 void RegisterNumericEvaluator( REGISTRY& );
+void RegisterStringUtilities( REGISTRY& );
 void RegisterFontDividers( REGISTRY& aRegistry );
 void RegisterReportSeverity( REGISTRY& aRegistry );
 void RegisterTrackWidth( REGISTRY& aRegistry );
@@ -260,6 +261,7 @@ REGISTRY MakeRegistry()
     RegisterRouterPrimitives( registry );
     RegisterMaterialsPalettes( registry );
     RegisterNumericEvaluator( registry );
+    RegisterStringUtilities( registry );
     RegisterPdfUnicode( registry );
     RegisterPads( registry );
     RegisterFabModel( registry );

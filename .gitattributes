@@ -163,3 +163,8 @@ port/cases/build.common.libeval.generated.pure.p001.jsonl text eol=lf
 port/controls/numeric-evaluator.jsonl text eol=lf
 # The generated portable tables are also compared as raw bytes by --check.
 rust/kicad-numeric-evaluator/src/tables.rs text eol=lf
+
+# Generated string utility cases retain exact JSONL bytes on Windows.
+port/cases/common.application.ui.p035.jsonl text eol=lf
+port/controls/string-utilities.jsonl text eol=lf
+port/controls/string-utilities-blocked.jsonl text eol=lf
