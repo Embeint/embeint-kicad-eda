@@ -26,6 +26,7 @@ on:
       - rust/kicad-diff/**
       - rust/kicad-difftest/**
       - rust/kicad-direction45-shim/**
+      - rust/kicad-easyedapro-shim/**
       - rust/kicad-ellipse-shim/**
       - rust/kicad-export/**
       - rust/kicad-fab-model-shim/**
@@ -108,19 +109,23 @@ on:
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
       - port/controls/common.application.thin.replacement.p001.jsonl
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
+      - port/controls/easyedapro.jsonl
       - port/controls/font-dividers.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
+      - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
       - port/tools/shared_oracle.py
       - port/tools/shared_oracle_jobs.json
       - port/tools/test_generate_common_io_bucket_cases.py
+      - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
       - port/tools/validate_common_io_bucket.py
+      - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
@@ -270,6 +275,7 @@ on:
       - port/oracle/shims/cow_packed_rtree.cpp
       - port/oracle/shims/direction45_source.cpp
       - port/oracle/shims/dynamic_rtree.cpp
+      - port/oracle/shims/easyedapro.cpp
       - port/oracle/shims/example_rescale.cpp
       - port/oracle/shims/fab_model.cpp
       - port/oracle/shims/gal_pure_p001.cpp
@@ -376,6 +382,8 @@ on:
       - port/oracle/test_convex_hull_closure.py
       - port/oracle/test_direction45_closure.py
       - port/oracle/test_direction45_inputs.py
+      - port/oracle/test_easyedapro_closure.py
+      - port/oracle/test_easyedapro_inputs.py
       - port/oracle/test_fab_model_closure.py
       - port/oracle/test_fab_model_inputs.py
       - port/oracle/test_font_dividers_closure.py
@@ -580,6 +588,14 @@ on:
       - port/goldens/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/common.io.easyeda.application.thin.replacement.p001*
       - port/units/common.io.easyeda.application.thin.replacement.p001.toml
+      - port/cases/common.io.easyedapro.application.pure.p001.jsonl
+      - port/goldens/common.io.easyedapro.application.pure.p001.jsonl
+      - port/goldens/evidence/common.io.easyedapro.application.pure.p001*
+      - port/units/common.io.easyedapro.application.pure.p001.toml
+      - port/cases/common.io.easyedapro.application.thin.replacement.p001.jsonl
+      - port/goldens/common.io.easyedapro.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.io.easyedapro.application.thin.replacement.p001*
+      - port/units/common.io.easyedapro.application.thin.replacement.p001.toml
       - port/cases/common.io.pads.application.pure.p001.jsonl
       - port/goldens/common.io.pads.application.pure.p001.jsonl
       - port/goldens/evidence/common.io.pads.application.pure.p001*
@@ -821,6 +837,7 @@ on:
       - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-convex-hull-check.yml
       - .github/workflows/rust-direction45-check.yml
+      - .github/workflows/rust-easyedapro-check.yml
       - .github/workflows/rust-ellipse-check.yml
       - .github/workflows/rust-fab-model-check.yml
       - .github/workflows/rust-font-check.yml
@@ -1364,6 +1381,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['font-dividers']
     uses: ./.github/workflows/rust-font-dividers-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  easyedapro:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['easyedapro']
+    uses: ./.github/workflows/rust-easyedapro-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

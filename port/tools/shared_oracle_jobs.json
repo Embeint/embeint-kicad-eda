@@ -426,5 +426,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "easyedapro": {
+    "workflow": ".github/workflows/rust-easyedapro-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

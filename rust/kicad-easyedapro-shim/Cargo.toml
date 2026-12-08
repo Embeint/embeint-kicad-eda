@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-easyedapro-shim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+[package.metadata.kicad]
+portable = false
+[dependencies]
+kicad-io = { path = "../kicad-io" }
+kicad-common-utilities-shim = { path = "../kicad-common-utilities-shim" }
+kicad-core-json = { path = "../kicad-core-json" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+[features]
+live-wasm = []
+[[example]]
+name = "easyedapro_parity"
+required-features = ["live-wasm"]

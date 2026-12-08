@@ -985,6 +985,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-easyedapro-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-common-utilities-shim",
+ "kicad-core-json",
+ "kicad-difftest",
+ "kicad-io",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-eda-angle-shim"
 version = "0.1.0"
 dependencies = [
@@ -1332,6 +1344,7 @@ dependencies = [
  "kicad-core-json",
  "kicad-hash",
  "kicad-map-helpers",
+ "kicad-math",
  "libm",
 ]
 

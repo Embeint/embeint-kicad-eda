@@ -6,14 +6,18 @@ depends_on = []
 soft_depends_on = []
 est_lines = 372
 layer = 0
-tests = []
-status = "claimed"
+tests = ["port/cases/common.io.easyedapro.application.pure.p001.jsonl", "port/controls/easyedapro.jsonl", "port/oracle/test_easyedapro_inputs.py", "port/oracle/test_easyedapro_closure.py", "port/tools/validate_easyedapro.py"]
+status = "partial"
 claimed_by = "Karl Von Richter / Codex"
 claimed_at = "2026-12-08T09:18:17.380558+00:00"
-notes = "Claimed EasyEDA Pro value/parser bucket: canonical declarations and all 17 source/header definitions. Missing archive constructor and AnyMapToStringMap calls remain precise source-owner deferrals unless accepted dependencies become available. Native/Rust/wasm qualification and independent review pending."
+notes = "Canonical EasyEDA Pro declarations and fourteen JSON converters plus three V3 parser-state getter bodies implemented. Five corpus requests defer at source-owned AnyMapToStringMap or V3_DOC_PARSER construction; getters are not claimed as successfully replayed through the unavailable constructor. Existing raw-byte JSON/wx primitives and canonical VECTOR2 reused. Declaration-only records do not count as functions. Independent review and target qualification pending; no golden claimed."
 coverage_gaps = []
 functions = []
 schema_version = 1
 source_category = "application"
 source_ranges = ["common/io/easyedapro/easyedapro_import_utils.h:1:157", "common/io/easyedapro/easyedapro_parser.h:1:215"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-easyedapro-shim"
+rust_binary = "kicad-easyedapro-shim"
