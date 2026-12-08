@@ -421,6 +421,7 @@ on:
       - port/oracle/test_report_severity_inputs.py
       - port/oracle/test_router_primitives_closure.py
       - port/oracle/test_router_primitives_inputs.py
+      - port/oracle/test_router_range_instantiation.py
       - port/oracle/test_router_sizes_closure.py
       - port/oracle/test_router_sizes_inputs.py
       - port/oracle/test_shape_basic_inputs.py

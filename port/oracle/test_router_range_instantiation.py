@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+UNIT = "pcbnew.router.application.pure.p001"
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,required=True);p.add_argument('--compiler',required=True);a=p.parse_args()
     with tempfile.TemporaryDirectory(prefix='router-range-') as directory:
@@ -31,5 +33,5 @@ struct Host {
 void test(){RANGE<Host> r;r.Set(Host(1),Host(2));}
 ''')
         assert host.returncode==0,host.stderr
-    print('int/double Grow compile; both scalar Set calls reject const mutation; const-assignable host control compiles')
+    print(UNIT+': int/double Grow compile; both scalar Set calls reject const mutation; const-assignable host control compiles')
 if __name__=='__main__':main()
