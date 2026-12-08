@@ -450,6 +450,13 @@ list( REMOVE_ITEM ORACLE_SHIMS "${VERTEX_SET_SHIM}" )
 add_library( vertex-set-source-adapter STATIC "${VERTEX_SET_SHIM}" )
 target_include_directories( vertex-set-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( vertex-set-source-adapter PUBLIC kimath nlohmann_json )
+set( FONT_DIVIDERS_SHIM "${ORACLE_OVERLAY}/shims/font_dividers.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${FONT_DIVIDERS_SHIM}" )
+add_library( font-dividers-reference STATIC "${FONT_DIVIDERS_SHIM}"
+    "${KICAD_REFERENCE_SOURCE}/common/newstroke_font.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/r_divider_solver.cpp" )
+target_include_directories( font-dividers-reference PRIVATE "${ORACLE_OVERLAY}" )
+target_link_libraries( font-dividers-reference PUBLIC nlohmann_json )
 set( REPORT_SEVERITY_SHIM "${ORACLE_OVERLAY}/shims/report_severity.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${REPORT_SEVERITY_SHIM}" )
 add_library( report-severity-reference STATIC "${REPORT_SEVERITY_SHIM}"
@@ -1317,7 +1324,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
-                       board-edges-reference common-io-bucket-adapter )
+                       board-edges-reference common-io-bucket-adapter font-dividers-reference )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1495,7 +1502,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
-                       board-edges-reference common-io-bucket-adapter )
+                       board-edges-reference common-io-bucket-adapter font-dividers-reference )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1823,3 +1830,12 @@ add_test( NAME oracle-common-io-bucket-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_common_io_bucket_closure.py"
         --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-common-io-bucket-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-font-dividers-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_font_dividers_inputs.py"
+            "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-font-dividers-inputs PROPERTIES TIMEOUT 60 )
+add_test( NAME oracle-font-dividers-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_font_dividers_closure.py"
+            --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-font-dividers-closure PROPERTIES TIMEOUT 60 )

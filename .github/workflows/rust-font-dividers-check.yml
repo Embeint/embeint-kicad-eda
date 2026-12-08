@@ -1,0 +1,230 @@
+name: Rust stroke font and resistor divider live validation
+on:
+  workflow_call:
+    inputs:
+      oracle_artifact:
+        required: true
+        type: string
+      oracle_attempt:
+        required: true
+        type: string
+      oracle_checksum:
+        required: true
+        type: string
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  font-dividers-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      ORACLE_JOBS: "2"
+      GLIBC_TUNABLES: "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F"
+      LD_LIBRARY_PATH: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 -p kicad-font-dividers-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 -p kicad-font-dividers-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 -p kicad-font-dividers-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-include-pure-p005/generate_newstroke.py --check
+          python3 port/tools/generate_font_dividers_cases.py --check
+          python3 port/tools/test_generate_font_dividers_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-font-dividers-shim -p kicad-difftest -j2
+      - name: Build genuine pinned own-library oracle
+        if: inputs.oracle_artifact == ''
+        run: |
+          python3 port/oracle/prepare.py --output-dir "$RUNNER_TEMP/font-dividers-stage"
+          bash port/oracle/build.sh "$RUNNER_TEMP/font-dividers-stage" "$PWD/port/oracle" "$RUNNER_TEMP/font-dividers-native"
+      - name: Download same-run audited oracle
+        if: inputs.oracle_artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.oracle_artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: inputs.oracle_artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ inputs.oracle_attempt }}
+          SHARED_CHECKSUM: ${{ inputs.oracle_checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/font-dividers-native" --stage "$RUNNER_TEMP/font-dividers-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/font-dividers-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p002 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p002.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p003 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p003.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p004 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p004.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p005 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p005.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p006 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p006.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p007 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p007.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p008 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p008.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p009 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p009.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p010 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p010.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p011 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p011.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p012 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p012.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p013 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p013.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p014 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p014.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p015 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p015.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p016 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p016.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p017 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p017.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p018 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p018.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p019 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p019.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p020 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p020.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p021 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p021.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p022 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p022.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p023 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p023.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p024 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p024.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p025 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p025.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p026 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p026.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p027 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p027.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p028 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p028.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p029 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p029.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p030 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p030.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p031 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p031.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p032 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p032.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p033 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p033.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p034 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p034.json"
+          python3 port/oracle/test_font_dividers_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_font_dividers_inputs.py "$PWD/rust/target/debug/kicad-font-dividers-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/font-dividers-native"
+          python3 port/tools/validate_font_dividers.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" --output "$out/replay"
+          export KICAD_FONT_DIVIDERS_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_FONT_DIVIDERS_WASM_REFERENCE="$out/replay/cpp.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-font-dividers-shim \
+            --example font_dividers_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-font-dividers-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/font_dividers_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: font-dividers-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/font-dividers-native/compare-*.json
+            ${{ runner.temp }}/font-dividers-native/replay
+            ${{ runner.temp }}/font-dividers-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/font-dividers-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/font-dividers-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/font-dividers-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/font-dividers-stage/source-manifest.json
+            ${{ runner.temp }}/font-dividers-native/shared-oracle-verification.json
+          retention-days: 14

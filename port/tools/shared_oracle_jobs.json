@@ -419,5 +419,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "font-dividers": {
+    "workflow": ".github/workflows/rust-font-dividers-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

@@ -3,6 +3,8 @@
 
 KICAD_PIN = "4cf939778df04d2b747bb2c4714fc5014a7565c7"
 SOURCE_PATHS = (
+    "common/newstroke_font.cpp",
+    "common/r_divider_solver.cpp",
     "libs/core",
     "libs/kimath",
     "include",
