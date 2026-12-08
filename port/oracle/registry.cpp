@@ -14,6 +14,7 @@ void RegisterVectorUtilsSource( REGISTRY& aRegistry );
 void RegisterBezierGeomManagerSource( REGISTRY& aRegistry );
 void RegisterEasyedaPro( REGISTRY& aRegistry );
 void RegisterU3d( REGISTRY& );
+void RegisterRouterPrimitives( REGISTRY& );
 void RegisterFontDividers( REGISTRY& aRegistry );
 void RegisterReportSeverity( REGISTRY& aRegistry );
 void RegisterTrackWidth( REGISTRY& aRegistry );
@@ -254,6 +255,7 @@ REGISTRY MakeRegistry()
     RegisterFontDividers( registry );
     RegisterEasyedaPro( registry );
     RegisterU3d( registry );
+    RegisterRouterPrimitives( registry );
     RegisterPdfUnicode( registry );
     RegisterPads( registry );
     RegisterFabModel( registry );

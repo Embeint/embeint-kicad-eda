@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-router-primitives-shim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+[package.metadata.kicad]
+portable = false
+[features]
+live-wasm = []
+[dependencies]
+kicad-router = { path = "../kicad-router" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+[[example]]
+name = "router_primitives_parity"
+path = "examples/router_primitives_parity.rs"
+required-features = ["live-wasm"]

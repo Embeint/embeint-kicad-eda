@@ -1,0 +1,6 @@
+{"unit":"pcbnew.router.application.pure.p001","case":"range-indeterminate","input":{"kind":"range","type":"i32","init":null,"steps":[{"op":"min"}]}}
+{"unit":"pcbnew.router.application.pure.p001","case":"lower-overflow","input":{"kind":"number","type":"i64","init":[-9223372036854775808,0,1],"steps":[{"op":"matches","value":0}]}}
+{"unit":"pcbnew.router.application.pure.p001","case":"upper-overflow","input":{"kind":"number","type":"i32","init":[2147483647,1,0],"steps":[{"op":"matches","value":2147483647}]}}
+{"unit":"pcbnew.router.application.ui.p030","case":"clock-positive-overflow","input":{"kind":"timer","limit":0,"clock":[-9223372036854775808,9223372036854775807],"steps":[{"op":"expired"}]}}
+{"unit":"pcbnew.router.application.ui.p030","case":"clock-negative-overflow","input":{"kind":"timer","limit":0,"clock":[9223372036854775807,-9223372036854775808],"steps":[{"op":"expired"}]}}
+{"unit":"pcbnew.router.application.ui.p030","case":"clock-exhausted","input":{"kind":"timer","limit":0,"clock":[],"steps":[]}}

@@ -144,3 +144,7 @@ port/controls/easyedapro.jsonl text eol=lf
 
 port/cases/pcbnew.exporters.u3d.application.pure.p001.jsonl text eol=lf
 port/controls/u3d.jsonl text eol=lf
+
+port/cases/pcbnew.router.application.pure.p001.jsonl text eol=lf
+port/cases/pcbnew.router.application.ui.p030.jsonl text eol=lf
+port/controls/router-primitives.jsonl text eol=lf

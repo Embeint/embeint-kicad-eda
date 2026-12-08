@@ -440,5 +440,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "router-primitives": {
+    "workflow": ".github/workflows/rust-router-primitives-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

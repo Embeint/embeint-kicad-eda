@@ -67,6 +67,7 @@ on:
       - rust/kicad-properties-shim/**
       - rust/kicad-properties/**
       - rust/kicad-report-severity-shim/**
+      - rust/kicad-router-primitives-shim/**
       - rust/kicad-router-sizes-shim/**
       - rust/kicad-router/**
       - rust/kicad-rtree-cow-packed/**
@@ -112,11 +113,13 @@ on:
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/controls/easyedapro.jsonl
       - port/controls/font-dividers.jsonl
+      - port/controls/router-primitives.jsonl
       - port/controls/u3d.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
+      - port/tools/generate_router_primitives_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
@@ -125,12 +128,14 @@ on:
       - port/tools/test_generate_common_io_bucket_cases.py
       - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
+      - port/tools/test_generate_router_primitives_cases.py
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
       - port/tools/validate_common_io_bucket.py
       - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
+      - port/tools/validate_router_primitives.py
       - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
@@ -351,6 +356,7 @@ on:
       - port/oracle/shims/properties_source_p002.cpp
       - port/oracle/shims/report_severity.cpp
       - port/oracle/shims/resistors.cpp
+      - port/oracle/shims/router_primitives.cpp
       - port/oracle/shims/router_sizes.cpp
       - port/oracle/shims/rtree_node.cpp
       - port/oracle/shims/shape_arc_guard.h
@@ -413,6 +419,8 @@ on:
       - port/oracle/test_properties_source_audit.py
       - port/oracle/test_report_severity_closure.py
       - port/oracle/test_report_severity_inputs.py
+      - port/oracle/test_router_primitives_closure.py
+      - port/oracle/test_router_primitives_inputs.py
       - port/oracle/test_router_sizes_closure.py
       - port/oracle/test_router_sizes_inputs.py
       - port/oracle/test_shape_basic_inputs.py
@@ -824,10 +832,18 @@ on:
       - port/goldens/pcbnew.exporters.u3d.application.pure.p001.jsonl
       - port/goldens/evidence/pcbnew.exporters.u3d.application.pure.p001*
       - port/units/pcbnew.exporters.u3d.application.pure.p001.toml
+      - port/cases/pcbnew.router.application.pure.p001.jsonl
+      - port/goldens/pcbnew.router.application.pure.p001.jsonl
+      - port/goldens/evidence/pcbnew.router.application.pure.p001*
+      - port/units/pcbnew.router.application.pure.p001.toml
       - port/cases/pcbnew.router.application.thin.replacement.p001.jsonl
       - port/goldens/pcbnew.router.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/pcbnew.router.application.thin.replacement.p001*
       - port/units/pcbnew.router.application.thin.replacement.p001.toml
+      - port/cases/pcbnew.router.application.ui.p030.jsonl
+      - port/goldens/pcbnew.router.application.ui.p030.jsonl
+      - port/goldens/evidence/pcbnew.router.application.ui.p030*
+      - port/units/pcbnew.router.application.ui.p030.toml
       - port/cases/pcbnew.teardrop.application.pure.p001.jsonl
       - port/goldens/pcbnew.teardrop.application.pure.p001.jsonl
       - port/goldens/evidence/pcbnew.teardrop.application.pure.p001*
@@ -871,6 +887,7 @@ on:
       - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-properties-source-check.yml
       - .github/workflows/rust-report-severity-check.yml
+      - .github/workflows/rust-router-primitives-check.yml
       - .github/workflows/rust-router-sizes-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
@@ -1410,6 +1427,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['u3d']
     uses: ./.github/workflows/rust-u3d-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  router-primitives:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['router-primitives']
+    uses: ./.github/workflows/rust-router-primitives-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

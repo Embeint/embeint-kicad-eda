@@ -1759,6 +1759,16 @@ version = "0.1.0"
 dependencies = [
  "kicad-common",
  "kicad-map-helpers",
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-router-primitives-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-router",
+ "serde_json",
 ]
 
 [[package]]

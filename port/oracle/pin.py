@@ -140,10 +140,6 @@ SOURCE_PATHS = (
     "pcbnew/pcb_plot_params.h",
     "pcbnew/pcb_track_types.h",
     "pcbnew/plotprint_opts.h",
-    "pcbnew/router/pns_item.h",
-    "pcbnew/router/pns_layerset.h",
-    "pcbnew/router/pns_sizes_settings.cpp",
-    "pcbnew/router/pns_sizes_settings.h",
     "pcbnew/sharded_cache.h",
     "pcbnew/zone_settings.h",
     "pcbnew/zones.h",
@@ -179,4 +175,5 @@ SOURCE_PATHS = (
     "common/io/easyeda/easyeda_parser_structs.cpp",
     "pcbnew/exporters/u3d",
     "pcbnew/exporters/step/kicad3d_info.h",
+    "pcbnew/router",
 )
