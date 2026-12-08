@@ -18,6 +18,10 @@ CASES=(
     'port/cases/common.io.application.thin.replacement.p001.jsonl',
     'port/cases/include.git.application.pure.p001.jsonl',
 )
+REFUSALS=(
+    "port/controls/common.application.thin.replacement.p001.jsonl",
+    "port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl",
+)
 DEFERRALS={
     ('AlphabeticFromIndex','common.application.ui.p023'),
     ('wxString::ToCDouble extended native conversion host','common.io.easyeda.application.thin.replacement.p001'),
@@ -41,7 +45,12 @@ def main():
             assert identity not in seen, 'duplicate corpus identity'
             seen.add(identity)
             requests.append(line);identities.append(identity)
-    n_public=len(requests);control_rows=controls.requests()
+    n_public=len(requests);control_rows=[]
+    for path in REFUSALS:
+        for line in (ROOT/path).read_text(encoding='utf8').splitlines():
+            entry=json.loads(line)
+            control_rows.append((json.dumps(entry['request']),entry['expected']))
+    control_rows.extend(controls.requests())
     requests.extend(line for line,_ in control_rows)
     identities.extend((v['unit'],v['case']) for _,v in control_rows)
     text=''.join(line+'\n' for line in requests)

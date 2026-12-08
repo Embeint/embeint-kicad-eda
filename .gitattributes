@@ -123,3 +123,7 @@ port/cases/common.io.easyeda.application.pure.p001.jsonl text eol=lf
 port/cases/common.io.pads.application.thin.replacement.p001.jsonl text eol=lf
 port/cases/common.io.application.thin.replacement.p001.jsonl text eol=lf
 port/cases/include.git.application.pure.p001.jsonl text eol=lf
+
+# Generated refusal controls retain the complete bucket request identities.
+port/controls/common.application.thin.replacement.p001.jsonl text eol=lf
+port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl text eol=lf

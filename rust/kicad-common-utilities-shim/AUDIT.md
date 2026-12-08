@@ -52,3 +52,12 @@ Initial diagnostic evidence is under `D:/agent-port-scratch/common-io-20261208`.
 Its GCC15.2/glibc2.43/wx3.2.9 results do not replace hosted
 GCC13.3/glibc2.39/wx3.2.4 target qualification. Final checkpoint bindings, counts,
 caller replays and independent review are recorded when those checks complete.
+
+The first local global-gate attempt correctly rejected undefined-domain cases
+stored in the public corpus. Those 76 requests (54 common, 22 EasyEDA) now live
+in generated per-unit refusal fixtures under `port/controls/`; the 11,563 valid
+public requests remain in `port/cases/`. The replay executes their complete union
+plus 70 protocol/followup controls: 11,709 requests. Every original identity and
+input survives across the two partitions, with the documented Unicode correction
+and 26 appended numeric probes. Refusals remain errors and never become successful
+source results. Prefix hashes and partition checks guard identity/order/coverage.

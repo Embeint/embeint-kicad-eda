@@ -43,6 +43,7 @@ jobs:
           cargo test --locked --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim -p kicad-include-base -p kicad-include-base-shim -p kicad-map-helpers -p kicad-io -p kicad-common -j2
           cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-common -p kicad-include-base -p kicad-include-pure --target wasm32-unknown-unknown -j2
           python3 port/tools/generate_common_io_bucket_cases.py --check
+          python3 port/tools/test_generate_common_io_bucket_cases.py -v
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim -p kicad-difftest -j2
       - name: Build genuine pinned own-library oracle
         if: inputs.oracle_artifact == ''
