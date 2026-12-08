@@ -62,6 +62,9 @@ fn output_block(b: &DataBlock) -> Value {
 }
 fn block_op(b: &mut DataBlock, v: &Value) -> Result<()> {
     fields(v, &["op", "value"])?;
+    if at(v, "op").as_str().is_none() {
+        return invalid("missing operation");
+    }
     match at(v, "op").as_str() {
         Some("data_size") => b.set_data_size(u32v(at(v, "value"))?),
         Some("metadata_size") => b.set_metadata_size(u32v(at(v, "value"))?),
@@ -112,6 +115,9 @@ fn run(input: &Value) -> Result<Value> {
                 fields(step, &["op", "context", "symbol"])?;
                 let context = u32v(at(step, "context"))?;
                 let symbol = u32v(at(step, "symbol"))?;
+                if at(step, "op").as_str().is_none() {
+                    return invalid("missing operation");
+                }
                 let out = match at(step, "op").as_str() {
                     Some("add") => {
                         c.add_symbol(context, symbol)?;
