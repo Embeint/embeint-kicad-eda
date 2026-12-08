@@ -463,7 +463,8 @@
     "extra_paths": [
       "port/extractor/generated/sources/common/libeval/grammar.c",
       "port/extractor/generated/sources/common/libeval/grammar.h",
-      "port/extractor/generated/generated-sources.json"
+      "port/extractor/generated/generated-sources.json",
+      "port/oracle/reference/libeval/grammar.h"
     ]
   }
 }

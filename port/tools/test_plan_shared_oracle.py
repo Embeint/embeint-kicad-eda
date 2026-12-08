@@ -42,6 +42,20 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(any(self.select(['README.md']).values()))
         self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
 
+    def test_numeric_generated_inputs_admit_workflow_and_select_consumer(self):
+        central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/extractor/generated/sources/common/libeval/grammar.c',
+                     'port/extractor/generated/sources/common/libeval/grammar.h',
+                     'port/oracle/reference/libeval/grammar.h',
+                     'rust/kicad-numeric-evaluator/src/tables.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+                self.assertTrue(self.select([path])['numeric-evaluator'])
+                self.assertFalse(any(self.select([path], branch='main').values()))
+                if path.startswith('port/'):
+                    self.assertFalse(self.select([path + '.bak'])['numeric-evaluator'])
+
     def test_pads_inputs_and_branch_admission(self):
         self.assertNotIn('original_workflow', self.jobs['pads'])
         for path in ('port/cases/common.io.pads.application.pure.p001.jsonl',

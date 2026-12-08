@@ -123,6 +123,8 @@ on:
       - port/controls/router-primitives.jsonl
       - port/controls/u3d.jsonl
       - port/extractor/generated/generated-sources.json
+      - port/extractor/generated/sources/common/libeval/grammar.c
+      - port/extractor/generated/sources/common/libeval/grammar.h
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
@@ -272,6 +274,7 @@ on:
       - port/oracle/reference/kiplatform_printing_probe.h
       - port/oracle/reference/libeval/checked_grammar.c
       - port/oracle/reference/libeval/grammar.c
+      - port/oracle/reference/libeval/grammar.h
       - port/oracle/reference/library_manager_unreachable.cpp
       - port/oracle/reference/printout_unreachable.cpp
       - port/oracle/reference/resistors_access.cpp
