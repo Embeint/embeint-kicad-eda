@@ -240,10 +240,25 @@ impl EasyedaJson for Json {
         if !result.is_finite() {
             return Ok(0.0);
         } // ERANGE leaves the initialized output unchanged.
-        if result.is_subnormal() {
-            // UNPORTED(common.io.easyeda.application.thin.replacement.p001): wxString::ToCDouble subnormal errno host
+        let nonzero_mantissa = s
+            .get(..end)
+            .unwrap_or_default()
+            .split(['e', 'E'])
+            .next()
+            .unwrap_or_default()
+            .bytes()
+            .any(|b| (b'1'..=b'9').contains(&b));
+        if result == 0.0 && nonzero_mantissa {
+            // A nonzero decimal rounded to zero raises ERANGE. ToCDouble leaves
+            // its initialized output untouched, including the positive zero sign.
+            return Ok(0.0);
+        }
+        if result != 0.0 && result.abs() <= f64::MIN_POSITIVE {
+            // Tininess before rounding can raise ERANGE even when the result
+            // rounds up to MIN_POSITIVE; result.is_subnormal() alone misses it.
+            // UNPORTED(common.io.easyeda.application.thin.replacement.p001): wxString::ToCDouble underflow errno host
             return Err(SerializerError::Unported {
-                upstream: "wxString::ToCDouble subnormal errno host",
+                upstream: "wxString::ToCDouble underflow errno host",
                 unit: UNIT,
             });
         }
@@ -370,4 +385,48 @@ pub(super) fn header(v: &Value) -> Res<Value> {
     Ok(
         json!({"doc_type":doc.0,"power_flag":power.0,"head":head(&Head::default()),"document":document(&Document::default()),"pcb":pcb(&DocumentPcb::default()),"sym":sym(&DocumentSym::default()),"schematics":schematics(&DocumentSchematics::default()),"c_para":c_para(&CPara::default())}),
     )
+}
+
+#[cfg(test)]
+mod errno_tests {
+    use super::*;
+    fn text(s: &str) -> core::result::Result<WxString, kicad_map_helpers::wx_string::WxError> {
+        WxString::from_units(&s.bytes().map(i32::from).collect::<Vec<_>>())
+    }
+    #[test]
+    fn underflow_preserves_initialized_zero_but_exact_negative_zero_is_written(
+    ) -> core::result::Result<(), String> {
+        for (input, bits) in [
+            ("-1e-500", 0),
+            ("-1e-500junk", 0),
+            ("1e-500", 0),
+            ("-0", 1u64 << 63),
+            ("-0e-500", 1u64 << 63),
+            ("-0.000e500", 1u64 << 63),
+        ] {
+            let units = text(input).map_err(|e| format!("{e:?}"))?;
+            let actual = Json::wx_to_c_double(&units).map_err(|e| format!("{e:?}"))?;
+            assert_eq!(actual.to_bits(), bits, "{input}");
+        }
+        Ok(())
+    }
+    #[test]
+    fn minimum_normal_uses_the_declared_native_errno_boundary() -> core::result::Result<(), String>
+    {
+        for input in [
+            "2.2250738585072012e-308",
+            "-2.2250738585072012e-308",
+            "2.2250738585072014e-308",
+        ] {
+            let units = text(input).map_err(|e| format!("{e:?}"))?;
+            assert!(matches!(
+                Json::wx_to_c_double(&units),
+                Err(SerializerError::Unported {
+                    upstream: "wxString::ToCDouble underflow errno host",
+                    unit: UNIT
+                })
+            ));
+        }
+        Ok(())
+    }
 }

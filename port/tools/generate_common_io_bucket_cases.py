@@ -37,7 +37,7 @@ def cases():
     for kind in range(4):
         for name in ['', '0', '00', '01', '9', '10', 'F', 'f', 'A', 'a', 'Z',
                      'z', 'AA', 'aa', 'aA', 'Aa', 'IOSQXZ', 'iosqxz', ' ', '\0',
-                     '2147483647', '2147483648', '999999999999x', 'A'*24, 'ÃƒÆ’Ã‚Â©']:
+                     '2147483647', '2147483648', '999999999999x', 'A'*24, '\u00e9']:
             common(f'axis-name-{kind}-{len(out[COMMON])}', {'op':'axis','steps':[
                 {'do':'type','value':kind}, {'do':'alphabet'}, {'do':'name','value':wide(name)},
                 {'do':'offset'}, {'do':'name','value':[]}, {'do':'set_offset','value':-7},
@@ -50,7 +50,7 @@ def cases():
         common(f'axis-enum-{kind}',{'op':'axis','steps':[{'do':'type','value':kind}]})
     for kind in range(-2,16): common(f'pin-{kind}',{'op':'pin','type':kind})
     rng=random.Random(0xc1012026)
-    pool=[[],[0],[65],[97],[32],[-1],[0x7fffffff],[0xd800],[65,0,66],wide('ÃƒÆ’Ã‚Â©'),wide('GND')]
+    pool=[[],[0],[65],[97],[32],[-1],[0x7fffffff],[0xd800],[65,0,66],wide('\u00e9'),wide('GND')]
     for i in range(180):
         steps=[]
         for j in range(12):
@@ -69,7 +69,7 @@ def cases():
         common(f'classify-unnamed-{i}',{'op':'classify','bundled_present':True,'foreign_owner':False,'same_module':True,
             'observations':[rng.choice([-2**31,-1,0,1,2,3,4,2**31-1]) for _ in range(5)],
             'bundled_version':rng.choice(pool),'registered_version':rng.choice(pool),'requirement_id':rng.choice(pool)})
-    strings=['',' ','\t\nPREVIEW\r','preview','Preview',' other ','ÃƒÆ’Ã¢â‚¬Â°','ÃƒÆ’Ã‚Â©','\u2003PREVIEW','PREVIEW\0X','preview\0x']
+    strings=['',' ','\t\nPREVIEW\r','preview','Preview',' other ','\u00c9','\u00e9','\u2003PREVIEW','PREVIEW\0X','preview\0x']
     for i,(enablement,guidance,repair) in enumerate(itertools.product([-1,0,1,2,3],[-1,0,1,2,3,4],[False,True])):
         for text in strings:
             common(f'policy-{i}-{len(out[COMMON])}',{'op':'policy','enablement':enablement,'guidance':guidance,'repair':repair,'requirement_id':wide(text),'declined':[wide('  OTHER ')], 'decline':[wide(''),wide(' \t'),wide(text),wide(text.lower()),wide('PREVIEW')]})
@@ -80,8 +80,13 @@ def cases():
             add(GIT,f'stamp-{len(out[GIT])}',{'a':[modified,size],'b':other})
     for doc,power in itertools.product([-2**31,-1,0,1,2,3,4,5,6,14,2**31-1],[-2**31,-1,0,1,2,3,4,5,6,7,8,9,10,11,2**31-1]):
         add(HEADER,f'values-{doc}-{power}',{'doc_type':doc,'power_flag':power})
-    values=[None,False,True,0,-1,14,2**31,-2**31-1,1.5,-0.0,[],{},'','12junk','  -42x','9999999999999999999','ÃƒÆ’Ã‚Â©']
-    numeric_strings=['0','-0','+1',' 12x','1e2','1e+','1.25garbage','0x1p2','inf','-nan','nan(7)','1e-310','1e-500','1e500','1,2','\0','12\0junk','1ÃƒÆ’Ã‚Â©2']
+    values=[None,False,True,0,-1,14,2**31,-2**31-1,1.5,-0.0,[],{},'','12junk','  -42x','9999999999999999999','\u00e9']
+    numeric_strings=['0','-0','+1',' 12x','1e2','1e+','1.25garbage','0x1p2','inf','-nan','nan(7)','1e-310','1e-500','1e500','1,2','\0','12\0junk','1\u00e92']
+    numeric_strings += ['-1e-500','-0e-500','-0.000e500','0.000e-500','-1e-500junk',
+        '2.2250738585072012e-308','-2.2250738585072012e-308',
+        '2.2250738585072014e-308','-2.2250738585072014e-308',
+        '2.2250738585072013e-308','-2.2250738585072013e-308',
+        '2.2250738585072011e-308','-2.2250738585072011e-308']
     for target in ['doc_type','head','document','c_para','pcb','sym','schematics','unwrap']:
         for value in values:
             add(EASY,f'{target}-primitive-{len(out[EASY])}',{'target':target,'values':[wire(value),wire({})]})
