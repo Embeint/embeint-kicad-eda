@@ -18,6 +18,10 @@ def requests():
         test('op-'+str(n),dict(kind='layer',init=None,steps=[dict(op=n)]),'missing operation')
     for v in [True,1.0,'0',None]:test('int-'+str(v),dict(kind='layer',init=v if v is not None else [None,0],steps=[]),'expected int64')
     test('layer-upper',dict(kind='layer',init=2147483648,steps=[]),'expected int32')
+    for initial,message in [([2147483648,True],'expected int32'),([True,2147483648],'expected int64')]:
+        test('double-invalid-layer-'+str(initial[0]),dict(kind='layer',init=initial,steps=[]),message)
+    for type,initial,message in [('i32',[2147483648,True],'scalar out of range'),('i32',[True,2147483648],'expected int64'),('f32',[4294967296,True],'scalar out of range'),('f32',[True,4294967296],'expected uint64')]:
+        test('double-invalid-range-'+type+'-'+str(initial[0]),dict(kind='range',type=type,init=initial,steps=[]),message)
     test('signed-upper-reached',dict(kind='number',type='i32',init=[2147483647,1,0],steps=[dict(op='matches',value=2147483647)]),'signed tolerance overflow')
     test('clock-empty',dict(kind='timer',limit=None,clock=[],steps=[]),'clock exhausted',TIMER)
     test('clock-overflow',dict(kind='timer',limit=0,clock=[-9223372036854775808,9223372036854775807],steps=[dict(op='expired')]),'signed clock difference overflow',TIMER)

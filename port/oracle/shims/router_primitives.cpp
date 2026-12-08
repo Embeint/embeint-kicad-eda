@@ -111,7 +111,10 @@ template<class T> RANGE<T> range( const JSON& v )
 {
     if( v.is_null() ) return RANGE<T>();
     array( v, 2 ); if( v.size() != 2 ) throw std::invalid_argument( "expected two range bounds" );
-    return RANGE<T>( scalar<T>( v[0] ), scalar<T>( v[1] ) );
+    // Validation order is a harness contract, not C++ argument evaluation order.
+    T min = scalar<T>( v[0] );
+    T max = scalar<T>( v[1] );
+    return RANGE<T>( min, max );
 }
 template<class T> JSON numeric( const JSON& input )
 {
@@ -193,7 +196,13 @@ template<class T> JSON numeric( const JSON& input )
 PNS_LAYER_RANGE layer( const JSON& v )
 {
     if( v.is_null() ) return PNS_LAYER_RANGE();
-    if( v.is_array() ) { array( v, 2 ); if( v.size() != 2 ) throw std::invalid_argument( "expected two layer bounds" ); return PNS_LAYER_RANGE( i32( v[0] ), i32( v[1] ) ); }
+    if( v.is_array() )
+    {
+        array( v, 2 ); if( v.size() != 2 ) throw std::invalid_argument( "expected two layer bounds" );
+        int start = i32( v[0] );
+        int end = i32( v[1] );
+        return PNS_LAYER_RANGE( start, end );
+    }
     return PNS_LAYER_RANGE( i32( v ) );
 }
 JSON run( const JSON& input )
