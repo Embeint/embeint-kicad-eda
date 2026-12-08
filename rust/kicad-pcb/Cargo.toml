@@ -11,3 +11,6 @@ publish.workspace = true
 
 [dependencies]
 kicad-math = { path = "../kicad-math" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-gal = { path = "../kicad-gal" }
+kicad-kiplatform-wxgtk = { path = "../kicad-kiplatform-wxgtk" }

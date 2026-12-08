@@ -16,6 +16,7 @@ on:
       - rust/kicad-bom-settings-shim/**
       - rust/kicad-bom-settings/**
       - rust/kicad-boost-random/**
+      - rust/kicad-calculator/**
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
       - rust/kicad-common-utilities-shim/**
@@ -54,6 +55,7 @@ on:
       - rust/kicad-kiplatform/**
       - rust/kicad-line-source-shim/**
       - rust/kicad-map-helpers/**
+      - rust/kicad-materials-palettes-shim/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
       - rust/kicad-oval-shim/**
@@ -113,12 +115,15 @@ on:
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/controls/easyedapro.jsonl
       - port/controls/font-dividers.jsonl
+      - port/controls/materials-palettes-constructors.jsonl
+      - port/controls/materials-palettes.jsonl
       - port/controls/router-primitives.jsonl
       - port/controls/u3d.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
+      - port/tools/generate_materials_palettes_cases.py
       - port/tools/generate_router_primitives_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
@@ -128,6 +133,7 @@ on:
       - port/tools/test_generate_common_io_bucket_cases.py
       - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
+      - port/tools/test_generate_materials_palettes_cases.py
       - port/tools/test_generate_router_primitives_cases.py
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
@@ -135,6 +141,7 @@ on:
       - port/tools/validate_common_io_bucket.py
       - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
+      - port/tools/validate_materials_palettes.py
       - port/tools/validate_router_primitives.py
       - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
@@ -344,6 +351,7 @@ on:
       - port/oracle/shims/library_table_p001.cpp
       - port/oracle/shims/libs_sexpr.cpp
       - port/oracle/shims/line_source_p001.cpp
+      - port/oracle/shims/materials_palettes.cpp
       - port/oracle/shims/math_util.cpp
       - port/oracle/shims/md5.cpp
       - port/oracle/shims/oval_source.cpp
@@ -408,6 +416,8 @@ on:
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
+      - port/oracle/test_materials_palettes_closure.py
+      - port/oracle/test_materials_palettes_inputs.py
       - port/oracle/test_oval_closure.py
       - port/oracle/test_oval_inputs.py
       - port/oracle/test_pads_closure.py
@@ -825,6 +835,14 @@ on:
       - port/goldens/libs.snap.include.snap.application.pure.p001.jsonl
       - port/goldens/evidence/libs.snap.include.snap.application.pure.p001*
       - port/units/libs.snap.include.snap.application.pure.p001.toml
+      - port/cases/pcb_calculator.application.thin.replacement.p001.jsonl
+      - port/goldens/pcb_calculator.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/pcb_calculator.application.thin.replacement.p001*
+      - port/units/pcb_calculator.application.thin.replacement.p001.toml
+      - port/cases/pcbnew.board_stackup_manager.application.ui.p003.jsonl
+      - port/goldens/pcbnew.board_stackup_manager.application.ui.p003.jsonl
+      - port/goldens/evidence/pcbnew.board_stackup_manager.application.ui.p003*
+      - port/units/pcbnew.board_stackup_manager.application.ui.p003.toml
       - port/cases/pcbnew.exporters.fab_model.application.pure.p001.jsonl
       - port/goldens/pcbnew.exporters.fab_model.application.pure.p001.jsonl
       - port/goldens/evidence/pcbnew.exporters.fab_model.application.pure.p001*
@@ -881,6 +899,7 @@ on:
       - .github/workflows/rust-identity-check.yml
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
+      - .github/workflows/rust-materials-palettes-check.yml
       - .github/workflows/rust-oval-check.yml
       - .github/workflows/rust-pads-check.yml
       - .github/workflows/rust-pdf-unicode-check.yml
@@ -1436,6 +1455,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['router-primitives']
     uses: ./.github/workflows/rust-router-primitives-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  materials-palettes:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['materials-palettes']
+    uses: ./.github/workflows/rust-materials-palettes-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
