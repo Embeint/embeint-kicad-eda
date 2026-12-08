@@ -3,6 +3,7 @@
 """Execute all six corpora and protocol controls without dropping any request."""
 import argparse
 import collections
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -20,7 +21,7 @@ CASES=(
 DEFERRALS={
     ('AlphabeticFromIndex','common.application.ui.p023'),
     ('wxString::ToCDouble extended native conversion host','common.io.easyeda.application.thin.replacement.p001'),
-    ('wxString::ToCDouble subnormal errno host','common.io.easyeda.application.thin.replacement.p001'),
+    ('wxString::ToCDouble underflow errno host','common.io.easyeda.application.thin.replacement.p001'),
 }
 sys.path.insert(0,str(ROOT/'port/oracle'))
 import test_common_io_bucket_inputs as controls
@@ -46,11 +47,15 @@ def main():
     text=''.join(line+'\n' for line in requests)
     (a.output/'requests.jsonl').write_text(text,encoding='utf8',newline='\n')
     (a.output/'controls.jsonl').write_text(''.join(line+'\n' for line,_ in control_rows),encoding='utf8',newline='\n')
-    replies={}
+    replies={};bindings={}
     for name,binary in [('cpp',a.oracle),('rust-native',a.rust)]:
-        run=subprocess.run([str(Path(binary).resolve())],input=text.encode(),capture_output=True,timeout=240)
+        binary=Path(binary).resolve()
+        before=hashlib.sha256(binary.read_bytes()).hexdigest()
+        run=subprocess.run([str(binary)],input=text.encode(),capture_output=True,timeout=240)
         (a.output/(name+'.jsonl')).write_bytes(run.stdout);(a.output/(name+'.stderr')).write_bytes(run.stderr)
         assert run.returncode==0, (name,run.returncode,run.stderr[-1000:])
+        assert hashlib.sha256(binary.read_bytes()).hexdigest()==before, 'executed binary changed'
+        bindings[name]={'path':str(binary),'sha256':before,'bytes':binary.stat().st_size}
         values=[json.loads(line) for line in run.stdout.splitlines()]
         assert len(values)==len(requests),(name,'missing/extra replies',len(values),len(requests))
         for expected,actual in zip(identities,values):
@@ -69,8 +74,8 @@ def main():
             kind='failure';failures.append({'request':request,'cpp':cpp,'rust':rust})
         counts[kind]+=1;unit_counts[kind]+=1
     summary={'public_requests':n_public,'control_requests':len(control_rows),'total_requests':len(requests),
-             'counts':counts,'units':units,'failures':failures}
+             'counts':counts,'units':units,'binary_bindings':bindings,'failures':failures}
     (a.output/'summary.json').write_text(json.dumps(summary,indent=2),encoding='utf8',newline='\n')
-    print(json.dumps({k:v for k,v in summary.items() if k not in ('failures','units')},sort_keys=True))
+    print(json.dumps({k:v for k,v in summary.items() if k not in ('failures','units','binary_bindings')},sort_keys=True))
     if failures: raise SystemExit('Bucket comparison failed; see preserved summary.json')
 if __name__=='__main__': main()
