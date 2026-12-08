@@ -7,10 +7,10 @@ soft_depends_on = []
 est_lines = 730
 layer = 0
 tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases."
+status = "claimed"
+claimed_by = "Codex"
+claimed_at = "2026-12-09"
+notes = "Claimed shared router primitive and time-limit bucket. Canonical kicad-router range/layer/tolerance types and host-clock TIME_LIMIT bodies; preserve unavailable mouse-tracer/router-tool constructors by exact owner deferrals. Audit the source const-qualified RANGE::Set instantiation defect explicitly; do not invent scalar runtime results or patch the reference. Operation evidence and complete native/Rust/wasm qualification precede independent review."
 coverage_gaps = []
 functions = ["c:@N@PNS@S@MOUSE_TRAIL_TRACER@F@IsManuallyForced#1", "c:@N@PNS@S@MOUSE_TRAIL_TRACER@F@SetDefaultDirections#$@S@DIRECTION_45#S0_#", "c:@N@PNS@S@MOUSE_TRAIL_TRACER@F@SetMouseDisabled#b#", "c:@N@PNS@S@MOUSE_TRAIL_TRACER@F@SetTolerance#I#", "c:@N@PNS@S@TIME_LIMIT@F@Get#1", "c:@S@PNS_LAYER_RANGE@F@All#S", "c:@S@PNS_LAYER_RANGE@F@End#1", "c:@S@PNS_LAYER_RANGE@F@Intersection#&1$@S@PNS_LAYER_RANGE#1", "c:@S@PNS_LAYER_RANGE@F@IsMultilayer#1", "c:@S@PNS_LAYER_RANGE@F@Merge#&1$@S@PNS_LAYER_RANGE#", "c:@S@PNS_LAYER_RANGE@F@Overlaps#&1$@S@PNS_LAYER_RANGE#1", "c:@S@PNS_LAYER_RANGE@F@Overlaps#I#1", "c:@S@PNS_LAYER_RANGE@F@PNS_LAYER_RANGE#", "c:@S@PNS_LAYER_RANGE@F@PNS_LAYER_RANGE#&1$@S@PNS_LAYER_RANGE#", "c:@S@PNS_LAYER_RANGE@F@PNS_LAYER_RANGE#I#", "c:@S@PNS_LAYER_RANGE@F@PNS_LAYER_RANGE#I#I#", "c:@S@PNS_LAYER_RANGE@F@Start#1", "c:@S@PNS_LAYER_RANGE@F@operator!=#&1$@S@PNS_LAYER_RANGE#1", "c:@S@PNS_LAYER_RANGE@F@operator=#&1$@S@PNS_LAYER_RANGE#", "c:@S@PNS_LAYER_RANGE@F@operator==#&1$@S@PNS_LAYER_RANGE#1", "c:@S@PNS_LAYER_RANGE@F@~PNS_LAYER_RANGE#", "c:@ST>1#T@RANGE@F@Defined#1", "c:@ST>1#T@RANGE@F@Grow#t0.0#", "c:@ST>1#T@RANGE@F@Inside#&1t0.0#1", "c:@ST>1#T@RANGE@F@MaxV#1", "c:@ST>1#T@RANGE@F@MinV#1", "c:@ST>1#T@RANGE@F@Overlaps#&1>@ST>1#T@RANGE1t0.0#1", "c:@ST>1#T@RANGE@F@RANGE#", "c:@ST>1#T@RANGE@F@RANGE#t0.0#S0_#", "c:@ST>1#T@RANGE@F@Set#t0.0#S0_#1", "c:@ST>1#T@RANGED_NUM@F@Matches#&1t0.0#1", "c:@ST>1#T@RANGED_NUM@F@RANGED_NUM#t0.0#S0_#S0_#", "c:@ST>1#T@RANGED_NUM@F@Value#1", "c:@ST>1#T@RANGED_NUM@F@operator type-parameter-0-0#1", "c:@ST>1#T@RANGED_NUM@F@operator=#t0.0#"]
 schema_version = 1
