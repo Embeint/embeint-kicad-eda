@@ -105,12 +105,15 @@ on:
       - port/AGENTS.md
       - port/cases/include.application.pure.p001.jsonl
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
+      - port/controls/common.application.thin.replacement.p001.jsonl
+      - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
       - port/tools/shared_oracle.py
       - port/tools/shared_oracle_jobs.json
+      - port/tools/test_generate_common_io_bucket_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
       - port/tools/validate_common_io_bucket.py

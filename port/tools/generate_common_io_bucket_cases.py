@@ -29,11 +29,15 @@ def wire(v):
     if isinstance(v, list): return ['array', list(map(wire, v))]
     return ['object', [[list(k.encode()), wire(value)] for k,value in v.items()]]
 
-def cases():
+def cases(with_refusals=False):
     out = {u: [] for u in UNITS}
-    def add(unit, name, data):
+    refusals = {}
+    def add(unit, name, data, refusal=None):
         out[unit].append({'unit': unit, 'case': name, 'input': data})
-    def common(name, data): add(COMMON, name, data)
+        if refusal is not None:
+            refusals[(unit,name)]={'unit':unit,'case':name,'error':{'kind':'invalid_input','message':refusal}}
+    def common(name, data, refusal=None): add(COMMON, name, data, refusal)
+
     for kind in range(4):
         for name in ['', '0', '00', '01', '9', '10', 'F', 'f', 'A', 'a', 'Z',
                      'z', 'AA', 'aa', 'aA', 'Aa', 'IOSQXZ', 'iosqxz', ' ', '\0',
@@ -41,14 +45,16 @@ def cases():
             common(f'axis-name-{kind}-{len(out[COMMON])}', {'op':'axis','steps':[
                 {'do':'type','value':kind}, {'do':'alphabet'}, {'do':'name','value':wide(name)},
                 {'do':'offset'}, {'do':'name','value':[]}, {'do':'set_offset','value':-7},
-                {'do':'type','value':(kind+1)%4}, {'do':'alphabet'}]})
+                {'do':'type','value':(kind+1)%4}, {'do':'alphabet'}]},
+                'undefined axis arithmetic' if name in ({0:{'2147483648','999999999999x'},1:{'2147483647','2147483648','999999999999x','A'*24},2:{'A'*24},3:{'A'*24}}[kind]) else None)
         for offset, step, n in itertools.product([-(2**31), -1, 0, 1, 2**31-1],[-2,0,1,2],[-2,0,1,2]):
             common(f'axis-item-{kind}-{offset}-{step}-{n}', {'op':'axis','steps':[
                 {'do':'type','value':kind},{'do':'set_offset','value':offset},
-                {'do':'step','value':step},{'do':'item','value':n}]})
+                {'do':'step','value':step},{'do':'item','value':n}]},
+                'undefined axis arithmetic' if not (-2**31 <= step*n <= 2**31-1 and -2**31 <= offset+step*n <= 2**31-1) else None)
     for kind in [-2**31,-1,4,2**31-1]:
-        common(f'axis-enum-{kind}',{'op':'axis','steps':[{'do':'type','value':kind}]})
-    for kind in range(-2,16): common(f'pin-{kind}',{'op':'pin','type':kind})
+        common(f'axis-enum-{kind}',{'op':'axis','steps':[{'do':'type','value':kind}]},'undefined axis enum')
+    for kind in range(-2,16): common(f'pin-{kind}',{'op':'pin','type':kind},'undefined pin name index' if kind<0 or kind>=12 else None)
     rng=random.Random(0xc1012026)
     pool=[[],[0],[65],[97],[32],[-1],[0x7fffffff],[0xd800],[65,0,66],wide('\u00e9'),wide('GND')]
     for i in range(180):
@@ -82,7 +88,7 @@ def cases():
         add(HEADER,f'values-{doc}-{power}',{'doc_type':doc,'power_flag':power})
     values=[None,False,True,0,-1,14,2**31,-2**31-1,1.5,-0.0,[],{},'','12junk','  -42x','9999999999999999999','\u00e9']
     numeric_strings=['0','-0','+1',' 12x','1e2','1e+','1.25garbage','0x1p2','inf','-nan','nan(7)','1e-310','1e-500','1e500','1,2','\0','12\0junk','1\u00e92']
-    numeric_strings += ['-1e-500','-0e-500','-0.000e500','0.000e-500','-1e-500junk',
+    underflow_strings = ['-1e-500','-0e-500','-0.000e500','0.000e-500','-1e-500junk',
         '2.2250738585072012e-308','-2.2250738585072012e-308',
         '2.2250738585072014e-308','-2.2250738585072014e-308',
         '2.2250738585072013e-308','-2.2250738585072013e-308',
@@ -113,7 +119,7 @@ def cases():
         add(EASY,f'inner-json-{len(out[EASY])}',{'target':'document','values':[wire({'dataStr':raw}),wire({})]})
     for depth in (0,1,30,31,32,33,127,128,129,256,480):
         raw='{"v":'+'['*depth+'0'+']'*depth+'}'
-        add(EASY,f'inner-depth-{depth}',{'target':'document','values':[wire({'dataStr':raw})]})
+        add(EASY,f'inner-depth-{depth}',{'target':'document','values':[wire({'dataStr':raw})]},'inner JSON nesting exceeds adapter limit' if depth>=32 else None)
     for data in [None,[],{}, {'head':{}},{'head':None},{'dataStr':{'head':{},'title':'x'}},{'head':None,'dataStr':{'head':1}}, {'dataStr':{'dataStr':{'head':{}}}}, {'dataStr':{'head':False}}]:
         add(EASY,f'unwrap-{len(out[EASY])}',{'target':'unwrap','values':[wire(data)]})
     for raw in [[],[0],[65,0,66],[0xff],[0xc3,0xa9],[0xed,0xa0,0x80],[0xe0,0x80,0x80],[0xf4,0xbf,0xbf,0xbf]]:
@@ -129,7 +135,12 @@ def cases():
     for number in [float('nan'),float('inf'),float('-inf'),2147483648.0,-2147483649.0,-2147483648.5,2147483647.5]:
         for target in ['doc_type','head','document']:
             value=number if target=='doc_type' else {'docType':number}
-            add(EASY,f'enum-float-{target}-{len(out[EASY])}',{'target':target,'values':[wire(value)]})
+            add(EASY,f'enum-float-{target}-{len(out[EASY])}',{'target':target,'values':[wire(value)]},
+                'undefined document type conversion' if not (-2147483649.0 < number < 2147483648.0) else None)
+    # Append corrections after the original corpus, preserving every legacy ID.
+    for i,value in enumerate(underflow_strings):
+        add(EASY,f'underflow-doc-{i}',{'target':'doc_type','values':[wire(value)]})
+        add(EASY,f'underflow-head-{i}',{'target':'head','values':[wire({'x':value,'y':value})]})
     # Retain the original canonical writer programs verbatim under the header ID.
     source=ROOT/'port/cases/common.io.application.ui.p001.jsonl'
     for line in source.read_text().splitlines():
@@ -137,15 +148,22 @@ def cases():
         if case['input'].get('op')=='write':
             add(CSV,'header-'+case['case'],case['input'])
     assert out[CSV], 'Canonical writer corpus is required'
-    return out
+    return (out,refusals) if with_refusals else out
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--check',action='store_true');args=ap.parse_args()
-    for unit,requests in cases().items():
-        path=ROOT/'port/cases'/f'{unit}.jsonl'
-        data=''.join(json.dumps(r,ensure_ascii=True,separators=(',',':'))+'\n' for r in requests).encode()
+    all_cases,refusals=cases(with_refusals=True)
+    def write(path,data):
         if args.check:
-            if not path.exists() or path.read_bytes()!=data: raise SystemExit(f'Case drift: {path}')
-        else: path.write_bytes(data)
-        print(unit,len(requests))
+            if not path.exists() or path.read_bytes()!=data: raise SystemExit(f'Case/control drift: {path}')
+        else:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(data)
+    for unit,requests in all_cases.items():
+        public=[r for r in requests if (unit,r['case']) not in refusals]
+        controls=[{'request':r,'expected':refusals[(unit,r['case'])]} for r in requests if (unit,r['case']) in refusals]
+        encode=lambda rows: ''.join(json.dumps(r,ensure_ascii=True,separators=(',',':'))+'\n' for r in rows).encode()
+        write(ROOT/'port/cases'/f'{unit}.jsonl',encode(public))
+        if controls: write(ROOT/'port/controls'/f'{unit}.jsonl',encode(controls))
+        print(unit,len(public),'public',len(controls),'refusal controls')
 if __name__=='__main__': main()

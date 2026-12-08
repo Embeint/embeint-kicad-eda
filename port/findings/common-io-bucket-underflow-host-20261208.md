@@ -41,3 +41,18 @@ Original review and 5,026 independent probes:
 `D:/agent-port-scratch/pr193-review-3482c113/review.md`. Corrected evidence:
 `D:/agent-port-scratch/common-io-20261208`. Fresh independent correction review
 and exact-head hosted target qualification remain required.
+
+Correction review also caught suffix-based identity renaming when the 26 new
+numeric rows were inserted before older rows. They are now appended with stable
+underflow-specific IDs. All 11,613 original identities remain an ordered prefix,
+verified by per-unit prefix hashes and a regression suite. No original request is
+dropped; the separately documented Unicode value correction remains explicit.
+
+The global policy gate also exposed an integration error in the initial draft:
+undefined-domain and harness-refusal cases were mixed into the public parity
+corpora, where any native top-level failure must fail the gate. All 76 requests
+are retained as generated per-unit `port/controls/` fixtures, with their exact
+native refusal expectations. The full replay and wasm stream execute them along
+with every valid public request and successful followup. This changes no comparison
+policy and never turns an error into a success. The complete generated per-unit
+streams retain all original IDs in order before their public/control partition.
