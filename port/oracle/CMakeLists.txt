@@ -450,6 +450,14 @@ list( REMOVE_ITEM ORACLE_SHIMS "${VERTEX_SET_SHIM}" )
 add_library( vertex-set-source-adapter STATIC "${VERTEX_SET_SHIM}" )
 target_include_directories( vertex-set-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( vertex-set-source-adapter PUBLIC kimath nlohmann_json )
+# Genuine evaluator source includes the exact mapped Lemon bytes, unchanged.
+add_library( numeric-evaluator-reference STATIC "${ORACLE_OVERLAY}/shims/numeric_evaluator.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/libeval/numeric_evaluator.cpp" )
+target_include_directories( numeric-evaluator-reference PUBLIC "${ORACLE_OVERLAY}"
+    "${ORACLE_OVERLAY}/reference" "${CMAKE_BINARY_DIR}" )
+target_compile_options( numeric-evaluator-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( numeric-evaluator-reference PUBLIC font-reference kimath nlohmann_json fmt::fmt )
+
 # Complete unchanged owned material and palette sources; real headers supply row initialization.
 add_library( materials-palettes-reference STATIC "${ORACLE_OVERLAY}/shims/materials_palettes.cpp"
     "${KICAD_REFERENCE_SOURCE}/pcb_calculator/common_data.cpp"
@@ -1371,7 +1379,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
-                       board-edges-reference common-io-bucket-adapter font-dividers-reference easyedapro-reference u3d-reference router-primitives-reference materials-palettes-reference )
+                       board-edges-reference common-io-bucket-adapter font-dividers-reference easyedapro-reference u3d-reference router-primitives-reference materials-palettes-reference numeric-evaluator-reference )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1549,7 +1557,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
-                       board-edges-reference common-io-bucket-adapter font-dividers-reference easyedapro-reference u3d-reference router-primitives-reference materials-palettes-reference )
+                       board-edges-reference common-io-bucket-adapter font-dividers-reference easyedapro-reference u3d-reference router-primitives-reference materials-palettes-reference numeric-evaluator-reference )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1924,4 +1932,10 @@ add_test( NAME oracle-materials-palettes-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_materials_palettes_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
 add_test( NAME oracle-materials-palettes-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_materials_palettes_closure.py"
+    --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+
+add_test( NAME oracle-numeric-evaluator-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_numeric_evaluator_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+add_test( NAME oracle-numeric-evaluator-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_numeric_evaluator_closure.py"
     --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )

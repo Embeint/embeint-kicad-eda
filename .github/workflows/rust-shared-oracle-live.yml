@@ -58,6 +58,8 @@ on:
       - rust/kicad-materials-palettes-shim/**
       - rust/kicad-math/**
       - rust/kicad-md5/**
+      - rust/kicad-numeric-evaluator-shim/**
+      - rust/kicad-numeric-evaluator/**
       - rust/kicad-oval-shim/**
       - rust/kicad-pads-shim/**
       - rust/kicad-pcb/**
@@ -117,13 +119,17 @@ on:
       - port/controls/font-dividers.jsonl
       - port/controls/materials-palettes-constructors.jsonl
       - port/controls/materials-palettes.jsonl
+      - port/controls/numeric-evaluator.jsonl
       - port/controls/router-primitives.jsonl
       - port/controls/u3d.jsonl
+      - port/extractor/generated/generated-sources.json
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
       - port/tools/generate_materials_palettes_cases.py
+      - port/tools/generate_numeric_evaluator_cases.py
+      - port/tools/generate_numeric_evaluator_sources.py
       - port/tools/generate_router_primitives_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
@@ -134,6 +140,8 @@ on:
       - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
       - port/tools/test_generate_materials_palettes_cases.py
+      - port/tools/test_generate_numeric_evaluator_cases.py
+      - port/tools/test_generate_numeric_evaluator_sources.py
       - port/tools/test_generate_router_primitives_cases.py
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
@@ -142,6 +150,7 @@ on:
       - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
       - port/tools/validate_materials_palettes.py
+      - port/tools/validate_numeric_evaluator.py
       - port/tools/validate_router_primitives.py
       - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
@@ -261,6 +270,8 @@ on:
       - port/oracle/reference/kiplatform_policy_header_probe.h
       - port/oracle/reference/kiplatform_printing_probe.cpp
       - port/oracle/reference/kiplatform_printing_probe.h
+      - port/oracle/reference/libeval/checked_grammar.c
+      - port/oracle/reference/libeval/grammar.c
       - port/oracle/reference/library_manager_unreachable.cpp
       - port/oracle/reference/printout_unreachable.cpp
       - port/oracle/reference/resistors_access.cpp
@@ -354,6 +365,7 @@ on:
       - port/oracle/shims/materials_palettes.cpp
       - port/oracle/shims/math_util.cpp
       - port/oracle/shims/md5.cpp
+      - port/oracle/shims/numeric_evaluator.cpp
       - port/oracle/shims/oval_source.cpp
       - port/oracle/shims/pads.cpp
       - port/oracle/shims/pdf_unicode.cpp
@@ -418,6 +430,8 @@ on:
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
       - port/oracle/test_materials_palettes_closure.py
       - port/oracle/test_materials_palettes_inputs.py
+      - port/oracle/test_numeric_evaluator_closure.py
+      - port/oracle/test_numeric_evaluator_inputs.py
       - port/oracle/test_oval_closure.py
       - port/oracle/test_oval_inputs.py
       - port/oracle/test_pads_closure.py
@@ -455,6 +469,14 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/build.common.libeval.generated.pure.p001.jsonl
+      - port/goldens/build.common.libeval.generated.pure.p001.jsonl
+      - port/goldens/evidence/build.common.libeval.generated.pure.p001*
+      - port/units/build.common.libeval.generated.pure.p001.toml
+      - port/cases/build.common.libeval.generated.thin.replacement.p001.jsonl
+      - port/goldens/build.common.libeval.generated.thin.replacement.p001.jsonl
+      - port/goldens/evidence/build.common.libeval.generated.thin.replacement.p001*
+      - port/units/build.common.libeval.generated.thin.replacement.p001.toml
       - port/cases/common.application.pure.p002.jsonl
       - port/goldens/common.application.pure.p002.jsonl
       - port/goldens/evidence/common.application.pure.p002*
@@ -631,6 +653,10 @@ on:
       - port/goldens/common.io.pads.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/common.io.pads.application.thin.replacement.p001*
       - port/units/common.io.pads.application.thin.replacement.p001.toml
+      - port/cases/common.libeval.application.ui.p001.jsonl
+      - port/goldens/common.libeval.application.ui.p001.jsonl
+      - port/goldens/evidence/common.libeval.application.ui.p001*
+      - port/units/common.libeval.application.ui.p001.toml
       - port/cases/common.plotters.application.pure.p001.jsonl
       - port/goldens/common.plotters.application.pure.p001.jsonl
       - port/goldens/evidence/common.plotters.application.pure.p001*
@@ -675,6 +701,10 @@ on:
       - port/goldens/include.io.generated.ui.p001.jsonl
       - port/goldens/evidence/include.io.generated.ui.p001*
       - port/units/include.io.generated.ui.p001.toml
+      - port/cases/include.libeval.application.thin.replacement.p001.jsonl
+      - port/goldens/include.libeval.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/include.libeval.application.thin.replacement.p001*
+      - port/units/include.libeval.application.thin.replacement.p001.toml
       - port/cases/include.preview_items.application.pure.p001.jsonl
       - port/goldens/include.preview_items.application.pure.p001.jsonl
       - port/goldens/evidence/include.preview_items.application.pure.p001*
@@ -900,6 +930,7 @@ on:
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
       - .github/workflows/rust-materials-palettes-check.yml
+      - .github/workflows/rust-numeric-evaluator-check.yml
       - .github/workflows/rust-oval-check.yml
       - .github/workflows/rust-pads-check.yml
       - .github/workflows/rust-pdf-unicode-check.yml
@@ -1463,6 +1494,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['materials-palettes']
     uses: ./.github/workflows/rust-materials-palettes-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  numeric-evaluator:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['numeric-evaluator']
+    uses: ./.github/workflows/rust-numeric-evaluator-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
