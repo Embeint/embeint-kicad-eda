@@ -6,14 +6,18 @@ depends_on = []
 soft_depends_on = []
 est_lines = 74
 layer = 0
-tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases. Minimum co-port only for common.io.application.ui.p001: CSV_WRITER::SetDelimiter(const wxString&) and CSV_WRITER::SetEscape(const wxString&) are CsvWriter::set_delimiter/set_escape in rust/kicad-io/src/common_io.rs, preserving copied member values and writer stream lifetime. Exercised by owned writer corpus with delimiter/escape mutation, embedded NUL/quotes, short writes and subsequent calls; genuine C++ stream bytes/state/event order and import-free wasm agree. This record stays todo and makes no independent claim or qualification; see rust/kicad-common-io-shim/AUDIT.md."
+tests = ["cargo test -p kicad-common-utilities-shim", "port/cases/common.io.application.thin.replacement.p001.jsonl", "port/oracle/test_common_io_bucket_inputs.py", "port/oracle/test_common_io_bucket_closure.py", "rust/kicad-common-utilities-shim/AUDIT.md"]
+status = "partial"
+claimed_by = "Codex"
+claimed_at = "2026-12-08T04:14:35.833871+00:00"
+notes = "Formally adopts the existing canonical CsvWriter::set_delimiter/set_escape minimum co-port in rust/kicad-io/src/common_io.rs. This standalone header adapter reuses the genuine native source adapter and Rust writer with 339 original writer requests under this unit identity; no implementation or input program is duplicated or changed. Setter effects, copied input values, successive writes and stream observations remain visible. Diagnostic replay only; target-runtime qualification and independent review pending. No golden; see rust/kicad-common-utilities-shim/AUDIT.md."
 coverage_gaps = []
 functions = ["c:@S@CSV_WRITER@F@SetDelimiter#&1$@S@wxString#", "c:@S@CSV_WRITER@F@SetEscape#&1$@S@wxString#"]
 schema_version = 1
 source_category = "application"
 source_ranges = ["common/io/csv.h:1:74"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_package = "kicad-common-utilities-shim"
+rust_binary = "kicad-common-utilities-shim"

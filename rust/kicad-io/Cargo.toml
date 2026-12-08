@@ -16,3 +16,5 @@ kicad-map-helpers = { path = "../kicad-map-helpers" }
 kicad-hash = { path = "../kicad-hash" }
 # MIT-licensed, already vendored; std::round's halfway-away-from-zero operation.
 libm = "=0.2.16"
+
+kicad-core-json = { path = "../kicad-core-json" }

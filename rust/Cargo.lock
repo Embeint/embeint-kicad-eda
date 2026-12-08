@@ -841,6 +841,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-common-utilities-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-bom-settings",
+ "kicad-common",
+ "kicad-common-io-shim",
+ "kicad-core-json",
+ "kicad-difftest",
+ "kicad-include-base",
+ "kicad-include-pure",
+ "kicad-io",
+ "kicad-map-helpers",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-convex-hull-shim"
 version = "0.1.0"
 dependencies = [
@@ -1179,6 +1195,7 @@ name = "kicad-include-base"
 version = "0.1.0"
 dependencies = [
  "kicad-core",
+ "kicad-include-pure",
  "kicad-map-helpers",
  "kicad-math",
 ]
@@ -1303,6 +1320,7 @@ name = "kicad-io"
 version = "0.1.0"
 dependencies = [
  "kicad-core",
+ "kicad-core-json",
  "kicad-hash",
  "kicad-map-helpers",
  "libm",

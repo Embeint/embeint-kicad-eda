@@ -17,6 +17,7 @@ void RegisterTrackWidth( REGISTRY& aRegistry );
 void RegisterToolbarRegistry( REGISTRY& aRegistry );
 void RegisterBomSettings( REGISTRY& aRegistry );
 void RegisterBoardEdges( REGISTRY& aRegistry );
+void RegisterCommonIoBucket( REGISTRY& aRegistry );
 void RegisterPdfUnicode( REGISTRY& aRegistry );
 void RegisterPads( REGISTRY& aRegistry );
 void RegisterFabModel( REGISTRY& aRegistry );
@@ -255,6 +256,7 @@ REGISTRY MakeRegistry()
     RegisterToolbarRegistry( registry );
     RegisterBomSettings( registry );
     RegisterBoardEdges( registry );
+    RegisterCommonIoBucket( registry );
     RegisterPreviewItemsPureP001( registry );
     RegisterVertexSetSource( registry );
     RegisterConvexHullSource( registry );

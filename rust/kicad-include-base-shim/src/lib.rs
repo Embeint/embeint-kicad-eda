@@ -12,7 +12,7 @@
 //! - `iu_scale`: one `EDA_IU_SCALE` conversion on a named or constructed scale;
 //! - `config_map`: `GetConfigForVal`/`GetValFromConfig` lookups on one map;
 //! - `array_options`: `ARRAY_OPTIONS`'s constructor and inline members;
-//! - `array_grid` / `array_circular`: the constructors (production: deferred `ARRAY_AXIS()`;
+//! - `array_grid` / `array_circular`: the constructors (production: canonical `ARRAY_AXIS()`;
 //!   fixture: the axes supplied, axis state not compared) and the deferred overrides (the
 //!   grid's `GetTransform` on its default axis size 0 refused);
 //! - `base_set`: a program over `BASE_SET` slots ([`base_set`]);
@@ -453,7 +453,7 @@ fn axis_out(a: &ArrayAxis) -> Value {
     json!([t.value(), offset, step, lower])
 }
 
-/// The fixture standing in for the deferred `ARRAY_AXIS()`: the state `common/array_axis.cpp`
+/// The independently supplied fixture for `ARRAY_AXIS()`: the state `common/array_axis.cpp`
 /// gives (`NUMBERING_NUMERIC`, 0, 1, false). Fixture results never include axis state.
 fn fixture_axis() -> kicad_include_base::Result<ArrayAxis> {
     Ok(ArrayAxis::from_state((

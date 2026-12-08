@@ -115,3 +115,11 @@ port/cases/common.tool.ui.application.pure.p001.jsonl text eol=lf
 port/cases/common.settings.application.thin.replacement.p001.jsonl text eol=lf
 # Board-edge corpus generator compares exact bytes on all hosts.
 port/cases/pcbnew.zone_manager.application.thin.replacement.p001.jsonl text eol=lf
+
+# Canonical common utilities and JSON I/O bucket generator bytes.
+port/cases/common.application.thin.replacement.p001.jsonl text eol=lf
+port/cases/common.io.easyeda.application.thin.replacement.p001.jsonl text eol=lf
+port/cases/common.io.easyeda.application.pure.p001.jsonl text eol=lf
+port/cases/common.io.pads.application.thin.replacement.p001.jsonl text eol=lf
+port/cases/common.io.application.thin.replacement.p001.jsonl text eol=lf
+port/cases/include.git.application.pure.p001.jsonl text eol=lf

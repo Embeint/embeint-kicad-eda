@@ -28,6 +28,8 @@
 
 extern crate alloc;
 
+pub mod application_utilities;
+
 pub mod dpi_scaling;
 pub mod executable_names;
 pub mod layer_ids;

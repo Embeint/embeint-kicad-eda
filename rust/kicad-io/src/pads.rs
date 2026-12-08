@@ -313,3 +313,21 @@ mod tests {
         Ok(())
     }
 }
+
+/// The three inline `pads_common.h` RELATED_FILES predicates, on canonical strings.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RelatedFiles {
+    pub pcb_file: kicad_map_helpers::wx_string::WxString,
+    pub schematic_file: kicad_map_helpers::wx_string::WxString,
+}
+impl RelatedFiles {
+    pub fn has_pcb(&self) -> bool {
+        !self.pcb_file.is_empty()
+    }
+    pub fn has_schematic(&self) -> bool {
+        !self.schematic_file.is_empty()
+    }
+    pub fn has_both(&self) -> bool {
+        self.has_pcb() && self.has_schematic()
+    }
+}

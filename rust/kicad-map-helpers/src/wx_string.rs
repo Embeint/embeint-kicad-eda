@@ -14,8 +14,8 @@
 //!   `wxMBConvStrictUTF8::ToWChar` (`src/common/strconv.cpp`);
 //! - the `std::less<wxString>` order: `operator<` is `Cmp() < 0`, `wxString::compare`
 //!   is `wxDoCmp` over `wxTmemcmp`, an element-wise signed `wchar_t` comparison with
-//!   the shorter string first on a common prefix. The derived `Ord` of the unit
-//!   vector is exactly that order.
+//!   the shorter string first on a common prefix. `Ord` compares the unit slices
+//!   independently of owned or immutable static backing storage.
 //!
 //! The Windows build (`WC_UTF16`, 16-bit `wchar_t` with surrogate-pair encoding) is not
 //! modelled: its units, and which UTF-8 inputs it rejects, differ.
@@ -41,10 +41,43 @@ pub enum WxError {
     Alloc { requested: usize },
 }
 
-/// A `wxString` of the pinned wchar_t build: an owned sequence of `wchar_t` units.
-#[derive(Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// A `wxString` of the pinned wchar_t build, with owned or immutable static units.
+#[derive(Debug)]
 pub struct WxString {
-    units: Vec<WChar>,
+    units: Storage,
+}
+
+#[derive(Debug)]
+enum Storage {
+    Owned(Vec<WChar>),
+    Static(&'static [WChar]),
+}
+
+impl Default for WxString {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl PartialEq for WxString {
+    fn eq(&self, other: &Self) -> bool {
+        self.units() == other.units()
+    }
+}
+impl Eq for WxString {}
+impl PartialOrd for WxString {
+    fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for WxString {
+    fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+        self.units().cmp(other.units())
+    }
+}
+impl core::hash::Hash for WxString {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.units().hash(state);
+    }
 }
 
 /// Reserve exactly `count` units, refusing past [`MAX_UNITS`] or on allocator failure.
@@ -129,16 +162,53 @@ fn strict_utf8_to_wchar(src: &[u8], mut sink: impl FnMut(WChar)) -> Option<usize
 }
 
 impl WxString {
+    /// `wxString::Lower()` under the reference process's initial C locale.
+    /// This deliberately does not apply Rust's Unicode lowercase expansion.
+    pub fn lower_c_locale(&self) -> Result<Self, WxError> {
+        let mut units = reserve(self.len())?;
+        units.extend(
+            self.units()
+                .iter()
+                .map(|&c| if (65..=90).contains(&c) { c + 32 } else { c }),
+        );
+        Ok(Self {
+            units: Storage::Owned(units),
+        })
+    }
+
+    /// `Trim(true).Trim(false).MakeLower()` in the reference's initial C locale.
+    pub fn trim_lower_c_locale(&self) -> Result<Self, WxError> {
+        let units = self.units();
+        let space = |c: &i32| *c == 32 || (9..=13).contains(c);
+        let start = units.iter().position(|c| !space(c)).unwrap_or(units.len());
+        let end = units
+            .iter()
+            .rposition(|c| !space(c))
+            .map_or(start, |i| i + 1);
+        Self::from_units(units.get(start..end).unwrap_or_default())?.lower_c_locale()
+    }
     /// `wxString()`: the empty string.
     pub const fn new() -> Self {
-        Self { units: Vec::new() }
+        Self {
+            units: Storage::Owned(Vec::new()),
+        }
+    }
+
+    /// Immutable program-lifetime storage for source-owned constant strings.
+    /// Value equality, ordering and hashing are independent of backing storage.
+    pub const fn from_static_units(units: &'static [WChar]) -> Self {
+        Self {
+            units: Storage::Static(units),
+        }
     }
 
     /// `wxString( const wchar_t* aUnits, size_t aCount )`: a copy of every unit.
     pub fn from_units(units: &[WChar]) -> Result<Self, WxError> {
         let mut copy = reserve(units.len())?;
         copy.extend_from_slice(units);
-        Ok(Self { units: copy })
+        Ok(Self {
+            units: Storage::Owned(copy),
+        })
     }
 
     /// `wxString::FromUTF8( const char* aUtf8 )` of the pinned wchar_t build.
@@ -184,12 +254,17 @@ impl WxString {
         }
         // The last unit is the converted terminator; the string excludes it.
         units.truncate(length);
-        Ok(Self { units })
+        Ok(Self {
+            units: Storage::Owned(units),
+        })
     }
 
     /// The `wchar_t` units, without a terminator.
     pub fn units(&self) -> &[WChar] {
-        &self.units
+        match &self.units {
+            Storage::Owned(units) => units,
+            Storage::Static(units) => units,
+        }
     }
 
     /// `wxString::FromUTF8(const std::string&)`: the explicit-length overload,
@@ -203,28 +278,62 @@ impl WxString {
         if strict_utf8_to_wchar(bytes, |unit| units.push(unit)) != Some(length) {
             return Ok(Self::new());
         }
-        Ok(Self { units })
+        Ok(Self {
+            units: Storage::Owned(units),
+        })
     }
 
     /// `wxString::length()`.
     pub fn len(&self) -> usize {
-        self.units.len()
+        self.units().len()
     }
 
     /// `wxString::empty()`.
     pub fn is_empty(&self) -> bool {
-        self.units.is_empty()
+        self.units().is_empty()
     }
 
     /// The copy constructor, with a refused allocation reported.
     pub fn try_clone(&self) -> Result<Self, WxError> {
-        Self::from_units(&self.units)
+        Self::from_units(self.units())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn static_and_owned_storage_have_identical_value_semantics() -> Result<(), WxError> {
+        use core::hash::{Hash, Hasher};
+        #[derive(Default)]
+        struct RecordingHasher(alloc::vec::Vec<u8>);
+        impl Hasher for RecordingHasher {
+            fn finish(&self) -> u64 {
+                0
+            }
+            fn write(&mut self, bytes: &[u8]) {
+                self.0.extend_from_slice(bytes);
+            }
+        }
+        let constant = WxString::from_static_units(&[-1, 0, 65, 0xd800]);
+        let owned = WxString::from_units(constant.units())?;
+        assert_eq!(constant, owned);
+        assert_eq!(constant.cmp(&owned), core::cmp::Ordering::Equal);
+        let mut a = RecordingHasher::default();
+        let mut b = RecordingHasher::default();
+        constant.hash(&mut a);
+        owned.hash(&mut b);
+        assert_eq!(a.0, b.0);
+        assert_eq!(constant.try_clone()?, owned);
+        assert_eq!(
+            WxString::from_units(&[32, 65, 0, 90, 9])?
+                .trim_lower_c_locale()?
+                .units(),
+            &[97, 0, 122]
+        );
+        Ok(())
+    }
 
     #[test]
     fn explicit_utf8_range_keeps_nuls_and_fails_atomically() -> Result<(), WxError> {

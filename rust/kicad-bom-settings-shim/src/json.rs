@@ -5,7 +5,7 @@ use kicad_bom_settings::BomJson;
 use kicad_core_json::NlohmannJson;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub enum Json {
     #[default]
     Null,
@@ -23,7 +23,7 @@ pub struct JsonError {
     pub message: String,
 }
 impl Json {
-    fn type_name(&self) -> &'static str {
+    pub(crate) fn type_name(&self) -> &'static str {
         match self {
             Self::Null => "null",
             Self::Bool(_) => "boolean",
@@ -33,7 +33,7 @@ impl Json {
             Self::Object(_) => "object",
         }
     }
-    fn error(&self, id: u32, detail: String) -> JsonError {
+    pub(crate) fn error(&self, id: u32, detail: String) -> JsonError {
         JsonError {
             id,
             message: format!(
@@ -46,7 +46,7 @@ impl Json {
             ),
         }
     }
-    fn type_error(&self, expected: &str) -> JsonError {
+    pub(crate) fn type_error(&self, expected: &str) -> JsonError {
         self.error(
             302,
             format!("type must be {expected}, but is {}", self.type_name()),

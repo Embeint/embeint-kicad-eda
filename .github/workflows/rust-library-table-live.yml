@@ -7,8 +7,10 @@ on:
       # triggers"): the unit's Rust closure and source includes, the scripts the
       # job runs and what they read, the oracle harness and adapter, and records.
       - rust/kicad-boost-random/**
+      - rust/kicad-core-json/**
       - rust/kicad-core/**
       - rust/kicad-difftest/**
+      - rust/kicad-font/**
       - rust/kicad-hash/**
       - rust/kicad-io/**
       - rust/kicad-libraries-shim/**
@@ -19,6 +21,7 @@ on:
       - rust/kicad-rtree-cow-packed/**
       - rust/kicad-rtree-node/**
       - rust/kicad-rtree/**
+      - rust/kicad-wx-stl-compat/**
       - rust/Cargo.toml
       - rust/Cargo.lock
       - rust/vendor/**

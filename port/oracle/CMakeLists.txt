@@ -399,6 +399,16 @@ target_include_directories( array-options-reference PUBLIC "${CMAKE_BINARY_DIR}"
 target_compile_options( array-options-reference PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( array-options-reference PUBLIC kimath nlohmann_json )
 
+# Source-owned common utilities and EasyEDA conversion; append one adapter archive
+# to preserve all accepted direct-object and weak-template link ordering.
+add_library( common-io-bucket-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/common/jumper_group.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/model_preview_manager.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/model_preview_manager_windows_classifier.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/io/easyeda/easyeda_parser_structs.cpp" )
+target_include_directories( common-io-bucket-reference PUBLIC "${KICAD_REFERENCE_SOURCE}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( common-io-bucket-reference PUBLIC array-options-reference kimath nlohmann_json )
+
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 # Preserve accepted direct-object and weak-template selection order.
 set( TRACK_WIDTH_SHIM "${ORACLE_OVERLAY}/shims/track_width.cpp" )
@@ -480,6 +490,12 @@ list( REMOVE_ITEM ORACLE_SHIMS "${DIRECTION45_SOURCE_SHIM}" )
 # matrix adapter's selection when the later hash adapter is present: alphabetical
 # glob order would otherwise put kimath_header_hash before kimath_math and select
 # differently compiled JSON/string helpers. Both executables use the same order.
+set( COMMON_IO_BUCKET_SHIM "${ORACLE_OVERLAY}/shims/common_io_bucket.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${COMMON_IO_BUCKET_SHIM}" )
+add_library( common-io-bucket-adapter STATIC "${COMMON_IO_BUCKET_SHIM}" )
+target_include_directories( common-io-bucket-adapter PRIVATE "${ORACLE_OVERLAY}" "${KICAD_REFERENCE_SOURCE}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( common-io-bucket-adapter PUBLIC common-io-bucket-reference kimath nlohmann_json )
+
 set( MATRIX_SHIM "${ORACLE_OVERLAY}/shims/kimath_math.cpp" )
 set( HASH_SHIM "${ORACLE_OVERLAY}/shims/kimath_header_hash.cpp" )
 if( MATRIX_SHIM IN_LIST ORACLE_SHIMS AND HASH_SHIM IN_LIST ORACLE_SHIMS )
@@ -1301,7 +1317,7 @@ target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-refere
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
-                       board-edges-reference )
+                       board-edges-reference common-io-bucket-adapter )
 add_dependencies( kicad-oracle include-pure-p003-any-module-reference )
 target_link_options( kicad-oracle PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1375,7 +1391,7 @@ foreach( target core clipper2 kimath fmt iec60664-reference resistor-reference
          common-gal-reference serializable-reference json-schema-validator-reference
          include-pure-p003-any-module include-pure-p003-any-module-reference
          library-manager-reference array-options-reference
-                       eda-item-reference io-idf-reference common-io-reference pads-reference pdf-unicode-reference kicad-oracle fab-model-reference identity-reference track-width-reference toolbar-registry-reference bom-settings-reference board-edges-reference
+                       eda-item-reference io-idf-reference common-io-reference pads-reference pdf-unicode-reference kicad-oracle fab-model-reference identity-reference track-width-reference toolbar-registry-reference bom-settings-reference board-edges-reference common-io-bucket-reference
          oracle-properties-bootstrap oracle-properties-probe )
     add_dependencies( ${target} oracle-audit )
 endforeach()
@@ -1479,7 +1495,7 @@ target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec6066
                        # Linked whole, after every other archive.
                        "${EDA_ITEM_REFERENCE_WHOLE}"
                        preview-items-pure-reference convex-hull-adapter geometry-pure-p002-adapter direction45-source-adapter geometry-utils-source-adapter vector-utils-adapter bezier-manager-adapter vertex-set-source-adapter report-severity-reference oval-source-adapter teardrop-parameters-reference router-sizes-reference track-width-adapter toolbar-registry-adapter bom-settings-adapter
-                       board-edges-reference )
+                       board-edges-reference common-io-bucket-adapter )
 add_dependencies( oracle-dispatch-test include-pure-p003-any-module-reference )
 target_link_options( oracle-dispatch-test PRIVATE ${COMMON_IO_WRAPS} )
 if( ORACLE_WAYLAND_CLIENT_FOUND )
@@ -1799,3 +1815,11 @@ add_test( NAME oracle-board-edges-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_board_edges_closure.py"
         --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-board-edges-closure PROPERTIES TIMEOUT 60 )
+
+add_test( NAME oracle-common-io-bucket-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_common_io_bucket_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-common-io-bucket-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-common-io-bucket-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_common_io_bucket_closure.py"
+        --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-common-io-bucket-closure PROPERTIES TIMEOUT 60 )

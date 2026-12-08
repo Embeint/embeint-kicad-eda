@@ -17,3 +17,6 @@ kicad-core = { path = "../kicad-core" }
 kicad-map-helpers = { path = "../kicad-map-helpers" }
 # EDA_ANGLE and VECTOR2I (array_options.h), and the base_units.h port (kicad_math::base_units).
 kicad-math = { path = "../kicad-math" }
+
+# Canonical AlphabeticFromIndex declaration and actual-owner deferral.
+kicad-include-pure = { path = "../kicad-include-pure" }

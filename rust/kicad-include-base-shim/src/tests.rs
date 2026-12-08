@@ -88,12 +88,12 @@ fn get_transform_refuses_only_the_grid() {
 }
 
 #[test]
-fn production_constructors_are_deferred_to_their_owners() {
+fn production_constructors_use_real_axes_and_source_overrides_still_defer() {
     let r = reply(json!({"op": "array_grid", "mode": "production", "steps": [], "call": null}));
+    assert!(r.get("error").is_none());
     assert_eq!(
-        r["error"],
-        json!({"kind": "unported", "unit": "common.application.thin.replacement.p001",
-               "upstream": "ARRAY_AXIS::ARRAY_AXIS"})
+        r["result"]["state"]["axes"],
+        json!([[0, 0, 1, false], [0, 0, 1, false]])
     );
     let r = reply(
         json!({"op": "array_circular", "mode": "fixture", "steps": [],

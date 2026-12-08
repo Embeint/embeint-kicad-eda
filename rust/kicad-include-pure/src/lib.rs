@@ -43,6 +43,8 @@
 
 extern crate alloc;
 
+pub mod git_editor_snapshot;
+
 pub mod frame_type;
 pub mod gal_display_options_common;
 pub mod gr_basic;
