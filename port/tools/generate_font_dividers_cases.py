@@ -76,11 +76,15 @@ def outputs():
         mode=(i//4)%2
         z=top*bottom/(top+bottom) if mode else top+bottom
         add(UNIT,f"pair-search-{i}",solve(top/bottom,z,mode,(i//8)%2,values))
+    for name,values in [('singleton-nan',[math.nan]),('nan-prefix',[math.nan,1000.]),
+                        ('partitioned-unsorted',[1000.,999.,2000.]),
+                        ('partitioned-unsorted-duplicates',[1000.,100.,1000.])]:
+        add(UNIT,name,solve(resistors=values))
     controls = []
     def control(name, value):
         controls.append(dict(unit=UNIT,case=name,input=value))
     control("unsorted",solve(resistors=[1.,1000.,100.,10000.]))
-    control("nan-reached",solve(resistors=[math.nan,1000.,10000.]))
+    control("nan-reached",solve(resistors=[math.nan,1.,10000.]))
     control("unsorted-unreached",solve(ratio=0.,resistors=[10.,1.]))
     control("nan-unreached",solve(ratio=0.,resistors=[math.nan]))
     control("too-many",solve(resistors=[1000.]*129))

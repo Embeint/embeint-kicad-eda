@@ -61,17 +61,20 @@ static JSON RunFontDividers( const JSON& input )
     if( !values.is_array() || values.size() > 128 ) throw std::invalid_argument( "expected at most 128 resistors" );
     std::vector<double> resistors;
     for( const auto& v : values ) resistors.push_back( Double( v ) );
-    // Preserve all native early returns before enforcing the header's ascending
-    // input contract at the first lower_bound. No replacement calculation.
+    // Preserve all native early returns before checking the actual lower_bound
+    // partitions. NaNs and nonascending ranges can have defined results too.
     if( ratio >= 1.0 / 1e6 && ratio <= 1e6 && impedance > 0 && std::isfinite( impedance ) && !resistors.empty() )
     {
         const double bottom = mode == 1 ? impedance * ( 1 + ratio ) / ratio : impedance / ( 1 + ratio );
         const double top = bottom * ratio;
         if( !( top < resistors.front() || top > resistors.back() || bottom < resistors.front() || bottom > resistors.back() ) )
         {
-            if( std::any_of( resistors.begin(), resistors.end(), []( double v ) { return std::isnan( v ); } )
-                || !std::is_sorted( resistors.begin(), resistors.end() ) )
-                throw std::invalid_argument( "resistors must be ascending without NaN" );
+            for( auto a = resistors.begin(); a != resistors.end(); ++a )
+            {
+                const double key = *a / 19.0;
+                if( !std::is_partitioned( resistors.begin(), a, [key]( double b ) { return b < key; } ) )
+                    throw std::invalid_argument( "resistor lower_bound range is not partitioned" );
+            }
         }
     }
     const auto results = FindResistorDividers( ratio, impedance, static_cast<R_DIVIDER_IMPEDANCE>( mode ), resistors,
