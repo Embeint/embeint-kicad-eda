@@ -72,12 +72,18 @@ def outputs():
         steps += [dict(op='coords',count=0),dict(op='coords',count=2),dict(op='indices',count=0)]
         add(f'mesh-{index:04}','mesh',steps)
     add('hash-nan-payloads','mesh',[dict(op='hash',color=[n,n,n,n]) for n in [0x7fc00001,0x7fffffff,0xffc00000,0x7f800001]])
+    # Append successful non-growing symbol values near the aggregate histogram cap.
+    for value in [65502,65503,65517,65518,65532,65533]:
+        add(f'histogram-cap-no-resize-{value}','writer',
+            [dict(op='compressed_u32',context=i,value=65502) for i in range(1,17)]
+            +[dict(op='compressed_u32',context=i,value=value) for i in [1,2]]+[dict(op='count')])
     for case,kind,steps in [
         ('zero-static','writer',[dict(op='compressed_u32',context=1024,value=0)]),
         ('short-block','writer',[op('data_block',[op('data_size',9),op('data',[])])]),
         ('nan-key','mesh',[dict(op='diffuse',color=[0x7fc00001,0,0,0])]),
         ('oversize-block','block',[op('data_size',0xffffffff)]),
         ('histogram-budget','context',[dict(op='add',context=i,symbol=65534) for i in range(1,18)]),
+        ('mesh-output-budget','mesh',[dict(op='diffuse',color=[i,0,0,0]) for i in range(2048)]),
     ]:controls.append(request(case,kind,steps))
     return {ROOT/f'port/cases/{UNIT}.jsonl':rows,ROOT/'port/controls/u3d.jsonl':controls}
 

@@ -59,3 +59,12 @@ rescale program. All 80 native CTests pass, including 20 source/link mutations.
 Exact MSRV 1.85, formatting, Clippy and generated-byte checks pass. Final replay
 and independent review are recorded against the frozen published head in the PR. Local GCC15.2/glibc2.43/wx3.2.9 execution is diagnostic;
 exact GCC13.3/glibc2.39/wx3.2.4 target qualification remains the hosted merge gate.
+
+Independent review correction: mesh trace snapshots now count all four components
+of every retained diffuse/specular color against the same cumulative output-word
+limit used by block snapshots, with a 2048-color refusal control. The native
+compressed histogram budget follows the actual `length <= symbol` resize test,
+including the first escape-zero allocation, rather than pessimistically charging
+`symbol + 32` for an already-stored symbol. Six successful near-cap streams retain
+the defined native results; the Rust implementation was not broadened to refuse
+them. All earlier public identities and programs remain unchanged and in order.

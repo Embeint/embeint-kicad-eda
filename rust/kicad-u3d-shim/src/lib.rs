@@ -260,6 +260,10 @@ fn run(input: &Value) -> Result<Value> {
                     }
                     _ => return invalid("unknown mesh operation"),
                 };
+                output_words += (mesh.diffuse_colors.len() + mesh.specular_colors.len()) * 4;
+                if output_words > 8_388_608 {
+                    return invalid("output word limit exceeded");
+                }
                 let bits =
                     |v: &[Color]| v.iter().map(|c| c.0.map(f32::to_bits)).collect::<Vec<_>>();
                 trace.push(json!({"value":result,"empty":mesh.is_empty(),"diffuse":bits(&mesh.diffuse_colors),"specular":bits(&mesh.specular_colors)}));
