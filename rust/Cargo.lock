@@ -747,6 +747,13 @@ name = "kicad-boost-random"
 version = "0.1.0"
 
 [[package]]
+name = "kicad-calculator"
+version = "0.1.0"
+dependencies = [
+ "kicad-map-helpers",
+]
+
+[[package]]
 name = "kicad-circle-shim"
 version = "0.1.0"
 dependencies = [
@@ -1561,6 +1568,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-materials-palettes-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-calculator",
+ "kicad-difftest",
+ "kicad-gal",
+ "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
+ "kicad-pcb",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-math"
 version = "0.1.0"
 dependencies = [
@@ -1626,6 +1646,9 @@ dependencies = [
 name = "kicad-pcb"
 version = "0.1.0"
 dependencies = [
+ "kicad-gal",
+ "kicad-kiplatform-wxgtk",
+ "kicad-map-helpers",
  "kicad-math",
 ]
 

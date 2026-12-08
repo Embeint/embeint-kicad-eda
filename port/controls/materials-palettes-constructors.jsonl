@@ -1,0 +1,6 @@
+{"unit":"pcb_calculator.application.thin.replacement.p001","case":"transline-constructor-0","input":{"kind":"transline","type":0}}
+{"unit":"pcb_calculator.application.thin.replacement.p001","case":"transline-constructor-1","input":{"kind":"transline","type":1}}
+{"unit":"pcb_calculator.application.thin.replacement.p001","case":"transline-constructor-8","input":{"kind":"transline","type":8}}
+{"unit":"pcb_calculator.application.thin.replacement.p001","case":"transline-constructor-9","input":{"kind":"transline","type":9}}
+{"unit":"pcb_calculator.application.thin.replacement.p001","case":"transline-constructor-15","input":{"kind":"transline","type":15}}
+{"unit":"pcbnew.board_stackup_manager.application.ui.p003","case":"panel-constructor","input":{"kind":"panel"}}

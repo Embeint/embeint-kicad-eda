@@ -7,4 +7,5 @@
     clippy::unreachable
 )]
 //! Portable PCB model types. Hosts, rendering and GUI state live outside this crate.
+pub mod stackup;
 pub mod teardrop;

@@ -447,5 +447,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "materials-palettes": {
+    "workflow": ".github/workflows/rust-materials-palettes-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
