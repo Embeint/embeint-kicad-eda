@@ -12,6 +12,7 @@ void RegisterConvexHullSource( REGISTRY& aRegistry );
 void RegisterDirection45Source( REGISTRY& aRegistry );
 void RegisterVectorUtilsSource( REGISTRY& aRegistry );
 void RegisterBezierGeomManagerSource( REGISTRY& aRegistry );
+void RegisterEasyedaPro( REGISTRY& aRegistry );
 void RegisterFontDividers( REGISTRY& aRegistry );
 void RegisterReportSeverity( REGISTRY& aRegistry );
 void RegisterTrackWidth( REGISTRY& aRegistry );
@@ -250,6 +251,7 @@ REGISTRY MakeRegistry()
     RegisterShapeBasicHeaders( registry );
     RegisterReportSeverity( registry );
     RegisterFontDividers( registry );
+    RegisterEasyedaPro( registry );
     RegisterPdfUnicode( registry );
     RegisterPads( registry );
     RegisterFabModel( registry );

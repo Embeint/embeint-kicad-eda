@@ -7,8 +7,9 @@
     clippy::unreachable
 )]
 mod easyeda;
+mod easyedapro_host;
 #[path = "../../kicad-bom-settings-shim/src/json.rs"]
-mod host_json;
+pub mod host_json;
 use kicad_common::application_utilities::*;
 use kicad_include_base::array_axis::{ArrayAxis, NumberingType};
 use kicad_include_base::Error as AxisError;

@@ -14,7 +14,7 @@ fn alloc() -> SerializerError<JsonError> {
         upstream: "std::map",
     }
 }
-fn bytes_text(bytes: &[u8]) -> HostResult<WxString> {
+pub(crate) fn bytes_text(bytes: &[u8]) -> HostResult<WxString> {
     // std::map<wxString,...> constructs its key through wxString(std::string),
     // using the process's initial C locale and explicit length (retaining NULs),
     // rather than the JSON value serializer.

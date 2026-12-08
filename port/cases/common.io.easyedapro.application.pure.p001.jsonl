@@ -1,0 +1,15 @@
+{"unit":"common.io.easyedapro.application.pure.p001","case":"enums","input":{"kind":"enums","program":[]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"sch_attr-defaults","input":{"kind":"sch_attr","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"pcb_attr-defaults","input":{"kind":"pcb_attr","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"sch_component-defaults","input":{"kind":"sch_component","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"sch_wire-defaults","input":{"kind":"sch_wire","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"sym_pin-defaults","input":{"kind":"sym_pin","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"sym_head-defaults","input":{"kind":"sym_head","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"prj_sheet-defaults","input":{"kind":"prj_sheet","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"prj_schematic-defaults","input":{"kind":"prj_schematic","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"prj_board-defaults","input":{"kind":"prj_board","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"prj_symbol-defaults","input":{"kind":"prj_symbol","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"prj_footprint-defaults","input":{"kind":"prj_footprint","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"prj_device-defaults","input":{"kind":"prj_device","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"blob-defaults","input":{"kind":"blob","program":[["null"]]}}
+{"unit":"common.io.easyedapro.application.pure.p001","case":"poured-defaults","input":{"kind":"poured","program":[["null"]]}}

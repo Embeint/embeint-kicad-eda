@@ -18,3 +18,4 @@ kicad-hash = { path = "../kicad-hash" }
 libm = "=0.2.16"
 
 kicad-core-json = { path = "../kicad-core-json" }
+kicad-math = { path = "../kicad-math" }
