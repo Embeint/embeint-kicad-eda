@@ -13,6 +13,9 @@ def requests():
     test('fields',{},'unexpected fields')
     test('array',dict(kind='writer',steps=False),'expected bounded array')
     test('kind',dict(kind='unknown',steps=[]),'unknown program kind')
+    for value in [None,False,12]:
+        test('nonstring-block-'+str(value),dict(kind='block',steps=[dict(op=value,value=0)]),'missing operation')
+        test('nonstring-context-'+str(value),dict(kind='context',steps=[dict(op=value,context=0,symbol=0)]),'missing operation')
     for name,width in [('u8',8),('u16',16),('u32',32),('u64',64)]:
         for v in [-1,True,0.0,'0']:
             test(f'type-{name}-{str(v)}',dict(kind='writer',steps=[dict(op=name,value=v)]),'expected unsigned integer')
