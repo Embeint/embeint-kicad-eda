@@ -460,6 +460,7 @@ on:
       - port/oracle/test_router_sizes_closure.py
       - port/oracle/test_router_sizes_inputs.py
       - port/oracle/test_shape_basic_inputs.py
+      - port/oracle/test_string_utilities_closure.py
       - port/oracle/test_string_utilities_inputs.py
       - port/oracle/test_teardrop_closure.py
       - port/oracle/test_teardrop_inputs.py

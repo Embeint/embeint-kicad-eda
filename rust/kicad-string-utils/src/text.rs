@@ -474,7 +474,9 @@ fn get_line_core<'a>(
     if size == 1 {
         return Err(Error::Limit("non-advancing fgets size"));
     }
-    for _ in 0..65536 {
+    // At most 65536 input bytes can be skipped; one final fgets must still
+    // observe EOF without consuming a byte or incrementing the counter.
+    for _ in 0..=65536 {
         if !reader.fgets(size)? {
             return Ok(None);
         }

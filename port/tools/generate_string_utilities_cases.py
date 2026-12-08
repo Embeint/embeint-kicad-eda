@@ -94,6 +94,7 @@ def outputs():
     for i,b in enumerate([b'',b'#comment\n\nhello\r\nworld\n',b'abc\0garbage\n#x\r\ny',b'\0\nhi\n',b'abcdefghi']):
         for word in [0,1,3,15]:
             for size in [2,4,8,64]:add(f'lines-alias-{i}-{word}-{size}',[op('lines_alias',bytes=list(b),size=size,word=word,number=7,count=6)])
+    for byte in [0,10,13,35]:add(f'lines-full-capacity-{byte}',[op('lines',bytes=[byte]*65536,size=2,number=None,count=1)])
     # Retain every ID and complete program. Four rows reach signed int overflow;
     # two supply an out-of-bounds/before-allocation C-string pointer. These stay
     # separate from public successful reference comparisons.

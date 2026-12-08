@@ -226,6 +226,7 @@ fn windows_project_and_clock_body_continue_after_real_host_boundaries() -> Resul
             "resolve",
             "absolute",
             "project_path",
+            "project_path",
             "make_project",
             "absolute",
             "file_exists"

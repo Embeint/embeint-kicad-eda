@@ -86,9 +86,9 @@ input limits, not silently accepted reference outputs.
 
 ## Local evidence and hosted gate
 
-Pre-review diagnostic replay covers 8,487 public programs, six retained refusal
-fixtures, two blocked probes and 102 raw controls/recoveries: 8,597 requests,
-8,527 exact results, 56 exact refusals, 12 declared host deferrals, two blocked,
+Pre-review diagnostic replay covers 8,491 public programs, six retained refusal
+fixtures, two blocked probes and 102 raw controls/recoveries: 8,601 requests,
+8,531 exact results, 56 exact refusals, 12 declared host deferrals, two blocked,
 zero failures. Native C++, Windows/Linux Rust and import-free wasm are checked
 against the same complete request stream. Native source closure checks include
 16 mutation controls, raw source/header SHA256s, library ordering and both
@@ -100,3 +100,29 @@ External diagnostic artifacts are under
 claim GCC13.3/glibc2.39/wx3.2.4 target qualification. The final reviewed commit's
 combined hosted run, complete CTests, artifact provenance and current-target
 merge-tree equality remain the merge gate. No golden is created.
+
+## Independent review corrections
+
+The frozen pre-correction review reproduced a full-capacity line-reader mismatch:
+65,536 skipped one-byte reads require one more fgets to observe EOF. The bounded
+loop now permits that final read, and four retained max-capacity byte programs
+cover newline, CR, comment and NUL input. A 65,535-byte adjacent control also
+passes. The PROJECT path continuation now performs the second source getter call
+after the first result's emptiness check; recording-host assertions verify order.
+No source-owned native code or older case identity changes in these corrections.
+
+Independent review of frozen `b4d22f10d4d3654b5201afd26d9d77e35279d5f8`
+covered every owned definition and the native/host/workflow integration.
+The algorithm reviewer added 5,333 requests (5,324 exact results, eight exact
+refusals, one declared Unicode-host deferral); the host reviewer added 506 exact
+programs and the reduced EOF-boundary reproduction. Reports are external under
+`D:/agent-port-scratch/string-utilities-review-algorithms-20261209/` and
+`D:/agent-port-scratch/string-utilities-review-hosts-20261209/`. The small
+corrections were tested by the coordinator; those reports retain their frozen
+head binding and do not claim independent execution of the correction tree.
+
+All 89 diagnostic native CTests pass. The accepted evaluator caller retains all
+5,465 requests with 5,406 exact results and 59 exact refusals. The new closure
+script explicitly identifies p035 so its workflow owns the script before the
+shared cross-unit trigger glob is applied. Trigger/harness policy, batch source
+step conservation, shared-oracle transport/planner checks and actionlint pass.

@@ -66,6 +66,8 @@ pub fn path_to_file_uri(
         if let Some(project) = project {
             let base = host.project_path(project)?;
             if !base.is_empty() {
+                // The source calls GetProjectPath again after its emptiness test.
+                let base = host.project_path(project)?;
                 fname = host.make_absolute(&fname, Some(&base))?;
                 resolved = fname.try_clone()?;
             }

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
+UNIT='common.application.ui.p035'
 SOURCE_HASH='d0fb84d326f855e769a5ed83b464cd58630f05808ae2c253b9ad74dfe12eae44'
 HEADER_HASH='0e6cf7fc0ac17dc6db3c91d9742125b5147ae9c818af77989d561da795fe6043'
 WRAP='-Wl,--wrap=_Z19ResolveUriByEnvVarsRK8wxStringPK7PROJECT'
@@ -30,6 +31,7 @@ def check(db,links,source,overlay,deps,payload):
         assert any(s.endswith('libfont-reference.a') for s in row)
         assert any(s.endswith('libnumeric-evaluator-reference.a') for s in row)
     text=(overlay/'shims/string_utils.cpp').read_text(encoding='utf-8')
+    assert UNIT in text,'registered source owner'
     for call in ['ConvertToNewOverbarNotation(s)','SplitGraphemeClusters(text(', 'ReadDelimitedText(', 'SplitString(slots[positions[0]]','ExpandStackedPinNotation(', 'ConvertPathToFileUri(s,nullptr)','ResolveUriByEnvVars', 'throw oracle::UNPORTED', 'URI_FIXTURE fixture','GetISO8601CurrentDateTime()','STRING_CLOCK_SCOPE scope(script)']:
         assert ''.join(call.split()) in ''.join(text.split()),call
     assert 'return wxString();' not in text,'no fabricated project resolver result'
