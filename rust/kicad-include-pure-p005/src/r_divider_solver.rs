@@ -10,7 +10,7 @@
 //! - `FindResistorDividers` is defined in `common/r_divider_solver.cpp`, owned by
 //!   [`COMMON_PURE_P034`].
 
-use crate::{scoped_enum, unported, Result, COMMON_PURE_P034};
+use crate::{scoped_enum, Error, Result};
 use alloc::vec::Vec;
 
 scoped_enum! {
@@ -101,15 +101,228 @@ impl PartialEq for RDivider {
 /// R_DIVIDER_IMPEDANCE aImpedanceType, const std::vector<double>& aResistors,
 /// R_DIVIDER_TARGET aTarget )`.
 pub fn find_resistor_dividers(
-    _ratio: f64,
-    _impedance: f64,
-    _impedance_type: RDividerImpedance,
-    _resistors: &[f64],
-    _target: RDividerTarget,
+    ratio: f64,
+    impedance: f64,
+    impedance_type: RDividerImpedance,
+    resistors: &[f64],
+    target: RDividerTarget,
 ) -> Result<Vec<RDivider>> {
-    // UNPORTED(common.application.pure.p034): FindResistorDividers(double, double, R_DIVIDER_IMPEDANCE, const std::vector<double>&, R_DIVIDER_TARGET)
-    unported(
-        "FindResistorDividers(double, double, R_DIVIDER_IMPEDANCE, const std::vector<double>&, R_DIVIDER_TARGET)",
-        COMMON_PURE_P034,
-    )
+    let mut results = Vec::new();
+    if !(1.0 / 1e6..=1e6).contains(&ratio)
+        || !(impedance > 0.0 && impedance.is_finite())
+        || resistors.is_empty()
+    {
+        return Ok(results);
+    }
+    let parallel = impedance_type == RDividerImpedance::PARALLEL;
+    let ideal_bottom = if parallel {
+        impedance * (1.0 + ratio) / ratio
+    } else {
+        impedance / (1.0 + ratio)
+    };
+    let ideal_top = ideal_bottom * ratio;
+    let first = *resistors.first().ok_or(Error::Invariant)?;
+    let last = *resistors.last().ok_or(Error::Invariant)?;
+    for ideal in [ideal_top, ideal_bottom] {
+        if ideal < first || ideal > last {
+            return Ok(results);
+        }
+    }
+    // The header requires ascending input. Check only after the source's early
+    // returns, before lower_bound first depends on that contract.
+    if resistors.iter().any(|v| v.is_nan())
+        || resistors.windows(2).any(|w| matches!(w, [a, b] if a > b))
+    {
+        return Err(Error::Undefined {
+            operation: "resistors must be ascending without NaN",
+        });
+    }
+    let top_singles = legs_near(resistors, ideal_top, false)?;
+    let top_pairs = legs_near(resistors, ideal_top, true)?;
+    let bottom_singles = legs_near(resistors, ideal_bottom, false)?;
+    let bottom_pairs = legs_near(resistors, ideal_bottom, true)?;
+    let mut step = 1.0;
+    for pair in resistors.windows(2) {
+        if let [a, b] = pair {
+            step = cpp_max(step, b / a);
+        }
+    }
+    for (tolerance, steps) in [(f64::INFINITY, 0), (0.3, 3), (0.1, 2), (0.01, 0)] {
+        let reach = cpp_max(
+            tolerance,
+            kicad_math::reference_libm::pow(step, steps as f64) - 1.0,
+        ) + 1e-12;
+        let mut candidates = Vec::new();
+        let mut add_nearest =
+            |single: &RDividerLeg, legs: &[RDividerLeg], on_top: bool| -> Result<()> {
+                let ideal = if on_top {
+                    single.value / ratio
+                } else {
+                    single.value * ratio
+                };
+                let lowest = partner_for(single.value, impedance * (1.0 - reach), parallel);
+                let highest = partner_for(single.value, impedance * (1.0 + reach), parallel);
+                let clamped = cpp_min(cpp_max(ideal, lowest), highest);
+                for leg in nearest(legs, clamped)? {
+                    let (top, bottom) = if on_top {
+                        (*single, *leg)
+                    } else {
+                        (*leg, *single)
+                    };
+                    let z = if parallel {
+                        top.value * bottom.value / (top.value + bottom.value)
+                    } else {
+                        top.value + bottom.value
+                    };
+                    let error = if target == RDividerTarget::RESISTOR_RATIO {
+                        top.value / bottom.value / ratio - 1.0
+                    } else {
+                        bottom.value * (1.0 + ratio) / (top.value + bottom.value) - 1.0
+                    };
+                    push(
+                        &mut candidates,
+                        RDivider {
+                            top,
+                            bottom,
+                            impedance: z,
+                            target_error: error,
+                            impedance_error: z / impedance - 1.0,
+                        },
+                    )?;
+                }
+                Ok(())
+            };
+        for top in &top_singles {
+            add_nearest(top, &bottom_singles, true)?;
+            add_nearest(top, &bottom_pairs, true)?;
+        }
+        for bottom in &bottom_singles {
+            add_nearest(bottom, &top_pairs, false)?;
+        }
+        for only_two in [true, false] {
+            let mut best: Option<RDivider> = None;
+            for &divider in candidates
+                .iter()
+                .filter(|d| d.impedance_error.abs() <= reach && (!only_two || two_resistors(d)))
+            {
+                if best.as_ref().is_none_or(|old| better(&divider, old)) {
+                    best = Some(divider);
+                }
+            }
+            if let Some(best) = best {
+                if !results.contains(&best) {
+                    push(&mut results, best)?;
+                }
+            }
+        }
+    }
+    // stable_partition: preserve each group's native encounter order.
+    let mut partitioned = Vec::new();
+    partitioned
+        .try_reserve(results.len())
+        .map_err(|_| Error::BadAlloc)?;
+    partitioned.extend(results.iter().filter(|d| two_resistors(d)).copied());
+    partitioned.extend(results.iter().filter(|d| !two_resistors(d)).copied());
+    Ok(partitioned)
+}
+
+fn push<T>(values: &mut Vec<T>, value: T) -> Result<()> {
+    values.try_reserve(1).map_err(|_| Error::BadAlloc)?;
+    values.push(value);
+    Ok(())
+}
+
+// std::min/max retain their first argument on equality or unordered comparisons.
+fn cpp_max(a: f64, b: f64) -> f64 {
+    if a < b {
+        b
+    } else {
+        a
+    }
+}
+fn cpp_min(a: f64, b: f64) -> f64 {
+    if b < a {
+        b
+    } else {
+        a
+    }
+}
+
+fn legs_near(resistors: &[f64], ideal: f64, pairs: bool) -> Result<Vec<RDividerLeg>> {
+    let mut legs = Vec::new();
+    let mut add = |leg: RDividerLeg| -> Result<()> {
+        if leg.value >= ideal / 10.0 && leg.value <= ideal * 10.0 {
+            push(&mut legs, leg)?;
+        }
+        Ok(())
+    };
+    for (i, &a) in resistors.iter().enumerate() {
+        if !pairs {
+            add(RDividerLeg {
+                value: a,
+                a,
+                ..RDividerLeg::default()
+            })?;
+            continue;
+        }
+        let before = resistors.get(..i).ok_or(Error::Invariant)?;
+        let start = before.partition_point(|b| *b < a / 19.0);
+        for &b in resistors.get(start..=i).ok_or(Error::Invariant)? {
+            add(RDividerLeg {
+                value: a + b,
+                a,
+                b,
+                parallel: false,
+            })?;
+            add(RDividerLeg {
+                value: a * b / (a + b),
+                a,
+                b,
+                parallel: true,
+            })?;
+        }
+    }
+    // The source filter excludes NaNs; the ordinary < comparator is therefore
+    // a strict weak order. Equal legs must follow GCC13's introsort, not Rust's.
+    kicad_math::shape_line_chain_source::stl_sort(&mut legs, |a, b| a.value < b.value);
+    Ok(legs)
+}
+
+fn nearest(legs: &[RDividerLeg], value: f64) -> Result<&[RDividerLeg]> {
+    let above = legs.partition_point(|leg| leg.value < value);
+    let below = above.saturating_sub(1);
+    let end = if above == legs.len() {
+        above
+    } else {
+        above + 1
+    };
+    legs.get(below..end).ok_or(Error::Invariant)
+}
+
+fn partner_for(fixed: f64, z: f64, parallel: bool) -> f64 {
+    if z <= 0.0 {
+        return 0.0;
+    }
+    if !parallel {
+        return cpp_max(z - fixed, 0.0);
+    }
+    if z < fixed {
+        fixed * z / (fixed - z)
+    } else {
+        f64::INFINITY
+    }
+}
+
+fn better(first: &RDivider, second: &RDivider) -> bool {
+    let a = first.target_error.abs();
+    let b = second.target_error.abs();
+    if (a - b).abs() > 1e-12 {
+        a < b
+    } else {
+        first.impedance_error.abs() < second.impedance_error.abs() - 1e-12
+    }
+}
+
+fn two_resistors(divider: &RDivider) -> bool {
+    divider.top.b == 0.0 && divider.bottom.b == 0.0
 }

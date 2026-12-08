@@ -127,3 +127,12 @@ port/cases/include.git.application.pure.p001.jsonl text eol=lf
 # Generated refusal controls retain the complete bucket request identities.
 port/controls/common.application.thin.replacement.p001.jsonl text eol=lf
 port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl text eol=lf
+
+# Font assets and generated bucket fixtures retain canonical bytes.
+rust/kicad-include-pure-p005/src/newstroke_data.rs text eol=lf
+rust/kicad-include-pure-p005/NEWSTROKE-NOTICES.txt text eol=lf
+rust/kicad-include-pure-p005/newstroke-manifest.json text eol=lf
+port/cases/common.application.pure.p00[2-9].jsonl text eol=lf
+port/cases/common.application.pure.p0[12][0-9].jsonl text eol=lf
+port/cases/common.application.pure.p03[0-4].jsonl text eol=lf
+port/controls/font-dividers.jsonl text eol=lf

@@ -1,0 +1,5 @@
+{"unit":"common.application.pure.p002","case":"glyphs-0","input":{"op":"font","start":0,"count":512}}
+{"unit":"common.application.pure.p002","case":"glyphs-512","input":{"op":"font","start":512,"count":512}}
+{"unit":"common.application.pure.p002","case":"glyphs-1024","input":{"op":"font","start":1024,"count":512}}
+{"unit":"common.application.pure.p002","case":"glyphs-1536","input":{"op":"font","start":1536,"count":299}}
+{"unit":"common.application.pure.p002","case":"empty-at-end","input":{"op":"font","start":65487,"count":0}}

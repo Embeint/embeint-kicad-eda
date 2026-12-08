@@ -1,0 +1,174 @@
+{
+  "pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "source_sha256": "68b3c587f516bab095feadf264a6cb4fe0206f2bc6ea0a64a37f3179e51b551a",
+  "glyphs": 65487,
+  "payload_bytes": 2304914,
+  "payload_sha256": "b89d8fa1cd8eb2788f6bec1769863e6e265a185feced7f51f9f36d1004ac40a2",
+  "ownership": {
+    "common.application.pure.p002": {
+      "first": 0,
+      "last": 1834,
+      "count": 1835
+    },
+    "common.application.pure.p003": {
+      "first": 1835,
+      "last": 3817,
+      "count": 1983
+    },
+    "common.application.pure.p004": {
+      "first": 3818,
+      "last": 5808,
+      "count": 1991
+    },
+    "common.application.pure.p005": {
+      "first": 5809,
+      "last": 7785,
+      "count": 1977
+    },
+    "common.application.pure.p006": {
+      "first": 7786,
+      "last": 9767,
+      "count": 1982
+    },
+    "common.application.pure.p007": {
+      "first": 9768,
+      "last": 11758,
+      "count": 1991
+    },
+    "common.application.pure.p008": {
+      "first": 11759,
+      "last": 13754,
+      "count": 1996
+    },
+    "common.application.pure.p009": {
+      "first": 13755,
+      "last": 15754,
+      "count": 2000
+    },
+    "common.application.pure.p010": {
+      "first": 15755,
+      "last": 17754,
+      "count": 2000
+    },
+    "common.application.pure.p011": {
+      "first": 17755,
+      "last": 19754,
+      "count": 2000
+    },
+    "common.application.pure.p012": {
+      "first": 19755,
+      "last": 21754,
+      "count": 2000
+    },
+    "common.application.pure.p013": {
+      "first": 21755,
+      "last": 23754,
+      "count": 2000
+    },
+    "common.application.pure.p014": {
+      "first": 23755,
+      "last": 25754,
+      "count": 2000
+    },
+    "common.application.pure.p015": {
+      "first": 25755,
+      "last": 27754,
+      "count": 2000
+    },
+    "common.application.pure.p016": {
+      "first": 27755,
+      "last": 29754,
+      "count": 2000
+    },
+    "common.application.pure.p017": {
+      "first": 29755,
+      "last": 31754,
+      "count": 2000
+    },
+    "common.application.pure.p018": {
+      "first": 31755,
+      "last": 33754,
+      "count": 2000
+    },
+    "common.application.pure.p019": {
+      "first": 33755,
+      "last": 35754,
+      "count": 2000
+    },
+    "common.application.pure.p020": {
+      "first": 35755,
+      "last": 37754,
+      "count": 2000
+    },
+    "common.application.pure.p021": {
+      "first": 37755,
+      "last": 39754,
+      "count": 2000
+    },
+    "common.application.pure.p022": {
+      "first": 39755,
+      "last": 41754,
+      "count": 2000
+    },
+    "common.application.pure.p023": {
+      "first": 41755,
+      "last": 43754,
+      "count": 2000
+    },
+    "common.application.pure.p024": {
+      "first": 43755,
+      "last": 45754,
+      "count": 2000
+    },
+    "common.application.pure.p025": {
+      "first": 45755,
+      "last": 47754,
+      "count": 2000
+    },
+    "common.application.pure.p026": {
+      "first": 47755,
+      "last": 49754,
+      "count": 2000
+    },
+    "common.application.pure.p027": {
+      "first": 49755,
+      "last": 51754,
+      "count": 2000
+    },
+    "common.application.pure.p028": {
+      "first": 51755,
+      "last": 53754,
+      "count": 2000
+    },
+    "common.application.pure.p029": {
+      "first": 53755,
+      "last": 55754,
+      "count": 2000
+    },
+    "common.application.pure.p030": {
+      "first": 55755,
+      "last": 57754,
+      "count": 2000
+    },
+    "common.application.pure.p031": {
+      "first": 57755,
+      "last": 59754,
+      "count": 2000
+    },
+    "common.application.pure.p032": {
+      "first": 59755,
+      "last": 61754,
+      "count": 2000
+    },
+    "common.application.pure.p033": {
+      "first": 61755,
+      "last": 63754,
+      "count": 2000
+    },
+    "common.application.pure.p034": {
+      "first": 63755,
+      "last": 65486,
+      "count": 1732
+    }
+  }
+}

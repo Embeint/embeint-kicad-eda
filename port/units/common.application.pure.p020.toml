@@ -6,14 +6,18 @@ depends_on = []
 soft_depends_on = []
 est_lines = 2000
 layer = 0
-tests = []
-status = "claimed"
+tests = ["port/cases/common.application.pure.p020.jsonl", "port/controls/font-dividers.jsonl", "port/tools/validate_font_dividers.py", "port/oracle/test_font_dividers_inputs.py", "port/oracle/test_font_dividers_closure.py"]
+status = "partial"
 claimed_by = "Karl Von Richter / Codex"
 claimed_at = "2026-12-08T07:17:39.290678+00:00"
-notes = "Claimed in the font-data and resistor-divider bucket. Complete immutable font payload, canonical header APIs and all three solver definitions; exact native/Rust/wasm comparisons pending. Data slices are not function coverage."
+notes = "Complete immutable font payload generated from raw pinned Git; all 65,487 glyphs compared exhaustively across the bucket. Canonical header getters wired; p034 implements all three solver definitions using accepted reference math and libstdc++ ordering. Data slices are not function coverage. Partial pending independent review and target qualification; no golden claimed."
 coverage_gaps = []
 functions = []
 schema_version = 1
 source_category = "application"
 source_ranges = ["common/newstroke_font.cpp:36001:38000"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-font-dividers-shim"
+rust_binary = "kicad-font-dividers-shim"

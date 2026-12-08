@@ -1029,6 +1029,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-font-dividers-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-include-pure-p005",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-font-shim"
 version = "0.1.0"
 dependencies = [

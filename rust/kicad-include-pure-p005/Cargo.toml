@@ -5,7 +5,9 @@ description = "Portable port of KiCad's include/ navlib_safe_init.h, newstroke_f
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# Rust source remains GPL-3.0-or-later; the unchanged bundled stroke data
+# retains the original notices, including its separately licensed CJK payload.
+license = "GPL-3.0-or-later AND OFL-1.1 AND MIT"
 repository.workspace = true
 publish.workspace = true
 

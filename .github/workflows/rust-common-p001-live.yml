@@ -41,6 +41,8 @@ on:
       - port/goldens/evidence/common.application.pure.p001*
       - port/units/common.application.pure.p001.toml
       - .github/workflows/rust-common-p001-live.yml
+      # Further inputs of this job the derivation cannot see.
+      - port/oracle/test_font_dividers_inputs.py
   workflow_dispatch:
 permissions:
   contents: read

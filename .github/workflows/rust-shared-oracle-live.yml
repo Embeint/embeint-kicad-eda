@@ -29,6 +29,7 @@ on:
       - rust/kicad-ellipse-shim/**
       - rust/kicad-export/**
       - rust/kicad-fab-model-shim/**
+      - rust/kicad-font-dividers-shim/**
       - rust/kicad-font-shim/**
       - rust/kicad-font/**
       - rust/kicad-gal-pure-shim/**
@@ -107,16 +108,20 @@ on:
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
       - port/controls/common.application.thin.replacement.p001.jsonl
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
+      - port/controls/font-dividers.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
+      - port/tools/generate_font_dividers_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
       - port/tools/shared_oracle.py
       - port/tools/shared_oracle_jobs.json
       - port/tools/test_generate_common_io_bucket_cases.py
+      - port/tools/test_generate_font_dividers_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
       - port/tools/validate_common_io_bucket.py
+      - port/tools/validate_font_dividers.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
       - rust/kicad-hash-shim/src/operations.rs
@@ -373,6 +378,7 @@ on:
       - port/oracle/test_direction45_inputs.py
       - port/oracle/test_fab_model_closure.py
       - port/oracle/test_fab_model_inputs.py
+      - port/oracle/test_font_dividers_inputs.py
       - port/oracle/test_geometry_pure_p002_closure.py
       - port/oracle/test_geometry_pure_p002_inputs.py
       - port/oracle/test_geometry_utils_source.py
@@ -413,6 +419,138 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/common.application.pure.p002.jsonl
+      - port/goldens/common.application.pure.p002.jsonl
+      - port/goldens/evidence/common.application.pure.p002*
+      - port/units/common.application.pure.p002.toml
+      - port/cases/common.application.pure.p003.jsonl
+      - port/goldens/common.application.pure.p003.jsonl
+      - port/goldens/evidence/common.application.pure.p003*
+      - port/units/common.application.pure.p003.toml
+      - port/cases/common.application.pure.p004.jsonl
+      - port/goldens/common.application.pure.p004.jsonl
+      - port/goldens/evidence/common.application.pure.p004*
+      - port/units/common.application.pure.p004.toml
+      - port/cases/common.application.pure.p005.jsonl
+      - port/goldens/common.application.pure.p005.jsonl
+      - port/goldens/evidence/common.application.pure.p005*
+      - port/units/common.application.pure.p005.toml
+      - port/cases/common.application.pure.p006.jsonl
+      - port/goldens/common.application.pure.p006.jsonl
+      - port/goldens/evidence/common.application.pure.p006*
+      - port/units/common.application.pure.p006.toml
+      - port/cases/common.application.pure.p007.jsonl
+      - port/goldens/common.application.pure.p007.jsonl
+      - port/goldens/evidence/common.application.pure.p007*
+      - port/units/common.application.pure.p007.toml
+      - port/cases/common.application.pure.p008.jsonl
+      - port/goldens/common.application.pure.p008.jsonl
+      - port/goldens/evidence/common.application.pure.p008*
+      - port/units/common.application.pure.p008.toml
+      - port/cases/common.application.pure.p009.jsonl
+      - port/goldens/common.application.pure.p009.jsonl
+      - port/goldens/evidence/common.application.pure.p009*
+      - port/units/common.application.pure.p009.toml
+      - port/cases/common.application.pure.p010.jsonl
+      - port/goldens/common.application.pure.p010.jsonl
+      - port/goldens/evidence/common.application.pure.p010*
+      - port/units/common.application.pure.p010.toml
+      - port/cases/common.application.pure.p011.jsonl
+      - port/goldens/common.application.pure.p011.jsonl
+      - port/goldens/evidence/common.application.pure.p011*
+      - port/units/common.application.pure.p011.toml
+      - port/cases/common.application.pure.p012.jsonl
+      - port/goldens/common.application.pure.p012.jsonl
+      - port/goldens/evidence/common.application.pure.p012*
+      - port/units/common.application.pure.p012.toml
+      - port/cases/common.application.pure.p013.jsonl
+      - port/goldens/common.application.pure.p013.jsonl
+      - port/goldens/evidence/common.application.pure.p013*
+      - port/units/common.application.pure.p013.toml
+      - port/cases/common.application.pure.p014.jsonl
+      - port/goldens/common.application.pure.p014.jsonl
+      - port/goldens/evidence/common.application.pure.p014*
+      - port/units/common.application.pure.p014.toml
+      - port/cases/common.application.pure.p015.jsonl
+      - port/goldens/common.application.pure.p015.jsonl
+      - port/goldens/evidence/common.application.pure.p015*
+      - port/units/common.application.pure.p015.toml
+      - port/cases/common.application.pure.p016.jsonl
+      - port/goldens/common.application.pure.p016.jsonl
+      - port/goldens/evidence/common.application.pure.p016*
+      - port/units/common.application.pure.p016.toml
+      - port/cases/common.application.pure.p017.jsonl
+      - port/goldens/common.application.pure.p017.jsonl
+      - port/goldens/evidence/common.application.pure.p017*
+      - port/units/common.application.pure.p017.toml
+      - port/cases/common.application.pure.p018.jsonl
+      - port/goldens/common.application.pure.p018.jsonl
+      - port/goldens/evidence/common.application.pure.p018*
+      - port/units/common.application.pure.p018.toml
+      - port/cases/common.application.pure.p019.jsonl
+      - port/goldens/common.application.pure.p019.jsonl
+      - port/goldens/evidence/common.application.pure.p019*
+      - port/units/common.application.pure.p019.toml
+      - port/cases/common.application.pure.p020.jsonl
+      - port/goldens/common.application.pure.p020.jsonl
+      - port/goldens/evidence/common.application.pure.p020*
+      - port/units/common.application.pure.p020.toml
+      - port/cases/common.application.pure.p021.jsonl
+      - port/goldens/common.application.pure.p021.jsonl
+      - port/goldens/evidence/common.application.pure.p021*
+      - port/units/common.application.pure.p021.toml
+      - port/cases/common.application.pure.p022.jsonl
+      - port/goldens/common.application.pure.p022.jsonl
+      - port/goldens/evidence/common.application.pure.p022*
+      - port/units/common.application.pure.p022.toml
+      - port/cases/common.application.pure.p023.jsonl
+      - port/goldens/common.application.pure.p023.jsonl
+      - port/goldens/evidence/common.application.pure.p023*
+      - port/units/common.application.pure.p023.toml
+      - port/cases/common.application.pure.p024.jsonl
+      - port/goldens/common.application.pure.p024.jsonl
+      - port/goldens/evidence/common.application.pure.p024*
+      - port/units/common.application.pure.p024.toml
+      - port/cases/common.application.pure.p025.jsonl
+      - port/goldens/common.application.pure.p025.jsonl
+      - port/goldens/evidence/common.application.pure.p025*
+      - port/units/common.application.pure.p025.toml
+      - port/cases/common.application.pure.p026.jsonl
+      - port/goldens/common.application.pure.p026.jsonl
+      - port/goldens/evidence/common.application.pure.p026*
+      - port/units/common.application.pure.p026.toml
+      - port/cases/common.application.pure.p027.jsonl
+      - port/goldens/common.application.pure.p027.jsonl
+      - port/goldens/evidence/common.application.pure.p027*
+      - port/units/common.application.pure.p027.toml
+      - port/cases/common.application.pure.p028.jsonl
+      - port/goldens/common.application.pure.p028.jsonl
+      - port/goldens/evidence/common.application.pure.p028*
+      - port/units/common.application.pure.p028.toml
+      - port/cases/common.application.pure.p029.jsonl
+      - port/goldens/common.application.pure.p029.jsonl
+      - port/goldens/evidence/common.application.pure.p029*
+      - port/units/common.application.pure.p029.toml
+      - port/cases/common.application.pure.p030.jsonl
+      - port/goldens/common.application.pure.p030.jsonl
+      - port/goldens/evidence/common.application.pure.p030*
+      - port/units/common.application.pure.p030.toml
+      - port/cases/common.application.pure.p031.jsonl
+      - port/goldens/common.application.pure.p031.jsonl
+      - port/goldens/evidence/common.application.pure.p031*
+      - port/units/common.application.pure.p031.toml
+      - port/cases/common.application.pure.p032.jsonl
+      - port/goldens/common.application.pure.p032.jsonl
+      - port/goldens/evidence/common.application.pure.p032*
+      - port/units/common.application.pure.p032.toml
+      - port/cases/common.application.pure.p033.jsonl
+      - port/goldens/common.application.pure.p033.jsonl
+      - port/goldens/evidence/common.application.pure.p033*
+      - port/units/common.application.pure.p033.toml
+      - port/cases/common.application.pure.p034.jsonl
+      - port/goldens/common.application.pure.p034.jsonl
+      - port/goldens/evidence/common.application.pure.p034*
+      - port/units/common.application.pure.p034.toml
       - port/cases/common.application.pure.p035.jsonl
       - port/goldens/common.application.pure.p035.jsonl
       - port/goldens/evidence/common.application.pure.p035*
@@ -685,6 +823,7 @@ on:
       - .github/workflows/rust-ellipse-check.yml
       - .github/workflows/rust-fab-model-check.yml
       - .github/workflows/rust-font-check.yml
+      - .github/workflows/rust-font-dividers-check.yml
       - .github/workflows/rust-gal-pure-check.yml
       - .github/workflows/rust-geometry-check.yml
       - .github/workflows/rust-geometry-pure-check.yml
@@ -1216,6 +1355,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['common-io-bucket']
     uses: ./.github/workflows/rust-common-io-bucket-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  font-dividers:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['font-dividers']
+    uses: ./.github/workflows/rust-font-dividers-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

@@ -1692,7 +1692,7 @@ const SORT_THRESHOLD: usize = 16;
 /// median-of-three pivot moved to the front, an unguarded partition, a heap sort below the depth
 /// limit, and a final insertion sort), so elements the comparator finds equivalent end in the
 /// same order. `comp` must be a strict weak ordering, as the C++ requires.
-pub(crate) fn stl_sort<T: Copy, F: FnMut(&T, &T) -> bool>(v: &mut [T], mut comp: F) {
+pub fn stl_sort<T: Copy, F: FnMut(&T, &T) -> bool>(v: &mut [T], mut comp: F) {
     let result = try_stl_sort(v, |a, b| Ok::<_, core::convert::Infallible>(comp(a, b)));
     match result {
         Ok(()) => (),
