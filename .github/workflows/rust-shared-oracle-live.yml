@@ -378,6 +378,7 @@ on:
       - port/oracle/test_direction45_inputs.py
       - port/oracle/test_fab_model_closure.py
       - port/oracle/test_fab_model_inputs.py
+      - port/oracle/test_font_dividers_closure.py
       - port/oracle/test_font_dividers_inputs.py
       - port/oracle/test_geometry_pure_p002_closure.py
       - port/oracle/test_geometry_pure_p002_inputs.py
