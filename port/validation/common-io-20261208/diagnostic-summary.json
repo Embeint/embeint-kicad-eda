@@ -1,0 +1,146 @@
+{
+  "implementation_head": "d265b6c9101a3c9f55b52da11126624e7c0e56f5",
+  "implementation_tree": "c7e924c65dcc5152abff8b2a5182280ea785dfd8",
+  "accepted_base": "2c49b573567a9cc0d3e136e60b162faaec1b5da3",
+  "computed_merge_tree": "c7e924c65dcc5152abff8b2a5182280ea785dfd8",
+  "native": {
+    "ctests_passed": 74,
+    "closure_mutations": 19,
+    "pin_files": 1356,
+    "overlay_files": 368,
+    "compilation_entries": 414,
+    "runtime_library_bindings": 146,
+    "elf_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+    "diagnostic_runtime": {
+      "libc": "glibc 2.43",
+      "wx": "3.2.9",
+      "compilers": {
+        "/usr/bin/g++": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "/usr/bin/gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+      }
+    },
+    "archive_sha256": "d395a4a9b1087355509ab1b0ac6fc4699ea64faaba2d08084dcc0bd5575fe685"
+  },
+  "rust_workspace": {
+    "passed": 1288,
+    "ignored": 6,
+    "failed": 0
+  },
+  "msrv": {
+    "version": "1.85.0",
+    "scoped_prior_tests": 64,
+    "correction_tests": 2,
+    "failed": 0
+  },
+  "bucket": {
+    "public_requests": 11563,
+    "control_requests": 146,
+    "total_requests": 11709,
+    "counts": {
+      "exact_result": 11303,
+      "deferred": 295,
+      "exact_refusal": 111
+    }
+  },
+  "six_public_difftests": {
+    "common.application.thin.replacement.p001": {
+      "unit": "common.application.thin.replacement.p001",
+      "status": "partial",
+      "cases": 9548,
+      "compared": 9264,
+      "deferred": 284,
+      "failures": 0,
+      "unprocessed": 0,
+      "cases_sha256": "09c716044a543077f09b6172a770ec6529f0923fc247cbd313ba4d3d89fdb6f4",
+      "oracle_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+      "rust_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06"
+    },
+    "common.io.application.thin.replacement.p001": {
+      "unit": "common.io.application.thin.replacement.p001",
+      "status": "green",
+      "cases": 339,
+      "compared": 339,
+      "deferred": 0,
+      "failures": 0,
+      "unprocessed": 0,
+      "cases_sha256": "7aa23fc8d95a13d37804a35685f55e114f542ed7b0f0ec85e5b1341114d5bd7d",
+      "oracle_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+      "rust_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06"
+    },
+    "common.io.easyeda.application.pure.p001": {
+      "unit": "common.io.easyeda.application.pure.p001",
+      "status": "green",
+      "cases": 165,
+      "compared": 165,
+      "deferred": 0,
+      "failures": 0,
+      "unprocessed": 0,
+      "cases_sha256": "40acd093f9881c8b42cdcd0514f5d18bc801f4b5a21c80ab1a9edbe82e41e4ad",
+      "oracle_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+      "rust_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06"
+    },
+    "common.io.easyeda.application.thin.replacement.p001": {
+      "unit": "common.io.easyeda.application.thin.replacement.p001",
+      "status": "partial",
+      "cases": 1243,
+      "compared": 1232,
+      "deferred": 11,
+      "failures": 0,
+      "unprocessed": 0,
+      "cases_sha256": "fa0e217f08d716ab5fa52b854b9c8c5bdc7e8aca4519e8989edca523721150f1",
+      "oracle_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+      "rust_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06"
+    },
+    "common.io.pads.application.thin.replacement.p001": {
+      "unit": "common.io.pads.application.thin.replacement.p001",
+      "status": "green",
+      "cases": 121,
+      "compared": 121,
+      "deferred": 0,
+      "failures": 0,
+      "unprocessed": 0,
+      "cases_sha256": "94179e4d9c8305b6b13d841348299306202ad3015da9c75bc0fc27e55f9ac30d",
+      "oracle_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+      "rust_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06"
+    },
+    "include.git.application.pure.p001": {
+      "unit": "include.git.application.pure.p001",
+      "status": "green",
+      "cases": 147,
+      "compared": 147,
+      "deferred": 0,
+      "failures": 0,
+      "unprocessed": 0,
+      "cases_sha256": "1ade12d840744cc0ed5db36079d9294e968a973a30bab40690c8e54952f1d86e",
+      "oracle_sha256": "e0b0d288c4cbc69db26e28abdbcc82162e9571f63afc352ae5576b0f463e4c41",
+      "rust_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06"
+    }
+  },
+  "platform_bindings": {
+    "requests": 11709,
+    "all_windows_linux_rust_replies_match": true,
+    "windows_sha256": "f3d776fdb1f8561342a195baf2dda7d67bcefad13acd52738770600afd3e61ff",
+    "linux_sha256": "4512824793726bacb609b56a0c2859beef301654af8ac5e9d7a754622aee3b06",
+    "wasm_sha256": "6af75b0a02d3ec0015b65cf3f0ec3324dfc8a2c7c60675ebc0b24afd79d6fdfd"
+  },
+  "legacy_gal_preservation": {
+    "accepted-cpp-vs-new-cpp": {
+      "cases": 6602,
+      "differences": []
+    },
+    "accepted-rust-vs-new-rust": {
+      "cases": 6602,
+      "differences": []
+    }
+  },
+  "global_diagnostic_limit": "The local global gate stops at 50 legacy GAL target-vs-host differences. All 6602 accepted/current C++ replies and all 6602 accepted/current Rust replies are independently identical. Target GCC13.3/glibc2.39/wx3.2.4 CI remains mandatory; no tolerance, exclusion or golden change.",
+  "reviews": {
+    "routing": "D:/agent-port-scratch/pr193-routing-review-90928d7745/review.md",
+    "common_source": "D:/agent-port-scratch/pr193-common-review-20261208/report.md",
+    "io_source": "D:/agent-port-scratch/pr193-review-3482c113/review.md",
+    "numeric_correction": "D:/agent-port-scratch/pr193-recheck-1eb99ccd/review.md",
+    "request_conservation": "D:/agent-port-scratch/pr193-partition-d265b6c9/review.md"
+  },
+  "qualification": "diagnostic only; exact-head hosted target qualification pending",
+  "evidence_directory": "D:\\agent-port-scratch\\common-io-20261208"
+}
