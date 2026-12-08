@@ -137,7 +137,7 @@ class BatchTest(unittest.TestCase):
         self.assertTrue(all('native/build.sh' in e['run'] for e in headers))
 
     def test_batch_route_and_legacy_routes_are_mutually_exclusive(self):
-        guard = "github.head_ref != '"+batch.BRANCH+"'"
+        guard = "github.head_ref != '"+batch.BRANCH+"' && !startsWith(github.head_ref, '"+batch.BRANCH_PREFIX+"')"
         for path in (batch.ROOT / '.github/workflows').glob('rust-*-live.yml'):
             jobs = yaml.safe_load(path.read_text())['jobs']
             job = jobs['plan'] if path.name == 'rust-shared-oracle-live.yml' else next(iter(jobs.values()))
@@ -147,7 +147,7 @@ class BatchTest(unittest.TestCase):
         self.assertNotIn(guard, doc['jobs']['msrv']['if'])
         doc = yaml.safe_load((batch.ROOT / '.github/workflows/rust-port-batch.yml').read_text())
         job = doc['jobs']['combined-port']
-        self.assertIn("github.head_ref == '"+batch.BRANCH+"'", job['if'])
+        self.assertEqual("github.head_ref == '"+batch.BRANCH+"' || startsWith(github.head_ref, '"+batch.BRANCH_PREFIX+"') || github.event_name == 'workflow_dispatch'", job['if'])
         commands = '\n'.join(s.get('run', '') for s in job['steps'])
         for requirement in ('cargo fmt --all --check', 'cargo clippy --locked --workspace --all-targets',
                             'cargo test --locked --workspace', 'check_goldens_policy.py --wasm',

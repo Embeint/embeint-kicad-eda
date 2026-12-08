@@ -695,7 +695,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   plan:
-    if: github.head_ref != 'port/combined-port-batch'
+    if: github.head_ref != 'port/combined-port-batch' && !startsWith(github.head_ref, 'port/batch-')
     runs-on: ubuntu-24.04
     outputs:
       selected: ${{ steps.plan.outputs.selected }}
