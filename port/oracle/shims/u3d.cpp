@@ -198,7 +198,9 @@ JSON run( const JSON& input )
                 {
                     // A first encounter writes escape zero, then adds value+1.
                     uint32_t symbol = static_cast<uint32_t>( n ) + 1;
-                    size_t wanted = symbol < 65535 ? symbol + 32 : 32;
+                    size_t wanted = lengths[context];
+                    if( wanted == 0 ) wanted = 32;
+                    if( symbol < 65535 && wanted <= symbol ) wanted = symbol + 32;
                     if( wanted > lengths[context] )
                     {
                         size_t extra = ( wanted - lengths[context] ) * 2;
@@ -251,6 +253,8 @@ JSON run( const JSON& input )
                 value = mesh.IsEmpty();
             }
             else throw std::invalid_argument( "unknown mesh operation" );
+            outputWords += ( mesh.diffuse_colors.size() + mesh.specular_colors.size() ) * 4;
+            if( outputWords > 8388608 ) throw std::invalid_argument( "output word limit exceeded" );
             trace.push_back( JSON{ { "value", value }, { "empty", mesh.IsEmpty() },
                 { "diffuse", colorBits( mesh.diffuse_colors ) }, { "specular", colorBits( mesh.specular_colors ) } } );
         }

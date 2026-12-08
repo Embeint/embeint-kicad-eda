@@ -184,8 +184,10 @@ class SelectionTest(unittest.TestCase):
             # explicit OCCT development prerequisite to the shared native build;
             # require that exact addition without ignoring any other command byte.
             for block in re.findall(r'^        run: \|\n((?:          .*\n|\n)+)', old, re.M):
-                block = block.replace('libwxgtk3.2-dev',
-                                      'libwxgtk3.2-dev libocct-data-exchange-dev')
+                block = ''.join(line.replace('libwxgtk3.2-dev',
+                    'libwxgtk3.2-dev libocct-data-exchange-dev')
+                    if 'apt-get' in line and 'install' in line else line
+                    for line in block.splitlines(keepends=True))
                 with self.subTest(unit=name):
                     self.assertIn(block, new)
 

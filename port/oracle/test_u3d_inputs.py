@@ -20,6 +20,7 @@ def requests():
     for width in [8,16,32]:test('zero-static-'+str(width),dict(kind='writer',steps=[dict(op='compressed_u'+str(width),context=1024,value=0)]),'zero-frequency static context')
     test('short-block',dict(kind='writer',steps=[dict(op='data_block',value=[dict(op='data_size',value=5),dict(op='data',value=[])])]),'block storage shorter than declared size')
     test('nan-key',dict(kind='mesh',steps=[dict(op='diffuse',color=[0x7fc00001,0,0,0])]),'NaN color key')
+    test('mesh-output-budget',dict(kind='mesh',steps=[dict(op='diffuse',color=[i,0,0,0]) for i in range(2048)]),'output word limit exceeded')
     invalid=dict(unit=None,case=None,error=dict(kind='invalid_request',message='invalid JSON or duplicate key'))
     for line in ['', '[', '{"x":1,"x":2}', '{"x":1e1000}', '{"x":'+('9'*400)+'}']:rows.append((line,invalid))
     for token in ['1.0','-0.0','1e0','18446744073709551616','-9223372036854775809']:

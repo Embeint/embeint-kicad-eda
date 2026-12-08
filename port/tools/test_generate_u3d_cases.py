@@ -20,5 +20,5 @@ class Corpus(unittest.TestCase):
         for n in [36828,36832,36836,36840]:self.assertIn('growth-'+str(n),ids)
         self.assertTrue(all('zero-static' not in r['case'] for r in public))
         controls=next(rows for path,rows in generated.items() if '/controls/' in path.as_posix())
-        self.assertEqual({r['case'] for r in controls},{'zero-static','short-block','nan-key','oversize-block','histogram-budget'})
+        self.assertEqual({r['case'] for r in controls},{'zero-static','short-block','nan-key','oversize-block','histogram-budget','mesh-output-budget'})
 if __name__=='__main__':unittest.main()
