@@ -56,3 +56,9 @@ controls remain byte prefixes. Caller Rust gives 1,000 exact successful pure
 programs and six retained arc/ellipse source deferrals, plus176 UI cases,
 69 pure/61 UI controls and69 successful continuations: 1,381 rows. Native/wasm
 caller comparison is required as part of this unit's live job.
+
+The current topic also integrates only accepted PDF formatter rust81ef53d3.
+The frozen86e00c70 evidence above precedes that integration and does not claim
+a combined native build. All owned/caller inputs are preserved; the shared
+closures are unions. See the accepted-PDF integration finding. Fresh combined
+target qualification and full independent source/integration review are pending.
