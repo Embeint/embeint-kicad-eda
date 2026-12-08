@@ -180,10 +180,27 @@ class SelectionTest(unittest.TestCase):
             old = subprocess.check_output(['git', 'show', MIGRATION_SOURCE + ':' + historical['original_workflow']], cwd=ROOT).decode()
             new = (ROOT / entry['workflow']).read_text()
             # Compare every original run block, including Rust checks, build fallback,
-            # comparisons, controls and optional wasm. Added install is separate.
+            # comparisons, controls and optional wasm. The U3D reference adds one
+            # explicit OCCT development prerequisite to the shared native build;
+            # require that exact addition without ignoring any other command byte.
             for block in re.findall(r'^        run: \|\n((?:          .*\n|\n)+)', old, re.M):
+                block = block.replace('libwxgtk3.2-dev',
+                                      'libwxgtk3.2-dev libocct-data-exchange-dev')
                 with self.subTest(unit=name):
                     self.assertIn(block, new)
+
+    def test_u3d_inputs_and_native_prerequisite_are_retained(self):
+        for path in ('port/cases/pcbnew.exporters.u3d.application.pure.p001.jsonl',
+                     'port/controls/u3d.jsonl', 'port/oracle/shims/u3d.cpp',
+                     'port/oracle/test_u3d_closure.py', 'port/tools/validate_u3d.py'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['u3d'])
+                self.assertFalse(any(self.select([path], branch='main').values()))
+                self.assertFalse(self.select([path+'.bak'])['u3d'])
+        for workflow in (ROOT / '.github/workflows').glob('rust-*.yml'):
+            for line in workflow.read_text(encoding='utf-8').splitlines():
+                if 'apt-get' in line and 'install' in line and 'libwxgtk3.2-dev' in line:
+                    self.assertIn('libocct-data-exchange-dev', line, workflow.name)
 
     def test_all_members_wait_for_one_producer_and_receive_its_checksum(self):
         text = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()

@@ -177,4 +177,6 @@ SOURCE_PATHS = (
     "common/io/pads/pads_common.h",
     "common/io/easyeda/easyeda_parser_structs.h",
     "common/io/easyeda/easyeda_parser_structs.cpp",
+    "pcbnew/exporters/u3d",
+    "pcbnew/exporters/step/kicad3d_info.h",
 )
