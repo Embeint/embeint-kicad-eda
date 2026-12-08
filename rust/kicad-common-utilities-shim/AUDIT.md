@@ -2,7 +2,7 @@
 
 Pin: `4cf939778df04d2b747bb2c4714fc5014a7565c7`. This is six source/declaration
 records on accepted PR192, with one combined target qualification gate. All records
-remain partial without goldens while target CI and independent review are pending.
+remain partial without goldens while exact-head target CI is pending. Independent source, correction and request-conservation reviews are clear through `d265b6c9`.
 
 | Operation / owned definitions | Implementation and observed result | Remaining boundary |
 | --- | --- | --- |
@@ -61,3 +61,22 @@ plus 70 protocol/followup controls: 11,709 requests. Every original identity and
 input survives across the two partitions, with the documented Unicode correction
 and 26 appended numeric probes. Refusals remain errors and never become successful
 source results. Prefix hashes and partition checks guard identity/order/coverage.
+
+Final diagnostic checkpoint: `d265b6c9101a3c9f55b52da11126624e7c0e56f5`.
+All six public difftests pass: 11,563 requests, 11,268 compared, 295 precise
+external dependency/host deferrals, zero failures/unprocessed. The complete
+11,709-request replay has 11,303 exact results, 111 exact refusals, 295 declared
+deferrals, zero failures; Windows/Linux Rust replies are identical, and every
+reply executes identically in import-free wasm. All 74 native CTests, 19 native
+closure mutations, 1,288 workspace Rust tests (six existing ignores), scoped MSRV,
+fmt/Clippy, generator/identity/partition checks, 47 filters, planner/transport
+checks and actionlint pass. Native graph: 414 compilation entries, 1,356 pinned
+files, 368 overlay files and 146 diagnostic runtime-library bindings.
+
+The broader local global gate stops at 50 inherited GAL target-vs-host differences.
+All 6,602 replies from preserved/current C++ binaries and all 6,602 replies from
+preserved/current Rust binaries are independently identical. The accepted GAL
+unit documents libc scanning and compiler/runtime differences; no comparison is
+relaxed and no golden is changed. The full strict global gate remains required
+on GCC13.3/glibc2.39/wx3.2.4 in the single combined hosted run. Current results and
+all artifact hashes are recorded in `port/validation/common-io-20261208/diagnostic-summary.json`.
