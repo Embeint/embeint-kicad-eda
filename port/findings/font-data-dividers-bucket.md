@@ -20,9 +20,11 @@ the accepted `kicad-include-pure-p005` canonical types. Fixed-underlying enums
 retain all int32 values: unnamed impedance values follow SERIES and unnamed
 target values follow VOLTAGE, exactly as the source comparisons do.
 
-The header documents ascending resistor input. Both adapters preserve native
-early returns before refusing reached nonascending/NaN inputs at the first
-lower-bound call. The protocol bounds a request to 128 resistors and a font
+The header documents ascending resistor input, but other lists can still have
+defined outcomes. Both adapters preserve native early returns, then verify each
+actual lower-bound prefix is partitioned for its actual key. Singleton NaNs and
+nonascending lists with partitioned prefixes retain genuine native results. Only
+a true/false/true predicate sequence is refused before the source call. The protocol bounds a request to 128 resistors and a font
 query to 512 glyphs; these are explicit harness limits, not source guarantees.
 All refusal controls remain separate from public defined-outcome cases, and
 successful followups prove the process continues after each refusal.
@@ -44,12 +46,21 @@ code is exposed without changing its body or its strict-weak-order contract.
 
 Diagnostic evidence on GCC15.2/glibc2.43/wx3.2.9 includes a genuine source build,
 the 74 existing CTests, Windows/Linux Rust, exact MSRV 1.85, and complete
-import-free wasm replay. The bucket corpus has 3,215 public requests and 102
-protocol/domain controls: 3,317 exact replies, zero deferrals or mismatches,
-1,822 successful public solver requests and 516 returned pair legs. Every glyph
+import-free wasm replay. The bucket corpus has 3,219 public requests and 534
+protocol/domain controls: 3,753 exact replies, zero deferrals or mismatches,
+1,825 successful public solver requests and 516 returned pair legs. Every glyph
 is included in that traversal. The two new CTests check protocol continuations
 and all three source owners/both final links with mutation controls.
 
 These diagnostic results do not replace the pending GCC13.3/glibc2.39/wx3.2.4
 target qualification. Records remain partial, no goldens are written, and the
 PR stays draft until independent review and target qualification are complete.
+
+Independent review of frozen `87722fe2` found one P2: the initial global
+NaN/ascending guard hid the defined singleton-NaN empty result. The correction
+uses actual per-prefix partition checks in both adapters, adds four public
+regression programs, and independently enumerates all 216 three-value domains
+from NaN/zero/1/19/1000/10000 with successful followups. Refusal fixtures name
+actual partition violations; they do not recategorize valid native programs.
+The review also ran 11,516 independent requests and verified the entire font
+payload and ownership; no other substantive finding or scope objection arose.

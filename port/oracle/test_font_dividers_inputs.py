@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Independent protocol, domain-guard and continuation controls for both actual runners."""
 import argparse
+import itertools
 import json
 from pathlib import Path
+import struct
 import subprocess
 
 UNIT='common.application.pure.p034'
@@ -24,9 +26,19 @@ def requests():
         ('zero-font',{'op':'font','start':0,'count':1},'result'),
         ('all-int-values',{**good['input'],'mode':-2147483648,'target':2147483647},'result'),
         ('native-early-return',{**good['input'],'ratio':'0000000000000000','resistors':['7ff8000000000001']},'result'),
-        ('reached-nan',{**good['input'],'resistors':['7ff8000000000001','408f400000000000']},'invalid_input')]:
+        ('reached-nan',{**good['input'],'resistors':['7ff8000000000001','3ff0000000000000','40c3880000000000']},'invalid_input')]:
         probes.append((name,json.dumps({**good,'case':name,'input':input}),kind))
     probes.append(('integer-minus-zero',json.dumps({**good,'case':'integer-minus-zero'}).replace('"mode": 0','"mode": -0'),'result'))
+    # Independently enumerate each binary-search predicate, rather than using
+    # global sortedness/NaN heuristics. Native executes only partitioned ranges.
+    # These requests detect the former broad guard and preserve early returns.
+    for i,values in enumerate(itertools.product([float('nan'),0.,1.,19.,1000.,10000.],repeat=3)):
+        early=1000.<values[0] or 1000.>values[-1]
+        partitioned=all(not any(not left and right for left,right in zip(row,row[1:]))
+                        for j,a in enumerate(values) for row in [[b<a/19. for b in values[:j]]])
+        kind='result' if early or partitioned else 'invalid_input'
+        request={**good,'case':f'partition-{i}','input':{**good['input'],'resistors':[struct.pack('>d',v).hex() for v in values]}}
+        probes.append((request['case'],json.dumps(request),kind))
     rows=[]
     for i,(_,line,kind) in enumerate(probes):
         parsed=None

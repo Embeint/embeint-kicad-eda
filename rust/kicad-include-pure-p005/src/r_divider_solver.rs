@@ -128,14 +128,25 @@ pub fn find_resistor_dividers(
             return Ok(results);
         }
     }
-    // The header requires ascending input. Check only after the source's early
-    // returns, before lower_bound first depends on that contract.
-    if resistors.iter().any(|v| v.is_nan())
-        || resistors.windows(2).any(|w| matches!(w, [a, b] if a > b))
-    {
-        return Err(Error::Undefined {
-            operation: "resistors must be ascending without NaN",
-        });
+    // Ascending input satisfies every lower_bound precondition, but some other
+    // inputs do too (including singleton NaNs, whose prefix is empty). Refuse
+    // only an actual true/false/true partition violation, after native early
+    // returns and before legsNear's first binary search. Both pair searches use
+    // these same prefixes/keys; the add predicate excludes NaNs from sorted legs.
+    for (i, a) in resistors.iter().enumerate() {
+        let key = a / 19.0;
+        let mut false_seen = false;
+        for b in resistors.get(..i).ok_or(Error::Invariant)? {
+            if *b < key {
+                if false_seen {
+                    return Err(Error::Undefined {
+                        operation: "resistor lower_bound range is not partitioned",
+                    });
+                }
+            } else {
+                false_seen = true;
+            }
+        }
     }
     let top_singles = legs_near(resistors, ideal_top, false)?;
     let top_pairs = legs_near(resistors, ideal_top, true)?;
