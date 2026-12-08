@@ -90,6 +90,8 @@ on:
       - rust/kicad-shape-poly-set-headers-shim/**
       - rust/kicad-snap-shim/**
       - rust/kicad-snap/**
+      - rust/kicad-string-utils-shim/**
+      - rust/kicad-string-utils/**
       - rust/kicad-teardrop-shim/**
       - rust/kicad-tool-framework-shim/**
       - rust/kicad-tool-framework/**
@@ -121,6 +123,8 @@ on:
       - port/controls/materials-palettes.jsonl
       - port/controls/numeric-evaluator.jsonl
       - port/controls/router-primitives.jsonl
+      - port/controls/string-utilities-blocked.jsonl
+      - port/controls/string-utilities.jsonl
       - port/controls/u3d.jsonl
       - port/extractor/generated/generated-sources.json
       - port/extractor/generated/sources/common/libeval/grammar.c
@@ -133,6 +137,7 @@ on:
       - port/tools/generate_numeric_evaluator_cases.py
       - port/tools/generate_numeric_evaluator_sources.py
       - port/tools/generate_router_primitives_cases.py
+      - port/tools/generate_string_utilities_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
@@ -145,6 +150,7 @@ on:
       - port/tools/test_generate_numeric_evaluator_cases.py
       - port/tools/test_generate_numeric_evaluator_sources.py
       - port/tools/test_generate_router_primitives_cases.py
+      - port/tools/test_generate_string_utilities_cases.py
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
@@ -154,6 +160,7 @@ on:
       - port/tools/validate_materials_palettes.py
       - port/tools/validate_numeric_evaluator.py
       - port/tools/validate_router_primitives.py
+      - port/tools/validate_string_utilities.py
       - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
@@ -386,6 +393,7 @@ on:
       - port/oracle/shims/shape_basic_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
       - port/oracle/shims/snap_headers_p001.cpp
+      - port/oracle/shims/string_utils.cpp
       - port/oracle/shims/teardrop_parameters.cpp
       - port/oracle/shims/tool_framework_include/tool/action_menu.h
       - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
@@ -452,6 +460,7 @@ on:
       - port/oracle/test_router_sizes_closure.py
       - port/oracle/test_router_sizes_inputs.py
       - port/oracle/test_shape_basic_inputs.py
+      - port/oracle/test_string_utilities_inputs.py
       - port/oracle/test_teardrop_closure.py
       - port/oracle/test_teardrop_inputs.py
       - port/oracle/test_tool_framework_child.py
@@ -620,6 +629,10 @@ on:
       - port/goldens/common.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/common.application.thin.replacement.p001*
       - port/units/common.application.thin.replacement.p001.toml
+      - port/cases/common.application.ui.p035.jsonl
+      - port/goldens/common.application.ui.p035.jsonl
+      - port/goldens/evidence/common.application.ui.p035*
+      - port/units/common.application.ui.p035.toml
       - port/cases/common.diff_merge.application.thin.replacement.p001.jsonl
       - port/goldens/common.diff_merge.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/common.diff_merge.application.thin.replacement.p001*
@@ -953,6 +966,7 @@ on:
       - .github/workflows/rust-shape-line-chain-source-check.yml
       - .github/workflows/rust-shape-poly-set-headers-check.yml
       - .github/workflows/rust-snap-headers-check.yml
+      - .github/workflows/rust-string-utilities-check.yml
       - .github/workflows/rust-teardrop-check.yml
       - .github/workflows/rust-tool-framework-check.yml
       - .github/workflows/rust-toolbar-registry-check.yml
@@ -1505,6 +1519,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['numeric-evaluator']
     uses: ./.github/workflows/rust-numeric-evaluator-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  string-utilities:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['string-utilities']
+    uses: ./.github/workflows/rust-string-utilities-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

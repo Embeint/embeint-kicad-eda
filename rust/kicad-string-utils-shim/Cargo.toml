@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-string-utils-shim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+[package.metadata.kicad]
+portable = false
+[features]
+live-wasm = []
+[dependencies]
+kicad-string-utils = { path = "../kicad-string-utils" }
+kicad-common = { path = "../kicad-common" }
+kicad-map-helpers = { path = "../kicad-map-helpers" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+[[example]]
+name = "string_utils_parity"
+path = "examples/string_utils_parity.rs"
+required-features = ["live-wasm"]

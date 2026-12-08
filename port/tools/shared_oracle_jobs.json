@@ -466,5 +466,12 @@
       "port/extractor/generated/generated-sources.json",
       "port/oracle/reference/libeval/grammar.h"
     ]
+  },
+  "string-utilities": {
+    "workflow": ".github/workflows/rust-string-utilities-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
