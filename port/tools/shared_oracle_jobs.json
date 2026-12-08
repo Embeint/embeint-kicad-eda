@@ -454,5 +454,16 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "numeric-evaluator": {
+    "workflow": ".github/workflows/rust-numeric-evaluator-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": [
+      "port/extractor/generated/sources/common/libeval/grammar.c",
+      "port/extractor/generated/sources/common/libeval/grammar.h",
+      "port/extractor/generated/generated-sources.json"
+    ]
   }
 }

@@ -53,3 +53,4 @@ pub const HEADER_UNITS: [&str; 2] = [
     "include.application.ui.p009",
     "include.application.pure.p004",
 ];
+pub mod numeric_format;

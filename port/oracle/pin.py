@@ -183,4 +183,5 @@ SOURCE_PATHS = (
     "pcb_calculator/pcb_calculator_utils.h",
     "pcb_calculator/transline_ident.h",
     "pcb_calculator/transline/transline.h",
+    "common/libeval",
 )
