@@ -16,7 +16,8 @@
 //!
 //! - [`three_d_enums`] ports `include/3d_enums.h` (the 3D viewer's enum classes).
 //! - [`array_axis`] ports `include/array_axis.h` (`ARRAY_AXIS::NUMBERING_TYPE`,
-//!   `TypeIsNumeric`; the members defined in `common/array_axis.cpp` are deferred).
+//!   `TypeIsNumeric` and the source bodies of `common/array_axis.cpp`; item numbering
+//!   retains the actual-owner AlphabeticFromIndex deferral).
 //! - [`array_options`] ports `include/array_options.h` (`ARRAY_OPTIONS` with its inline members,
 //!   `TRANSFORM`, the `ARRAY_GRID_OPTIONS` and `ARRAY_CIRCULAR_OPTIONS` constructors).
 //! - [`base_set`] ports `include/base_set.h` (`BASE_SET` over the `sul::dynamic_bitset<uint64_t>`

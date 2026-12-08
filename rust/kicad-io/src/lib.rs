@@ -30,6 +30,7 @@
 extern crate alloc;
 
 pub mod common_io;
+pub mod easyeda;
 pub mod io_base;
 pub mod pads;
 mod rapidcsv_compat;

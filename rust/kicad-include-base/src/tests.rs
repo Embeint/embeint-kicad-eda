@@ -9,7 +9,7 @@ use crate::base_set::{and, or, xor, BaseSet, SetBitsReverseIterator};
 use crate::base_units::{EdaIuScale, PCB_IU_SCALE, SCH_IU_SCALE};
 use crate::common::{CommonApi, Deferred, ResolutionContext};
 use crate::config_map::{get_config_for_val, get_val_from_config};
-use crate::{Error, ARRAY_AXIS_UNIT};
+use crate::Error;
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 
@@ -194,12 +194,16 @@ fn array_options_members() {
     assert!(!ArrayAxis::type_is_numeric(
         NumberingType::NUMBERING_ALPHA_FULL
     ));
-    let unported = Error::Unported {
-        upstream: "ARRAY_AXIS::ARRAY_AXIS",
-        unit: ARRAY_AXIS_UNIT,
-    };
-    assert_eq!(ArrayGridOptions::new().err(), Some(unported));
-    assert_eq!(ArrayCircularOptions::new().err(), Some(unported));
+    let actual = ArrayGridOptions::new().unwrap();
+    assert_eq!(
+        actual.pri_axis.state(),
+        (NumberingType::NUMBERING_NUMERIC, 0, 1, false)
+    );
+    assert_eq!(actual.sec_axis.state(), actual.pri_axis.state());
+    assert_eq!(
+        ArrayCircularOptions::new().unwrap().axis.state(),
+        actual.pri_axis.state()
+    );
     let mut calls = 0;
     let grid = ArrayGridOptions::construct_with(&mut || {
         calls += 1;

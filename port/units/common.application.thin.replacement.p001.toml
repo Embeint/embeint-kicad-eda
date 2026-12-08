@@ -6,14 +6,18 @@ depends_on = ["include.application.pure.p001"]
 soft_depends_on = ["common.application.ui.p023"]
 est_lines = 636
 layer = 4
-tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases."
+tests = ["cargo test -p kicad-common-utilities-shim", "port/cases/common.application.thin.replacement.p001.jsonl", "port/oracle/test_common_io_bucket_inputs.py", "port/oracle/test_common_io_bucket_closure.py", "rust/kicad-common-utilities-shim/AUDIT.md"]
+status = "partial"
+claimed_by = "Codex"
+claimed_at = "2026-12-08T04:14:35.833871+00:00"
+notes = "All 23 extracted source definitions are implemented on canonical ArrayAxis and kicad_common::application_utilities, including helpers and continuations. Public corpus covers every classifier branch, jumper ownership/order, axis setters/offset parsing and signed-overflow refusals, and all 12 canonical pin names. AlphabeticFromIndex remains an actual-owner dependency deferral to common.application.ui.p023; surrounding multiplication/addition and lowercase continuation are implemented. String policy targets the oracle initial C locale. The inactive Windows UI prompt and OS registration service, other locales, allocation traces and other ABIs are unqualified. No golden or target-runtime acceptance claimed; see rust/kicad-common-utilities-shim/AUDIT.md."
 coverage_gaps = []
 functions = ["c:@F@ClassifyWindowsModelPreviewStatus#&1$@S@WINDOWS_MODEL_PREVIEW_SNAPSHOT#", "c:@F@DeclineModelPreviewRequirement#&1$@S@wxString#&$@N@std@S@vector>#S1_#$@N@std@S@allocator>#S1_#", "c:@F@GetCanonicalElectricalTypeName#$@E@ELECTRICAL_PINTYPE#", "c:@F@ShouldPromptForModelPreviewSetup#&1$@S@MODEL_PREVIEW_STATUS#&1$@N@std@S@vector>#$@S@wxString#$@N@std@S@allocator>#S4_#", "c:@S@ARRAY_AXIS@F@ARRAY_AXIS#", "c:@S@ARRAY_AXIS@F@GetAlphabet#1", "c:@S@ARRAY_AXIS@F@GetItemNumber#I#1", "c:@S@ARRAY_AXIS@F@GetOffset#1", "c:@S@ARRAY_AXIS@F@SetAxisType#$@S@ARRAY_AXIS@E@NUMBERING_TYPE#", "c:@S@ARRAY_AXIS@F@SetOffset#&1$@S@wxString#", "c:@S@ARRAY_AXIS@F@SetOffset#I#", "c:@S@ARRAY_AXIS@F@SetStep#I#", "c:@S@ARRAY_AXIS@F@getNumberingOffset#&1$@S@wxString#1", "c:@S@JUMPER_GROUP@F@Contains#&1$@S@wxString#1", "c:@S@JUMPER_GROUP@F@JUMPER_GROUP#$@N@std@S@set>#$@S@wxString#$@N@std@S@less>#S1_#$@N@std@S@allocator>#S1_#", "c:@S@JUMPER_GROUP@F@Make#$@N@std@S@set>#$@S@wxString#$@N@std@S@less>#S1_#$@N@std@S@allocator>#S1_#S", "c:@S@JUMPER_GROUP_SET@F@Add#$@N@std@S@set>#$@S@wxString#$@N@std@S@less>#S1_#$@N@std@S@allocator>#S1_#", "c:@S@JUMPER_GROUP_SET@F@Add#$@S@JUMPER_GROUP#", "c:@S@JUMPER_GROUP_SET@F@FindContaining#&1$@S@wxString#1", "c:array_axis.cpp@F@schemeNonUnitColsStartAt0#$@S@ARRAY_AXIS@E@NUMBERING_TYPE#", "c:model_preview_manager.cpp@aN@F@canonicalRequirement#$@S@wxString#", "c:model_preview_manager_windows_classifier.cpp@aN@F@Damaged#$@E@MODEL_PREVIEW_OBSERVATION#", "c:model_preview_manager_windows_classifier.cpp@aN@F@Uncertain#$@E@MODEL_PREVIEW_OBSERVATION#"]
 schema_version = 1
 source_category = "application"
 source_ranges = ["common/array_axis.cpp:1:168", "common/jumper_group.cpp:1:77", "common/model_preview_manager.cpp:1:126", "common/model_preview_manager_windows_classifier.cpp:1:108", "common/pin_type.h:1:157"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_package = "kicad-common-utilities-shim"
+rust_binary = "kicad-common-utilities-shim"

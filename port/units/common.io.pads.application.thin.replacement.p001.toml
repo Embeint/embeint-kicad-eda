@@ -6,14 +6,18 @@ depends_on = []
 soft_depends_on = []
 est_lines = 150
 layer = 0
-tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases."
+tests = ["cargo test -p kicad-common-utilities-shim", "port/cases/common.io.pads.application.thin.replacement.p001.jsonl", "port/oracle/test_common_io_bucket_inputs.py", "port/oracle/test_common_io_bucket_closure.py", "rust/kicad-common-utilities-shim/AUDIT.md"]
+status = "partial"
+claimed_by = "Codex"
+claimed_at = "2026-12-08T04:14:35.833871+00:00"
+notes = "All three RELATED_FILES inline predicates are implemented as kicad_io::pads::RelatedFiles on canonical WxString fields. Empty/nonempty behavior includes embedded NUL and arbitrary wide units. Other functions declared in pads_common.h remain with their separate source owners and are not claimed. Diagnostic replay only; target-runtime qualification and independent review pending. No golden; see rust/kicad-common-utilities-shim/AUDIT.md."
 coverage_gaps = []
 functions = ["c:@N@PADS_COMMON@S@RELATED_FILES@F@HasBoth#1", "c:@N@PADS_COMMON@S@RELATED_FILES@F@HasPcb#1", "c:@N@PADS_COMMON@S@RELATED_FILES@F@HasSchematic#1"]
 schema_version = 1
 source_category = "application"
 source_ranges = ["common/io/pads/pads_common.h:1:150"]
 wx_class = "thin-replacement"
+
+[difftest]
+rust_package = "kicad-common-utilities-shim"
+rust_binary = "kicad-common-utilities-shim"

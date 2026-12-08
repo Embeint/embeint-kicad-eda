@@ -166,4 +166,11 @@ SOURCE_PATHS = (
     "common/settings/bom_settings.cpp",
     "pcbnew/zone_manager/board_edges_bounding_item.cpp",
     "pcbnew/zone_manager/board_edges_bounding_item.h",
+    "common/jumper_group.cpp",
+    "common/model_preview_manager.cpp",
+    "common/model_preview_manager_windows_classifier.cpp",
+    "common/pin_type.h",
+    "common/io/pads/pads_common.h",
+    "common/io/easyeda/easyeda_parser_structs.h",
+    "common/io/easyeda/easyeda_parser_structs.cpp",
 )

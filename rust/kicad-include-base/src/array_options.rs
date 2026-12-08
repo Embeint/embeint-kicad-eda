@@ -6,7 +6,7 @@
 //! writes them); its pure virtual members are the [`ArrayOptionsApi`] trait. The constructors
 //! of `ARRAY_GRID_OPTIONS` and `ARRAY_CIRCULAR_OPTIONS` are inline, but construct their
 //! `ARRAY_AXIS` members with the constructor `common/array_axis.cpp` defines, so the
-//! production constructors are deferred; [`ArrayGridOptions::construct_with`] and
+//! production constructors now use the canonical implemented axes; [`ArrayGridOptions::construct_with`] and
 //! [`ArrayCircularOptions::construct_with`] run the same member initialisation with the axis
 //! constructor supplied by the caller. Their overrides are defined in `common/array_options.cpp`
 //! (unit [`ARRAY_OPTIONS_UNIT`]) and are deferred.
@@ -146,7 +146,7 @@ pub struct ArrayGridOptions {
 }
 
 impl ArrayGridOptions {
-    /// `ARRAY_GRID_OPTIONS()`, constructing its axes with the deferred `ARRAY_AXIS()`.
+    /// `ARRAY_GRID_OPTIONS()`, constructing its axes with the implemented `ARRAY_AXIS()`.
     pub fn new() -> Result<Self> {
         Self::construct_with(&mut ArrayAxis::new)
     }
@@ -243,7 +243,7 @@ pub struct ArrayCircularOptions {
 }
 
 impl ArrayCircularOptions {
-    /// `ARRAY_CIRCULAR_OPTIONS()`, constructing its axis with the deferred `ARRAY_AXIS()`.
+    /// `ARRAY_CIRCULAR_OPTIONS()`, constructing its axis with the implemented `ARRAY_AXIS()`.
     pub fn new() -> Result<Self> {
         Self::construct_with(&mut ArrayAxis::new)
     }

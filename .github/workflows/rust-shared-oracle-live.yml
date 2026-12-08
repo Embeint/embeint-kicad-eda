@@ -18,6 +18,7 @@ on:
       - rust/kicad-boost-random/**
       - rust/kicad-circle-shim/**
       - rust/kicad-common-io-shim/**
+      - rust/kicad-common-utilities-shim/**
       - rust/kicad-common/**
       - rust/kicad-convex-hull-shim/**
       - rust/kicad-core-json/**
@@ -40,6 +41,7 @@ on:
       - rust/kicad-half-line-source-shim/**
       - rust/kicad-hash/**
       - rust/kicad-identity-shim/**
+      - rust/kicad-include-base-shim/**
       - rust/kicad-include-base/**
       - rust/kicad-include-pure-p005/**
       - rust/kicad-include-pure/**
@@ -101,14 +103,17 @@ on:
       - rust/Cargo.lock
       - rust/vendor/**
       - port/AGENTS.md
+      - port/cases/include.application.pure.p001.jsonl
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
       - port/tools/check_live_triggers.py
+      - port/tools/generate_common_io_bucket_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
       - port/tools/shared_oracle.py
       - port/tools/shared_oracle_jobs.json
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
+      - port/tools/validate_common_io_bucket.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
       - rust/kicad-hash-shim/src/operations.rs
@@ -152,6 +157,7 @@ on:
       - port/oracle/fixtures/half-line-source-controls.jsonl
       - port/oracle/fixtures/include-api-controls.jsonl
       - port/oracle/fixtures/include-io-controls.jsonl
+      - port/oracle/fixtures/include-pure-p001-controls.jsonl
       - port/oracle/fixtures/line-source-controls.jsonl
       - port/oracle/fixtures/pdf-unicode-controls.jsonl
       - port/oracle/fixtures/preview-items-controls.jsonl
@@ -241,6 +247,7 @@ on:
       - port/oracle/shims/clipper2_rectclip.cpp
       - port/oracle/shims/color4d_p001.cpp
       - port/oracle/shims/common_gal_p001.cpp
+      - port/oracle/shims/common_io_bucket.cpp
       - port/oracle/shims/common_io_host.h
       - port/oracle/shims/common_io_p001.cpp
       - port/oracle/shims/common_pure_p001.cpp
@@ -354,6 +361,8 @@ on:
       - port/oracle/test_board_edges_inputs.py
       - port/oracle/test_bom_settings_closure.py
       - port/oracle/test_bom_settings_inputs.py
+      - port/oracle/test_common_io_bucket_closure.py
+      - port/oracle/test_common_io_bucket_inputs.py
       - port/oracle/test_common_io_liveness.cpp
       - port/oracle/test_common_io_liveness.py
       - port/oracle/test_convex_hull_closure.py
@@ -405,18 +414,38 @@ on:
       - port/goldens/common.application.pure.p035.jsonl
       - port/goldens/evidence/common.application.pure.p035*
       - port/units/common.application.pure.p035.toml
+      - port/cases/common.application.thin.replacement.p001.jsonl
+      - port/goldens/common.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.application.thin.replacement.p001*
+      - port/units/common.application.thin.replacement.p001.toml
       - port/cases/common.diff_merge.application.thin.replacement.p001.jsonl
       - port/goldens/common.diff_merge.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/common.diff_merge.application.thin.replacement.p001*
       - port/units/common.diff_merge.application.thin.replacement.p001.toml
+      - port/cases/common.io.application.thin.replacement.p001.jsonl
+      - port/goldens/common.io.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.io.application.thin.replacement.p001*
+      - port/units/common.io.application.thin.replacement.p001.toml
       - port/cases/common.io.application.ui.p001.jsonl
       - port/goldens/common.io.application.ui.p001.jsonl
       - port/goldens/evidence/common.io.application.ui.p001*
       - port/units/common.io.application.ui.p001.toml
+      - port/cases/common.io.easyeda.application.pure.p001.jsonl
+      - port/goldens/common.io.easyeda.application.pure.p001.jsonl
+      - port/goldens/evidence/common.io.easyeda.application.pure.p001*
+      - port/units/common.io.easyeda.application.pure.p001.toml
+      - port/cases/common.io.easyeda.application.thin.replacement.p001.jsonl
+      - port/goldens/common.io.easyeda.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.io.easyeda.application.thin.replacement.p001*
+      - port/units/common.io.easyeda.application.thin.replacement.p001.toml
       - port/cases/common.io.pads.application.pure.p001.jsonl
       - port/goldens/common.io.pads.application.pure.p001.jsonl
       - port/goldens/evidence/common.io.pads.application.pure.p001*
       - port/units/common.io.pads.application.pure.p001.toml
+      - port/cases/common.io.pads.application.thin.replacement.p001.jsonl
+      - port/goldens/common.io.pads.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.io.pads.application.thin.replacement.p001*
+      - port/units/common.io.pads.application.thin.replacement.p001.toml
       - port/cases/common.plotters.application.pure.p001.jsonl
       - port/goldens/common.plotters.application.pure.p001.jsonl
       - port/goldens/evidence/common.plotters.application.pure.p001*
@@ -453,6 +482,10 @@ on:
       - port/goldens/include.gal.application.pure.p001.jsonl
       - port/goldens/evidence/include.gal.application.pure.p001*
       - port/units/include.gal.application.pure.p001.toml
+      - port/cases/include.git.application.pure.p001.jsonl
+      - port/goldens/include.git.application.pure.p001.jsonl
+      - port/goldens/evidence/include.git.application.pure.p001*
+      - port/units/include.git.application.pure.p001.toml
       - port/cases/include.io.generated.ui.p001.jsonl
       - port/goldens/include.io.generated.ui.p001.jsonl
       - port/goldens/evidence/include.io.generated.ui.p001*
@@ -642,6 +675,7 @@ on:
       - .github/workflows/rust-board-edges-check.yml
       - .github/workflows/rust-bom-settings-check.yml
       - .github/workflows/rust-circle-check.yml
+      - .github/workflows/rust-common-io-bucket-check.yml
       - .github/workflows/rust-common-io-check.yml
       - .github/workflows/rust-convex-hull-check.yml
       - .github/workflows/rust-direction45-check.yml
@@ -1171,6 +1205,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['board-edges']
     uses: ./.github/workflows/rust-board-edges-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  common-io-bucket:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['common-io-bucket']
+    uses: ./.github/workflows/rust-common-io-bucket-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

@@ -6,14 +6,18 @@ depends_on = []
 soft_depends_on = []
 est_lines = 142
 layer = 0
-tests = []
-status = "todo"
-claimed_by = ""
-claimed_at = ""
-notes = "Awaiting port and oracle cases."
+tests = ["cargo test -p kicad-common-utilities-shim", "port/cases/common.io.easyeda.application.pure.p001.jsonl", "port/oracle/test_common_io_bucket_inputs.py", "port/oracle/test_common_io_bucket_closure.py", "rust/kicad-common-utilities-shim/AUDIT.md"]
+status = "partial"
+claimed_by = "Codex"
+claimed_at = "2026-12-08T04:14:35.833871+00:00"
+notes = "Complete EasyEDA value declarations and fixed-int enum representations are in kicad_io::easyeda, shared with the source unit. Zero owned function definitions; defaults, signed enum storage and optional/empty values are independently exercised. This establishes no invented body coverage. Diagnostic native replay only; target-runtime qualification and independent review pending. No golden; see rust/kicad-common-utilities-shim/AUDIT.md."
 coverage_gaps = []
 functions = []
 schema_version = 1
 source_category = "application"
 source_ranges = ["common/io/easyeda/easyeda_parser_structs.h:1:142"]
 wx_class = "pure"
+
+[difftest]
+rust_package = "kicad-common-utilities-shim"
+rust_binary = "kicad-common-utilities-shim"

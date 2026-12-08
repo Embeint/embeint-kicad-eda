@@ -259,6 +259,7 @@ namespace oracle
 void RegisterCommonIoP001( REGISTRY& registry )
 {
     registry.Add( "common.io.application.ui.p001", "common/io/csv.cpp; common/io/io_utils.cpp", Run );
+    registry.Add( "common.io.application.thin.replacement.p001", "common/io/csv.h", Run );
 }
 }
 

@@ -412,5 +412,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "common-io-bucket": {
+    "workflow": ".github/workflows/rust-common-io-bucket-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
