@@ -433,5 +433,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "u3d": {
+    "workflow": ".github/workflows/rust-u3d-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

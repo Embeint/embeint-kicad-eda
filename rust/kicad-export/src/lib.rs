@@ -10,3 +10,4 @@
 )]
 //! Portable fabrication helpers at KiCad pin 4cf939778df04d2b747bb2c4714fc5014a7565c7.
 pub mod fab_model;
+pub mod u3d;

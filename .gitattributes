@@ -141,3 +141,6 @@ port/controls/font-dividers.jsonl text eol=lf
 port/cases/common.io.easyedapro.application.pure.p001.jsonl text eol=lf
 port/cases/common.io.easyedapro.application.thin.replacement.p001.jsonl text eol=lf
 port/controls/easyedapro.jsonl text eol=lf
+
+port/cases/pcbnew.exporters.u3d.application.pure.p001.jsonl text eol=lf
+port/controls/u3d.jsonl text eol=lf

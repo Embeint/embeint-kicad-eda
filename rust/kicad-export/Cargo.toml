@@ -10,3 +10,5 @@ repository.workspace = true
 publish.workspace = true
 [dependencies]
 kicad-common = { path = "../kicad-common" }
+kicad-hash = { path = "../kicad-hash" }
+kicad-math = { path = "../kicad-math" }

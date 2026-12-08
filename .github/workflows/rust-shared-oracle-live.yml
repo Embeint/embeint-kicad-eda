@@ -94,6 +94,7 @@ on:
       - rust/kicad-transform-trs-shim/**
       - rust/kicad-trigo-header-shim/**
       - rust/kicad-trigo-shim/**
+      - rust/kicad-u3d-shim/**
       - rust/kicad-util-box-shim/**
       - rust/kicad-vector-shim/**
       - rust/kicad-vector-utils-shim/**
@@ -111,10 +112,12 @@ on:
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/controls/easyedapro.jsonl
       - port/controls/font-dividers.jsonl
+      - port/controls/u3d.jsonl
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
+      - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
       - port/tools/shared_oracle.py
@@ -122,11 +125,13 @@ on:
       - port/tools/test_generate_common_io_bucket_cases.py
       - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
+      - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
       - port/tools/validate_common_io_bucket.py
       - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
+      - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
       - rust/kicad-hash-shim/src/operations.rs
@@ -362,6 +367,7 @@ on:
       - port/oracle/shims/transform_trs_p001.cpp
       - port/oracle/shims/trigo_header_p001.cpp
       - port/oracle/shims/trigo_source_p001.cpp
+      - port/oracle/shims/u3d.cpp
       - port/oracle/shims/util_box.cpp
       - port/oracle/shims/vector.cpp
       - port/oracle/shims/vector2wx.cpp
@@ -418,6 +424,8 @@ on:
       - port/oracle/test_toolbar_registry_inputs.py
       - port/oracle/test_track_width_closure.py
       - port/oracle/test_track_width_inputs.py
+      - port/oracle/test_u3d_closure.py
+      - port/oracle/test_u3d_inputs.py
       - port/oracle/test_vector_inputs.py
       - port/oracle/test_vector_utils_closure.py
       - port/oracle/test_vector_utils_inputs.py
@@ -812,6 +820,10 @@ on:
       - port/goldens/pcbnew.exporters.fab_model.application.pure.p001.jsonl
       - port/goldens/evidence/pcbnew.exporters.fab_model.application.pure.p001*
       - port/units/pcbnew.exporters.fab_model.application.pure.p001.toml
+      - port/cases/pcbnew.exporters.u3d.application.pure.p001.jsonl
+      - port/goldens/pcbnew.exporters.u3d.application.pure.p001.jsonl
+      - port/goldens/evidence/pcbnew.exporters.u3d.application.pure.p001*
+      - port/units/pcbnew.exporters.u3d.application.pure.p001.toml
       - port/cases/pcbnew.router.application.thin.replacement.p001.jsonl
       - port/goldens/pcbnew.router.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/pcbnew.router.application.thin.replacement.p001*
@@ -878,6 +890,7 @@ on:
       - .github/workflows/rust-transform-trs-check.yml
       - .github/workflows/rust-trigo-check.yml
       - .github/workflows/rust-trigo-header-check.yml
+      - .github/workflows/rust-u3d-check.yml
       - .github/workflows/rust-util-box-check.yml
       - .github/workflows/rust-vector-utils-check.yml
       - .github/workflows/rust-vertex-set-source-check.yml
@@ -926,7 +939,7 @@ jobs:
           # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
           for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
           sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
           bash port/tools/install_oracle_runtime.sh
       - name: Build audited genuine oracle and run every CTest
         run: |
@@ -1389,6 +1402,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['easyedapro']
     uses: ./.github/workflows/rust-easyedapro-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  u3d:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['u3d']
+    uses: ./.github/workflows/rust-u3d-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

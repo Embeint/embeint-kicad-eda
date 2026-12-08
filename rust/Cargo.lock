@@ -1019,6 +1019,8 @@ name = "kicad-export"
 version = "0.1.0"
 dependencies = [
  "kicad-common",
+ "kicad-hash",
+ "kicad-math",
 ]
 
 [[package]]
@@ -2019,6 +2021,16 @@ name = "kicad-trigo-shim"
 version = "0.1.0"
 dependencies = [
  "kicad-difftest",
+ "kicad-math",
+ "serde_json",
+]
+
+[[package]]
+name = "kicad-u3d-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-export",
  "kicad-math",
  "serde_json",
 ]

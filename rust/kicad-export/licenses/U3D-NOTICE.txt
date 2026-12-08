@@ -1,0 +1,7 @@
+U3D bit-stream writer, context manager and data block implementation
+Derived from the pinned KiCad sources in pcbnew/exporters/u3d.
+Copyright (C) 2025 Mark Roszko <mark.roszko@gmail.com>
+Copyright The KiCad Developers, see AUTHORS.txt for contributors.
+Copyright (C) 2007 Ecma International (original Java source)
+The upstream primitive sources are licensed under Apache-2.0.
+The Rust port is distributed under GPL-3.0-or-later.
