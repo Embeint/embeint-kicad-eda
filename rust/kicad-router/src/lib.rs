@@ -6,4 +6,5 @@
     clippy::panic,
     clippy::unreachable
 )]
+pub mod primitives;
 pub mod sizes_settings;
