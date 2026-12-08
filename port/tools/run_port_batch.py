@@ -26,6 +26,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCH = 'port/combined-port-batch'
+BRANCH_PREFIX = 'port/batch-'
 TRANSPORT = {'Download same-run audited oracle', 'Verify and install shared oracle'}
 INSTALL = {'Install toolchain and oracle dependencies',
            'Install the repository Rust toolchain and wasm target',
