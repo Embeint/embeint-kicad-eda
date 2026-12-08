@@ -5,8 +5,8 @@
 //! `common/newstroke_font.cpp`, automatically converted font data split over the units
 //! `common.application.pure.p002` to `common.application.pure.p034`. Generated data is never
 //! hand-ported here: the table belongs to the unit where its definition begins
-//! ([`COMMON_PURE_P002`], line 150) and the size to the unit holding its definition
-//! ([`COMMON_PURE_P034`], line 65735).
+//! ([`crate::COMMON_PURE_P002`], line 150) and the size to the unit holding its definition
+//! ([`crate::COMMON_PURE_P034`], line 65735).
 
 use crate::Result;
 

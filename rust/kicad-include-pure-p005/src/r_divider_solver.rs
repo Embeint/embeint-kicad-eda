@@ -8,7 +8,7 @@
 //!   its own `==` in declaration order, so the `double`s compare as IEEE values (`-0.0 == 0.0`,
 //!   a NaN equals nothing).
 //! - `FindResistorDividers` is defined in `common/r_divider_solver.cpp`, owned by
-//!   [`COMMON_PURE_P034`].
+//!   [`crate::COMMON_PURE_P034`].
 
 use crate::{scoped_enum, Error, Result};
 use alloc::vec::Vec;
