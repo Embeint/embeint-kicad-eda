@@ -16,7 +16,7 @@ class Cases(unittest.TestCase):
         compare=next(r for r in controls if r['case']=='compare-edge-7-False')
         self.assertEqual(compare['input']['steps'][0]['second'],g.text('a999999999999'))
         self.assertIn('default-arguments',{r['case'] for r in public})
-        self.assertEqual(len(public)+len(controls),8493)
+        self.assertEqual(len(public)+len(controls),8497)
     def test_unicode_and_embedded_nul_inputs_are_not_encoding_accidents(self):
         rows=g.outputs()[g.ROOT/f'port/cases/{g.UNIT}.jsonl']
         micro=next(r for r in rows if r['case']=='modifier-010-00');self.assertEqual(micro['input']['steps'][0]['text'],[181,70])
