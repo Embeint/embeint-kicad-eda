@@ -87,3 +87,11 @@ fn document_retains_nulls_and_accept_forwards_custom_visitor() {
     assert_eq!(doc.nodes().first(), Some(&None));
     assert!(!doc.has_errors());
 }
+
+#[test]
+fn remainder_keeps_the_native_right_nan_priority() {
+    let a = Value::Number(f64::from_bits(0x7ff0000000000056));
+    let b = Value::Number(f64::from_bits(0xfff8000000001234));
+    let got = v::arithmetic(&a, &b, b'%');
+    assert!(matches!(got,Ok(Value::Number(n)) if n.to_bits()==0xfff8000000001234));
+}
