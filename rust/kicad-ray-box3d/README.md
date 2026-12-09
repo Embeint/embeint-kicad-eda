@@ -119,3 +119,11 @@ function/switch prologues, inter-case gaps, default handling and epilogues must
 match the parsed shape exactly. Ten source-mutation negatives include all three
 independently reduced valid-C++ changes. Generated tables and every executable
 input remain unchanged. Exact published-head hosted CI remains the merge gate.
+
+Hosted run `48274776744` subsequently passed all 97 CTests and all 19,779 live
+comparisons, then stopped because the green unit's initial golden was absent.
+That initial golden and immutable per-case evidence now exist. Fresh genuine
+`propose`/`bless`/strict `check` runs pass, and every golden byte matches the
+recovered hosted native replies. The evidence honestly identifies its local
+blessing and separately verified target comparison. No existing result, case,
+status or gate is relaxed; the complete final-head hosted run remains required.
