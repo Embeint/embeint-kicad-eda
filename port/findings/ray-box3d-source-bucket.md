@@ -59,3 +59,19 @@ shape surrounding every parsed case. All three reduced reproductions and seven
 other structural negatives now reject; the generated table is byte-identical.
 This was a validation defect, not a reproduced current source-body mismatch. The
 final correction changes no executable Rust/native input or public program.
+
+Hosted run `48274776744` passed all 97 native CTests and compared every one of
+the 19,779 public cases exactly on GCC13.3/glibc2.39/wx3.2.4. Its sole reported
+failure was the missing initial golden required by this green unit. The complete
+failed-check report retains all successful native replies. Their identities,
+order, input hash, output hash, executable identities, clean raw-source tree and
+target provenance were verified independently of the missing-golden verdict.
+
+The initial snapshot is now created through fresh genuine `propose`, `bless` and
+strict `check` runs. All 19,779 new lines are byte-identical to that hosted native
+stream; every old value is absent, with no changed result blessed. Immutable
+per-case evidence records the actual diagnostic blessing and explicitly cites
+its separately verified hosted counterpart. It does not claim a hosted blessing.
+The unit remains green, and the strict golden and complete hosted gates are
+unchanged. Remaining cross-unit, control and wasm qualification must finish on
+the final published head.
