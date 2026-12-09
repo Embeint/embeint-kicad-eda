@@ -8,5 +8,6 @@ set -euo pipefail
 # different bytes for these six libraries across the same Ubuntu workflow run.
 # Keep the producer and every consumer on the repository's current candidates;
 # shared_oracle.py still refuses any remaining runtime byte difference.
+# Genuine BBOX_3D and RAY public types require the GPL-compatible GLM headers.
 sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
-    libexpat1 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssh-4
+    libglm-dev libexpat1 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssh-4

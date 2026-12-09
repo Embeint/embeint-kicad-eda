@@ -1790,6 +1790,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-ray-box3d"
+version = "0.1.0"
+dependencies = [
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-ray-box3d-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-ray-box3d",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-report-severity-shim"
 version = "0.1.0"
 dependencies = [
