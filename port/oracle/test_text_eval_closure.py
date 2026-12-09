@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
+UNIT = 'include.text_eval.application.pure.p001'
 HASHES = {'include/text_eval/text_eval_types.h': '7c8b8a0a4a84624b4fa36a27a7abe49c3b00a55a9274d9f048aaafe56b27ddf6', 'include/text_eval/text_eval_parser.h': 'a79dd93e5600c15024f4536c8aa594b552a4f672144b48d21571a899a0c8bfed', 'include/text_eval/text_eval_units.h': '7e0cf0af6837e73dca70e4897faf18e0cd2c9aa1de25fcac9ea3f67615304180', 'common/text_eval/text_eval_parser.cpp': '07bf8a0cf5bc0ef31922a1061b1904e5c87827a5124c5052fe23907636132c74'}
 SOURCE='common/text_eval/text_eval_parser.cpp'
 ADAPTER='shims/text_eval_foundation.cpp'
