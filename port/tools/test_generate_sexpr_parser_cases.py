@@ -11,7 +11,7 @@ class Cases(unittest.TestCase):
  def test_retains_undefined_and_tiny_boundaries(self):
   outputs=g.outputs();controls=outputs[g.ROOT/'port/controls/sexpr-parser.jsonl'];self.assertEqual(len(controls),10)
   self.assertIn('byte-046',{r['case'] for r in controls});self.assertIn('tiny-cutoff-0-False',{r['case'] for r in controls})
-  public=outputs[g.ROOT/f'port/cases/{g.UNIT}.jsonl'];self.assertEqual(len(public),2887)
+  public=outputs[g.ROOT/f'port/cases/{g.UNIT}.jsonl'];self.assertEqual(len(public),2889)
   self.assertEqual(next(r for r in public if r['case']=='byte-255')['input']['steps'][0]['bytes'],'ff20')
   self.assertEqual(len(next(r for r in public if r['case']=='capacity-10')['input']['steps'][0]['bytes']),131072)
 if __name__=='__main__':unittest.main()

@@ -18,7 +18,12 @@ def requests():
  reject('file-object',program(files=[None]),'expected object')
  for name in ['', '2e','2e2e','612f62','615c62']:
   reject('filename-'+name,program(files=[{'name':name,'bytes':''}]),'fixture filename')
+ for name in [b'a'*256,bytes([0xc3,0xa9])*128]:
+  reject('filename-capacity-'+str(len(rows)),program(files=[{'name':name.hex(),'bytes':''}]),'fixture filename')
  reject('duplicate',program(files=[{'name':'61','bytes':''}]*2),'duplicate fixture filename')
+ for kind in ['get_file','parse_file']:
+  for name in [b'./file',b'../file',b'/tmp/file',b'.',b'..',b'a\\b']:
+   reject(kind+'-path-'+name.hex(),program(steps=[{'kind':kind,'name':name.hex()}],files=[{'name':b'file'.hex(),'bytes':b'(a)'.hex()}]),'unowned fixture path')
  reject('steps',program(steps=[{}]*257),'expected bounded steps')
  reject('step-object',program(steps=[False]),'expected object')
  reject('step-missing',program(steps=[{}]),'missing: kind')
