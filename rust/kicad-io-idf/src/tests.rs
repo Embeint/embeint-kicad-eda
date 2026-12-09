@@ -226,3 +226,13 @@ fn output_eof_alone_does_not_become_fail_and_c_string_drill_fields_truncate() {
         b"1.000 2.00000 3.00000 PTH \"R \"custom MCAD\n"
     );
 }
+
+#[test]
+fn winding_retains_the_target_sse2_nan_destination() {
+    let mut outline = IdfOutline::new();
+    let a = IdfPoint::with_xy(0.0, f64::from_bits(0x7ff8_0000_0000_0001));
+    let b = IdfPoint::with_xy(1.0, f64::from_bits(0xfff8_0000_0000_0002));
+    let mut slot = Some(Box::new(IdfSegment::line(&a, &b).unwrap()));
+    assert_eq!(outline.push(&mut slot), Ok(true));
+    assert_eq!(outline.dir().to_bits(), 0x7ff8_0000_0000_0001);
+}

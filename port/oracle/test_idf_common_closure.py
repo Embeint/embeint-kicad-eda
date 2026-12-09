@@ -9,6 +9,7 @@ import re
 import shlex
 import subprocess
 from pathlib import Path
+UNIT='common.io.idf.application.thin.replacement.p001'
 HASHES={
  'idf_common.cpp':'2315cab64fc4525fb4e45d7d2e40e9d320583bd6efa1b63e33efb18115edc940',
  'idf_helpers.cpp':'cc94ffcc4038d7b92905514b92853a8169a31c2943c250dffadc97db50694bf3',
@@ -40,7 +41,7 @@ def check(db,links,source,overlay,deps,files):
   assert max(i for i,s in enumerate(row) if s.endswith('.cpp.o'))<positions[0]
   assert next(i for i,s in enumerate(row) if s.endswith('libsexpr-parser-adapter.a'))<positions[0]
   assert any(s.endswith('libio-idf-reference.a') for s in row)
- text=files['adapter'].decode();compact=''.join(text.split())
+ text=files['adapter'].decode();assert UNIT in text;compact=''.join(text.split())
  for call in ['PROGRAM<Checked> guard;guard.run(v);PROGRAM<Real> program;return program.run(v);',
    'template struct ACCESS<Name##ReadNote,&Prefix IDF_NOTE::readNote>','P::extract(lines,outline)',
    'std::isfinite(v)','std::trunc(v)<INT_MIN','std::trunc(v)>INT_MAX',

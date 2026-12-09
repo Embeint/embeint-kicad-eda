@@ -112,6 +112,14 @@ def programs():
   add(f'numeric-rounding-{i:04}',[read('note_read',b' '.join(values)+b' "numeric"'),read('drill_read',b' '.join(values[:3])+b' PTH BOARD PIN ECAD')])
  for i,pos in enumerate(range(9)):
   add(f'fetch-position-{i}',[dict(op='fetch',bytes=hx(b'abc\n#def\n'),pos=pos,state=0,line='',comment=False,filepos=-9,count=3)])
+ # Distinct NaN payloads remain successful IEEE source results, including winding.
+ words=['0000000000000000','7ff0000000000000','fff0000000000000','7ff8000000000001','fff8000000000002','7ff0000000000003','fff0000000000004']
+ for i,(ay,by) in enumerate(itertools.product(words,words)):
+  c={'ctor':'line','a':[bits(0),ay],'b':[bits(1),by]}
+  add(f'winding-line-nan-{i:03}',[segment(c),{'op':'outline_push','null':False},dict(op='outline_eval',circle=False)])
+ for i,(cx,cy,radius,ang) in enumerate(itertools.product(words[3:5],words[3:5],words[3:5],[-90.,90.,math.inf])):
+  value={'start':point(0,0),'end':point(1,1),'center':[cx,cy],'angle':bits(ang),'offset':bits(0),'radius':radius}
+  add(f'winding-arc-nan-{i:03}',[segment({'ctor':'members','value':value}),{'op':'outline_push','null':False},dict(op='outline_eval',circle=False)])
  return out,controls
 def main():
  p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()

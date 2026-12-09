@@ -8,7 +8,7 @@ import generate_idf_common_support as support
 class Corpus(unittest.TestCase):
  def test_deterministic_identity_conservation(self):
   public,controls=g.programs();self.assertEqual((public,controls),g.programs())
-  self.assertEqual((len(public),len(controls)),(3442,17))
+  self.assertEqual((len(public),len(controls)),(3515,17))
   ids=[r['case'] for r in public+controls];self.assertEqual(len(ids),len(set(ids)))
   self.assertEqual({r['unit'] for r in public+controls},{g.UNIT})
   moved=[r['case'] for r in controls if r['case'].startswith('token-')]

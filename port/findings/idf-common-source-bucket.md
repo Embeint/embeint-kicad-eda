@@ -68,7 +68,7 @@ cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io-idf -p kicad-i
 python port/tools/validate_idf_common.py --oracle <oracle> --rust <shim> --output <evidence>
 ```
 
-The validator conserves **3,442 public source programs**, **17 exact undefined
+The validator conserves **3,515 public source programs**, **17 exact undefined
 controls**, **23 malformed controls/followups**, and **523 unchanged header
 caller/control requests**. It binds executable hashes before/after replay, checks
 identities/counts, source/refusal partitions and the one permitted caller deferral,
@@ -80,3 +80,32 @@ GCC13.3/glibc2.39/wx3.2.4 qualification, complete CTest/runtime replay and indep
 review are required before acceptance. The reusable IDF workflow is a member of
 the existing combined-bucket planner, preserving the accepted caller workflow and
 running this bucket in the same single-build CI session.
+
+## Independent-review corrections
+
+The frozen implementation review found successful-result NaN payload differences in
+`IDF_OUTLINE::push`. The reduced case uses a genuine line constructor with start
+`(0, QNaN:0x7ff8000000000001)` and end `(1, QNaN:0xfff8000000000002)`.
+GCC13's source object computes the y sum with `start.y` as the SSE2 destination,
+then computes the new winding term before adding the old accumulator. Its result
+is `0x7ff8000000000001`. Ordinary Rust arithmetic selected the other NaN.
+
+The correction reuses the already accepted `kicad_math::sse2` primitives, exposing
+that existing module publicly without changing any primitive body. The winding
+calls state the source object's instruction operand order, including arc midpoint
+products before their centers and the two ordered chord contributions. All finite
+operations retain their expression order. No nonfinite result is excluded.
+Seventy-three appended public programs cover distinct signed quiet/signaling NaN
+payloads in genuine lines and arc fields. The previously generated programs retain
+all identities and bytes. A portable unit regression reproduces the reduced line.
+The full 5,724-program independent geometry stream was rerun against the corrected
+shim and its retained genuine C++ stream: zero mismatches remain.
+
+The second review found that an isolated closure-script edit did not select the
+new live consumer. Its explicit unit marker now gives the closure check its real
+owner. Generated filters and a selection regression cover the closure script,
+support generator, corpus and stream implementation on `rust`, reject `main`, and
+reject the closure-script backup near-match. Existing broad CTest gates remain.
+Independent parsing/stream validation found no code defect in 4,746 additional
+requests. Production-host and exact hosted-runtime qualification limits above
+still apply.

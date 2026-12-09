@@ -455,6 +455,7 @@ on:
       - port/oracle/test_geometry_utils_source.py
       - port/oracle/test_identity_closure.py
       - port/oracle/test_identity_inputs.py
+      - port/oracle/test_idf_common_closure.py
       - port/oracle/test_idf_common_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
