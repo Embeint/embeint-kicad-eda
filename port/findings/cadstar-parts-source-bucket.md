@@ -39,4 +39,4 @@ additional requests. The complete 6,013-request stream also passes fresh Linux
 Rust and import-free wasm (5,989 exact protocol results, 24 exact refusals).
 The review found one wrong CI test filename; it is corrected directly in the
 authoritative member workflow and the regenerated shared consumer. Final
-workflow-only changes retain every executable parser/native input byte.
+workflow/metadata changes retain every executable parser/native input byte.
