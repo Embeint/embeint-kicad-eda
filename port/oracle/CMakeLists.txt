@@ -2047,4 +2047,3 @@ add_test( NAME oracle-text-eval-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE
 set_tests_properties( oracle-text-eval-inputs PROPERTIES TIMEOUT 180 )
 add_test( NAME oracle-text-eval-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_eval_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-text-eval-source-closure PROPERTIES TIMEOUT 180 )
-
