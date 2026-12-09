@@ -1310,6 +1310,7 @@ target_include_directories( board-edges-reference PRIVATE "${ORACLE_OVERLAY}" "$
 target_link_libraries( board-edges-reference PUBLIC view-reference kimath nlohmann_json )
 
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/idf_common_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/cadstar_parts_source.cpp" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1993,3 +1994,18 @@ add_test( NAME oracle-idf-common-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_idf_common_closure.py"
     --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-idf-common-source-closure PROPERTIES TIMEOUT 120 )
+
+# Complete raw CADSTAR source inclusion and its genuine action templates follow every
+# accepted object/archive. No second source owner or replacement parser is linked.
+add_library( cadstar-parts-source-adapter STATIC "${ORACLE_OVERLAY}/shims/cadstar_parts_source.cpp" )
+target_include_directories( cadstar-parts-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" "${KICAD_REFERENCE_SOURCE}/common" "${KICAD_REFERENCE_SOURCE}/thirdparty/pegtl" )
+target_link_libraries( cadstar-parts-source-adapter PUBLIC kimath nlohmann_json fmt )
+target_link_libraries( kicad-oracle PRIVATE cadstar-parts-source-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE cadstar-parts-source-adapter )
+
+add_test( NAME oracle-cadstar-parts-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_cadstar_parts_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-cadstar-parts-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-cadstar-parts-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_cadstar_parts_closure.py"
+    --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-cadstar-parts-source-closure PROPERTIES TIMEOUT 120 )

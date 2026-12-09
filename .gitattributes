@@ -177,3 +177,9 @@ port/controls/sexpr-parser.jsonl text eol=lf
 port/cases/common.io.idf.application.thin.replacement.p001.jsonl text eol=lf
 port/controls/idf-common.jsonl text eol=lf
 rust/kicad-io-idf/src/source_sites.rs text eol=lf
+
+# CADSTAR generated rule/codec tables and public byte-programs retain exact bytes.
+port/cases/common.io.cadstar.application.pure.p001.jsonl text eol=lf
+port/controls/cadstar-parts.jsonl text eol=lf
+rust/kicad-cadstar/src/grammar.rs text eol=lf
+rust/kicad-cadstar-shim/src/codec.rs text eol=lf

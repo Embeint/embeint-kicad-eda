@@ -747,6 +747,19 @@ name = "kicad-boost-random"
 version = "0.1.0"
 
 [[package]]
+name = "kicad-cadstar"
+version = "0.1.0"
+
+[[package]]
+name = "kicad-cadstar-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-cadstar",
+ "kicad-difftest",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-calculator"
 version = "0.1.0"
 dependencies = [

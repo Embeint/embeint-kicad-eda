@@ -1,0 +1,3 @@
+{"unit":"common.io.cadstar.application.pure.p001","case":"undefined-long-0","input":{"ops":[{"op":"long","bytes":""}]}}
+{"unit":"common.io.cadstar.application.pure.p001","case":"undefined-long-1","input":{"ops":[{"op":"long","bytes":"20"}]}}
+{"unit":"common.io.cadstar.application.pure.p001","case":"undefined-long-2","input":{"ops":[{"op":"long","bytes":"0d0a09"}]}}
