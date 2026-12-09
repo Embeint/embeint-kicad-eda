@@ -8,6 +8,13 @@ The shim supplies request-owned fixture bytes and the native adapter opens real
 temporary files. Production file services, process locale and allocation-failure
 behavior still need integration; the unit remains `partial`.
 
+External-code decision: this ports the concrete instantiated grammar rather than
+introducing a general parser framework. Using another PEG engine would still
+require auditing its action/backtracking and exception-marker behavior against
+PEGTL, and reproducing the pinned C++ diagnostic type names. The small interpreter
+states those source operations directly; no new third-party dependency or parser
+library is vendored. The native oracle retains genuine pinned PEGTL.
+
 All 93 pinned rule declarations (302 instantiated table nodes, 89 callable
 non-template rules) and 60 action specializations are retained. The generator
 reads raw pinned Git source. PEGTL ordered choices rewind input but retain action
