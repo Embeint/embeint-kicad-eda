@@ -107,5 +107,15 @@ denied, current/MSRV 1.85 and wasm builds pass. Protocol results include both ra
 hits and genuine geometric rejections; they are not all successful hits.
 
 Diagnostic GCC13/glibc2.43/wx3.2.9 results remain distinct from hosted
-GCC13.3/glibc2.39/wx3.2.4 qualification. Raw-Git native closure/CTest, separate
-independent review and exact published-head hosted CI remain the merge gates.
+GCC13.3/glibc2.39/wx3.2.4 qualification. The raw-Git build at
+`583e53a3dd0eacf1b6f393458f2a4f9b83db4a47` passes all 97 CTests and 22
+source-closure mutations. Separate review matched another 1,040 mutable programs
+with 46,800 operations and found no remaining implementation or scope objections.
+Those inputs also pass fresh Linux Rust and import-free wasm: the complete stream
+has 20,903 requests, 20,850 exact protocol results and 53 exact refusals.
+
+The review's generator fail-closed finding is corrected: the source preamble,
+function/switch prologues, inter-case gaps, default handling and epilogues must
+match the parsed shape exactly. Ten source-mutation negatives include all three
+independently reduced valid-C++ changes. Generated tables and every executable
+input remain unchanged. Exact published-head hosted CI remains the merge gate.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
+from unittest import mock
 import generate_ray_box3d as source
 import generate_ray_box3d_cases as cases
 
@@ -27,4 +28,22 @@ class Corpus(unittest.TestCase):
   self.assertEqual(bit_inputs,{cases.hx(v) for v in cases.WORDS})
   for v in public:
    ray=v['input']['ray'];self.assertEqual(set(ray),{'origin','direction','inverse','classification','ray_id','negative','slopes','offsets'})
+ def test_unparsed_source_control_flow_fails_closed(self):
+  original=source.raw;cpp=original(source.SOURCE)
+  probes=[
+   cpp.replace(b'return false;',b'return true;'),
+   cpp.replace(b'switch( aRay.m_Classification )',b'if(aRay.rayID) return false; switch( aRay.m_Classification )',1),
+   cpp.replace(b'case RAY_CLASSIFICATION::MMP:',b'if(aRay.rayID) return false; case RAY_CLASSIFICATION::MMP:',1),
+   cpp.replace(b'    }\n\n    return false;',b'    default: return true;\n    }\n\n    return false;'),
+   cpp+b'\nvoid hidden(){}\n',
+   b'int hidden=1;\n'+cpp,
+   cpp.replace(b'float* t ) const',b'float* t )'),
+   cpp.replace(b'    return false;\n}',b'    return true;\n}'),
+   cpp.replace(b'    switch( aRay.m_Classification )',b'    if( aRay.rayID == 42 ) return false;\n    switch( aRay.m_Classification )'),
+   cpp.replace(b'bool BBOX_3D::Intersect( const RAY& aRay, float* t ) const\n{',b'bool BBOX_3D::Intersect( const RAY& aRay, float* t ) const\n{\n    *t = 1.0f;'),
+  ]
+  for changed in probes:
+   self.assertNotEqual(changed,cpp)
+   with self.subTest(change=probes.index(changed)),mock.patch.object(source,'raw',side_effect=lambda path:changed if path==source.SOURCE else original(path)):
+    with self.assertRaises(AssertionError):source.branches()
 if __name__=='__main__':unittest.main()
