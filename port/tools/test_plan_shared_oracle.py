@@ -91,6 +91,17 @@ class SelectionTest(unittest.TestCase):
                 self.assertFalse(self.select([path], branch='main')['cadstar-parts'])
         self.assertFalse(self.select(['port/oracle/test_cadstar_parts_closure.py.bak'])['cadstar-parts'])
 
+    def test_ray_box_source_inputs_and_shared_vector_closure_select_consumer(self):
+        for path in ('port/oracle/test_ray_box3d_closure.py',
+                     'port/tools/generate_ray_box3d.py',
+                     'port/tools/generate_ray_box3d_cases.py',
+                     'rust/kicad-math/src/vector.rs',
+                     'port/cases/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001.jsonl'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['ray-box3d'])
+                self.assertFalse(self.select([path], branch='main')['ray-box3d'])
+        self.assertFalse(self.select(['port/oracle/test_ray_box3d_closure.py.bak'])['ray-box3d'])
+
     def test_common_policy_changes_and_manual_select_every_member(self):
         for path in p.COMMON:
             with self.subTest(path=path):

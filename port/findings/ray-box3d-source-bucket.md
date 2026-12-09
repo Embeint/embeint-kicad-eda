@@ -1,0 +1,45 @@
+# Ray–box source bucket and exact null-output domain
+
+Owned unit: `3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001`.
+All four recorded definitions are ported. The canonical API, complete operation
+audit, type co-ports, arithmetic profile and construction boundary are documented
+in `rust/kicad-ray-box3d/README.md`.
+
+The native oracle compiles the complete unchanged pinned `bbox_3d.cpp` and
+`bbox_3d_ray.cpp` once each. Genuine point construction precedes explicit fixture
+state writes through the public bound references of that mutable object. This is
+not a fabricated constructor, private class or substituted source reply. Full
+value-initialized public `RAY` state includes every unused field too. Its source
+`Init` body remains owned and unimplemented in the ray unit. Canonical component
+storage reuses `kicad_math::vector::Vector3<f32>`.
+
+Both intersection overloads have identical ordered checks for all 26 source
+classifications. Each distance branch writes before returning true; each rejected
+branch returns before a write. Consequently only a matched branch with a null
+distance pointer is undefined. The genuine bool overload provides a precise
+native preflight; defined null rejections still call the actual distance overload
+with that null pointer. Dedicated controls refuse all 26 write paths, while 174
+guard witnesses exercise defined null rejection and signaling-NaN retention.
+
+The parameter audit also preserves all legal aliases of the output float into
+the actual box/ray's 27 float members. The safe Rust API accepts a typed mutable
+location, applies each write immediately, and re-reads input fields for the later
+source expressions. The native adapter passes the corresponding genuine member
+address. Appended cases cover 3,510 class/field/IEEE combinations and 300 multi-call
+sequences without changing any earlier public program. Integer members are not
+float locations; writing through an incompatible float pointer would be undefined.
+
+No numeric pattern, invalid enum value representable by its fixed int, inverted
+bounds or inconsistent-but-initialized ray state is excluded. Source arithmetic
+and output order remain exact; negative distances and NaNs are not improved.
+Native GLM headers are a GPL-compatible existing source dependency, installed for
+every producer/consumer. No new Rust math dependency beyond the existing canonical
+math crate is added.
+
+External diagnostic evidence is retained at
+`D:/agent-port-scratch/ray-box3d-20261209/`. The 19,863-request complete stream
+contains 19,779 public programs, 26 precise undefined controls and 58 raw
+controls/followups. Diagnostic native C++, Windows/Linux Rust and import-free wasm
+agree on 19,810 protocol results and 53 exact refusals, with no deferrals or
+mismatches. These counts do not claim production construction/other viewer methods
+or replace raw-export, separate-review and exact target-runtime qualification.

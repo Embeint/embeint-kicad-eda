@@ -1311,6 +1311,7 @@ target_link_libraries( board-edges-reference PUBLIC view-reference kimath nlohma
 
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/idf_common_source.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/cadstar_parts_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/ray_box3d.cpp" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -2009,3 +2010,23 @@ add_test( NAME oracle-cadstar-parts-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_cadstar_parts_closure.py"
     --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-cadstar-parts-source-closure PROPERTIES TIMEOUT 120 )
+
+# The unchanged two source TUs remain unique owners of the genuine box classes.
+find_package( glm CONFIG REQUIRED )
+add_library( ray-box3d-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/3d-viewer/3d_rendering/raytracing/shapes3D/bbox_3d.cpp"
+    "${KICAD_REFERENCE_SOURCE}/3d-viewer/3d_rendering/raytracing/shapes3D/bbox_3d_ray.cpp" )
+target_include_directories( ray-box3d-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/3d-viewer" )
+target_link_libraries( ray-box3d-reference PUBLIC glm::glm )
+add_library( ray-box3d-adapter STATIC "${ORACLE_OVERLAY}/shims/ray_box3d.cpp" )
+target_include_directories( ray-box3d-adapter PRIVATE "${ORACLE_OVERLAY}" )
+target_link_libraries( ray-box3d-adapter PUBLIC ray-box3d-reference nlohmann_json )
+target_link_libraries( kicad-oracle PRIVATE ray-box3d-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE ray-box3d-adapter )
+
+add_test( NAME oracle-ray-box3d-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_ray_box3d_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-ray-box3d-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-ray-box3d-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_ray_box3d_closure.py"
+    --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-ray-box3d-source-closure PROPERTIES TIMEOUT 120 )

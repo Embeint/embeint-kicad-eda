@@ -494,5 +494,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "ray-box3d": {
+    "workflow": ".github/workflows/rust-ray-box3d-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

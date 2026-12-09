@@ -3,6 +3,12 @@
 
 KICAD_PIN = "4cf939778df04d2b747bb2c4714fc5014a7565c7"
 SOURCE_PATHS = (
+    "3d-viewer/3d_fastmath.h",
+    "3d-viewer/3d_rendering/raytracing/ray.h",
+    "3d-viewer/3d_rendering/raytracing/shapes3D/bbox_3d.h",
+    "3d-viewer/3d_rendering/raytracing/shapes3D/bbox_3d.cpp",
+    "3d-viewer/3d_rendering/raytracing/shapes3D/bbox_3d_ray.cpp",
+    "3d-viewer/3d_rendering/raytracing/shapes3D/triangle_3d.h",
     "common/io/cadstar/cadstar_archive_objects.h",
     "common/io/cadstar/cadstar_parts_lib_grammar.h",
     "common/io/cadstar/cadstar_parts_lib_model.h",
