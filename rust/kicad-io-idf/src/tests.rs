@@ -236,3 +236,13 @@ fn winding_retains_the_target_sse2_nan_destination() {
     assert_eq!(outline.push(&mut slot), Ok(true));
     assert_eq!(outline.dir().to_bits(), 0x7ff8_0000_0000_0001);
 }
+
+#[test]
+fn point_distance_preserves_the_quieted_target_payload() {
+    let a = IdfPoint::with_xy(f64::from_bits(0x7ff8_0000_0000_0001), 1e200);
+    let b = IdfPoint::with_xy(-1e250, 1.0);
+    assert_eq!(
+        a.calc_distance(&b).unwrap().to_bits(),
+        0x7ff8_0000_0000_0001
+    );
+}

@@ -228,7 +228,11 @@ impl IdfNote {
         let thou = unit == IdfUnit::UNIT_THOU;
         stream.fixed(if thou { 1 } else { 5 });
         for value in [self.xpos, self.ypos, self.height, self.length] {
-            stream.number(if thou { value / IDF_THOU_TO_MM } else { value })?;
+            stream.number(if thou {
+                sse2::div(value, IDF_THOU_TO_MM)
+            } else {
+                value
+            })?;
             stream.bytes(b" ")?;
         }
         stream.bytes(b"\"")?;
@@ -591,12 +595,16 @@ impl IdfDrillData {
         stream.number(if mm {
             self.dia
         } else {
-            self.dia / IDF_THOU_TO_MM
+            sse2::div(self.dia, IDF_THOU_TO_MM)
         })?;
         stream.bytes(b" ")?;
         stream.fixed(if mm { 5 } else { 1 });
         for value in [self.x, self.y] {
-            stream.number(if mm { value } else { value / IDF_THOU_TO_MM })?;
+            stream.number(if mm {
+                value
+            } else {
+                sse2::div(value, IDF_THOU_TO_MM)
+            })?;
             stream.bytes(b" ")?;
         }
         for text in [
@@ -645,9 +653,12 @@ impl IdfPoint {
 
     /// `double CalcDistance( const IDF_POINT& aPoint ) const`.
     pub fn calc_distance(&self, point: &IdfPoint) -> Result<f64, IdfError> {
-        let dx = point.x - self.x;
-        let dy = point.y - self.y;
-        Ok(crate::stream::sqrt(dx * dx + dy * dy))
+        let dx = sse2::sub(point.x, self.x);
+        let dy = sse2::sub(point.y, self.y);
+        Ok(crate::stream::sqrt(sse2::add(
+            sse2::mul(dx, dx),
+            sse2::mul(dy, dy),
+        )))
     }
 }
 
@@ -732,9 +743,12 @@ impl IdfSegment {
         s.offset_angle = crate::idf3::calc_angle_deg(start_point, end_point)?;
         s.radius = start_point.calc_distance(end_point)?;
         s.start_point = *end_point;
-        let ang = ((s.offset_angle + angle) / 180.0) * core::f64::consts::PI;
-        s.end_point.x = (s.radius * cos(ang)) + s.center.x;
-        s.end_point.y = (s.radius * sin(ang)) + s.center.y;
+        let ang = sse2::mul(
+            sse2::div(sse2::add(angle, s.offset_angle), 180.0),
+            core::f64::consts::PI,
+        );
+        s.end_point.x = sse2::add(sse2::mul(cos(ang), s.radius), s.center.x);
+        s.end_point.y = sse2::add(sse2::mul(s.radius, sin(ang)), s.center.y);
         Ok(s)
     }
 
@@ -767,17 +781,17 @@ impl IdfSegment {
             return Ok(min);
         }
         if self.is_circle()? {
-            return Ok(self.center.x - self.radius);
+            return Ok(sse2::sub(self.center.x, self.radius));
         }
         if self.angle > 0.0 {
             return Ok(if self.offset_angle + self.angle >= 180.0 {
-                self.center.x - self.radius
+                sse2::sub(self.center.x, self.radius)
             } else {
                 min
             });
         }
         Ok(if self.offset_angle + self.angle <= -180.0 {
-            self.center.x - self.radius
+            sse2::sub(self.center.x, self.radius)
         } else {
             min
         })
