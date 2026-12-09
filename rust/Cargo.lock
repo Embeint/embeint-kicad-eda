@@ -767,6 +767,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-camera"
+version = "0.1.0"
+dependencies = [
+ "kicad-math",
+ "libm",
+]
+
+[[package]]
+name = "kicad-camera-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-camera",
+ "kicad-difftest",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-circle-shim"
 version = "0.1.0"
 dependencies = [

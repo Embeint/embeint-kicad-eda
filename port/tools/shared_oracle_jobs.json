@@ -515,5 +515,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "camera-source": {
+    "workflow": ".github/workflows/rust-camera-source-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

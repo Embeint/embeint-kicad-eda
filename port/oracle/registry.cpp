@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "registry.h"
 #include "shims/text_parser.h"
+#include "shims/camera_source.h"
 
 namespace oracle
 {
@@ -166,6 +167,7 @@ REGISTRY MakeRegistry()
     REGISTRY registry;
     RegisterUtilBox( registry );
     RegisterTextParser( registry );
+    RegisterCameraSource( registry );
     RegisterGeometryHeaders( registry );
     RegisterExample( registry );
     RegisterMd5( registry );
