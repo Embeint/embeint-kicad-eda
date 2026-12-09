@@ -146,6 +146,7 @@ on:
       - port/tools/generate_numeric_evaluator_sources.py
       - port/tools/generate_router_primitives_cases.py
       - port/tools/generate_sexpr_parser_cases.py
+      - port/tools/generate_shared_consumers.py
       - port/tools/generate_string_utilities_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
@@ -161,6 +162,7 @@ on:
       - port/tools/test_generate_numeric_evaluator_sources.py
       - port/tools/test_generate_router_primitives_cases.py
       - port/tools/test_generate_sexpr_parser_cases.py
+      - port/tools/test_generate_shared_consumers.py
       - port/tools/test_generate_string_utilities_cases.py
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
@@ -1032,6 +1034,9 @@ jobs:
           fetch-depth: 0
       - name: Check selection and transport policy
         run: |
+          python3 -m pip install PyYAML==6.0.3
+          python3 port/tools/generate_shared_consumers.py --check
+          python3 -m unittest discover -s port/tools --pattern test_generate_shared_consumers.py
           python3 -m unittest discover -s port/tools --pattern test_shared_oracle.py
           python3 -m unittest discover -s port/tools --pattern test_plan_shared_oracle.py
       - id: plan
@@ -1077,6 +1082,7 @@ jobs:
           path: ${{ runner.temp }}/oracle.tar
           if-no-files-found: error
           retention-days: 14
+  # BEGIN GENERATED CONSUMERS: port/tools/generate_shared_consumers.py
   api-headers:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['api-headers']
@@ -1397,187 +1403,2156 @@ jobs:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
       oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  # Source: .github/workflows/rust-bezier-manager-check.yml
   bezier-manager:
-    needs: [plan, oracle]
+    name: bezier-manager / bezier-manager-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['bezier-manager']
-    uses: ./.github/workflows/rust-bezier-manager-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-preview-items -p kicad-bezier-manager-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-preview-items -p kicad-bezier-manager-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-preview-items -p kicad-bezier-manager-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-preview-items --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-bezier-manager-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-bezier-manager-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/bezier-manager-native" --stage "$RUNNER_TEMP/bezier-manager-stage"
+      - name: Compare every public case and separate undefined-domain controls
+        run: |
+          out="$RUNNER_TEMP/bezier-manager-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.preview_items.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-bezier-manager-shim" \
+            --report "$out/compare.json"
+          python3 rust/kicad-bezier-manager-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-bezier-manager-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/bezier-manager-native"
+          python3 rust/kicad-bezier-manager-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-bezier-manager-shim" \
+            --replay-dir "$out/replay"
+          export KICAD_BEZIER_MANAGER_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-bezier-manager-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-bezier-manager-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - name: Compare accepted preview callers and replay their continuations in wasm
+        run: |
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-preview-items-shim -j2
+          python3 rust/kicad-preview-items-shim/generate_pure_cases.py --check
+          out="$RUNNER_TEMP/bezier-manager-native"
+          python3 rust/kicad-preview-items-shim/check_pure_replay.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-preview-items-shim" \
+            --native-output "$out/caller-native.jsonl" --report "$out/caller-replay.json"
+          export KICAD_PREVIEW_ITEMS_PURE_WASM_REFERENCE="$out/caller-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-preview-items-shim \
+            --example pure_corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-preview-items-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/pure_corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bezier-manager-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bezier-manager-native/caller-replay.json
+            ${{ runner.temp }}/bezier-manager-native/caller-native.jsonl
+            ${{ runner.temp }}/bezier-manager-native/compare.json
+            ${{ runner.temp }}/bezier-manager-native/replay
+            ${{ runner.temp }}/bezier-manager-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/bezier-manager-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/bezier-manager-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/bezier-manager-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/bezier-manager-stage/source-manifest.json
+            ${{ runner.temp }}/bezier-manager-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-vertex-set-source-check.yml
   vertex-set-source:
-    needs: [plan, oracle]
+    name: vertex-set-source / vertex-set-source-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['vertex-set-source']
-    uses: ./.github/workflows/rust-vertex-set-source-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-vertex-set-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-vertex-set-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-vertex-set-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-math --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-vertex-set-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-vertex-set-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/vertex-set-source-native" --stage "$RUNNER_TEMP/vertex-set-source-stage"
+      - name: Compare every public case and separate undefined-domain controls
+        run: |
+          out="$RUNNER_TEMP/vertex-set-source-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit libs.kimath.src.geometry.vertex_set.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-vertex-set-shim" \
+            --report "$out/compare.json"
+          python3 rust/kicad-vertex-set-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-vertex-set-shim" \
+            --replay-dir "$out/replay"
+      - name: Requalify the newly wired canonical header caller
+        run: |
+          out="$RUNNER_TEMP/vertex-set-source-native"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-geometry-pure-p002-shim -j2
+          python3 rust/kicad-geometry-pure-p002-shim/generate_cases.py --check
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit libs.kimath.include.geometry.application.pure.p002 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-geometry-pure-p002-shim" \
+            --report "$out/header-caller.json"
+          python3 rust/kicad-geometry-pure-p002-shim/compare_controls.py \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-geometry-pure-p002-shim" \
+            --replay-dir "$out/header-replay"
+          export KICAD_GEOMETRY_PURE_P002_WASM_REQUESTS="$out/header-replay/requests.jsonl"
+          export KICAD_GEOMETRY_PURE_P002_WASM_REPLIES="$out/header-replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-geometry-pure-p002-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-geometry-pure-p002-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/vertex-set-source-native"
+          export KICAD_VERTEX_SET_WASM_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_VERTEX_SET_WASM_REPLIES="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-vertex-set-shim \
+            --example corpus_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-vertex-set-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/corpus_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: vertex-set-source-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/vertex-set-source-native/compare.json
+            ${{ runner.temp }}/vertex-set-source-native/header-caller.json
+            ${{ runner.temp }}/vertex-set-source-native/header-replay
+            ${{ runner.temp }}/vertex-set-source-native/replay
+            ${{ runner.temp }}/vertex-set-source-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/vertex-set-source-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/vertex-set-source-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/vertex-set-source-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/vertex-set-source-stage/source-manifest.json
+            ${{ runner.temp }}/vertex-set-source-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-report-severity-check.yml
   report-severity:
-    needs: [plan, oracle]
+    name: report-severity / report-severity-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['report-severity']
-    uses: ./.github/workflows/rust-report-severity-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-io -p kicad-report-severity-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-report-severity-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-report-severity-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-report-severity-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-report-severity-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/report-severity-native" --stage "$RUNNER_TEMP/report-severity-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/report-severity-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.widgets.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-report-severity-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_report_severity_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_report_severity_inputs.py "$PWD/rust/target/debug/kicad-report-severity-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/report-severity-native"
+          cat port/cases/common.widgets.application.thin.replacement.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-report-severity-shim > "$out/rust-native.jsonl"
+          export KICAD_REPORT_SEVERITY_CONTROLS="$out/controls.jsonl"
+          export KICAD_REPORT_SEVERITY_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-report-severity-shim \
+            --example report_severity_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-report-severity-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/report_severity_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: report-severity-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/report-severity-native/compare.json
+            ${{ runner.temp }}/report-severity-native/controls.jsonl
+            ${{ runner.temp }}/report-severity-native/rust-native.jsonl
+            ${{ runner.temp }}/report-severity-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/report-severity-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/report-severity-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/report-severity-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/report-severity-stage/source-manifest.json
+            ${{ runner.temp }}/report-severity-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-oval-check.yml
   oval:
-    needs: [plan, oracle]
+    name: oval / oval-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['oval']
-    uses: ./.github/workflows/rust-oval-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-oval-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-oval-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-oval-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-math --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-oval-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-oval-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/oval-native" --stage "$RUNNER_TEMP/oval-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/oval-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit libs.kimath.src.geometry.oval.application.ui.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-oval-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_oval_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_oval_inputs.py "$PWD/rust/target/debug/kicad-oval-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/oval-native"
+          cat port/cases/libs.kimath.src.geometry.oval.application.ui.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-oval-shim > "$out/rust-native.jsonl"
+          export KICAD_OVAL_CONTROLS="$out/controls.jsonl"
+          export KICAD_OVAL_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-oval-shim \
+            --example oval_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-oval-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/oval_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: oval-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/oval-native/compare.json
+            ${{ runner.temp }}/oval-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/oval-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/oval-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/oval-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/oval-stage/source-manifest.json
+            ${{ runner.temp }}/oval-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-teardrop-check.yml
   teardrop:
-    needs: [plan, oracle]
+    name: teardrop / teardrop-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['teardrop']
-    uses: ./.github/workflows/rust-teardrop-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-pcb -p kicad-teardrop-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-pcb -p kicad-teardrop-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-pcb -p kicad-teardrop-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-pcb --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-teardrop-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-teardrop-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/teardrop-native" --stage "$RUNNER_TEMP/teardrop-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/teardrop-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit pcbnew.teardrop.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-teardrop-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_teardrop_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_teardrop_inputs.py "$PWD/rust/target/debug/kicad-teardrop-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/teardrop-native"
+          cat port/cases/pcbnew.teardrop.application.pure.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-teardrop-shim > "$out/rust-native.jsonl"
+          export KICAD_TEARDROP_CONTROLS="$out/controls.jsonl"
+          export KICAD_TEARDROP_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-teardrop-shim \
+            --example teardrop_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-teardrop-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/teardrop_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: teardrop-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/teardrop-native/compare.json
+            ${{ runner.temp }}/teardrop-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/teardrop-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/teardrop-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/teardrop-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/teardrop-stage/source-manifest.json
+            ${{ runner.temp }}/teardrop-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-router-sizes-check.yml
   router-sizes:
-    needs: [plan, oracle]
+    name: router-sizes / router-sizes-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['router-sizes']
-    uses: ./.github/workflows/rust-router-sizes-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-router -p kicad-common -p kicad-router-sizes-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-router -p kicad-common -p kicad-router-sizes-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-router -p kicad-common -p kicad-router-sizes-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-router --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-router-sizes-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-router-sizes-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/router-sizes-native" --stage "$RUNNER_TEMP/router-sizes-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/router-sizes-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit pcbnew.router.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-router-sizes-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_router_sizes_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_router_sizes_inputs.py "$PWD/rust/target/debug/kicad-router-sizes-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/router-sizes-native"
+          cat port/cases/pcbnew.router.application.thin.replacement.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-router-sizes-shim > "$out/rust-native.jsonl"
+          export KICAD_ROUTER_SIZES_CONTROLS="$out/controls.jsonl"
+          export KICAD_ROUTER_SIZES_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-router-sizes-shim \
+            --example router_sizes_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-router-sizes-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/router_sizes_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: router-sizes-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/router-sizes-native/compare.json
+            ${{ runner.temp }}/router-sizes-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/router-sizes-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/router-sizes-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/router-sizes-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/router-sizes-stage/source-manifest.json
+            ${{ runner.temp }}/router-sizes-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-pads-check.yml
   pads:
-    needs: [plan, oracle]
+    name: pads / pads-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['pads']
-    uses: ./.github/workflows/rust-pads-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-io -p kicad-pads-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-pads-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-pads-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-pads-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-pads-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/pads-native" --stage "$RUNNER_TEMP/pads-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/pads-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.io.pads.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-pads-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_pads_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_pads_inputs.py "$PWD/rust/target/debug/kicad-pads-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/pads-native"
+          cat port/cases/common.io.pads.application.pure.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-pads-shim > "$out/rust-native.jsonl"
+          export KICAD_PADS_CONTROLS="$out/controls.jsonl"
+          export KICAD_PADS_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-pads-shim \
+            --example pads_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-pads-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/pads_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pads-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pads-native/compare.json
+            ${{ runner.temp }}/pads-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/pads-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/pads-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/pads-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/pads-stage/source-manifest.json
+            ${{ runner.temp }}/pads-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-fab-model-check.yml
   fab-model:
-    needs: [plan, oracle]
+    name: fab-model / fab-model-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['fab-model']
-    uses: ./.github/workflows/rust-fab-model-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-export -p kicad-fab-model-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-export -p kicad-fab-model-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-export -p kicad-fab-model-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-export --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-fab-model-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-fab-model-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/fab-model-native" --stage "$RUNNER_TEMP/fab-model-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/fab-model-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit pcbnew.exporters.fab_model.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-fab-model-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_fab_model_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_fab_model_inputs.py "$PWD/rust/target/debug/kicad-fab-model-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/fab-model-native"
+          cat port/cases/pcbnew.exporters.fab_model.application.pure.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-fab-model-shim > "$out/rust-native.jsonl"
+          export KICAD_FAB_MODEL_CONTROLS="$out/controls.jsonl"
+          export KICAD_FAB_MODEL_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-fab-model-shim \
+            --example fab_model_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-fab-model-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/fab_model_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fab-model-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/fab-model-native/compare.json
+            ${{ runner.temp }}/fab-model-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/fab-model-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/fab-model-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/fab-model-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/fab-model-stage/source-manifest.json
+            ${{ runner.temp }}/fab-model-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-identity-check.yml
   identity:
-    needs: [plan, oracle]
+    name: identity / identity-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['identity']
-    uses: ./.github/workflows/rust-identity-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-core -p kicad-diff -p kicad-identity-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-core -p kicad-diff -p kicad-identity-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-core -p kicad-diff -p kicad-identity-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-core -p kicad-diff --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-identity-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-identity-shim -p kicad-core -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/identity-native" --stage "$RUNNER_TEMP/identity-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/identity-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.diff_merge.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-identity-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_identity_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_identity_inputs.py "$PWD/rust/target/debug/kicad-identity-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/identity-native"
+          cat port/cases/common.diff_merge.application.thin.replacement.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-identity-shim > "$out/rust-native.jsonl"
+          export KICAD_IDENTITY_CONTROLS="$out/controls.jsonl"
+          export KICAD_IDENTITY_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-identity-shim \
+            --example identity_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-identity-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/identity_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: identity-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/identity-native/compare.json
+            ${{ runner.temp }}/identity-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/identity-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/identity-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/identity-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/identity-stage/source-manifest.json
+            ${{ runner.temp }}/identity-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-track-width-check.yml
   track-width:
-    needs: [plan, oracle]
+    name: track-width / track-width-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['track-width']
-    uses: ./.github/workflows/rust-track-width-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-math -p kicad-common -p kicad-track-width-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-common -p kicad-track-width-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-common -p kicad-track-width-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-math -p kicad-common --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-track-width-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-track-width-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/track-width-native" --stage "$RUNNER_TEMP/track-width-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/track-width-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p035 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-track-width-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_track_width_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_track_width_inputs.py "$PWD/rust/target/debug/kicad-track-width-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/track-width-native"
+          cat port/cases/common.application.pure.p035.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-track-width-shim > "$out/rust-native.jsonl"
+          export KICAD_TRACK_WIDTH_CONTROLS="$out/controls.jsonl"
+          export KICAD_TRACK_WIDTH_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-track-width-shim \
+            --example track_width_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-track-width-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/track_width_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: track-width-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/track-width-native/compare.json
+            ${{ runner.temp }}/track-width-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/track-width-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/track-width-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/track-width-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/track-width-stage/source-manifest.json
+            ${{ runner.temp }}/track-width-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-toolbar-registry-check.yml
   toolbar-registry:
-    needs: [plan, oracle]
+    name: toolbar-registry / toolbar-registry-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['toolbar-registry']
-    uses: ./.github/workflows/rust-toolbar-registry-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-tool-framework -p kicad-toolbar-registry-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-tool-framework -p kicad-toolbar-registry-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-tool-framework -p kicad-toolbar-registry-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-tool-framework --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-toolbar-registry-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-toolbar-registry-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/toolbar-registry-native" --stage "$RUNNER_TEMP/toolbar-registry-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/toolbar-registry-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.tool.ui.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-toolbar-registry-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_toolbar_registry_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_toolbar_registry_inputs.py "$PWD/rust/target/debug/kicad-toolbar-registry-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/toolbar-registry-native"
+          cat port/cases/common.tool.ui.application.pure.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-toolbar-registry-shim > "$out/rust-native.jsonl"
+          export KICAD_TOOLBAR_REGISTRY_CONTROLS="$out/controls.jsonl"
+          export KICAD_TOOLBAR_REGISTRY_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-toolbar-registry-shim \
+            --example toolbar_registry_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-toolbar-registry-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/toolbar_registry_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: toolbar-registry-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/toolbar-registry-native/compare.json
+            ${{ runner.temp }}/toolbar-registry-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/toolbar-registry-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/toolbar-registry-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/toolbar-registry-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/toolbar-registry-stage/source-manifest.json
+            ${{ runner.temp }}/toolbar-registry-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-bom-settings-check.yml
   bom-settings:
-    needs: [plan, oracle]
+    name: bom-settings / bom-settings-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['bom-settings']
-    uses: ./.github/workflows/rust-bom-settings-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-bom-settings -p kicad-bom-settings-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-bom-settings -p kicad-bom-settings-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-bom-settings -p kicad-bom-settings-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-bom-settings --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-bom-settings-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-bom-settings-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/bom-settings-native" --stage "$RUNNER_TEMP/bom-settings-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/bom-settings-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.settings.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-bom-settings-shim" \
+            --report "$out/compare.json" --partial
+          python3 port/oracle/test_bom_settings_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_bom_settings_inputs.py "$PWD/rust/target/debug/kicad-bom-settings-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/bom-settings-native"
+          cat port/cases/common.settings.application.thin.replacement.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-bom-settings-shim > "$out/rust-native.jsonl"
+          export KICAD_BOM_SETTINGS_CONTROLS="$out/controls.jsonl"
+          export KICAD_BOM_SETTINGS_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-bom-settings-shim \
+            --example bom_settings_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-bom-settings-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/bom_settings_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bom-settings-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bom-settings-native/compare.json
+            ${{ runner.temp }}/bom-settings-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/bom-settings-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/bom-settings-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/bom-settings-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/bom-settings-stage/source-manifest.json
+            ${{ runner.temp }}/bom-settings-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-board-edges-check.yml
   board-edges:
-    needs: [plan, oracle]
+    name: board-edges / board-edges-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['board-edges']
-    uses: ./.github/workflows/rust-board-edges-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-zone-manager -p kicad-board-edges-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-zone-manager -p kicad-board-edges-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-zone-manager -p kicad-board-edges-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-zone-manager --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-board-edges-shim/generate_cases.py --check
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-board-edges-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/board-edges-native" --stage "$RUNNER_TEMP/board-edges-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/board-edges-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit pcbnew.zone_manager.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-board-edges-shim" \
+            --report "$out/compare.json"
+          python3 port/oracle/test_board_edges_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_board_edges_inputs.py "$PWD/rust/target/debug/kicad-board-edges-shim" \
+            --dump-requests "$out/controls.jsonl"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/board-edges-native"
+          cat port/cases/pcbnew.zone_manager.application.thin.replacement.p001.jsonl "$out/controls.jsonl" \
+            | rust/target/debug/kicad-board-edges-shim > "$out/rust-native.jsonl"
+          python3 rust/kicad-board-edges-shim/compare_replay.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-board-edges-shim" --controls "$out/controls.jsonl" --output "$out/replay"
+          export KICAD_BOARD_EDGES_CONTROLS="$out/controls.jsonl"
+          export KICAD_BOARD_EDGES_WASM_REFERENCE="$out/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-board-edges-shim \
+            --example board_edges_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-board-edges-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/board_edges_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: board-edges-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/board-edges-native/compare.json
+            ${{ runner.temp }}/board-edges-native/replay
+            ${{ runner.temp }}/board-edges-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/board-edges-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/board-edges-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/board-edges-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/board-edges-stage/source-manifest.json
+            ${{ runner.temp }}/board-edges-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-common-io-bucket-check.yml
   common-io-bucket:
-    needs: [plan, oracle]
+    name: common-io-bucket / common-io-bucket-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['common-io-bucket']
-    uses: ./.github/workflows/rust-common-io-bucket-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim -p kicad-include-base -p kicad-include-base-shim -p kicad-map-helpers -p kicad-io -p kicad-common -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-common -p kicad-include-base -p kicad-include-pure --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_common_io_bucket_cases.py --check
+          python3 port/tools/test_generate_common_io_bucket_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/common-io-bucket-native" --stage "$RUNNER_TEMP/common-io-bucket-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/common-io-bucket-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" \
+            --report "$out/compare-common.application.thin.replacement.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.easyeda.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" \
+            --report "$out/compare-common.io.easyeda.application.thin.replacement.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.easyeda.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" \
+            --report "$out/compare-common.io.easyeda.application.pure.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.pads.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" \
+            --report "$out/compare-common.io.pads.application.thin.replacement.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" \
+            --report "$out/compare-common.io.application.thin.replacement.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit include.git.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" \
+            --report "$out/compare-include.git.application.pure.p001.json"
+          python3 port/oracle/test_common_io_bucket_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_common_io_bucket_inputs.py "$PWD/rust/target/debug/kicad-common-utilities-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/common-io-bucket-native"
+          python3 port/tools/validate_common_io_bucket.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-common-utilities-shim" --output "$out/replay"
+          export KICAD_BUCKET_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_BUCKET_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-common-utilities-shim \
+            --example bucket_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-common-utilities-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/bucket_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: common-io-bucket-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/common-io-bucket-native/compare-*.json
+            ${{ runner.temp }}/common-io-bucket-native/replay
+            ${{ runner.temp }}/common-io-bucket-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/common-io-bucket-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/common-io-bucket-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/common-io-bucket-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/common-io-bucket-stage/source-manifest.json
+            ${{ runner.temp }}/common-io-bucket-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-font-dividers-check.yml
   font-dividers:
-    needs: [plan, oracle]
+    name: font-dividers / font-dividers-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['font-dividers']
-    uses: ./.github/workflows/rust-font-dividers-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 -p kicad-font-dividers-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 -p kicad-font-dividers-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 -p kicad-font-dividers-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-include-pure-p005 --target wasm32-unknown-unknown -j2
+          python3 rust/kicad-include-pure-p005/generate_newstroke.py --check
+          python3 port/tools/generate_font_dividers_cases.py --check
+          python3 port/tools/test_generate_font_dividers_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-font-dividers-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/font-dividers-native" --stage "$RUNNER_TEMP/font-dividers-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/font-dividers-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p002 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p002.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p003 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p003.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p004 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p004.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p005 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p005.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p006 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p006.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p007 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p007.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p008 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p008.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p009 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p009.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p010 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p010.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p011 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p011.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p012 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p012.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p013 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p013.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p014 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p014.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p015 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p015.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p016 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p016.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p017 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p017.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p018 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p018.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p019 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p019.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p020 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p020.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p021 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p021.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p022 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p022.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p023 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p023.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p024 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p024.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p025 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p025.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p026 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p026.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p027 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p027.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p028 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p028.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p029 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p029.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p030 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p030.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p031 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p031.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p032 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p032.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p033 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p033.json"
+          rust/target/debug/kicad-difftest compare \
+            --unit common.application.pure.p034 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" \
+            --report "$out/compare-p034.json"
+          python3 port/oracle/test_font_dividers_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_font_dividers_inputs.py "$PWD/rust/target/debug/kicad-font-dividers-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/font-dividers-native"
+          python3 port/tools/validate_font_dividers.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-font-dividers-shim" --output "$out/replay"
+          export KICAD_FONT_DIVIDERS_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_FONT_DIVIDERS_WASM_REFERENCE="$out/replay/cpp.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-font-dividers-shim \
+            --example font_dividers_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-font-dividers-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/font_dividers_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: font-dividers-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/font-dividers-native/compare-*.json
+            ${{ runner.temp }}/font-dividers-native/replay
+            ${{ runner.temp }}/font-dividers-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/font-dividers-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/font-dividers-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/font-dividers-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/font-dividers-stage/source-manifest.json
+            ${{ runner.temp }}/font-dividers-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-easyedapro-check.yml
   easyedapro:
-    needs: [plan, oracle]
+    name: easyedapro / easyedapro-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['easyedapro']
-    uses: ./.github/workflows/rust-easyedapro-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libocct-data-exchange-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-io -p kicad-easyedapro-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-easyedapro-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-io -p kicad-easyedapro-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_easyedapro_cases.py --check
+          python3 port/tools/test_generate_easyedapro_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-easyedapro-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/easyedapro-native" --stage "$RUNNER_TEMP/easyedapro-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/easyedapro-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.easyedapro.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-easyedapro-shim" \
+            --report "$out/compare-common.io.easyedapro.application.pure.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.easyedapro.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-easyedapro-shim" \
+            --report "$out/compare-common.io.easyedapro.application.thin.replacement.p001.json"
+          python3 port/oracle/test_easyedapro_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_easyedapro_inputs.py "$PWD/rust/target/debug/kicad-easyedapro-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/easyedapro-native"
+          python3 port/tools/validate_easyedapro.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-easyedapro-shim" --output "$out/replay"
+          export KICAD_EASYEDAPRO_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_EASYEDAPRO_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-easyedapro-shim \
+            --example easyedapro_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-easyedapro-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/easyedapro_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: easyedapro-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/easyedapro-native/compare-*.json
+            ${{ runner.temp }}/easyedapro-native/replay
+            ${{ runner.temp }}/easyedapro-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/easyedapro-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/easyedapro-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/easyedapro-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/easyedapro-stage/source-manifest.json
+            ${{ runner.temp }}/easyedapro-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-u3d-check.yml
   u3d:
-    needs: [plan, oracle]
+    name: u3d / u3d-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['u3d']
-    uses: ./.github/workflows/rust-u3d-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-export -p kicad-u3d-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-export -p kicad-u3d-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-export -p kicad-u3d-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-export --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_u3d_cases.py --check
+          python3 port/tools/test_generate_u3d_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-u3d-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/u3d-native" --stage "$RUNNER_TEMP/u3d-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/u3d-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit pcbnew.exporters.u3d.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-u3d-shim" \
+            --report "$out/compare-pcbnew.exporters.u3d.application.pure.p001.json"
+          python3 port/oracle/test_u3d_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_u3d_inputs.py "$PWD/rust/target/debug/kicad-u3d-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/u3d-native"
+          python3 port/tools/validate_u3d.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-u3d-shim" --output "$out/replay"
+          export KICAD_U3D_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_U3D_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-u3d-shim \
+            --example u3d_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-u3d-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/u3d_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: u3d-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/u3d-native/compare-*.json
+            ${{ runner.temp }}/u3d-native/replay
+            ${{ runner.temp }}/u3d-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/u3d-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/u3d-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/u3d-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/u3d-stage/source-manifest.json
+            ${{ runner.temp }}/u3d-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-router-primitives-check.yml
   router-primitives:
-    needs: [plan, oracle]
+    name: router-primitives / router-primitives-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['router-primitives']
-    uses: ./.github/workflows/rust-router-primitives-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-router -p kicad-router-primitives-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-router -p kicad-router-primitives-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-router -p kicad-router-primitives-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-router --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_router_primitives_cases.py --check
+          python3 port/tools/test_generate_router_primitives_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-router-primitives-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/router-primitives-native" --stage "$RUNNER_TEMP/router-primitives-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/router-primitives-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit pcbnew.router.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-router-primitives-shim" \
+            --report "$out/compare-pcbnew.router.application.pure.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit pcbnew.router.application.ui.p030 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-router-primitives-shim" \
+            --report "$out/compare-pcbnew.router.application.ui.p030.json"
+          python3 port/oracle/test_router_primitives_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_router_primitives_inputs.py "$PWD/rust/target/debug/kicad-router-primitives-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/router-primitives-native"
+          python3 port/tools/validate_router_primitives.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-router-primitives-shim" --output "$out/replay"
+          export KICAD_ROUTER_PRIMITIVES_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_ROUTER_PRIMITIVES_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-router-primitives-shim \
+            --example router_primitives_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-router-primitives-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/router_primitives_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: router-primitives-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/router-primitives-native/compare-*.json
+            ${{ runner.temp }}/router-primitives-native/replay
+            ${{ runner.temp }}/router-primitives-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/router-primitives-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/router-primitives-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/router-primitives-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/router-primitives-stage/source-manifest.json
+            ${{ runner.temp }}/router-primitives-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-materials-palettes-check.yml
   materials-palettes:
-    needs: [plan, oracle]
+    name: materials-palettes / materials-palettes-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['materials-palettes']
-    uses: ./.github/workflows/rust-materials-palettes-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-calculator -p kicad-pcb -p kicad-materials-palettes-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-calculator -p kicad-pcb -p kicad-materials-palettes-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-calculator -p kicad-pcb -p kicad-materials-palettes-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-calculator -p kicad-pcb --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_materials_palettes_cases.py --check
+          python3 port/tools/test_generate_materials_palettes_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-materials-palettes-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/materials-palettes-native" --stage "$RUNNER_TEMP/materials-palettes-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/materials-palettes-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit pcb_calculator.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-materials-palettes-shim" \
+            --report "$out/compare-pcb_calculator.application.thin.replacement.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit pcbnew.board_stackup_manager.application.ui.p003 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-materials-palettes-shim" \
+            --report "$out/compare-pcbnew.board_stackup_manager.application.ui.p003.json"
+          python3 port/oracle/test_materials_palettes_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_materials_palettes_inputs.py "$PWD/rust/target/debug/kicad-materials-palettes-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/materials-palettes-native"
+          python3 port/tools/validate_materials_palettes.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-materials-palettes-shim" --output "$out/replay"
+          export KICAD_MATERIALS_PALETTES_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_MATERIALS_PALETTES_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-materials-palettes-shim \
+            --example materials_palettes_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-materials-palettes-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/materials_palettes_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: materials-palettes-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/materials-palettes-native/compare-*.json
+            ${{ runner.temp }}/materials-palettes-native/replay
+            ${{ runner.temp }}/materials-palettes-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/materials-palettes-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/materials-palettes-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/materials-palettes-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/materials-palettes-stage/source-manifest.json
+            ${{ runner.temp }}/materials-palettes-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-numeric-evaluator-check.yml
   numeric-evaluator:
-    needs: [plan, oracle]
+    name: numeric-evaluator / numeric-evaluator-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['numeric-evaluator']
-    uses: ./.github/workflows/rust-numeric-evaluator-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-common -p kicad-numeric-evaluator -p kicad-numeric-evaluator-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-common -p kicad-numeric-evaluator -p kicad-numeric-evaluator-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-common -p kicad-numeric-evaluator -p kicad-numeric-evaluator-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-common -p kicad-numeric-evaluator --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_numeric_evaluator_sources.py --check
+          python3 port/tools/test_generate_numeric_evaluator_sources.py -v
+          python3 port/tools/generate_numeric_evaluator_cases.py --check
+          python3 port/tools/test_generate_numeric_evaluator_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-numeric-evaluator-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/numeric-evaluator-native" --stage "$RUNNER_TEMP/numeric-evaluator-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/numeric-evaluator-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.libeval.application.ui.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-numeric-evaluator-shim" \
+            --report "$out/compare-common.libeval.application.ui.p001.json"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit include.libeval.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-numeric-evaluator-shim" \
+            --report "$out/compare-include.libeval.application.thin.replacement.p001.json"
+          for unit in build.common.libeval.generated.thin.replacement.p001 build.common.libeval.generated.pure.p001; do
+            rust/target/debug/kicad-difftest compare --partial --unit "$unit" --root "$PWD" \
+              --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-numeric-evaluator-shim" \
+              --report "$out/compare-$unit.json"
+          done
+          python3 port/oracle/test_numeric_evaluator_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_numeric_evaluator_inputs.py "$PWD/rust/target/debug/kicad-numeric-evaluator-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/numeric-evaluator-native"
+          python3 port/tools/validate_numeric_evaluator.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-numeric-evaluator-shim" --output "$out/replay"
+          export KICAD_NUMERIC_EVALUATOR_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_NUMERIC_EVALUATOR_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-numeric-evaluator-shim \
+            --example numeric_evaluator_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-numeric-evaluator-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/numeric_evaluator_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: numeric-evaluator-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/numeric-evaluator-native/compare-*.json
+            ${{ runner.temp }}/numeric-evaluator-native/replay
+            ${{ runner.temp }}/numeric-evaluator-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/numeric-evaluator-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/numeric-evaluator-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/numeric-evaluator-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/numeric-evaluator-stage/source-manifest.json
+            ${{ runner.temp }}/numeric-evaluator-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-string-utilities-check.yml
   string-utilities:
-    needs: [plan, oracle]
+    name: string-utilities / string-utilities-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['string-utilities']
-    uses: ./.github/workflows/rust-string-utilities-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-string-utils -p kicad-string-utils-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-string-utils -p kicad-string-utils-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-string-utils -p kicad-string-utils-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-string-utils --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_string_utilities_cases.py --check
+          python3 port/tools/test_generate_string_utilities_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-string-utils-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/string-utilities-native" --stage "$RUNNER_TEMP/string-utilities-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/string-utilities-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.application.ui.p035 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-string-utils-shim" \
+            --report "$out/compare-common.application.ui.p035.json"
+          python3 port/oracle/test_string_utilities_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_string_utilities_inputs.py "$PWD/rust/target/debug/kicad-string-utils-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/string-utilities-native"
+          python3 port/tools/validate_string_utilities.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-string-utils-shim" --output "$out/replay"
+          export KICAD_STRING_UTILS_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_STRING_UTILS_WASM_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-string-utils-shim \
+            --example string_utils_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-string-utils-shim/wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/string_utils_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: string-utilities-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/string-utilities-native/compare-*.json
+            ${{ runner.temp }}/string-utilities-native/replay
+            ${{ runner.temp }}/string-utilities-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/string-utilities-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/string-utilities-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/string-utilities-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/string-utilities-stage/source-manifest.json
+            ${{ runner.temp }}/string-utilities-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-sexpr-parser-check.yml
   sexpr-parser:
-    needs: [plan, oracle]
+    name: sexpr-parser / sexpr-parser-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['sexpr-parser']
-    uses: ./.github/workflows/rust-sexpr-parser-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-sexpr -p kicad-sexpr-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-sexpr -p kicad-sexpr-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-sexpr -p kicad-sexpr-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-sexpr --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_sexpr_parser_cases.py --check
+          python3 port/tools/test_generate_sexpr_parser_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-sexpr-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/sexpr-parser-native" --stage "$RUNNER_TEMP/sexpr-parser-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/sexpr-parser-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit libs.sexpr.application.ui.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-sexpr-shim" \
+            --report "$out/compare-libs.sexpr.application.ui.p001.json"
+          python3 port/oracle/test_sexpr_parser_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_sexpr_parser_inputs.py "$PWD/rust/target/debug/kicad-sexpr-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/sexpr-parser-native"
+          python3 port/tools/validate_sexpr_parser.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-sexpr-shim" --output "$out/replay"
+          export KICAD_SEXPR_PARSER_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_SEXPR_PARSER_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-sexpr-shim \
+            --example parser_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-sexpr-shim/parser-wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/parser_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sexpr-parser-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sexpr-parser-native/compare-*.json
+            ${{ runner.temp }}/sexpr-parser-native/replay
+            ${{ runner.temp }}/sexpr-parser-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/sexpr-parser-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/sexpr-parser-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/sexpr-parser-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/sexpr-parser-stage/source-manifest.json
+            ${{ runner.temp }}/sexpr-parser-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-idf-common-check.yml
   idf-common:
-    needs: [plan, oracle]
+    name: idf-common / idf-common-live
+    needs:
+      - plan
+      - oracle
     if: fromJSON(needs.plan.outputs.selected)['idf-common']
-    uses: ./.github/workflows/rust-idf-common-check.yml
-    with:
-      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
-      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
-      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-io-idf -p kicad-io-idf-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io-idf -p kicad-io-idf-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-io-idf -p kicad-io-idf-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-io-idf --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_idf_common_cases.py --check
+          python3 port/tools/generate_idf_common_support.py --check
+          python3 port/tools/test_generate_idf_common_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-io-idf-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/idf-common-native" --stage "$RUNNER_TEMP/idf-common-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/idf-common-native"
+          rust/target/debug/kicad-difftest compare --partial \
+            --unit common.io.idf.application.thin.replacement.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-io-idf-shim" \
+            --report "$out/compare-common.io.idf.application.thin.replacement.p001.json"
+          python3 port/oracle/test_idf_common_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_idf_common_inputs.py "$PWD/rust/target/debug/kicad-io-idf-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/idf-common-native"
+          python3 port/tools/validate_idf_common.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-io-idf-shim" --output "$out/replay"
+          export KICAD_IDF_SOURCE_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_IDF_SOURCE_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-io-idf-shim \
+            --example source_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-io-idf-shim/source-wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/source_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: idf-common-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/idf-common-native/compare-*.json
+            ${{ runner.temp }}/idf-common-native/replay
+            ${{ runner.temp }}/idf-common-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/idf-common-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/idf-common-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/idf-common-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/idf-common-stage/source-manifest.json
+            ${{ runner.temp }}/idf-common-native/shared-oracle-verification.json
+          retention-days: 14
+  # END GENERATED CONSUMERS
