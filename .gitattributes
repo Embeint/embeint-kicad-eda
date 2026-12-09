@@ -201,3 +201,9 @@ port/goldens/evidence/build.common.text_eval.generated.pure.p001-initial.json te
 port/goldens/evidence/build.common.text_eval.generated.pure.p001-glibc239-correction.json text eol=lf
 port/goldens/evidence/build.common.text_eval.generated.pure.p001-target-initial.json text eol=lf
 rust/kicad-text-parser/src/tables.rs text eol=lf
+
+# Camera source fixtures and exact headless state evidence retain canonical LF.
+port/cases/common.gal.3d.application.ui.p001.jsonl text eol=lf
+port/fixtures/camera_source/*.jsonl text eol=lf
+port/goldens/common.gal.3d.application.ui.p001.jsonl text eol=lf
+port/goldens/evidence/common.gal.3d.application.ui.p001-*.json text eol=lf
