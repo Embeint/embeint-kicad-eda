@@ -3,6 +3,11 @@
 
 KICAD_PIN = "4cf939778df04d2b747bb2c4714fc5014a7565c7"
 SOURCE_PATHS = (
+    "common/io/cadstar/cadstar_archive_objects.h",
+    "common/io/cadstar/cadstar_parts_lib_grammar.h",
+    "common/io/cadstar/cadstar_parts_lib_model.h",
+    "common/io/cadstar/cadstar_parts_lib_parser.cpp",
+    "common/io/cadstar/cadstar_parts_lib_parser.h",
     "common/io/easyedapro",
     "common/io/common/plugin_common_choose_project.h",
     "common/newstroke_font.cpp",

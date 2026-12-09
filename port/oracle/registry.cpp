@@ -3,6 +3,7 @@
 
 namespace oracle
 {
+void RegisterCadstarParts( REGISTRY& );
 void RegisterIdfCommon( REGISTRY& );
 void RegisterGeometryUtilsSource( REGISTRY& aRegistry );
 void RegisterVertexSetSource( REGISTRY& aRegistry );
@@ -286,6 +287,7 @@ REGISTRY MakeRegistry()
     RegisterTeardropParameters( registry );
     RegisterRouterSizes( registry );
     RegisterIdfCommon( registry );
+    RegisterCadstarParts( registry );
     return registry;
 }
 #endif

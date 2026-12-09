@@ -80,6 +80,17 @@ class SelectionTest(unittest.TestCase):
                 self.assertFalse(self.select([path], branch='main')['pads'])
         self.assertFalse(self.select(['port/oracle/shims/pads.cpp.backup'])['pads'])
 
+    def test_cadstar_source_closure_and_generated_inputs_select_consumer(self):
+        for path in ('port/oracle/test_cadstar_parts_closure.py',
+                     'port/tools/generate_cadstar_parts_grammar.py',
+                     'port/tools/generate_cadstar_parts_codec.py',
+                     'port/cases/common.io.cadstar.application.pure.p001.jsonl',
+                     'rust/kicad-cadstar/src/engine.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['cadstar-parts'])
+                self.assertFalse(self.select([path], branch='main')['cadstar-parts'])
+        self.assertFalse(self.select(['port/oracle/test_cadstar_parts_closure.py.bak'])['cadstar-parts'])
+
     def test_common_policy_changes_and_manual_select_every_member(self):
         for path in p.COMMON:
             with self.subTest(path=path):

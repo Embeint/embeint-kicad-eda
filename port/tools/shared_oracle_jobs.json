@@ -487,5 +487,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "cadstar-parts": {
+    "workflow": ".github/workflows/rust-cadstar-parts-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
