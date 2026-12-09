@@ -192,3 +192,5 @@ port/goldens/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001.js
 port/goldens/evidence/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001-initial.json text eol=lf
 
 port/cases/include.text_eval.application.pure.p001.jsonl text eol=lf
+port/goldens/include.text_eval.application.pure.p001.jsonl text eol=lf
+port/goldens/evidence/include.text_eval.application.pure.p001-initial.json text eol=lf
