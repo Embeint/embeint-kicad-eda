@@ -108,6 +108,15 @@ def corpora():
  for xy in [['80000000']*2,['00000000']*2]:
   ops.append(op('ray_float',xy=xy,origin=0,direction=1))
  add(run(ops))
+ # Both packed X/Y lanes prefer the next-up product when its 0*infinity
+ # generates real indefinite alongside a distinct existing NaN payload.
+ for payload in ['7fc12345','ffc54321','7f812345','ff854321']:
+  for infinity in ['7f800000','ff800000']:
+   ops=[op('projection',value=0),op('window',xy=[1,1])]
+   for target,xyz in [('nc',['00000000']*3),(['up',0],[payload]*3),(['up',1],[infinity]*3),(['right',0],['00000000']*3),(['right',1],['00000000']*3)]:
+    ops.append(op('seed',slot=target,xyz=xyz))
+   ops.append(op('ray_float',xy=['80000000']*2,origin=0,direction=1))
+   add(run(ops))
  public=[];refused=[]
  for row in rows:
   row['case']=row['case'].replace('probe-','camera-')

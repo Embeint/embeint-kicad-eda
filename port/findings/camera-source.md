@@ -38,10 +38,10 @@ protocol rejects unknown/missing fields, malformed scalars and invalid handles.
 Literal JSON integer `-0` is accepted as external slot zero; float `0.0` remains
 outside the integer-handle contract.
 
-The generator retains 3,823 public success programs and five separate original
+The generator retains 3,831 public success programs and five separate original
 interpolation-assertion controls. Raw malformed/boundary requests and genuine
 followups add 176 rows. Fresh replay through the genuine native target-libm probe
-and Linux Rust agrees on all 4,004 requests: 3,912 successful results, 92 exact
+and Linux Rust agrees on all 4,012 requests: 3,920 successful results, 92 exact
 refusals, zero mismatches and zero deferrals. The narrow probe uses actual extracted
 glibc/libm 2.39 with diagnostic wx 3.2.9 headers/runtime; it is not a full target
 qualification claim. The full shared diagnostic oracle uses local glibc 2.43 and
@@ -51,8 +51,8 @@ remains the merge gate.
 Independent advisory arithmetic review compared 1,013,390 raw inputs (6,080,340
 native values per Rust profile), including 40,130 import-free wasm cases.
 Independent matrix review reconstructed exact native operand choices and checked
-591,360 matrix/inverse outputs. Eight semantic API tests pass on current Rust and exact MSRV 1.85. Fresh
-Windows/Linux/native and import-free wasm replay all 4,004 requests exactly.
+591,360 matrix/inverse outputs. Nine semantic API tests pass on current Rust and exact MSRV 1.85. Fresh
+Windows/Linux/native and import-free wasm replay all 4,012 requests exactly.
 Initial goldens/evidence were produced through live propose/bless/strict check
 from an absent old baseline. No existing result was changed or blessed.
 
@@ -61,3 +61,20 @@ Full source review covered all bodies and added
 handle zero and early loss of the floating floor's zero sign. Both have retained
 controls; final correction/baseline review and hosted qualification are still
 required before marking the draft ready.
+
+
+The final correction review also exposed the packed X/Y addition destination in
+floating-ray interpolation: GCC adds `up1 * dy` to `up0 * (1-dy)` with the next-up
+product as the NaN destination, while the separately evaluated Z sum keeps the
+first-up product. Eight appended cache-state regressions retain both signs and
+quiet/signalling payloads alongside real indefinite. All 3,823 original input
+identities, order and golden reply bytes and the initial evidence remain
+unchanged. A new live propose/bless/strict-check addendum records only those
+eight additions, with no changed old result. The complete current C++/Windows/
+Linux/wasm stream has 4,012 rows: 3,920 exact results and 92 exact refusals.
+
+All 103 shared native diagnostic CTests pass, including 18 camera closure
+mutations and 269 bound GLM headers. An initial inherited header-probe timeout
+cleared after placing the same GLM package bytes in the Linux build tree instead
+of a Windows-mounted directory; no code, comparison or test limit was relaxed.
+These diagnostic builds do not replace the required final-head hosted run.
