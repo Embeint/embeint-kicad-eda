@@ -1603,6 +1603,11 @@ JSON runSource( const JSON& aInput )
 
 namespace oracle
 {
+JSON DumpSexpr( const SEXPR::SEXPR* node )
+{
+    return dump( node );
+}
+
 void RegisterSexprInclude( REGISTRY& aRegistry )
 {
     aRegistry.Add( HEADER_UNIT, "libs/sexpr/include/sexpr/*.h", runHeader );

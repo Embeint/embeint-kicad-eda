@@ -13,7 +13,7 @@
 
 //! Portable port of KiCad's `libs/sexpr` at pin 4cf939778df04d2b747bb2c4714fc5014a7565c7.
 //!
-//! Two units are ported here:
+//! Three units are ported here:
 //!
 //! - `libs.sexpr.include.sexpr.application.pure.p001` ([`header`]): `sexpr.h`,
 //!   `isexprable.h`, `sexpr_exception.h` and `sexpr_parser.h`. The tree types and their inline
@@ -21,9 +21,11 @@
 //!   children argument types, the `SEXPR_LIST` constructors and its `Scan`/`AddChildren`
 //!   templates, `ISEXPRABLE` and the two exception classes. `sexpr_parser.h` only declares
 //!   `SEXPR::PARSER`; its bodies (`sexpr_parser.cpp`, including the file-reading entry points)
-//!   belong to `libs.sexpr.application.ui.p001` and are not part of this crate.
+//!   belong to `libs.sexpr.application.ui.p001` ([`parser`]).
 //! - `libs.sexpr.application.pure.p001` ([`sexpr_cpp`]): the out-of-line bodies of
 //!   `sexpr.cpp`.
+//!
+//! The parser retains state across calls and takes explicit file/numeric hosts.
 //!
 //! Representation choices, each preserving the reference's observable values:
 //!
@@ -41,6 +43,7 @@
 extern crate alloc;
 
 pub mod header;
+pub mod parser;
 pub mod sexpr_cpp;
 
 pub use header::{

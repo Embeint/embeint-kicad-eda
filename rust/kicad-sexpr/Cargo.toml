@@ -12,3 +12,4 @@ publish.workspace = true
 [dependencies]
 kicad-math = { path = "../kicad-math" }
 kicad-wx-stl-compat = { path = "../kicad-wx-stl-compat" }
+kicad-string-utils = { path = "../kicad-string-utils" }

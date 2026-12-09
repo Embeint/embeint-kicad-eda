@@ -99,7 +99,7 @@ target_include_directories( kiplatform-unix-reference PUBLIC
     "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 
 # The genuine pinned libs/sexpr data model (sexpr.cpp, unchanged) and its headers. The text
-# parser (sexpr_parser.cpp) belongs to another unit and is not compiled.
+# parser (sexpr_parser.cpp) keeps a separate source owner below.
 add_library( sexpr-reference STATIC "${KICAD_REFERENCE_SOURCE}/libs/sexpr/sexpr.cpp" )
 target_include_directories( sexpr-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/libs/sexpr/include" )
 target_link_libraries( sexpr-reference PUBLIC fmt::fmt )
@@ -464,6 +464,15 @@ list( REMOVE_ITEM ORACLE_SHIMS "${STRING_UTILITIES_SHIM}" )
 add_library( string-utilities-adapter STATIC "${STRING_UTILITIES_SHIM}" )
 target_include_directories( string-utilities-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
 target_link_libraries( string-utilities-adapter PUBLIC font-reference numeric-evaluator-reference kimath nlohmann_json )
+
+# Keep the complete parser and accepted node model in their own source owners.
+set( SEXPR_PARSER_SHIM "${ORACLE_OVERLAY}/shims/sexpr_parser_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${SEXPR_PARSER_SHIM}" )
+add_library( sexpr-parser-reference STATIC "${KICAD_REFERENCE_SOURCE}/libs/sexpr/sexpr_parser.cpp" )
+target_link_libraries( sexpr-parser-reference PUBLIC sexpr-reference font-reference )
+add_library( sexpr-parser-adapter STATIC "${SEXPR_PARSER_SHIM}" )
+target_include_directories( sexpr-parser-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_link_libraries( sexpr-parser-adapter PUBLIC sexpr-parser-reference nlohmann_json )
 
 # Complete unchanged owned material and palette sources; real headers supply row initialization.
 add_library( materials-palettes-reference STATIC "${ORACLE_OVERLAY}/shims/materials_palettes.cpp"
@@ -1369,7 +1378,7 @@ target_include_directories( kicad-oracle PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BI
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( kicad-oracle PRIVATE kimath nlohmann_json iec60664-reference resistor-reference
                        calculator-reader-reference clipper2-rectclip-replay
-                       kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
+                       kiplatform-unix-reference sexpr-parser-adapter sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
                        gal-display-options-reference page-info-reference
@@ -1547,7 +1556,7 @@ target_include_directories( oracle-dispatch-test PRIVATE "${ORACLE_OVERLAY}"
                             "${KICAD_REFERENCE_SOURCE}/libs/kiplatform/include" )
 target_link_libraries( oracle-dispatch-test PRIVATE kimath nlohmann_json iec60664-reference
                        resistor-reference calculator-reader-reference clipper2-rectclip-replay
-                       kiplatform-unix-reference sexpr-reference clipper2-include-p002-guard
+                       kiplatform-unix-reference sexpr-parser-adapter sexpr-reference clipper2-include-p002-guard
                        font-reference kiplatform-unix-ui-reference io-base-reference
                        view-reference properties-reference library-table-reference
                        gal-display-options-reference page-info-reference
@@ -1957,4 +1966,10 @@ add_test( NAME oracle-string-utilities-inputs
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_string_utilities_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
 add_test( NAME oracle-string-utilities-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_string_utilities_closure.py"
+    --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+
+add_test( NAME oracle-sexpr-parser-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_sexpr_parser_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+add_test( NAME oracle-sexpr-parser-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_sexpr_parser_closure.py"
     --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )

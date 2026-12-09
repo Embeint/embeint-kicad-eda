@@ -42,6 +42,7 @@ SOURCE_PATHS = (
     "libs/kiplatform/os/unix/sysinfo.cpp",
     "libs/sexpr/include",
     "libs/sexpr/sexpr.cpp",
+    "libs/sexpr/sexpr_parser.cpp",
     "common/font/font.cpp",
     "common/font/outline_font.cpp",
     "common/font/glyph.cpp",

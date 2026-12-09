@@ -123,6 +123,7 @@ on:
       - port/controls/materials-palettes.jsonl
       - port/controls/numeric-evaluator.jsonl
       - port/controls/router-primitives.jsonl
+      - port/controls/sexpr-parser.jsonl
       - port/controls/string-utilities-blocked.jsonl
       - port/controls/string-utilities.jsonl
       - port/controls/u3d.jsonl
@@ -137,6 +138,7 @@ on:
       - port/tools/generate_numeric_evaluator_cases.py
       - port/tools/generate_numeric_evaluator_sources.py
       - port/tools/generate_router_primitives_cases.py
+      - port/tools/generate_sexpr_parser_cases.py
       - port/tools/generate_string_utilities_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
@@ -150,6 +152,7 @@ on:
       - port/tools/test_generate_numeric_evaluator_cases.py
       - port/tools/test_generate_numeric_evaluator_sources.py
       - port/tools/test_generate_router_primitives_cases.py
+      - port/tools/test_generate_sexpr_parser_cases.py
       - port/tools/test_generate_string_utilities_cases.py
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
@@ -160,6 +163,7 @@ on:
       - port/tools/validate_materials_palettes.py
       - port/tools/validate_numeric_evaluator.py
       - port/tools/validate_router_primitives.py
+      - port/tools/validate_sexpr_parser.py
       - port/tools/validate_string_utilities.py
       - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
@@ -288,6 +292,7 @@ on:
       - port/oracle/reference/resistors_access.h
       - port/oracle/reference/tool_framework_calls.cpp
       - port/oracle/reference/view_unreachable.cpp
+      - port/oracle/sexpr_codec.h
       - port/oracle/shims/bezier_geom_manager_source.cpp
       - port/oracle/shims/board_edges.cpp
       - port/oracle/shims/bom_settings.cpp
@@ -389,6 +394,7 @@ on:
       - port/oracle/shims/router_primitives.cpp
       - port/oracle/shims/router_sizes.cpp
       - port/oracle/shims/rtree_node.cpp
+      - port/oracle/shims/sexpr_parser_source.cpp
       - port/oracle/shims/shape_arc_guard.h
       - port/oracle/shims/shape_basic_guard.h
       - port/oracle/shims/shape_file_io_p001.cpp
@@ -459,6 +465,8 @@ on:
       - port/oracle/test_router_range_instantiation.py
       - port/oracle/test_router_sizes_closure.py
       - port/oracle/test_router_sizes_inputs.py
+      - port/oracle/test_sexpr_parser_closure.py
+      - port/oracle/test_sexpr_parser_inputs.py
       - port/oracle/test_shape_basic_inputs.py
       - port/oracle/test_string_utilities_closure.py
       - port/oracle/test_string_utilities_inputs.py
@@ -874,6 +882,10 @@ on:
       - port/goldens/libs.sexpr.application.pure.p001.jsonl
       - port/goldens/evidence/libs.sexpr.application.pure.p001*
       - port/units/libs.sexpr.application.pure.p001.toml
+      - port/cases/libs.sexpr.application.ui.p001.jsonl
+      - port/goldens/libs.sexpr.application.ui.p001.jsonl
+      - port/goldens/evidence/libs.sexpr.application.ui.p001*
+      - port/units/libs.sexpr.application.ui.p001.toml
       - port/cases/libs.sexpr.include.sexpr.application.pure.p001.jsonl
       - port/goldens/libs.sexpr.include.sexpr.application.pure.p001.jsonl
       - port/goldens/evidence/libs.sexpr.include.sexpr.application.pure.p001*
@@ -959,6 +971,7 @@ on:
       - .github/workflows/rust-router-sizes-check.yml
       - .github/workflows/rust-seg-check.yml
       - .github/workflows/rust-sexpr-check.yml
+      - .github/workflows/rust-sexpr-parser-check.yml
       - .github/workflows/rust-shape-arc-check.yml
       - .github/workflows/rust-shape-basic-check.yml
       - .github/workflows/rust-shape-file-io-check.yml
@@ -1528,6 +1541,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['string-utilities']
     uses: ./.github/workflows/rust-string-utilities-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  sexpr-parser:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['sexpr-parser']
+    uses: ./.github/workflows/rust-sexpr-parser-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}

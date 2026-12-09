@@ -31,6 +31,7 @@ pub const MAX_STRING: usize = 65_536;
 pub const MAX_ARGS: usize = 16;
 
 /// A refused or deferred request.
+#[derive(Debug)]
 pub enum Error {
     /// `invalid_input` with this message.
     Invalid(String),

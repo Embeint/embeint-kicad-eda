@@ -16,6 +16,7 @@
 pub mod args;
 pub mod codec;
 pub mod header_ops;
+pub mod parser_ops;
 pub mod source_ops;
 
 use codec::{object, text, Error};
@@ -28,6 +29,7 @@ fn run(unit: &str, input: &Value) -> Result<Value, Error> {
     match unit {
         HEADER_UNIT => header_ops::run(op, input),
         SOURCE_UNIT => source_ops::run(op, input),
+        kicad_sexpr::parser::UNIT => parser_ops::run(op, input),
         _ => Err("unknown operation".into()),
     }
 }
@@ -72,7 +74,7 @@ pub fn dispatch(line: &str) -> Value {
         );
     }
     let name = unit.as_str().unwrap_or_default();
-    if name != HEADER_UNIT && name != SOURCE_UNIT {
+    if name != HEADER_UNIT && name != SOURCE_UNIT && name != kicad_sexpr::parser::UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
     match run(name, &request["input"]) {
@@ -205,7 +207,7 @@ mod tests {
     #[test]
     fn unknown_units_are_refused() {
         let reply = dispatch(
-            &json!({"unit": "libs.sexpr.application.ui.p001", "case": "t", "input": {"op": "x"}})
+            &json!({"unit": "libs.sexpr.application.ui.unknown", "case": "t", "input": {"op": "x"}})
                 .to_string(),
         );
         assert_eq!(reply["error"]["kind"], "unknown_unit");
