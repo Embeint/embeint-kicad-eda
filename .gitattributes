@@ -172,3 +172,8 @@ port/controls/string-utilities-blocked.jsonl text eol=lf
 # Generated parser bytes compare identically on Windows and Linux.
 port/cases/libs.sexpr.application.ui.p001.jsonl text eol=lf
 port/controls/sexpr-parser.jsonl text eol=lf
+
+# IDF generated programs and source diagnostic sites are checked as exact bytes.
+port/cases/common.io.idf.application.thin.replacement.p001.jsonl text eol=lf
+port/controls/idf-common.jsonl text eol=lf
+rust/kicad-io-idf/src/source_sites.rs text eol=lf

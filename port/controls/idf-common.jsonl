@@ -1,0 +1,17 @@
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"token-0094","input":{"op":"program","steps":[{"op":"token","line":"22c3a922","token":"7072696f7200746f6b656e","quoted":false,"index":1}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"token-0095","input":{"op":"program","steps":[{"op":"token","line":"22c3a922","token":"7072696f7200746f6b656e","quoted":true,"index":1}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-empty-outline","input":{"op":"program","steps":[{"op":"outline_eval","circle":true}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-empty-extract","input":{"op":"program","steps":[{"op":"outline_extract","segments":[]}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-null-push","input":{"op":"program","steps":[{"op":"outline_push","null":true}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-angle-0","input":{"op":"program","steps":[{"op":"angle","a":["7ff0000000000000","0000000000000000"],"b":["7ff0000000000000","0000000000000000"]}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-arc-0","input":{"op":"program","steps":[{"op":"segment","value":{"ctor":"arc","a":["7ff0000000000000","0000000000000000"],"b":["7ff0000000000000","0000000000000000"],"angle":"4046800000000000","kicad":true}}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-angle-1","input":{"op":"program","steps":[{"op":"angle","a":["fff0000000000000","0000000000000000"],"b":["fff0000000000000","0000000000000000"]}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-arc-1","input":{"op":"program","steps":[{"op":"segment","value":{"ctor":"arc","a":["fff0000000000000","0000000000000000"],"b":["fff0000000000000","0000000000000000"],"angle":"4046800000000000","kicad":true}}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-angle-2","input":{"op":"program","steps":[{"op":"angle","a":["7ff8000000000000","0000000000000000"],"b":["7ff8000000000000","0000000000000000"]}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-arc-2","input":{"op":"program","steps":[{"op":"segment","value":{"ctor":"arc","a":["7ff8000000000000","0000000000000000"],"b":["7ff8000000000000","0000000000000000"],"angle":"4046800000000000","kicad":true}}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-ctype-0","input":{"op":"program","steps":[{"op":"token","line":"80","token":"7072696f7200746f6b656e","quoted":false,"index":0}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-upper-0","input":{"op":"program","steps":[{"op":"compare","token":"","input":"80"}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-ctype-1","input":{"op":"program","steps":[{"op":"token","line":"fe","token":"7072696f7200746f6b656e","quoted":false,"index":0}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-upper-1","input":{"op":"program","steps":[{"op":"compare","token":"","input":"fe"}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-ctype-2","input":{"op":"program","steps":[{"op":"token","line":"6180","token":"7072696f7200746f6b656e","quoted":false,"index":0}]}}
+{"unit":"common.io.idf.application.thin.replacement.p001","case":"undefined-upper-2","input":{"op":"program","steps":[{"op":"compare","token":"","input":"6180"}]}}

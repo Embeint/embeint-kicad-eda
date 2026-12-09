@@ -49,6 +49,8 @@ on:
       - rust/kicad-include-pure-p005/**
       - rust/kicad-include-pure/**
       - rust/kicad-include-thin/**
+      - rust/kicad-io-idf-shim/**
+      - rust/kicad-io-idf/**
       - rust/kicad-io-shim/**
       - rust/kicad-io/**
       - rust/kicad-kiplatform-wxgtk/**
@@ -113,12 +115,14 @@ on:
       - rust/Cargo.lock
       - rust/vendor/**
       - port/AGENTS.md
+      - port/cases/common.io.idf.application.pure.p001.jsonl
       - port/cases/include.application.pure.p001.jsonl
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
       - port/controls/common.application.thin.replacement.p001.jsonl
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/controls/easyedapro.jsonl
       - port/controls/font-dividers.jsonl
+      - port/controls/idf-common.jsonl
       - port/controls/materials-palettes-constructors.jsonl
       - port/controls/materials-palettes.jsonl
       - port/controls/numeric-evaluator.jsonl
@@ -130,10 +134,13 @@ on:
       - port/extractor/generated/generated-sources.json
       - port/extractor/generated/sources/common/libeval/grammar.c
       - port/extractor/generated/sources/common/libeval/grammar.h
+      - port/pins.toml
       - port/tools/check_live_triggers.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
+      - port/tools/generate_idf_common_cases.py
+      - port/tools/generate_idf_common_support.py
       - port/tools/generate_materials_palettes_cases.py
       - port/tools/generate_numeric_evaluator_cases.py
       - port/tools/generate_numeric_evaluator_sources.py
@@ -148,6 +155,7 @@ on:
       - port/tools/test_generate_common_io_bucket_cases.py
       - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
+      - port/tools/test_generate_idf_common_cases.py
       - port/tools/test_generate_materials_palettes_cases.py
       - port/tools/test_generate_numeric_evaluator_cases.py
       - port/tools/test_generate_numeric_evaluator_sources.py
@@ -160,6 +168,7 @@ on:
       - port/tools/validate_common_io_bucket.py
       - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
+      - port/tools/validate_idf_common.py
       - port/tools/validate_materials_palettes.py
       - port/tools/validate_numeric_evaluator.py
       - port/tools/validate_router_primitives.py
@@ -210,6 +219,7 @@ on:
       - port/oracle/fixtures/include-api-controls.jsonl
       - port/oracle/fixtures/include-io-controls.jsonl
       - port/oracle/fixtures/include-pure-p001-controls.jsonl
+      - port/oracle/fixtures/io-idf-p001-controls.jsonl
       - port/oracle/fixtures/line-source-controls.jsonl
       - port/oracle/fixtures/pdf-unicode-controls.jsonl
       - port/oracle/fixtures/preview-items-controls.jsonl
@@ -264,6 +274,8 @@ on:
       - port/oracle/reference/gal_pure_cursor_probe.cpp
       - port/oracle/reference/gal_pure_cursor_probe.h
       - port/oracle/reference/geometry_unreachable_config.cpp
+      - port/oracle/reference/idf_checked_common.inc
+      - port/oracle/reference/idf_checked_helpers.inc
       - port/oracle/reference/include_pure_p001_defaults.cpp
       - port/oracle/reference/include_pure_p001_formatter.cpp
       - port/oracle/reference/include_pure_p001_input.h
@@ -329,6 +341,7 @@ on:
       - port/oracle/shims/grid_geometry_p001.cpp
       - port/oracle/shims/half_line_source_p001.cpp
       - port/oracle/shims/identity_reconciler.cpp
+      - port/oracle/shims/idf_common_source.cpp
       - port/oracle/shims/iec60664.cpp
       - port/oracle/shims/include_api_p001.cpp
       - port/oracle/shims/include_font_p001.cpp
@@ -442,6 +455,7 @@ on:
       - port/oracle/test_geometry_utils_source.py
       - port/oracle/test_identity_closure.py
       - port/oracle/test_identity_inputs.py
+      - port/oracle/test_idf_common_inputs.py
       - port/oracle/test_kinng_destructor_order.cpp
       - port/oracle/test_kinng_setcallback_copy.cpp
       - port/oracle/test_kiplatform_unix_ui_p001_unarmed.cpp
@@ -670,6 +684,10 @@ on:
       - port/goldens/common.io.easyedapro.application.thin.replacement.p001.jsonl
       - port/goldens/evidence/common.io.easyedapro.application.thin.replacement.p001*
       - port/units/common.io.easyedapro.application.thin.replacement.p001.toml
+      - port/cases/common.io.idf.application.thin.replacement.p001.jsonl
+      - port/goldens/common.io.idf.application.thin.replacement.p001.jsonl
+      - port/goldens/evidence/common.io.idf.application.thin.replacement.p001*
+      - port/units/common.io.idf.application.thin.replacement.p001.toml
       - port/cases/common.io.pads.application.pure.p001.jsonl
       - port/goldens/common.io.pads.application.pure.p001.jsonl
       - port/goldens/evidence/common.io.pads.application.pure.p001*
@@ -956,6 +974,7 @@ on:
       - .github/workflows/rust-grid-geometry-check.yml
       - .github/workflows/rust-half-line-source-check.yml
       - .github/workflows/rust-identity-check.yml
+      - .github/workflows/rust-idf-common-check.yml
       - .github/workflows/rust-io-base-check.yml
       - .github/workflows/rust-line-source-check.yml
       - .github/workflows/rust-materials-palettes-check.yml
@@ -1549,6 +1568,14 @@ jobs:
     needs: [plan, oracle]
     if: fromJSON(needs.plan.outputs.selected)['sexpr-parser']
     uses: ./.github/workflows/rust-sexpr-parser-check.yml
+    with:
+      oracle_artifact: ${{ needs.oracle.outputs.artifact }}
+      oracle_attempt: ${{ needs.oracle.outputs.attempt }}
+      oracle_checksum: ${{ needs.oracle.outputs.checksum }}
+  idf-common:
+    needs: [plan, oracle]
+    if: fromJSON(needs.plan.outputs.selected)['idf-common']
+    uses: ./.github/workflows/rust-idf-common-check.yml
     with:
       oracle_artifact: ${{ needs.oracle.outputs.artifact }}
       oracle_attempt: ${{ needs.oracle.outputs.attempt }}
