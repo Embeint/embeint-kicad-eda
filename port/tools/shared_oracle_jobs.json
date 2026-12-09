@@ -508,5 +508,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "text-parser": {
+    "workflow": ".github/workflows/rust-text-parser-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

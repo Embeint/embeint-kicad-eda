@@ -2,3 +2,4 @@
 # Canonical mapped Lemon bytes include their original mixed line endings. The
 # checked-domain projection is generated from those exact bytes; never normalize.
 reference/libeval/* generated -text -eol -whitespace
+reference/text_eval/* generated -text -eol -whitespace

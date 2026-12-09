@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "registry.h"
+#include "shims/text_parser.h"
 
 namespace oracle
 {
@@ -164,6 +165,7 @@ REGISTRY MakeRegistry()
 {
     REGISTRY registry;
     RegisterUtilBox( registry );
+    RegisterTextParser( registry );
     RegisterGeometryHeaders( registry );
     RegisterExample( registry );
     RegisterMd5( registry );

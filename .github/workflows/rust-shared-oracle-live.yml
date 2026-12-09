@@ -1049,6 +1049,7 @@ on:
       - .github/workflows/rust-string-utilities-check.yml
       - .github/workflows/rust-teardrop-check.yml
       - .github/workflows/rust-text-eval-check.yml
+      - .github/workflows/rust-text-parser-check.yml
       - .github/workflows/rust-tool-framework-check.yml
       - .github/workflows/rust-toolbar-registry-check.yml
       - .github/workflows/rust-track-width-check.yml
