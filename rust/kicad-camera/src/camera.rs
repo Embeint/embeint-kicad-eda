@@ -440,7 +440,7 @@ impl Camera {
         self.view_inverse = m::inverse(&self.view);
         let id = &self.view_inverse;
         self.right = m::normalize_frustum(m::vector3(id, Vec3::new(1.0, 0.0, 0.0), 0.0));
-        self.up = m::normalize_frustum(m::vector3(id, Vec3::new(0.0, 1.0, 0.0), 0.0));
+        self.up = m::up_basis(id);
         self.dir = m::normalize_frustum(m::vector3(id, Vec3::new(0.0, 0.0, 1.0), 0.0));
         self.pos = m::vector3(id, Vec3::new(0.0, 0.0, 0.0), 1.0);
         let f = &mut self.frustum;
@@ -493,14 +493,14 @@ impl Camera {
                 fm(self.dir.z, f.far),
             ),
         );
-        let near_top = Vec3::new(fa(f.nc.x, un.x), fa(f.nc.y, un.y), fa(un.z, f.nc.z));
+        let near_top = Vec3::new(fa(f.nc.x, un.x), fa(un.y, f.nc.y), fa(un.z, f.nc.z));
         f.ntl = m::sub(near_top, rn);
         f.ntr = m::add(near_top, rn);
         f.nbl = m::sub(m::sub(f.nc, un), rn);
         f.nbr = m::add(m::sub(f.nc, un), rn);
-        // In the target's inlined far-top expressions the X add has half_up_fh
-        // as its SSE2 destination; the Y/Z adds retain the center first.
-        let far_top = Vec3::new(fa(uf.x, f.fc.x), fa(uf.y, f.fc.y), fa(f.fc.z, uf.z));
+        // The separately compiled adapter keeps half_up_fh as the SSE2
+        // destination in all three far-top sums.
+        let far_top = Vec3::new(fa(uf.x, f.fc.x), fa(uf.y, f.fc.y), fa(uf.z, f.fc.z));
         f.ftl = m::sub(far_top, rf);
         f.ftr = m::add(far_top, rf);
         f.fbl = m::sub(m::sub(f.fc, uf), rf);

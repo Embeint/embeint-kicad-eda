@@ -38,6 +38,26 @@ pub fn normalize_frustum(a: Vec3) -> Vec3 {
     let n = fa(fa(fm(a.y, a.y), fm(a.x, a.x)), fm(a.z, a.z));
     scale(a, fd(1.0, float::sqrt(n)))
 }
+/// The constant up-axis product is inlined in the separately compiled camera
+/// adapter. GCC keeps its X partial sum and reciprocal as SSE2 destinations;
+/// the other basis products call GLM's generic matrix/vector operator instead.
+pub fn up_basis(m: &Matrix4) -> Vec3 {
+    let x = fa(
+        fa(fm(0.0, m[0][0]), m[1][0]),
+        fa(fm(m[2][0], 0.0), fm(m[3][0], 0.0)),
+    );
+    let y = fa(
+        fa(fm(m[2][1], 0.0), fm(m[3][1], 0.0)),
+        fa(fm(m[0][1], 0.0), m[1][1]),
+    );
+    let z = fa(
+        fa(fm(m[2][2], 0.0), fm(m[3][2], 0.0)),
+        fa(fm(m[0][2], 0.0), m[1][2]),
+    );
+    let n = fa(fa(fm(y, y), fm(x, x)), fm(z, z));
+    let reciprocal = fd(1.0, float::sqrt(n));
+    Vec3::new(fm(reciprocal, x), fm(y, reciprocal), fm(z, reciprocal))
+}
 pub fn multiply(a: &Matrix4, b: &Matrix4) -> Matrix4 {
     // GLM's matrix/matrix product is left-associated, unlike matrix/vector.
     core::array::from_fn(|c| {

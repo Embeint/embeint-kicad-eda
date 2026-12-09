@@ -7,7 +7,7 @@ import unittest
 import generate_camera_cases as generator
 class Cases(unittest.TestCase):
  def test_identity_and_determinism(self):
-  a,b=generator.corpora();c,d=generator.corpora();self.assertEqual((a,b),(c,d));ids=[r['case'] for r in a+b];self.assertEqual(len(ids),len(set(ids)));self.assertEqual(len(a),3831);self.assertEqual(len(b),5)
+  a,b=generator.corpora();c,d=generator.corpora();self.assertEqual((a,b),(c,d));ids=[r['case'] for r in a+b];self.assertEqual(len(ids),len(set(ids)));self.assertEqual(len(a),3847);self.assertEqual(len(b),5)
  def test_raw_primitive_exponents(self):
   a,_=generator.corpora();words={r['input']['x'] for r in a if r['input']['action']=='math'}
   self.assertEqual(len(words),1536)

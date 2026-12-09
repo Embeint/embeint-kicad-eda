@@ -117,6 +117,14 @@ def corpora():
     ops.append(op('seed',slot=target,xyz=xyz))
    ops.append(op('ray_float',xy=['80000000']*2,origin=0,direction=1))
    add(run(ops))
+ # Reduced separately compiled-adapter regressions: nonfinite view inverses
+ # distinguish the up-axis and near/far corner SSE2 destinations.
+ for projection in [0,1]:
+  ops=[op('projection',value=projection),op('window',xy=[3,4])]
+  rays=[op('ray',xy=[1,2],origin=0,direction=1),op('ray_float',xy=[f(1.25),f(2.5)],origin=0,direction=1)]
+  add(run(ops+[op('zoom',x='80000000')]+rays))
+  for distance in ['80000000','7f800000','ff800000','7fc12345','ffc54321','7f812345','ff854321']:
+   add(run(ops+rays,dict(distance=distance)))
  public=[];refused=[]
  for row in rows:
   row['case']=row['case'].replace('probe-','camera-')
