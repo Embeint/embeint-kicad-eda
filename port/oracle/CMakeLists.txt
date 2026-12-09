@@ -2048,14 +2048,3 @@ set_tests_properties( oracle-text-eval-inputs PROPERTIES TIMEOUT 180 )
 add_test( NAME oracle-text-eval-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_eval_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-text-eval-source-closure PROPERTIES TIMEOUT 180 )
 
-# Reuse the identical compiled reference/adapter in a narrow, real protocol driver.
-# Raw target files avoid inheriting unrelated GUI runtime dependencies from kimath.
-add_executable( text-eval-probe "${ORACLE_OVERLAY}/text_eval_probe.cpp" "${ORACLE_OVERLAY}/registry.cpp" "${ORACLE_OVERLAY}/protocol.cpp" )
-target_include_directories( text-eval-probe PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" "${KICAD_REFERENCE_SOURCE}/thirdparty/nlohmann_json" )
-target_compile_options( text-eval-probe PRIVATE -ffunction-sections -fdata-sections )
-target_link_options( text-eval-probe PRIVATE -Wl,--gc-sections )
-target_link_libraries( text-eval-probe PRIVATE "$<TARGET_FILE:text-eval-adapter>" "$<TARGET_FILE:text-eval-reference>" "$<TARGET_FILE:fmt>" m dl )
-add_dependencies( text-eval-probe text-eval-adapter text-eval-reference fmt )
-add_dependencies( kicad-oracle text-eval-probe )
-add_test( NAME oracle-text-eval-probe-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_eval_inputs.py" "$<TARGET_FILE:text-eval-probe>" )
-set_tests_properties( oracle-text-eval-probe-inputs PROPERTIES TIMEOUT 180 )

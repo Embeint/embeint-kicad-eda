@@ -93,7 +93,7 @@ def inputs():
                 ops.append({'op': 'error', 'text': rng.choice(texts).hex()})
         yield {'action': 'contexts', 'ops': ops}
 
-    # Append payload/sign combinations to qualify the declared glibc 2.39 math profile.
+    # Append payload/sign combinations to qualify the compiled GCC13.3 math profile.
     nan_words=['7ff80000000000aa','fff80000000000bb','7ff00000000000cc','fff00000000000dd']
     for a in nan_words:
         for b in nan_words:
@@ -105,6 +105,13 @@ def inputs():
     # Independent review's decimal shortest-tie regressions, appended after all original IDs.
     for w in ['430c6bf52633fff2', 'c30c6bf52633fff2', '430c6bf52633fffa', 'c30c6bf52633fffa', '430c6bf526340002', 'c30c6bf526340002', '430c6bf52634000a', 'c30c6bf52634000a', '430c6bf526340012', 'c30c6bf526340012', '0b570d141632e422', '42e503c83da9d814', '42d974325fbb4fe8', '4319ddfbf15f5439', '043280d27d012f5d', 'ec16a0d493d4d890', 'c31ea11f01caaf79', '42e0218f74998fc4']:
         yield {'action':'values','left':{'number':w},'right':number(1.0),'op':43}
+
+    # All x87 dual-NaN payload/sign/quietness pairs, including equal-payload sign ties.
+    nan_words=[f'{sign|quiet|0x7ff0000000000000|payload:016x}'
+               for sign in [0,1<<63] for quiet in [0,1<<51] for payload in [1,2,3,0x1234]]
+    for a in nan_words:
+        for b in nan_words:
+            yield {'action':'values','left':{'number':a},'right':{'number':b},'op':37}
 
 def generated():
     return ''.join(json.dumps({'unit': UNIT, 'case': f'foundation-{i:05d}', 'input': v}, separators=(',', ':'))+'\n' for i, v in enumerate(inputs())).encode()
