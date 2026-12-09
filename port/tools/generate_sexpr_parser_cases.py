@@ -50,6 +50,8 @@ def outputs():
   add(f'file-seeded-{i:03}',[{'kind':'get_file','name':hx(b'file')},{'kind':'parse_file','name':hx(b'file')},parse(b'next ')],[(b'file',value)])
  for n in [0,1,126,127,128]:add(f'depth-{n}',[parse(b'('*n+b'x '+b')'*n)])
  for value in [b' '*65536,b'\n'*65536,b'"'+b'a'*65534+b'"']:add('capacity-'+str(value[0]),[parse(value),parse(b'after ')])
+ for tag,name in [('ascii',b'a'*255),('unicode',bytes([0xc3,0xa9])*127+b'a')]:
+  add('filename-limit-255-'+tag,[{'kind':'get_file','name':hx(name)},{'kind':'parse_file','name':hx(name)}],[(name,b'(edge)')])
  return {ROOT/f'port/cases/{UNIT}.jsonl':rows,ROOT/'port/controls/sexpr-parser.jsonl':controls}
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');a=p.parse_args()

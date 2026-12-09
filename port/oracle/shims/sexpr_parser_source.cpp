@@ -190,6 +190,8 @@ struct Fixture
             keys( value, { "name", "bytes" } );
             auto raw = unhex( value.at( "name" ) );
             auto name = From_UTF8( raw.c_str() );
+            if( name.utf8_str().length() > 255 )
+                throw std::invalid_argument( "fixture filename" );
             if( name.empty() || name == "." || name == ".." || name.Find( '/' ) != wxNOT_FOUND
                 || name.Find( '\\' ) != wxNOT_FOUND || name.find( wxUniChar( 0 ) ) != wxString::npos )
                 throw std::invalid_argument( "fixture filename" );
@@ -260,6 +262,12 @@ JSON run( const JSON& input )
                     {
                         keys( step, { "kind", "name" } );
                         bytes = unhex( step.at( "name" ) );
+                        // All actual opens belong to this request's temporary cwd.
+                        // Missing basenames still execute the genuine failure path.
+                        auto decoded = From_UTF8( bytes.c_str() );
+                        if( decoded == "." || decoded == ".." || decoded.Find( '/' ) != wxNOT_FOUND
+                            || decoded.Find( '\\' ) != wxNOT_FOUND )
+                            throw std::invalid_argument( "unowned fixture path" );
                         if( kind == "parse_file" )
                         {
                             auto name = From_UTF8( bytes.c_str() );

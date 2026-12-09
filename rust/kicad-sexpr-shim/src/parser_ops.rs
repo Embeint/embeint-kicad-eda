@@ -163,6 +163,12 @@ impl parser::Host for Host {
         if mode != b"rb" {
             return Err(SexprError::Undefined.into());
         }
+        if name.units() == [46]
+            || name.units() == [46, 46]
+            || name.units().iter().any(|c| [47, 92].contains(c))
+        {
+            return Err(parser::Error::Limit("unowned fixture path"));
+        }
         Ok(File {
             data: self
                 .files
@@ -205,6 +211,15 @@ pub fn run(op: &str, input: &Map<String, Value>) -> Result<Value, Error> {
         let raw = read_hex(get(file, "name")?)?;
         let name = escaping::from_utf8(&raw, false, &mut host.strings)
             .map_err(|_| Error::from("fixture filename"))?;
+        let encoded_length = name
+            .units()
+            .iter()
+            .filter_map(|&c| char::from_u32(c as u32))
+            .map(char::len_utf8)
+            .sum::<usize>();
+        if encoded_length > 255 {
+            return Err("fixture filename".into());
+        }
         if name.is_empty()
             || name.units() == [46]
             || name.units() == [46, 46]
