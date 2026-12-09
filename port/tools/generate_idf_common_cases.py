@@ -120,6 +120,14 @@ def programs():
  for i,(cx,cy,radius,ang) in enumerate(itertools.product(words[3:5],words[3:5],words[3:5],[-90.,90.,math.inf])):
   value={'start':point(0,0),'end':point(1,1),'center':[cx,cy],'angle':bits(ang),'offset':bits(0),'radius':radius}
   add(f'winding-arc-nan-{i:03}',[segment({'ctor':'members','value':value}),{'op':'outline_push','null':False},dict(op='outline_eval',circle=False)])
+ # Wasm must retain target NaN bits in distance, circle radius/min-X and KiCad endpoints.
+ for i,(ax,by) in enumerate(itertools.product(words,words)):
+  add(f'portable-distance-{i:03}',[dict(op='point',a=[ax,bits(1e200)],b=[bits(-1e250),by],radius=bits(.001))])
+ for i,word in enumerate(words):
+  add(f'portable-kicad-arc-{i:03}',[segment({'ctor':'arc','a':point(0,0),'b':point(1,0),'angle':word,'kicad':True}),evaluate()])
+ for i,(cx,radius) in enumerate(itertools.product(words,words)):
+  value={'start':point(0,0),'end':point(1,1),'center':[cx,bits(0)],'angle':bits(360),'offset':bits(0),'radius':radius}
+  add(f'portable-circle-{i:03}',[segment({'ctor':'members','value':value}),evaluate(),{'op':'outline_push','null':False}])
  return out,controls
 def main():
  p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()

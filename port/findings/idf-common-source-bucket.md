@@ -68,7 +68,7 @@ cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-io-idf -p kicad-i
 python port/tools/validate_idf_common.py --oracle <oracle> --rust <shim> --output <evidence>
 ```
 
-The validator conserves **3,515 public source programs**, **17 exact undefined
+The validator conserves **3,620 public source programs**, **17 exact undefined
 controls**, **23 malformed controls/followups**, and **523 unchanged header
 caller/control requests**. It binds executable hashes before/after replay, checks
 identities/counts, source/refusal partitions and the one permitted caller deferral,
@@ -109,3 +109,11 @@ reject the closure-script backup near-match. Existing broad CTest gates remain.
 Independent parsing/stream validation found no code defect in 4,746 additional
 requests. Production-host and exact hosted-runtime qualification limits above
 still apply.
+
+The additional complete independent stream also ran in import-free wasm. It exposed
+ordinary wasm arithmetic canonicalizing a point-distance NaN that native builds
+retained. Observable distance, circle min-X, KiCad endpoint and output conversion
+sites now use the same explicit target arithmetic; 105 further appended portable
+programs cover these paths. All 10,470 independent geometry/parsing requests agree
+in fresh Linux Rust and import-free wasm, including the original 173 winding cases.
+The C++ sources, wrappers, domains and all earlier requests remain unchanged.

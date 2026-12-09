@@ -237,8 +237,8 @@ pub fn enumerations() -> Vec<(&'static str, Vec<(&'static str, i32)>)> {
 /// `double CalcAngleRad( const IDF_POINT&, const IDF_POINT& )`.
 pub fn calc_angle_rad(start: &IdfPoint, end: &IdfPoint) -> Result<f64, IdfError> {
     Ok(kicad_math::reference_libm::atan2(
-        end.y - start.y,
-        end.x - start.x,
+        kicad_math::sse2::sub(end.y, start.y),
+        kicad_math::sse2::sub(end.x, start.x),
     ))
 }
 
