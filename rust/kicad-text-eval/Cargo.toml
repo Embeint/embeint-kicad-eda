@@ -11,3 +11,6 @@ publish.workspace = true
 [dependencies]
 kicad-math = { path = "../kicad-math" }
 kicad-preview-items = { path = "../kicad-preview-items" }
+
+# Already locked through serde_json; MIT, GPL-compatible nearest-shortest formatter.
+zmij = "=1.0.23"

@@ -105,40 +105,65 @@ pub fn to_string(value: &Value) -> Vec<u8> {
     if (n - rounded).abs() < 1e-10 && rounded.abs() < 1e15 {
         return format!("{rounded:.0}").into_bytes();
     }
-    // Rust's shortest decimal has the same roundtrip value; fmt's default presentation
-    // switches to scientific notation outside decimal exponents [-4, 16).
-    let s = n.abs().to_string();
-    let dot = s.find('.').unwrap_or(s.len());
-    let first = s.bytes().position(|b| b != b'0' && b != b'.').unwrap_or(0);
-    let exponent = if first < dot {
-        dot as i32 - first as i32 - 1
-    } else {
-        dot as i32 - first as i32
+    // Reuse the already locked nearest-shortest converter. Rust Display selects a
+    // different last digit on decimal ties; fmt requires the even digit instead.
+    let mut buffer = zmij::Buffer::new();
+    let shortest = buffer.format_finite(n.abs());
+    let (mantissa, adjustment) = match shortest.split_once('e') {
+        Some((m, e)) => (m, e.parse::<i32>().unwrap_or(0)),
+        None => (shortest, 0),
     };
-    if (-4..16).contains(&exponent) {
-        return n.to_string().into_bytes();
-    }
-    let mut digits: String = s.chars().filter(|c| *c != '.').collect();
-    digits = digits
-        .trim_start_matches('0')
-        .trim_end_matches('0')
-        .to_owned();
+    let dot = mantissa.find('.').unwrap_or(mantissa.len());
+    let first = mantissa
+        .bytes()
+        .position(|b| b != b'0' && b != b'.')
+        .unwrap_or(0);
+    let exponent = adjustment
+        + if first < dot {
+            dot as i32 - first as i32 - 1
+        } else {
+            dot as i32 - first as i32
+        };
+    let raw: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let digits = raw.trim_start_matches('0').trim_end_matches('0');
     let mut out = String::new();
     if n.is_sign_negative() {
         out.push('-');
     }
-    if let Some(c) = digits.chars().next() {
-        out.push(c);
+    if (-4..16).contains(&exponent) {
+        let position = exponent + 1;
+        if position <= 0 {
+            out.push_str("0.");
+            for _ in position..0 {
+                out.push('0');
+            }
+            out.push_str(digits);
+        } else if position as usize >= digits.len() {
+            out.push_str(digits);
+            for _ in digits.len()..position as usize {
+                out.push('0');
+            }
+        } else {
+            let (head, tail) = digits.split_at(position as usize);
+            out.push_str(head);
+            out.push('.');
+            out.push_str(tail);
+        }
+    } else {
+        if let Some(c) = digits.chars().next() {
+            out.push(c);
+        }
+        if let Some(tail) = digits.get(1..).filter(|s| !s.is_empty()) {
+            out.push('.');
+            out.push_str(tail);
+        }
+        out.push('e');
+        out.push(if exponent < 0 { '-' } else { '+' });
+        out.push_str(&format!("{:02}", exponent.unsigned_abs()));
     }
-    if let Some(tail) = digits.get(1..).filter(|s| !s.is_empty()) {
-        out.push('.');
-        out.push_str(tail);
-    }
-    out.push('e');
-    out.push(if exponent < 0 { '-' } else { '+' });
-    out.push_str(&format!("{:02}", exponent.unsigned_abs()));
     out.into_bytes()
 }
+
 pub fn to_char(value: &Value) -> u8 {
     to_string(value).first().copied().unwrap_or(b' ')
 }
@@ -177,7 +202,7 @@ pub fn arithmetic(left: &Value, right: &Value, op: u8) -> CalcResult<Value> {
             })
         }
         b'/' => arithmetic_result(a, b, a / b),
-        b'%' => arithmetic_result(b, a, a % b),
+        b'%' => arithmetic_result(a, b, a % b),
         b'^' => kicad_math::reference_libm::pow(a, b),
         b'<' => f64::from(a < b),
         b'>' => f64::from(a > b),

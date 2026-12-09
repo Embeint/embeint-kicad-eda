@@ -161,6 +161,7 @@ on:
       - port/tools/generate_sexpr_parser_cases.py
       - port/tools/generate_shared_consumers.py
       - port/tools/generate_string_utilities_cases.py
+      - port/tools/generate_text_eval_cases.py
       - port/tools/generate_u3d_cases.py
       - port/tools/install_oracle_runtime.sh
       - port/tools/plan_shared_oracle.py
@@ -193,6 +194,7 @@ on:
       - port/tools/validate_router_primitives.py
       - port/tools/validate_sexpr_parser.py
       - port/tools/validate_string_utilities.py
+      - port/tools/validate_text_eval.py
       - port/tools/validate_u3d.py
       - port/units/common.gal.application.ui.p001.toml
       - port/units/include.gal.application.ui.p001.toml
@@ -437,6 +439,7 @@ on:
       - port/oracle/shims/snap_headers_p001.cpp
       - port/oracle/shims/string_utils.cpp
       - port/oracle/shims/teardrop_parameters.cpp
+      - port/oracle/shims/text_eval_foundation.cpp
       - port/oracle/shims/tool_framework_include/tool/action_menu.h
       - port/oracle/shims/tool_framework_include/tool/conditional_menu.h
       - port/oracle/shims/tool_framework_names.h
@@ -514,6 +517,7 @@ on:
       - port/oracle/test_string_utilities_inputs.py
       - port/oracle/test_teardrop_closure.py
       - port/oracle/test_teardrop_inputs.py
+      - port/oracle/test_text_eval_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
       - port/oracle/test_toolbar_registry_closure.py
