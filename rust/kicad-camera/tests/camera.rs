@@ -166,3 +166,17 @@ fn floating_ray_xy_and_z_keep_distinct_nan_operand_order() {
         [0xffc00000, 0xffc00000, 0x7fc12345]
     );
 }
+
+#[test]
+fn compiled_adapter_preserves_up_basis_and_frustum_nan_bits() {
+    let mut c = camera();
+    assert!(c.set_window([5, 7]).is_ok());
+    assert_eq!(c.zoom(-0.0), Ok(true));
+    let bits = |v: Vec3| [v.x.to_bits(), v.y.to_bits(), v.z.to_bits()];
+    // Recorded by the complete hosted GCC13.3 adapter, case camera-00733.
+    assert_eq!(bits(c.up), [0x7fc00000, 0x7fc00000, 0xffc00000]);
+    assert_eq!(c.frustum.ntl.y.to_bits(), 0x7fc00000);
+    assert_eq!(c.frustum.ntr.y.to_bits(), 0x7fc00000);
+    assert_eq!(c.frustum.ftl.z.to_bits(), 0xffc00000);
+    assert_eq!(c.frustum.ftr.z.to_bits(), 0xffc00000);
+}
