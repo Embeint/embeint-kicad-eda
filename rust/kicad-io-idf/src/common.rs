@@ -22,6 +22,7 @@ fn dynamic(line: u32, text: &[u8]) -> IdfError {
     crate::source_sites::error("common", line, Some(text))
 }
 use kicad_math::reference_libm::{cos, sin};
+use kicad_math::sse2;
 
 /// `MIN_ANG`: differences in angle smaller than this (degrees) are considered equal.
 pub const MIN_ANG: f64 = 0.01;
@@ -862,14 +863,31 @@ impl IdfOutline {
         let ang = s.angle;
         let mut oang = s.offset_angle;
         let radius = s.radius;
+        // Instruction operand order matters for NaN payloads. These explicit primitives
+        // follow the GCC13 source object: line y sum starts with start.y; the new term
+        // precedes the old accumulator. Arc midpoint products precede their centers.
         if ang < -MIN_ANG || ang > MIN_ANG {
-            oang = (oang + ang / 2.0) * core::f64::consts::PI / 180.0;
-            let midx = s.center.x + radius * cos(oang);
-            let midy = s.center.y + radius * sin(oang);
-            self.dir += (s.end_point.x - midx) * (s.end_point.y + midy);
-            self.dir += (midx - s.start_point.x) * (midy + s.start_point.y);
+            oang = sse2::div(
+                sse2::mul(sse2::add(sse2::mul(ang, 0.5), oang), core::f64::consts::PI),
+                180.0,
+            );
+            let midx = sse2::add(sse2::mul(cos(oang), radius), s.center.x);
+            let midy = sse2::add(sse2::mul(radius, sin(oang)), s.center.y);
+            let first = sse2::mul(
+                sse2::sub(s.end_point.x, midx),
+                sse2::add(s.end_point.y, midy),
+            );
+            let second = sse2::mul(
+                sse2::sub(midx, s.start_point.x),
+                sse2::add(midy, s.start_point.y),
+            );
+            self.dir = sse2::add(sse2::add(first, self.dir), second);
         } else {
-            self.dir += (s.end_point.x - s.start_point.x) * (s.end_point.y + s.start_point.y);
+            let term = sse2::mul(
+                sse2::sub(s.end_point.x, s.start_point.x),
+                sse2::add(s.start_point.y, s.end_point.y),
+            );
+            self.dir = sse2::add(term, self.dir);
         }
         Ok(true)
     }

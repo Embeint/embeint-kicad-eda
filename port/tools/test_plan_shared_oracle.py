@@ -56,6 +56,19 @@ class SelectionTest(unittest.TestCase):
                 if path.startswith('port/'):
                     self.assertFalse(self.select([path + '.bak'])['numeric-evaluator'])
 
+    def test_idf_source_closure_and_generated_inputs_select_consumer(self):
+        central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]
+        for path in ('port/oracle/test_idf_common_closure.py',
+                     'port/tools/generate_idf_common_support.py',
+                     'port/cases/common.io.idf.application.thin.replacement.p001.jsonl',
+                     'rust/kicad-io-idf/src/stream.rs'):
+            with self.subTest(path=path):
+                self.assertTrue(self.select([path])['idf-common'])
+                self.assertFalse(self.select([path], branch='main')['idf-common'])
+                self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+        self.assertFalse(self.select(['port/oracle/test_idf_common_closure.py.bak'])['idf-common'])
+
     def test_pads_inputs_and_branch_admission(self):
         self.assertNotIn('original_workflow', self.jobs['pads'])
         for path in ('port/cases/common.io.pads.application.pure.p001.jsonl',

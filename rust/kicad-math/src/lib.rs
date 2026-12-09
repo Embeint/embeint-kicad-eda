@@ -154,7 +154,7 @@ mod glibc_libm;
 mod glibc_trig;
 pub mod matrix3x3;
 pub mod reference_libm;
-mod sse2;
+pub mod sse2;
 pub mod stream;
 pub mod util;
 pub mod vector;
