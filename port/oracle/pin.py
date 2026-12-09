@@ -3,6 +3,7 @@
 
 KICAD_PIN = "4cf939778df04d2b747bb2c4714fc5014a7565c7"
 SOURCE_PATHS = (
+    "common/text_eval",
     "3d-viewer/3d_fastmath.h",
     "3d-viewer/3d_rendering/raytracing/ray.h",
     "3d-viewer/3d_rendering/raytracing/shapes3D/bbox_3d.h",

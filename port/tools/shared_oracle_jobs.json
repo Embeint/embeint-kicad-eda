@@ -501,5 +501,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "text-eval": {
+    "workflow": ".github/workflows/rust-text-eval-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
