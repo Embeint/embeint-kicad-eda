@@ -89,9 +89,26 @@ fn document_retains_nulls_and_accept_forwards_custom_visitor() {
 }
 
 #[test]
-fn remainder_keeps_the_native_right_nan_priority() {
+fn remainder_keeps_the_target_glibc_left_nan_priority() {
     let a = Value::Number(f64::from_bits(0x7ff0000000000056));
     let b = Value::Number(f64::from_bits(0xfff8000000001234));
     let got = v::arithmetic(&a, &b, b'%');
     assert!(matches!(got,Ok(Value::Number(n)) if n.to_bits()==0xfff8000000001234));
+}
+
+#[test]
+fn fmt_ties_use_the_even_shortest_decimal_and_identity_keeps_snan_bits() {
+    assert_eq!(
+        v::to_string(&Value::Number(f64::from_bits(0x430c6bf526340002))),
+        b"1000000000000000.2"
+    );
+    assert_eq!(
+        v::to_string(&Value::Number(f64::from_bits(0xc30c6bf526340002))),
+        b"-1000000000000000.2"
+    );
+    let n = f64::from_bits(0x7ff0000000000056);
+    assert_eq!(
+        u::convert_to_eda_units(n, b"mils", u::EdaUnits::MILS).to_bits(),
+        n.to_bits()
+    );
 }

@@ -162,6 +162,10 @@ pub fn from_eda_units(unit: EdaUnits) -> Unit {
     })
 }
 pub fn convert_value(value: f64, from: Unit, to: Unit) -> f64 {
+    // The pinned optimized header returns the original operand on its equality branch.
+    if from == to {
+        return value;
+    }
     crate::values::arithmetic_result(
         value,
         conversion_factor(from, to),
