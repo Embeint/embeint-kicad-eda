@@ -43,3 +43,19 @@ controls/followups. Diagnostic native C++, Windows/Linux Rust and import-free wa
 agree on 19,810 protocol results and 53 exact refusals, with no deferrals or
 mismatches. These counts do not claim production construction/other viewer methods
 or replace raw-export, separate-review and exact target-runtime qualification.
+
+The raw-Git source build at `583e53a3dd0eacf1b6f393458f2a4f9b83db4a47`
+passes all 97 CTests, including 22 ray-box closure mutations. Independent review
+compared 1,040 further mutable programs/46,800 operations with no runtime mismatch
+or remaining scope objection. The complete 20,903-request stream also passes
+fresh Linux Rust and import-free wasm (20,850 protocol results, 53 exact refusals).
+
+The review found a fail-closed generator defect: although complete case bodies
+were checked, unexpected source prologues and fallthrough/default code could be
+ignored. It reproduced three valid-C++ source changes accepted by the frozen
+generator: changed unknown-enum returns, an early ray-ID rejection, and an output
+write before the distance switch. The correction checks the exact complete source
+shape surrounding every parsed case. All three reduced reproductions and seven
+other structural negatives now reject; the generated table is byte-identical.
+This was a validation defect, not a reproduced current source-body mismatch. The
+final correction changes no executable Rust/native input or public program.

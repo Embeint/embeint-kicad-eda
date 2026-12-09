@@ -20,11 +20,18 @@ def branches():
  header=raw(RAY).decode();labels=re.search(r'enum class RAY_CLASSIFICATION\s*\{(.*?)\}',header,re.S).group(1)
  labels=[s.strip() for s in labels.split(',') if s.strip()]
  assert len(labels)==26 and len(set(labels))==26
- functions=text.split('bool BBOX_3D::Intersect(')[1:];assert len(functions)==2
+ fragments=text.split('bool BBOX_3D::Intersect(');assert len(fragments)==3
+ compact=lambda s:re.sub(r'\s+','',s)
+ assert compact(fragments[0])=='#include"bbox_3d.h"#include"../ray.h"#include<wx/debug.h>','unexpected source preamble'
+ functions=fragments[1:]
  groups=[]
  for function in functions:
   matches=list(re.finditer(r'case RAY_CLASSIFICATION::(\w+):\s*\{([^{}]*)\}',function))
   assert len(matches)==26
+  signature='constRAY&aRay'+(',float*t' if len(groups)==0 else '')+')const{switch(aRay.m_Classification){'
+  assert compact(function[:matches[0].start()])==signature,'unexpected function or switch prologue'
+  assert all(not compact(function[left.end():right.start()]) for left,right in zip(matches,matches[1:])),'unparsed code between cases'
+  assert compact(function[matches[-1].end():])=='}returnfalse;}','unexpected default or fallthrough behavior'
   group={}
   for match in matches:
    label,body=match.groups();body=re.sub(r'\s+','',body)
