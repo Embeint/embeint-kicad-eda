@@ -517,6 +517,7 @@ on:
       - port/oracle/test_string_utilities_inputs.py
       - port/oracle/test_teardrop_closure.py
       - port/oracle/test_teardrop_inputs.py
+      - port/oracle/test_text_eval_closure.py
       - port/oracle/test_text_eval_inputs.py
       - port/oracle/test_tool_framework_child.py
       - port/oracle/test_tool_framework_instantiations.py
