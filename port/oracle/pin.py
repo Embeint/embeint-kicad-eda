@@ -3,6 +3,16 @@
 
 KICAD_PIN = "4cf939778df04d2b747bb2c4714fc5014a7565c7"
 SOURCE_PATHS = (
+    "3d-viewer/3d_rendering/trackball.cpp",
+    "3d-viewer/3d_rendering/trackball.h",
+    "3d-viewer/3d_rendering/color_rgba.cpp",
+    "3d-viewer/3d_rendering/color_rgba.h",
+    "3d-viewer/3d_rendering/orphaned_gl_objects.h",
+    "3d-viewer/3d_rendering/image.h",
+    "3d-viewer/3d_rendering/image.cpp",
+    "3d-viewer/3d_rendering/3d_placeholder_utils.h",
+    "3d-viewer/3d_rendering/buffers_debug.h",
+    "3d-viewer/3d_rendering/test_cases.cpp",
     "common/gal/3d/camera.cpp",
     "common/text_eval",
     "3d-viewer/3d_fastmath.h",

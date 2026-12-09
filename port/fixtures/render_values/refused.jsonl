@@ -1,0 +1,13 @@
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0000","input":{"action":"color","kind":"float3","value":["7fc12345","7fc12345","7fc12345"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0001","input":{"action":"color","kind":"float4","value":["7fc12345","7fc12345","7fc12345","7fc12345"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0002","input":{"action":"color","kind":"float3","value":["ffc54321","ffc54321","ffc54321"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0003","input":{"action":"color","kind":"float4","value":["ffc54321","ffc54321","ffc54321","ffc54321"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0004","input":{"action":"color","kind":"float3","value":["7f800000","7f800000","7f800000"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0005","input":{"action":"color","kind":"float4","value":["7f800000","7f800000","7f800000","7f800000"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0006","input":{"action":"color","kind":"float3","value":["ff800000","ff800000","ff800000"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0007","input":{"action":"color","kind":"float4","value":["ff800000","ff800000","ff800000","ff800000"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0008","input":{"action":"color","kind":"float3","value":["7f7fffff","7f7fffff","7f7fffff"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0009","input":{"action":"color","kind":"float4","value":["7f7fffff","7f7fffff","7f7fffff","7f7fffff"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0010","input":{"action":"color","kind":"float3","value":["ff7fffff","ff7fffff","ff7fffff"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0011","input":{"action":"color","kind":"float4","value":["ff7fffff","ff7fffff","ff7fffff","ff7fffff"],"alpha":null}}
+{"unit":"3d.viewer.3d_rendering.application.pure.p001","case":"render-undefined-0012","input":{"action":"math","memory":["46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea","46293e5939a08cea"],"ops":[{"op":"matrix","a":0}]}}

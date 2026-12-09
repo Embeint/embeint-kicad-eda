@@ -1,0 +1,16 @@
+{
+  "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "source": {
+    "3d-viewer/3d_rendering/3d_placeholder_utils.h": "bb1308f0d6543dd43b8aaeb5a8a136cd8789eaa02e01328d428a8f0a39e55726",
+    "3d-viewer/3d_rendering/buffers_debug.h": "30f3865c8005ea4f22ee07cf2801a58844ab86c18252c2d52edaeb9974c2096c",
+    "3d-viewer/3d_rendering/color_rgba.cpp": "e78ffd0b5f733c1fdf85ca1a6687b9df89d2e446bebb67db4f43e260f95957df",
+    "3d-viewer/3d_rendering/color_rgba.h": "3d0db495d3db62d146bd217712b47d54fd5b2f94c88c7b0b500b89193ae5360f",
+    "3d-viewer/3d_rendering/image.cpp": "7d14ad692ce199bc4ad12c57d7e2a05fce54d0de4decbdc4712236cf579a25f2",
+    "3d-viewer/3d_rendering/image.h": "56a625328f33784e131bd8df7323d09afb8e86be73d03dd69206aade926df3ad",
+    "3d-viewer/3d_rendering/orphaned_gl_objects.h": "28f1e17bff22ff8eba315c9b59fab0b38006fafc797cc2e3323f148dd6133f31",
+    "3d-viewer/3d_rendering/test_cases.cpp": "a761af654e5764132132fae3710c71b22f692480f88b20e2abb779a78da38246",
+    "3d-viewer/3d_rendering/trackball.cpp": "a04d850f0d011368d19db5ed2834c1d24b6449538d96c8b1adc829cd4e53d894",
+    "3d-viewer/3d_rendering/trackball.h": "805a38291afb384fb52ba1592f0883b19ea7989a535dc2a15c7de6e41879774d"
+  },
+  "glm_profile": "camera_profile.json"
+}

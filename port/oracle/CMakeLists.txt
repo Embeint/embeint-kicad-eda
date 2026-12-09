@@ -412,6 +412,7 @@ target_link_libraries( common-io-bucket-reference PUBLIC array-options-reference
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/text_parser.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/camera_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/render_values.cpp" )
 # Preserve accepted direct-object and weak-template selection order.
 set( TRACK_WIDTH_SHIM "${ORACLE_OVERLAY}/shims/track_width.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${TRACK_WIDTH_SHIM}" )
@@ -2087,3 +2088,25 @@ add_test( NAME oracle-camera-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OV
 set_tests_properties( oracle-camera-inputs PROPERTIES TIMEOUT 180 )
 add_test( NAME oracle-camera-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_camera_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-camera-source-closure PROPERTIES TIMEOUT 180 )
+
+# Complete genuine color and IMAGE construction sources. Trackball is included
+# exactly once in its adapter to expose the two TU-local helpers as well.
+add_library( render-values-reference STATIC
+    "${KICAD_REFERENCE_SOURCE}/3d-viewer/3d_rendering/color_rgba.cpp"
+    "${KICAD_REFERENCE_SOURCE}/3d-viewer/3d_rendering/image.cpp" )
+target_include_directories( render-values-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/3d-viewer/3d_rendering" )
+target_compile_options( render-values-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( render-values-reference PUBLIC glm::glm ${wxWidgets_LIBRARIES} )
+add_library( render-values-adapter STATIC "${ORACLE_OVERLAY}/shims/render_values.cpp" )
+target_include_directories( render-values-adapter PRIVATE "${ORACLE_OVERLAY}" )
+target_compile_definitions( render-values-adapter PRIVATE
+    KICAD_TRACKBALL_SOURCE="${KICAD_REFERENCE_SOURCE}/3d-viewer/3d_rendering/trackball.cpp" )
+target_compile_options( render-values-adapter PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( render-values-adapter PUBLIC render-values-reference nlohmann_json )
+target_link_libraries( kicad-oracle PRIVATE render-values-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE render-values-adapter )
+
+add_test( NAME oracle-render-values-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_render_values_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-render-values-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-render-values-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_render_values_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-render-values-source-closure PROPERTIES TIMEOUT 180 )

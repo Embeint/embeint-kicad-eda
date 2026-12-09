@@ -1823,6 +1823,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-render-values"
+version = "0.1.0"
+dependencies = [
+ "kicad-math",
+ "libm",
+]
+
+[[package]]
+name = "kicad-render-values-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-math",
+ "kicad-render-values",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-report-severity-shim"
 version = "0.1.0"
 dependencies = [
