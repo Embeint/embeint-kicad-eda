@@ -78,6 +78,8 @@ on:
       - rust/kicad-properties/**
       - rust/kicad-ray-box3d-shim/**
       - rust/kicad-ray-box3d/**
+      - rust/kicad-render-values-shim/**
+      - rust/kicad-render-values/**
       - rust/kicad-report-severity-shim/**
       - rust/kicad-router-primitives-shim/**
       - rust/kicad-router-sizes-shim/**
@@ -147,6 +149,7 @@ on:
       - port/extractor/generated/sources/common/libeval/grammar.c
       - port/extractor/generated/sources/common/libeval/grammar.h
       - port/fixtures/camera_source/refused.jsonl
+      - port/fixtures/render_values/refused.jsonl
       - port/pins.toml
       - port/tools/check_live_triggers.py
       - port/tools/generate_cadstar_parts_cases.py
@@ -163,6 +166,7 @@ on:
       - port/tools/generate_numeric_evaluator_sources.py
       - port/tools/generate_ray_box3d.py
       - port/tools/generate_ray_box3d_cases.py
+      - port/tools/generate_render_values_cases.py
       - port/tools/generate_router_primitives_cases.py
       - port/tools/generate_sexpr_parser_cases.py
       - port/tools/generate_shared_consumers.py
@@ -185,6 +189,7 @@ on:
       - port/tools/test_generate_numeric_evaluator_cases.py
       - port/tools/test_generate_numeric_evaluator_sources.py
       - port/tools/test_generate_ray_box3d.py
+      - port/tools/test_generate_render_values_cases.py
       - port/tools/test_generate_router_primitives_cases.py
       - port/tools/test_generate_sexpr_parser_cases.py
       - port/tools/test_generate_shared_consumers.py
@@ -203,6 +208,7 @@ on:
       - port/tools/validate_materials_palettes.py
       - port/tools/validate_numeric_evaluator.py
       - port/tools/validate_ray_box3d.py
+      - port/tools/validate_render_values.py
       - port/tools/validate_router_primitives.py
       - port/tools/validate_sexpr_parser.py
       - port/tools/validate_string_utilities.py
@@ -442,6 +448,8 @@ on:
       - port/oracle/shims/properties_p002.cpp
       - port/oracle/shims/properties_source_p002.cpp
       - port/oracle/shims/ray_box3d.cpp
+      - port/oracle/shims/render_values.cpp
+      - port/oracle/shims/render_values.h
       - port/oracle/shims/report_severity.cpp
       - port/oracle/shims/resistors.cpp
       - port/oracle/shims/router_primitives.cpp
@@ -522,6 +530,8 @@ on:
       - port/oracle/test_properties_source_audit.py
       - port/oracle/test_ray_box3d_closure.py
       - port/oracle/test_ray_box3d_inputs.py
+      - port/oracle/test_render_values_closure.py
+      - port/oracle/test_render_values_inputs.py
       - port/oracle/test_report_severity_closure.py
       - port/oracle/test_report_severity_inputs.py
       - port/oracle/test_router_primitives_closure.py
@@ -558,6 +568,10 @@ on:
       - port/oracle/vector-refusals.jsonl
       - .gitattributes
       - port/.gitattributes
+      - port/cases/3d.viewer.3d_rendering.application.pure.p001.jsonl
+      - port/goldens/3d.viewer.3d_rendering.application.pure.p001.jsonl
+      - port/goldens/evidence/3d.viewer.3d_rendering.application.pure.p001*
+      - port/units/3d.viewer.3d_rendering.application.pure.p001.toml
       - port/cases/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001.jsonl
       - port/goldens/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001.jsonl
       - port/goldens/evidence/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001*
@@ -1062,6 +1076,7 @@ on:
       - .github/workflows/rust-preview-items-pure-check.yml
       - .github/workflows/rust-properties-source-check.yml
       - .github/workflows/rust-ray-box3d-check.yml
+      - .github/workflows/rust-render-values-check.yml
       - .github/workflows/rust-report-severity-check.yml
       - .github/workflows/rust-router-primitives-check.yml
       - .github/workflows/rust-router-sizes-check.yml
@@ -4059,5 +4074,90 @@ jobs:
             ${{ runner.temp }}/camera-source-native/oracle-build/kicad-oracle
             ${{ runner.temp }}/camera-source-stage/source-manifest.json
             ${{ runner.temp }}/camera-source-native/shared-oracle-verification.json
+          retention-days: 14
+  # Source: .github/workflows/rust-render-values-check.yml
+  render-values:
+    name: render-values / render-values-live
+    needs:
+      - plan
+      - oracle
+    if: fromJSON(needs.plan.outputs.selected)['render-values']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      ORACLE_JOBS: '2'
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F
+      LD_LIBRARY_PATH: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install toolchain and oracle dependencies
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          # The image's packages.microsoft.com source is unused here and intermittently fails apt with 403.
+          for src in /etc/apt/sources.list.d/*; do if grep -qs packages.microsoft.com "$src"; then sudo rm -f "$src"; fi; done
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends g++ gcc cmake ninja-build python3 rsync git libboost-dev libwxgtk3.2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev pkg-config libglib2.0-dev libgtk-3-dev libsecret-1-dev libpoppler-glib-dev libocct-data-exchange-dev
+          bash port/tools/install_oracle_runtime.sh
+      - name: Check portable implementation, generated corpus and controls
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -p kicad-render-values -p kicad-render-values-shim --check
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p kicad-render-values -p kicad-render-values-shim --all-targets -j2 -- -D warnings
+          cargo test --locked --manifest-path rust/Cargo.toml -p kicad-render-values -p kicad-render-values-shim -j2
+          cargo check --locked --manifest-path rust/Cargo.toml -p kicad-render-values --target wasm32-unknown-unknown -j2
+          python3 port/tools/generate_render_values_cases.py --check
+          python3 port/tools/test_generate_render_values_cases.py -v
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-render-values-shim -p kicad-difftest -j2
+      - name: Download same-run audited oracle
+        if: needs.oracle.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.oracle.outputs.artifact }}
+          path: ${{ runner.temp }}/shared-download
+      - name: Verify and install shared oracle
+        if: needs.oracle.outputs.artifact != ''
+        env:
+          SHARED_ATTEMPT: ${{ needs.oracle.outputs.attempt }}
+          SHARED_CHECKSUM: ${{ needs.oracle.outputs.checksum }}
+        run: |
+          python3 port/tools/shared_oracle.py install --head "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$SHARED_ATTEMPT" \
+            --archive "$RUNNER_TEMP/shared-download/oracle.tar" --checksum "$SHARED_CHECKSUM" \
+            --work "$RUNNER_TEMP/render-values-native" --stage "$RUNNER_TEMP/render-values-stage"
+      - name: Compare every public case exactly, then test malformed inputs and continuations
+        run: |
+          out="$RUNNER_TEMP/render-values-native"
+          rust/target/debug/kicad-difftest compare \
+            --unit 3d.viewer.3d_rendering.application.pure.p001 --root "$PWD" \
+            --oracle "$out/oracle-build/kicad-oracle" --rust "$PWD/rust/target/debug/kicad-render-values-shim" \
+            --report "$out/compare-3d.viewer.3d_rendering.application.pure.p001.json"
+          python3 port/oracle/test_render_values_inputs.py "$out/oracle-build/kicad-oracle"
+          python3 port/oracle/test_render_values_inputs.py "$PWD/rust/target/debug/kicad-render-values-shim"
+      - name: Execute every case and control in import-free WebAssembly
+        run: |
+          out="$RUNNER_TEMP/render-values-native"
+          python3 port/tools/validate_render_values.py --oracle "$out/oracle-build/kicad-oracle" \
+            --rust "$PWD/rust/target/debug/kicad-render-values-shim" --output "$out/replay"
+          export KICAD_RENDER_VALUES_REQUESTS="$out/replay/requests.jsonl"
+          export KICAD_RENDER_VALUES_REFERENCE="$out/replay/rust-native.jsonl"
+          cargo build --locked --manifest-path rust/Cargo.toml -p kicad-render-values-shim \
+            --example source_parity --features live-wasm --target wasm32-unknown-unknown --release -j2
+          node rust/kicad-render-values-shim/source-wasm-test.mjs rust/target/wasm32-unknown-unknown/release/examples/source_parity.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: render-values-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/render-values-native/compare-*.json
+            ${{ runner.temp }}/render-values-native/replay
+            ${{ runner.temp }}/render-values-native/oracle-build/oracle-provenance.json
+            ${{ runner.temp }}/render-values-native/oracle-build/compile_commands.json
+            ${{ runner.temp }}/render-values-native/oracle-build/binary.sha256
+            ${{ runner.temp }}/render-values-native/oracle-build/kicad-oracle
+            ${{ runner.temp }}/render-values-stage/source-manifest.json
+            ${{ runner.temp }}/render-values-native/shared-oracle-verification.json
           retention-days: 14
   # END GENERATED CONSUMERS

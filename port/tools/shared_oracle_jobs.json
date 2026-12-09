@@ -522,5 +522,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "render-values": {
+    "workflow": ".github/workflows/rust-render-values-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

@@ -47,6 +47,11 @@ pub fn acos(x: f64) -> f64 {
     crate::glibc_libm::acos(x)
 }
 
+/// `std::asin(double)`: glibc 2.39 `__ieee754_asin`, already used by EDA_ANGLE.
+pub fn asin(x: f64) -> f64 {
+    crate::glibc_libm::asin(x)
+}
+
 /// `std::atan2(double y, double x)`: glibc 2.39 `__ieee754_atan2`, in the C argument order.
 pub fn atan2(y: f64, x: f64) -> f64 {
     crate::glibc_libm::atan2(y, x)

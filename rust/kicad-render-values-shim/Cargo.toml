@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "kicad-render-values-shim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+[package.metadata.kicad]
+portable = false
+[dependencies]
+kicad-math = { path = "../kicad-math" }
+kicad-render-values = { path = "../kicad-render-values" }
+kicad-difftest = { path = "../kicad-difftest" }
+serde_json.workspace = true
+[features]
+live-wasm = []
+[[example]]
+name = "source_parity"
+required-features = ["live-wasm"]

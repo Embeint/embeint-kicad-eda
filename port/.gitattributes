@@ -168,3 +168,8 @@ cases/common.properties.application.ui.p002.jsonl text eol=lf
 
 # The CSV/I/O generator compares exact LF bytes on every host.
 cases/common.io.application.ui.p001.jsonl text eol=lf
+
+# Rendering value generation and golden evidence retain exact LF bytes on every host.
+cases/3d.viewer.3d_rendering.application.pure.p001.jsonl text eol=lf
+fixtures/render_values/refused.jsonl text eol=lf
+goldens/3d.viewer.3d_rendering.application.pure.p001.jsonl text eol=lf
