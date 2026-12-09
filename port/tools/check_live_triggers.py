@@ -421,6 +421,16 @@ def reusable_jobs(root, workflow_rel, text, stack=()):
                                       (*stack, workflow_rel))
         job += "\n" + nested
         children.extend(paths)
+    # The bounded shared entrypoint expands later consumers from the same catalog.
+    # Their source specs remain actual generator inputs after they stop being `uses` calls.
+    if 'port/tools/generate_shared_consumers.py --check' in job:
+        catalog = json.loads((root / 'port/tools/shared_oracle_jobs.json').read_text())
+        for entry in catalog.values():
+            child = entry['workflow']
+            if (not re.fullmatch(r"\.github/workflows/[\w-]+\.yml", child)
+                    or not (root / child).is_file()):
+                raise ValueError('invalid or missing generated consumer: ' + child)
+            children.append(child)
     return job, children
 
 

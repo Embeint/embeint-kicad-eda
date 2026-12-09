@@ -53,6 +53,8 @@ jobs:
           echo "BATCH_STAGE=$RUNNER_TEMP/oracle-stage" >> "$GITHUB_ENV"
       - name: Validate complete batch coverage and routing
         run: |
+          python port/tools/generate_shared_consumers.py --check
+          python -m unittest discover -s port/tools -p test_generate_shared_consumers.py -v
           python -m unittest discover -s port/tools -p test_run_port_batch.py -v
           python -m unittest discover -s port/tools -p test_shared_oracle.py -v
           python -m unittest discover -s port/tools -p test_plan_shared_oracle.py -v

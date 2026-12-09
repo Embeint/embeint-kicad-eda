@@ -232,14 +232,13 @@ class SelectionTest(unittest.TestCase):
                     self.assertIn('libocct-data-exchange-dev', line, workflow.name)
 
     def test_all_members_wait_for_one_producer_and_receive_its_checksum(self):
+        import generate_shared_consumers as generated
+        import test_generate_shared_consumers as conservation
+        import yaml
         text = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
-        self.assertEqual(text.count('bash port/oracle/build.sh'), 1)
-        for name, entry in self.jobs.items():
-            self.assertIn('uses: ./' + entry['workflow'], text)
-        self.assertEqual(text.count('needs: [plan, oracle]'), len(self.jobs))
-        self.assertEqual(text.count('oracle_checksum: ${{ needs.oracle.outputs.checksum }}'), len(self.jobs))
-        self.assertEqual(text.count('oracle_attempt: ${{ needs.oracle.outputs.attempt }}'), len(self.jobs))
-        self.assertEqual(text.count('oracle_artifact: ${{ needs.oracle.outputs.artifact }}'), len(self.jobs))
+        self.assertEqual(text,generated.render(ROOT))
+        self.assertEqual(text.count('bash port/oracle/build.sh'),1)
+        conservation.verify(yaml.safe_load(text)['jobs'],self.jobs)
 
     def test_consumer_report_artifacts_preserve_each_run_attempt(self):
         for name, entry in self.jobs.items():
@@ -251,14 +250,17 @@ class SelectionTest(unittest.TestCase):
                 self.assertIn('${{ github.run_attempt }}', artifacts[0])
 
     def test_producer_and_every_consumer_refresh_the_observed_drifting_runtime(self):
+        import yaml
         workflows = [entry['workflow'] for entry in self.jobs.values()]
-        workflows.append('.github/workflows/rust-shared-oracle-live.yml')
         for workflow in workflows:
             text = (ROOT / workflow).read_text()
             with self.subTest(workflow=workflow):
-                self.assertEqual(text.count('bash port/tools/install_oracle_runtime.sh'), 1)
-                self.assertLess(text.index('bash port/tools/install_oracle_runtime.sh'),
-                                text.index('bash port/oracle/build.sh'))
+                self.assertEqual(text.count('bash port/tools/install_oracle_runtime.sh'),1)
+                self.assertLess(text.index('bash port/tools/install_oracle_runtime.sh'),text.index('bash port/oracle/build.sh'))
+        central=yaml.safe_load((ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text())
+        producer='\n'.join(step.get('run','') for step in central['jobs']['oracle']['steps'])
+        self.assertEqual(producer.count('bash port/tools/install_oracle_runtime.sh'),1)
+        self.assertLess(producer.index('bash port/tools/install_oracle_runtime.sh'),producer.index('bash port/oracle/build.sh'))
         script = (ROOT / 'port/tools/install_oracle_runtime.sh').read_text()
         self.assertEqual(t.apt_errors(script), [])
         self.assertIn('libexpat1 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssh-4', script)
