@@ -1,0 +1,226 @@
+{
+  "format": 1,
+  "unit": "3d.viewer.3d_rendering.application.pure.p001",
+  "reason": "Append24 independently reduced vadd NaN and partial-alias regressions after correcting the actual production-adapter X SSE2 addition destination. X prefers the second operand, while Y/Z preserve the first operand and the original component-by-component overlapping-pointer reads. All2224 original input identities/order/bytes and golden reply bytes, plus the original initial evidence artifact, remain unchanged. Fresh propose/bless/strictcheck compares all2248 native/Rust successes with zero failures or deferrals. NativeWindowsLinuxRust and import-freewasm agree on2427total requests:2332results95exactrefusals0deferrals. The corrected release also matches all5405independent programs and343reducedoffset cases; prior reviewer evidence remains immutable. No comparison/guard/reference source is changed or mismatch blessed. ActualGCC13.3 fullCMakeobjects are separately linked under extractedglibc/libm2.39 with diagnosticwx3.2.9; independent final recheck and complete published-head target qualification remain required.",
+  "changes": [
+    {
+      "case": "render-values-02224",
+      "old_index": null,
+      "new_index": 2224,
+      "old": null,
+      "new": "{\"case\":\"render-values-02224\",\"result\":{\"steps\":[{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null},{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff923456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02225",
+      "old_index": null,
+      "new_index": 2225,
+      "old": null,
+      "new": "{\"case\":\"render-values-02225\",\"result\":{\"steps\":[{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null},{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02226",
+      "old_index": null,
+      "new_index": 2226,
+      "old": null,
+      "new": "{\"case\":\"render-values-02226\",\"result\":{\"steps\":[{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null},{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff923456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02227",
+      "old_index": null,
+      "new_index": 2227,
+      "old": null,
+      "new": "{\"case\":\"render-values-02227\",\"result\":{\"steps\":[{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null},{\"memory\":[\"fff8123456789abc\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02228",
+      "old_index": null,
+      "new_index": 2228,
+      "old": null,
+      "new": "{\"case\":\"render-values-02228\",\"result\":{\"steps\":[{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null},{\"memory\":[\"7ff923456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02229",
+      "old_index": null,
+      "new_index": 2229,
+      "old": null,
+      "new": "{\"case\":\"render-values-02229\",\"result\":{\"steps\":[{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null},{\"memory\":[\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff923456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02230",
+      "old_index": null,
+      "new_index": 2230,
+      "old": null,
+      "new": "{\"case\":\"render-values-02230\",\"result\":{\"steps\":[{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null},{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff8000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02231",
+      "old_index": null,
+      "new_index": 2231,
+      "old": null,
+      "new": "{\"case\":\"render-values-02231\",\"result\":{\"steps\":[{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null},{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02232",
+      "old_index": null,
+      "new_index": 2232,
+      "old": null,
+      "new": "{\"case\":\"render-values-02232\",\"result\":{\"steps\":[{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null},{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff8000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02233",
+      "old_index": null,
+      "new_index": 2233,
+      "old": null,
+      "new": "{\"case\":\"render-values-02233\",\"result\":{\"steps\":[{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null},{\"memory\":[\"7ff80000ffffffff\",\"fff8000000000001\",\"fff8000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02234",
+      "old_index": null,
+      "new_index": 2234,
+      "old": null,
+      "new": "{\"case\":\"render-values-02234\",\"result\":{\"steps\":[{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null},{\"memory\":[\"fff8000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02235",
+      "old_index": null,
+      "new_index": 2235,
+      "old": null,
+      "new": "{\"case\":\"render-values-02235\",\"result\":{\"steps\":[{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null},{\"memory\":[\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff8000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02236",
+      "old_index": null,
+      "new_index": 2236,
+      "old": null,
+      "new": "{\"case\":\"render-values-02236\",\"result\":{\"steps\":[{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null},{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"7ff123456789abcd\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02237",
+      "old_index": null,
+      "new_index": 2237,
+      "old": null,
+      "new": "{\"case\":\"render-values-02237\",\"result\":{\"steps\":[{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null},{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02238",
+      "old_index": null,
+      "new_index": 2238,
+      "old": null,
+      "new": "{\"case\":\"render-values-02238\",\"result\":{\"steps\":[{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null},{\"memory\":[\"7ff123456789abcd\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02239",
+      "old_index": null,
+      "new_index": 2239,
+      "old": null,
+      "new": "{\"case\":\"render-values-02239\",\"result\":{\"steps\":[{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null},{\"memory\":[\"7ff923456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02240",
+      "old_index": null,
+      "new_index": 2240,
+      "old": null,
+      "new": "{\"case\":\"render-values-02240\",\"result\":{\"steps\":[{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null},{\"memory\":[\"fff8123456789abc\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02241",
+      "old_index": null,
+      "new_index": 2241,
+      "old": null,
+      "new": "{\"case\":\"render-values-02241\",\"result\":{\"steps\":[{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"fff8123456789abc\",\"fff8123456789abc\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null},{\"memory\":[\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"fff8123456789abc\",\"7ff923456789abcd\",\"7ff923456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\",\"7ff123456789abcd\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02242",
+      "old_index": null,
+      "new_index": 2242,
+      "old": null,
+      "new": "{\"case\":\"render-values-02242\",\"result\":{\"steps\":[{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null},{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff8000000000001\",\"fff8000000000001\",\"fff0000000000001\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02243",
+      "old_index": null,
+      "new_index": 2243,
+      "old": null,
+      "new": "{\"case\":\"render-values-02243\",\"result\":{\"steps\":[{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null},{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff8000000000001\",\"fff8000000000001\",\"fff8000000000001\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02244",
+      "old_index": null,
+      "new_index": 2244,
+      "old": null,
+      "new": "{\"case\":\"render-values-02244\",\"result\":{\"steps\":[{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null},{\"memory\":[\"fff0000000000001\",\"fff8000000000001\",\"fff8000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02245",
+      "old_index": null,
+      "new_index": 2245,
+      "old": null,
+      "new": "{\"case\":\"render-values-02245\",\"result\":{\"steps\":[{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null},{\"memory\":[\"fff8000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02246",
+      "old_index": null,
+      "new_index": 2246,
+      "old": null,
+      "new": "{\"case\":\"render-values-02246\",\"result\":{\"steps\":[{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null},{\"memory\":[\"7ff80000ffffffff\",\"fff8000000000001\",\"fff8000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    },
+    {
+      "case": "render-values-02247",
+      "old_index": null,
+      "new_index": 2247,
+      "old": null,
+      "new": "{\"case\":\"render-values-02247\",\"result\":{\"steps\":[{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"7ff80000ffffffff\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null},{\"memory\":[\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"7ff80000ffffffff\",\"fff8000000000001\",\"fff8000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\",\"fff0000000000001\"],\"value\":null}]},\"unit\":\"3d.viewer.3d_rendering.application.pure.p001\"}"
+    }
+  ],
+  "cases_sha256": "72d54ba0ea26c61dbc171354f8bf04ffb045f1ab697fd2910834e6dc7e3708e0",
+  "old_sha256": "5a433f4aeab0903d94c386d1caeff533bdb694b0a086dd8ddf04206dce8aa639",
+  "new_sha256": "0c7c3e279054bff15a868e2b93e0ea3bb496dbf21db7d0a96839ae28cf75293f",
+  "oracle": {
+    "provenance": {
+      "build_script_sha256": "24abfc9a9efd7c6da62dff94d0bcd31ca4daf657acffa93a4e80c97d5553b249",
+      "compiler": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "cpu_tunables": "glibc.cpu.hwcaps=-AVX,-AVX2,-FMA,-FMA4,-AVX512F",
+      "flags": "production CMake -std=gnu++20 -O3 -DNDEBUG -fno-fast-math -ffp-contract=off -ffunction-sections -fdata-sections; separate static-libstdc++ driver",
+      "glm_package": "0.9.9.8+ds-7",
+      "headers": "pinned KiCad, target GLM0.9.9.8 and diagnostic wx3.2.9 headers",
+      "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+      "kind": "genuine complete rendering sources; separately compiled production objects, narrow diagnostic driver",
+      "native_elf_sha256": "3aa205508a807c1826e82fe9e22f2a59df420cfc7fb419f5bdafb5cffb9d7ae1",
+      "overlay_files": {
+        "port/oracle/protocol.cpp": "481ff37223bce228d2ed35b8afac14eb9f92ef8b7a5a944432b233c29f7c47ca",
+        "port/oracle/registry.h": "687b5d51b8e5c3855ad06ff6468ee1bae424111718133f7cc95ca3de89fda3b1",
+        "port/oracle/shims/render_values.cpp": "ea9e249f65d03ffcfe2cc0a24b30dad779e39d1e00f8ae380072ded484192a41",
+        "port/oracle/shims/render_values.h": "98d17c4a4b2897be67d676386486a9c9a03400c7f3083de8c5cf42a7cedab682"
+      },
+      "probe_main_sha256": "6e46f71de12d0c149ae1ec991784eab2ba67f321b82ea10ea2b7d41c296f6efc",
+      "production_objects": {
+        "/tmp/combined-port-20261208/native/oracle-build-gcc13/CMakeFiles/render-values-adapter.dir/shims/render_values.cpp.o": "1345300edb25e5f6feba76ad980e2a738e5bbae718495f6e6ab57a21787d1e5b",
+        "/tmp/combined-port-20261208/native/oracle-build-gcc13/CMakeFiles/render-values-reference.dir/tmp/combined-port-20261208/native/oracle-src/reference/3d-viewer/3d_rendering/color_rgba.cpp.o": "7fad80fd3f4ea04ee32f610de6064637d19aa4f3f73e236ed5a312da9e44ea15",
+        "/tmp/combined-port-20261208/native/oracle-build-gcc13/CMakeFiles/render-values-reference.dir/tmp/combined-port-20261208/native/oracle-src/reference/3d-viewer/3d_rendering/image.cpp.o": "4f1efd3c5715a55a2f8adc58385c82bada415bb3c4829ba176870d3cfc15137f"
+      },
+      "runtime": "actual extracted target glibc2.39/libm2.39; diagnostic wx3.2.9 and host auxiliary libraries; not full hosted qualification",
+      "runtime_libraries": {
+        "/mnt/d/agent-port-scratch/text-eval-foundation-20261209/target-runtime/root/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "bc3a160bc03c5b3d03f8eefada00cc99cb9dee5b0c1057565551b667e087df64",
+        "/mnt/d/agent-port-scratch/text-eval-foundation-20261209/target-runtime/root/usr/lib/x86_64-linux-gnu/libc.so.6": "097407f53c91508039447fce0de01efeb60360abaa6508a47ec9023ff1d63514",
+        "/mnt/d/agent-port-scratch/text-eval-foundation-20261209/target-runtime/root/usr/lib/x86_64-linux-gnu/libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+        "/mnt/d/agent-port-scratch/text-eval-parser-20261210/target-correction/runtime/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+      },
+      "source_files": {
+        "3d-viewer/3d_rendering/3d_placeholder_utils.h": "bb1308f0d6543dd43b8aaeb5a8a136cd8789eaa02e01328d428a8f0a39e55726",
+        "3d-viewer/3d_rendering/buffers_debug.h": "30f3865c8005ea4f22ee07cf2801a58844ab86c18252c2d52edaeb9974c2096c",
+        "3d-viewer/3d_rendering/color_rgba.cpp": "e78ffd0b5f733c1fdf85ca1a6687b9df89d2e446bebb67db4f43e260f95957df",
+        "3d-viewer/3d_rendering/color_rgba.h": "3d0db495d3db62d146bd217712b47d54fd5b2f94c88c7b0b500b89193ae5360f",
+        "3d-viewer/3d_rendering/image.cpp": "7d14ad692ce199bc4ad12c57d7e2a05fce54d0de4decbdc4712236cf579a25f2",
+        "3d-viewer/3d_rendering/image.h": "56a625328f33784e131bd8df7323d09afb8e86be73d03dd69206aade926df3ad",
+        "3d-viewer/3d_rendering/orphaned_gl_objects.h": "28f1e17bff22ff8eba315c9b59fab0b38006fafc797cc2e3323f148dd6133f31",
+        "3d-viewer/3d_rendering/test_cases.cpp": "a761af654e5764132132fae3710c71b22f692480f88b20e2abb779a78da38246",
+        "3d-viewer/3d_rendering/trackball.cpp": "a04d850f0d011368d19db5ed2834c1d24b6449538d96c8b1adc829cd4e53d894",
+        "3d-viewer/3d_rendering/trackball.h": "805a38291afb384fb52ba1592f0883b19ea7989a535dc2a15c7de6e41879774d"
+      }
+    },
+    "oracle_sha256": "062d1389f5ecd565a331778149ebdcaced247d6e339cbb802ccf6701cbe3e059",
+    "oracle_args": [],
+    "rust_sha256": "49fbbbc6ca3f83ad8b6f3566f495b6809eed121e0be2244d63e7b05108e092eb",
+    "rust_args": []
+  }
+}

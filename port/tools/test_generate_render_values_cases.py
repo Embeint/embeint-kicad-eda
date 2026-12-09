@@ -4,7 +4,7 @@ import unittest
 import generate_render_values_cases as g
 class Cases(unittest.TestCase):
  def test_determinism_and_identity(self):
-  a,b=g.corpora();self.assertEqual((a,b),g.corpora());self.assertEqual((len(a),len(b)),(2224,13));self.assertEqual(len({r['case']for r in a+b}),len(a)+len(b))
+  a,b=g.corpora();self.assertEqual((a,b),g.corpora());self.assertEqual((len(a),len(b)),(2248,13));self.assertEqual(len({r['case']for r in a+b}),len(a)+len(b))
  def test_alpha_and_scope_lifetimes(self):
   a,_=g.corpora();self.assertTrue(any(r['input'].get('kind')=='bytes3'and r['input']['alpha']is None for r in a));self.assertTrue(any(r['input']['action']=='orphan'and r['input']['ops']==[g.op('open',slot=0),g.op('open',slot=1),g.op('close',slot=0),g.op('close',slot=1)]for r in a))
  def test_alias_and_renormalization_boundaries(self):

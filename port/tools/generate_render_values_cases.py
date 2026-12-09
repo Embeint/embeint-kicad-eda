@@ -84,6 +84,10 @@ def corpora():
    for xy in [[a,b,f(1),f(0)],[f(0),f(1),a,b],[a,f(0),b,f(0)]]:
     add(math(seed,[op('trackball',d=8,xy=xy)]))
    add(math([a,b,f(1),f(2),b,a,f(3),f(4)]+[f(0)]*8,[op('add_quats',a=0,b=4,d=8)]*98))
+ # Independent vadd reduction: inlined X prefers input two; Y/Z prefer input one.
+ for a,b in [('fff8123456789abc','7ff123456789abcd'),('7ff80000ffffffff','fff0000000000001'),('7ff123456789abcd','fff8123456789abc'),('fff0000000000001','7ff80000ffffffff')]:
+  for x,y,d in [(0,3,6),(0,1,2),(1,0,1),(3,0,0),(0,3,0),(0,3,3)]:
+   add(math([a]*3+[b]*3+[a]*4,[op('add',a=x,b=y,d=d)]))
  return rows,refused
 
 def contents(rows):return ''.join(json.dumps(x,separators=(',',':'),ensure_ascii=True)+'\n'for x in rows).encode('ascii')
