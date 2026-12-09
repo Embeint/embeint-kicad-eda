@@ -120,6 +120,7 @@ on:
       - port/cases/common.io.idf.application.pure.p001.jsonl
       - port/cases/include.application.pure.p001.jsonl
       - port/cases/libs.kimath.include.application.pure.p001.jsonl
+      - port/controls/cadstar-parts.jsonl
       - port/controls/common.application.thin.replacement.p001.jsonl
       - port/controls/common.io.easyeda.application.thin.replacement.p001.jsonl
       - port/controls/easyedapro.jsonl
@@ -138,6 +139,9 @@ on:
       - port/extractor/generated/sources/common/libeval/grammar.h
       - port/pins.toml
       - port/tools/check_live_triggers.py
+      - port/tools/generate_cadstar_parts_cases.py
+      - port/tools/generate_cadstar_parts_codec.py
+      - port/tools/generate_cadstar_parts_grammar.py
       - port/tools/generate_common_io_bucket_cases.py
       - port/tools/generate_easyedapro_cases.py
       - port/tools/generate_font_dividers_cases.py
@@ -155,6 +159,7 @@ on:
       - port/tools/plan_shared_oracle.py
       - port/tools/shared_oracle.py
       - port/tools/shared_oracle_jobs.json
+      - port/tools/test_generate_cadstar_parts.py
       - port/tools/test_generate_common_io_bucket_cases.py
       - port/tools/test_generate_easyedapro_cases.py
       - port/tools/test_generate_font_dividers_cases.py
@@ -169,6 +174,7 @@ on:
       - port/tools/test_generate_u3d_cases.py
       - port/tools/test_plan_shared_oracle.py
       - port/tools/test_shared_oracle.py
+      - port/tools/validate_cadstar_parts.py
       - port/tools/validate_common_io_bucket.py
       - port/tools/validate_easyedapro.py
       - port/tools/validate_font_dividers.py
@@ -262,6 +268,7 @@ on:
       - port/oracle/properties_baseline/instance_guard.cpp
       - port/oracle/properties_baseline/properties_baseline_probe.cpp
       - port/oracle/properties_baseline/properties_p002_bootstrap.cpp
+      - port/oracle/reference/cadstar_parts_rules.inc
       - port/oracle/reference/clipper2_include_p002_guard.cpp
       - port/oracle/reference/clipper2_include_p002_ops.inc
       - port/oracle/reference/clipper2_rectclip_copy.cpp
@@ -312,6 +319,8 @@ on:
       - port/oracle/shims/bezier_geom_manager_source.cpp
       - port/oracle/shims/board_edges.cpp
       - port/oracle/shims/bom_settings.cpp
+      - port/oracle/shims/cadstar_parts_codec.h
+      - port/oracle/shims/cadstar_parts_source.cpp
       - port/oracle/shims/clipper2_core_engine.cpp
       - port/oracle/shims/clipper2_engine_p001.cpp
       - port/oracle/shims/clipper2_engine_p002.cpp
@@ -441,6 +450,8 @@ on:
       - port/oracle/test_board_edges_inputs.py
       - port/oracle/test_bom_settings_closure.py
       - port/oracle/test_bom_settings_inputs.py
+      - port/oracle/test_cadstar_parts_closure.py
+      - port/oracle/test_cadstar_parts_inputs.py
       - port/oracle/test_common_io_bucket_closure.py
       - port/oracle/test_common_io_bucket_inputs.py
       - port/oracle/test_common_io_liveness.cpp
@@ -3598,7 +3609,7 @@ jobs:
           python3 port/tools/generate_cadstar_parts_cases.py --check
           python3 port/tools/generate_cadstar_parts_grammar.py --check
           python3 port/tools/generate_cadstar_parts_codec.py --check
-          python3 port/tools/test_generate_cadstar_parts_cases.py -v
+          python3 port/tools/test_generate_cadstar_parts.py -v
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-cadstar-shim -p kicad-difftest -j2
       - name: Download same-run audited oracle
         if: needs.oracle.outputs.artifact != ''

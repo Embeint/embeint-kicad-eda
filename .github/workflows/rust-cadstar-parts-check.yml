@@ -45,7 +45,7 @@ jobs:
           python3 port/tools/generate_cadstar_parts_cases.py --check
           python3 port/tools/generate_cadstar_parts_grammar.py --check
           python3 port/tools/generate_cadstar_parts_codec.py --check
-          python3 port/tools/test_generate_cadstar_parts_cases.py -v
+          python3 port/tools/test_generate_cadstar_parts.py -v
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-cadstar-shim -p kicad-difftest -j2
       - name: Build genuine pinned own-library oracle
         if: inputs.oracle_artifact == ''

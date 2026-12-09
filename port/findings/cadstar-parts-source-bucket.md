@@ -31,3 +31,12 @@ Local diagnostic evidence is outside the repository at
 controls/followups): 2,137 exact protocol results and 24 exact refusals, no
 deferrals/mismatches. Fresh Linux/Windows Rust, MSRV and import-free wasm agree.
 These diagnostic results do not replace exact-head hosted target qualification.
+
+The frozen raw-Git source build at `663d83d3496957ba0eb3be042b5fdff1b6b21c6b`
+passed all 95 CTests, including the 19 CADSTAR closure mutations. Independent
+review audited all 75 definitions and found no source parity defects in 3,852
+additional requests. The complete 6,013-request stream also passes fresh Linux
+Rust and import-free wasm (5,989 exact protocol results, 24 exact refusals).
+The review found one wrong CI test filename; it is corrected directly in the
+authoritative member workflow and the regenerated shared consumer. Final
+workflow-only changes retain every executable parser/native input byte.
