@@ -3,6 +3,7 @@
 
 namespace oracle
 {
+void RegisterIdfCommon( REGISTRY& );
 void RegisterGeometryUtilsSource( REGISTRY& aRegistry );
 void RegisterVertexSetSource( REGISTRY& aRegistry );
 void RegisterOvalSource( REGISTRY& aRegistry );
@@ -284,6 +285,7 @@ REGISTRY MakeRegistry()
     RegisterOvalSource( registry );
     RegisterTeardropParameters( registry );
     RegisterRouterSizes( registry );
+    RegisterIdfCommon( registry );
     return registry;
 }
 #endif

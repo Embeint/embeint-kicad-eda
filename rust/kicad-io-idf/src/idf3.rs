@@ -9,7 +9,7 @@
 //! newtype over `i32` with its enumerators as associated constants.
 
 use crate::common::{IdfOutline, IdfPoint, IdfSegment};
-use crate::{unported, IdfError, IDF_COMMON_UNIT};
+use crate::IdfError;
 
 /// Defines a scoped enumeration as a newtype over its underlying `int`.
 macro_rules! scoped_enum {
@@ -234,24 +234,109 @@ pub fn enumerations() -> Vec<(&'static str, Vec<(&'static str, i32)>)> {
     ]
 }
 
-/// `double CalcAngleRad( const IDF_POINT& aStartPoint, const IDF_POINT& aEndPoint )`.
-pub fn calc_angle_rad(_start_point: &IdfPoint, _end_point: &IdfPoint) -> Result<f64, IdfError> {
-    // UNPORTED(common.io.idf.application.thin.replacement.p001): IDF3::CalcAngleRad
-    unported("IDF3::CalcAngleRad", IDF_COMMON_UNIT)
+/// `double CalcAngleRad( const IDF_POINT&, const IDF_POINT& )`.
+pub fn calc_angle_rad(start: &IdfPoint, end: &IdfPoint) -> Result<f64, IdfError> {
+    Ok(kicad_math::reference_libm::atan2(
+        end.y - start.y,
+        end.x - start.x,
+    ))
 }
 
-/// `double CalcAngleDeg( const IDF_POINT& aStartPoint, const IDF_POINT& aEndPoint )`.
-pub fn calc_angle_deg(_start_point: &IdfPoint, _end_point: &IdfPoint) -> Result<f64, IdfError> {
-    // UNPORTED(common.io.idf.application.thin.replacement.p001): IDF3::CalcAngleDeg
-    unported("IDF3::CalcAngleDeg", IDF_COMMON_UNIT)
+/// Preserves the source's truncation to ten-thousandths of a degree.
+pub fn calc_angle_deg(start: &IdfPoint, end: &IdfPoint) -> Result<f64, IdfError> {
+    let value = calc_angle_rad(start, end)? / core::f64::consts::PI * 1800000.0;
+    if !value.is_finite()
+        || value.trunc() < f64::from(i32::MIN)
+        || value.trunc() > f64::from(i32::MAX)
+    {
+        return Err(IdfError::Undefined {
+            operation: "IDF angle conversion",
+        });
+    }
+    Ok(f64::from(value as i32) / 10000.0)
 }
 
-/// `void GetOutline( std::list<IDF_SEGMENT*>& aLines, IDF_OUTLINE& aOutline )`: moves the
-/// contiguous segments of `lines` holding the leftmost point into `outline`.
+/// Moves contiguous segments holding the leftmost point into the owning outline.
 pub fn get_outline(
-    _lines: &mut Vec<Box<IdfSegment>>,
-    _outline: &mut IdfOutline,
+    lines: &mut Vec<Box<IdfSegment>>,
+    outline: &mut IdfOutline,
 ) -> Result<(), IdfError> {
-    // UNPORTED(common.io.idf.application.thin.replacement.p001): IDF3::GetOutline
-    unported("IDF3::GetOutline", IDF_COMMON_UNIT)
+    use crate::common::{MIN_ANG, SEGMENT_MATCH_RADIUS};
+    outline.clear();
+    let mut idx = 0;
+    let mut minx = lines
+        .first_mut()
+        .ok_or(IdfError::Undefined {
+            operation: "GetOutline empty input",
+        })?
+        .get_min_x()?;
+    for (i, s) in lines.iter_mut().enumerate().skip(1) {
+        let curx = s.get_min_x()?;
+        if curx < minx {
+            minx = curx;
+            idx = i;
+        }
+    }
+    let mut slot = Some(lines.remove(idx));
+    outline.push_slot(&mut slot)?;
+    if outline.is_circle()? {
+        return Ok(());
+    }
+    loop {
+        let end = outline
+            .back()?
+            .as_deref()
+            .ok_or(IdfError::Undefined {
+                operation: "null outline segment",
+            })?
+            .end_point;
+        let mut matched = None;
+        for (i, s) in lines.iter_mut().enumerate() {
+            if s.matches_start(&end, SEGMENT_MATCH_RADIUS)? && !s.is_circle()? {
+                matched = Some(i);
+                break;
+            }
+        }
+        if matched.is_none() {
+            for (i, s) in lines.iter_mut().enumerate() {
+                if s.matches_end(&end, SEGMENT_MATCH_RADIUS)? && !s.is_circle()? {
+                    s.swap_ends()?;
+                    matched = Some(i);
+                    break;
+                }
+            }
+        }
+        if let Some(i) = matched {
+            let mut slot = Some(lines.remove(i));
+            outline.push_slot(&mut slot)?;
+        } else {
+            let front = *outline.front()?.as_deref().ok_or(IdfError::Undefined {
+                operation: "null outline segment",
+            })?;
+            if outline.size() > 1 || front.angle < -MIN_ANG || front.angle > MIN_ANG {
+                let mut slot = Some(Box::new(IdfSegment::line(&end, &front.start_point)?));
+                outline.push_slot(&mut slot)?;
+            } else {
+                outline.clear();
+            }
+            return Ok(());
+        }
+        let end = outline
+            .back()?
+            .as_deref()
+            .ok_or(IdfError::Undefined {
+                operation: "null outline segment",
+            })?
+            .end_point;
+        if outline
+            .front()?
+            .as_deref_mut()
+            .ok_or(IdfError::Undefined {
+                operation: "null outline segment",
+            })?
+            .matches_start(&end, SEGMENT_MATCH_RADIUS)?
+        {
+            return Ok(());
+        }
+    }
 }

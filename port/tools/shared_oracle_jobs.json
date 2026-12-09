@@ -480,5 +480,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "idf-common": {
+    "workflow": ".github/workflows/rust-idf-common-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

@@ -1360,6 +1360,10 @@ dependencies = [
 [[package]]
 name = "kicad-io-idf"
 version = "0.1.0"
+dependencies = [
+ "kicad-math",
+ "kicad-string-utils",
+]
 
 [[package]]
 name = "kicad-io-idf-shim"

@@ -31,6 +31,7 @@ use kicad_io_idf::idf3::{
 use kicad_io_idf::outlines::{BoardOutline, BoardOutlineMembers};
 use kicad_io_idf::{IdfError, UNIT};
 use serde_json::{json, Map, Value};
+mod source;
 
 /// Most steps or segments in one request, shared with the C++ adapter.
 pub const LIMIT: usize = 4096;
@@ -60,6 +61,7 @@ impl From<IdfError> for Error {
         match e {
             IdfError::Unported { upstream, unit } => Self::Unported { upstream, unit },
             IdfError::Undefined { .. } => Self::Invalid(UNDEFINED.into()),
+            other => Self::Invalid(other.to_string()),
         }
     }
 }
@@ -437,10 +439,14 @@ pub fn dispatch(line: &str) -> Value {
             "expected unit, case, input object",
         );
     }
-    if unit != UNIT {
+    if unit != UNIT && unit != kicad_io_idf::IDF_COMMON_UNIT {
         return failure(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&request["input"]) {
+    match if unit == UNIT {
+        run(&request["input"])
+    } else {
+        source::run(&request["input"])
+    } {
         Ok(result) => json!({"case":case,"result":sorted(result),"unit":unit}),
         Err(Error::Invalid(message)) => failure(unit, case, "invalid_input", &message),
         Err(Error::Unported {

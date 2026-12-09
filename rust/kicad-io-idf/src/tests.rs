@@ -9,7 +9,7 @@
 use crate::common::{IdfDrillData, IdfOutline, IdfPoint, IdfSegment, MIN_ANG};
 use crate::idf3::{KeyHoletype, KeyOwner, KeyPlating, KeyRefdes, OutlineType};
 use crate::outlines::{BoardOutline, BoardOutlineMembers, RouteOutline};
-use crate::{IdfError, IDF_COMMON_UNIT, IDF_OUTLINES_P001_UNIT, IDF_OUTLINES_P002_UNIT};
+use crate::{IdfError, IDF_OUTLINES_P001_UNIT, IDF_OUTLINES_P002_UNIT};
 
 fn segment(tag: f64) -> Option<Box<IdfSegment>> {
     Some(Box::new(IdfSegment {
@@ -94,19 +94,10 @@ fn getters_return_members() {
 
 #[test]
 fn deferrals_name_their_owners() {
-    assert_eq!(
-        IdfPoint::new().calc_distance(&IdfPoint::new()),
-        Err(IdfError::Unported {
-            upstream: "IDF_POINT::CalcDistance",
-            unit: IDF_COMMON_UNIT
-        })
-    );
+    assert_eq!(IdfPoint::new().calc_distance(&IdfPoint::new()), Ok(0.0));
     assert_eq!(
         crate::helpers::get_owner_string(KeyOwner::ECAD),
-        Err(IdfError::Unported {
-            upstream: "IDF3::GetOwnerString",
-            unit: IDF_COMMON_UNIT
-        })
+        Ok(b"ECAD".to_vec())
     );
     assert!(matches!(
         BoardOutline::<()>::new(),
@@ -137,11 +128,13 @@ fn deferrals_name_their_owners() {
         })
     );
     let mut o = IdfOutline::new();
-    assert!(matches!(
-        o.push(segment(0.0).unwrap()),
-        Err(IdfError::Unported { .. })
-    ));
-    assert!(o.empty());
+    let mut first = segment(0.0);
+    assert_eq!(o.push(&mut first), Ok(true));
+    assert!(first.is_none());
+    let mut rejected = segment(4.0);
+    assert_eq!(o.push(&mut rejected), Ok(false));
+    assert!(rejected.is_some());
+    assert_eq!(o.size(), 1);
 }
 
 #[test]
@@ -153,4 +146,83 @@ fn enumerations_and_constants() {
     assert_eq!(KeyOwner(2).name(), Some("ECAD"));
     assert_eq!(KeyOwner(3).name(), None);
     assert_eq!(MIN_ANG.to_bits(), 0.01f64.to_bits());
+}
+
+#[test]
+fn read_note_preserves_partial_numeric_assignment_and_marks_invalid() {
+    use crate::{
+        common::IdfNote,
+        idf3::{FileState, IdfUnit},
+        stream::MemoryInput,
+    };
+    let mut note = IdfNote::new().unwrap();
+    note.set_position(7.0, 8.0).unwrap();
+    let mut state = FileState::FILE_OUTLINE;
+    let result = note.read_note(
+        &mut MemoryInput::new(b"1 malformed 3 4 text\n".to_vec()),
+        &mut state,
+        IdfUnit::UNIT_MM,
+    );
+    assert!(matches!(result, Err(IdfError::Source { .. })));
+    assert_eq!(state, FileState::FILE_INVALID);
+    assert_eq!(note.get_position(), Ok((1.0, 0.0)));
+    assert_eq!(note.get_size(), Ok((0.0, 0.0)));
+}
+
+#[test]
+fn token_failure_keeps_output_and_advances_only_the_reached_index() {
+    let mut token = b"prior".to_vec();
+    let mut quoted = false;
+    let mut index = 0;
+    assert_eq!(
+        crate::helpers::get_idf_string(b"\"unterminated", &mut token, &mut quoted, &mut index),
+        Ok(false)
+    );
+    assert_eq!(token, b"prior");
+    assert!(quoted);
+    assert_eq!(index, 13);
+    index = -1;
+    assert_eq!(
+        crate::helpers::get_idf_string(b"valid", &mut token, &mut quoted, &mut index),
+        Ok(false)
+    );
+    assert_eq!(index, -1);
+    assert!(quoted);
+}
+
+#[test]
+fn output_eof_alone_does_not_become_fail_and_c_string_drill_fields_truncate() {
+    use crate::{
+        common::IdfNote,
+        idf3::IdfUnit,
+        stream::{MemoryOutput, Output},
+    };
+    let mut output = MemoryOutput {
+        state: 2,
+        ..MemoryOutput::default()
+    };
+    assert_eq!(
+        IdfNote::new()
+            .unwrap()
+            .write_note(&mut output, IdfUnit::UNIT_MM),
+        Ok(true)
+    );
+    assert_eq!(output.state(), 2);
+    assert!(output.bytes.is_empty());
+    let mut drill = IdfDrillData::with_values(
+        1.,
+        2.,
+        3.,
+        KeyPlating::PTH,
+        b"R\0tail",
+        b"custom\0tail",
+        KeyOwner::MCAD,
+    )
+    .unwrap();
+    let mut output = MemoryOutput::default();
+    drill.write(&mut output, IdfUnit::UNIT_MM).unwrap();
+    assert_eq!(
+        output.bytes,
+        b"1.000 2.00000 3.00000 PTH \"R \"custom MCAD\n"
+    );
 }

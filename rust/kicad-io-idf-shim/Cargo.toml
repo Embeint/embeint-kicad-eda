@@ -23,3 +23,7 @@ live-wasm = []
 [[example]]
 name = "corpus_parity"
 required-features = ["live-wasm"]
+
+[[example]]
+name = "source_parity"
+required-features = ["live-wasm"]

@@ -10,46 +10,32 @@
     clippy::indexing_slicing
 )]
 
-//! Portable port of KiCad's IDFv3 header types at pin
-//! 4cf939778df04d2b747bb2c4714fc5014a7565c7, unit `common.io.idf.application.pure.p001`:
-//! `common/io/idf/idf_common.h`, `idf_helpers.h` and `idf_outlines.h`.
+//! Portable IDFv3 canonical types at pin 4cf939778df04d2b747bb2c4714fc5014a7565c7.
+//! The accepted header unit owns the inline methods and enumerations. The common/helper
+//! source unit adds all 49 definitions in `idf_common.cpp` and `idf_helpers.cpp`:
+//! constructors, geometry, outline ownership, parsing, formatting and source exceptions.
 //!
-//! - [`idf3`]: the `IDF3` namespace's enumerations (scoped, so each holds every `int`) and its
-//!   free functions;
-//! - [`common`]: `IDF_ERROR`, `IDF_NOTE`, `IDF_DRILL_DATA`, `IDF_POINT`, `IDF_SEGMENT` and
-//!   `IDF_OUTLINE`;
-//! - [`helpers`]: the `idf_helpers.h` constants and parsing/formatting functions;
-//! - [`outlines`]: `BOARD_OUTLINE` and its subclasses.
+//! [`stream`] exposes input/output services and classic-locale memory implementations.
+//! Quoted tokens use the reference's initial C-locale wx conversion and the accepted
+//! string unescaper. Production locale/stream-buffer binding remains partial; no filesystem,
+//! global locale or GUI state enters this crate. The diagnostic source paths are explicitly
+//! mapped at native compilation for these two owned files and retained in source errors.
 //!
-//! # What is ported here and what is deferred
+//! [`outlines`] still defers out-of-line bodies to [`IDF_OUTLINES_P001_UNIT`] (lines
+//! 1-2000 of `idf_outlines.cpp`) and [`IDF_OUTLINES_P002_UNIT`] (lines 2001-3655).
+//! Existing `from_members` header fixtures remain distinct from genuine source constructors.
 //!
-//! The unit owns the inline bodies of the three headers: the `IDF_POINT` constructors, every
-//! inline member of `IDF_OUTLINE` (constructor, destructor, `Clear`, `size`, `empty`, `front`,
-//! `back`, `begin`, `end`), `IDF_DRILL_DATA::GetDrillOwner` and `BOARD_OUTLINE::GetError`, plus
-//! the macros and enumerations. Every out-of-line member returns [`IdfError::Unported`] naming
-//! its owner: `idf_common.cpp` and `idf_helpers.cpp` are
-//! [`IDF_COMMON_UNIT`] (`common.io.idf.application.thin.replacement.p001`), and `idf_outlines.cpp`
-//! is split between [`IDF_OUTLINES_P001_UNIT`] (lines 1-2000) and [`IDF_OUTLINES_P002_UNIT`]
-//! (lines 2001-3655).
-//!
-//! A class whose constructors are all out of line (`IDF_NOTE`, `IDF_DRILL_DATA`,
-//! `BOARD_OUTLINE` and its subclasses) also has `from_members`, a fixture standing in for the
-//! deferred constructor that takes every member. It is not a constructor port.
-//!
-//! # Representation
-//!
-//! `std::string` is a byte vector (`Vec<u8>`): it may hold any byte, NUL included.
-//! `IDF_OUTLINE` owns a vector of optional boxed segments: the public pointer references
-//! and iterators may store null, which `Clear` must delete harmlessly. Fixtures transfer
-//! preallocated storage; portable access and cleanup bodies allocate nothing. Live aliases
-//! to an owning segment are constrained by Rust borrowing. The `IDF3_BOARD*` parent is a
-//! type parameter supplied by its owner; deferred stream operations are generic over the
-//! future host stream model.
+//! `std::string` is a byte vector, including embedded NULs. An [`common::IdfOutline`]
+//! owns optional boxed segments; [`common::IdfOutline::push`] takes an ownership slot and
+//! transfers it only on success. Its owning container cannot be cloned. Rust borrows
+//! constrain live aliases; null dereferences and undefined C++ casts are explicit errors.
 
 pub mod common;
 pub mod helpers;
 pub mod idf3;
 pub mod outlines;
+mod source_sites;
+pub mod stream;
 
 /// The unit record's `rust_module`: every module of the unit.
 pub mod common_io_idf {
@@ -71,8 +57,12 @@ pub const IDF_OUTLINES_P001_UNIT: &str = "common.io.idf.application.ui.p001";
 pub const IDF_OUTLINES_P002_UNIT: &str = "common.io.idf.application.ui.p002";
 
 /// Why an operation of this crate did not complete.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum IdfError {
+    /// A genuine source IDF_ERROR, including its full public message bytes.
+    Source { message: Vec<u8> },
+    /// An explicit portable resource limit.
+    Limit { operation: &'static str },
     /// The body is out of line and belongs to another unit.
     Unported {
         /// The C++ symbol.
@@ -90,6 +80,8 @@ pub enum IdfError {
 impl core::fmt::Display for IdfError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
+            Self::Source { message } => write!(f, "{}", String::from_utf8_lossy(message)),
+            Self::Limit { operation } => write!(f, "resource limit: {operation}"),
             Self::Unported { upstream, unit } => write!(f, "unported: {upstream} ({unit})"),
             Self::Undefined { operation } => write!(f, "undefined: {operation}"),
         }

@@ -1309,6 +1309,7 @@ target_include_directories( board-edges-reference PRIVATE "${ORACLE_OVERLAY}" "$
     "${KICAD_REFERENCE_SOURCE}/pcbnew/zone_manager" )
 target_link_libraries( board-edges-reference PUBLIC view-reference kimath nlohmann_json )
 
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/idf_common_source.cpp" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
                 "${KIPLATFORM_POLICY_SOURCE}" "${CLIPPER2_ENGINE_P002_SHIM}"
@@ -1973,3 +1974,22 @@ add_test( NAME oracle-sexpr-parser-inputs
 add_test( NAME oracle-sexpr-parser-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_sexpr_parser_closure.py"
     --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+
+# The source adapter follows every accepted object/archive. The two owned sources keep
+# their existing unique owner; only their __FILE__ diagnostics receive a stable mapping.
+set_source_files_properties(
+    "${KICAD_REFERENCE_SOURCE}/common/io/idf/idf_common.cpp"
+    "${KICAD_REFERENCE_SOURCE}/common/io/idf/idf_helpers.cpp"
+    PROPERTIES COMPILE_OPTIONS "-ffile-prefix-map=${KICAD_REFERENCE_SOURCE}/=reference/" )
+add_library( idf-common-source-adapter STATIC "${ORACLE_OVERLAY}/shims/idf_common_source.cpp" )
+target_include_directories( idf-common-source-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" "${KICAD_REFERENCE_SOURCE}/common" )
+target_link_libraries( idf-common-source-adapter PUBLIC io-idf-reference kimath nlohmann_json )
+target_link_libraries( kicad-oracle PRIVATE idf-common-source-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE idf-common-source-adapter )
+
+add_test( NAME oracle-idf-common-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_idf_common_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-idf-common-inputs PROPERTIES TIMEOUT 120 )
+add_test( NAME oracle-idf-common-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_idf_common_closure.py"
+    --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-idf-common-source-closure PROPERTIES TIMEOUT 120 )
