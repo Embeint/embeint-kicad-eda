@@ -1311,6 +1311,7 @@ target_link_libraries( board-edges-reference PUBLIC view-reference kimath nlohma
 
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/idf_common_source.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/cadstar_parts_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/text_eval_foundation.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/ray_box3d.cpp" )
 add_executable( kicad-oracle main.cpp protocol.cpp registry.cpp ${ORACLE_SHIMS}
                 reference/geometry_unreachable_config.cpp "${KIPLATFORM_POLICY_SHIM}"
@@ -2030,3 +2031,19 @@ add_test( NAME oracle-ray-box3d-source-closure
     COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_ray_box3d_closure.py"
     --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-ray-box3d-source-closure PROPERTIES TIMEOUT 120 )
+
+# The native callback pointer is supplied by the complete unchanged original TU.
+add_library( text-eval-reference STATIC "${KICAD_REFERENCE_SOURCE}/common/text_eval/text_eval_parser.cpp" )
+target_include_directories( text-eval-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/common" "${KICAD_REFERENCE_SOURCE}/thirdparty/fast_float/include" "${CMAKE_BINARY_DIR}" )
+target_compile_options( text-eval-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( text-eval-reference PUBLIC fmt::fmt )
+add_library( text-eval-adapter STATIC "${ORACLE_OVERLAY}/shims/text_eval_foundation.cpp" )
+target_include_directories( text-eval-adapter PRIVATE "${ORACLE_OVERLAY}" )
+target_link_libraries( text-eval-adapter PUBLIC text-eval-reference nlohmann_json )
+target_link_libraries( kicad-oracle PRIVATE text-eval-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE text-eval-adapter )
+
+add_test( NAME oracle-text-eval-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_eval_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-text-eval-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-text-eval-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_eval_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-text-eval-source-closure PROPERTIES TIMEOUT 180 )

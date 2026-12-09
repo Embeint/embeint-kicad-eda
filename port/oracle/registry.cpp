@@ -3,6 +3,7 @@
 
 namespace oracle
 {
+void RegisterTextEvalFoundation( REGISTRY& );
 void RegisterRayBox3d( REGISTRY& );
 void RegisterCadstarParts( REGISTRY& );
 void RegisterIdfCommon( REGISTRY& );
@@ -289,6 +290,7 @@ REGISTRY MakeRegistry()
     RegisterRouterSizes( registry );
     RegisterIdfCommon( registry );
     RegisterCadstarParts( registry );
+    RegisterTextEvalFoundation( registry );
     RegisterRayBox3d( registry );
     return registry;
 }

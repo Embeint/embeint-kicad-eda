@@ -2062,6 +2062,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-text-eval"
+version = "0.1.0"
+dependencies = [
+ "kicad-math",
+ "kicad-preview-items",
+]
+
+[[package]]
+name = "kicad-text-eval-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-text-eval",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-tool-framework"
 version = "0.1.0"
 dependencies = [
