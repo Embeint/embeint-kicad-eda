@@ -162,7 +162,11 @@ pub fn from_eda_units(unit: EdaUnits) -> Unit {
     })
 }
 pub fn convert_value(value: f64, from: Unit, to: Unit) -> f64 {
-    value * conversion_factor(from, to)
+    crate::values::arithmetic_result(
+        value,
+        conversion_factor(from, to),
+        value * conversion_factor(from, to),
+    )
 }
 pub fn convert_to_eda_units(value: f64, text: &[u8], target: EdaUnits) -> f64 {
     let from = parse_unit(text);

@@ -93,6 +93,15 @@ def inputs():
                 ops.append({'op': 'error', 'text': rng.choice(texts).hex()})
         yield {'action': 'contexts', 'ops': ops}
 
+    # Append payload/sign combinations; glibc fmod's dual-NaN priority differs from SSE2 arithmetic.
+    nan_words=['7ff80000000000aa','fff80000000000bb','7ff00000000000cc','fff00000000000dd']
+    for a in nan_words:
+        for b in nan_words:
+            for op in [43,45,42,47,37,94]:
+                yield {'action':'values','left':{'number':a},'right':{'number':b},'op':op}
+    for w in words:
+        yield {'action':'units','text':b'mils'.hex(),'from':7,'to':9,'eda':5,'value':w}
+
 def generated():
     return ''.join(json.dumps({'unit': UNIT, 'case': f'foundation-{i:05d}', 'input': v}, separators=(',', ':'))+'\n' for i, v in enumerate(inputs())).encode()
 

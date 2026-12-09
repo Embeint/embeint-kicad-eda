@@ -148,7 +148,7 @@ pub fn is_truthy(value: &Value) -> bool {
         Value::String(s) => !s.is_empty(),
     }
 }
-fn arithmetic_result(a: f64, b: f64, n: f64) -> f64 {
+pub(crate) fn arithmetic_result(a: f64, b: f64, n: f64) -> f64 {
     if a.is_nan() {
         f64::from_bits(a.to_bits() | 0x8000000000000)
     } else if b.is_nan() {
@@ -177,7 +177,7 @@ pub fn arithmetic(left: &Value, right: &Value, op: u8) -> CalcResult<Value> {
             })
         }
         b'/' => arithmetic_result(a, b, a / b),
-        b'%' => arithmetic_result(a, b, a % b),
+        b'%' => arithmetic_result(b, a, a % b),
         b'^' => kicad_math::reference_libm::pow(a, b),
         b'<' => f64::from(a < b),
         b'>' => f64::from(a > b),
