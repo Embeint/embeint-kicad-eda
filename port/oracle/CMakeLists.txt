@@ -410,6 +410,7 @@ target_include_directories( common-io-bucket-reference PUBLIC "${KICAD_REFERENCE
 target_link_libraries( common-io-bucket-reference PUBLIC array-options-reference kimath nlohmann_json )
 
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/text_parser.cpp" )
 # Preserve accepted direct-object and weak-template selection order.
 set( TRACK_WIDTH_SHIM "${ORACLE_OVERLAY}/shims/track_width.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${TRACK_WIDTH_SHIM}" )
@@ -2047,3 +2048,26 @@ add_test( NAME oracle-text-eval-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE
 set_tests_properties( oracle-text-eval-inputs PROPERTIES TIMEOUT 180 )
 add_test( NAME oracle-text-eval-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_eval_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-text-eval-source-closure PROPERTIES TIMEOUT 180 )
+
+# The complete pinned wrapper includes the exact canonical generated C once.
+# Uncalled tokenizer/wrapper bodies are discarded; text-eval-reference remains
+# the sole owner of the parser callback TLS object in both final executables.
+add_library( text-parser-adapter STATIC "${ORACLE_OVERLAY}/shims/text_parser.cpp" )
+target_include_directories( text-parser-adapter PRIVATE
+    "${ORACLE_OVERLAY}"
+    "${KICAD_REFERENCE_SOURCE}/thirdparty/magic_enum/include/magic_enum" )
+target_include_directories( text-parser-adapter BEFORE PRIVATE "${ORACLE_OVERLAY}/reference" )
+target_compile_definitions( text-parser-adapter PRIVATE
+    KICAD_TEXT_EVAL_WRAPPER_SOURCE="${KICAD_REFERENCE_SOURCE}/common/text_eval/text_eval_wrapper.cpp" )
+target_compile_options( text-parser-adapter PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( text-parser-adapter PUBLIC text-eval-reference nlohmann_json )
+target_link_libraries( kicad-oracle PRIVATE text-parser-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE text-parser-adapter )
+
+add_test( NAME oracle-text-parser-inputs
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_parser_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-text-parser-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-text-parser-source-closure
+    COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_text_parser_closure.py"
+    --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-text-parser-source-closure PROPERTIES TIMEOUT 180 )

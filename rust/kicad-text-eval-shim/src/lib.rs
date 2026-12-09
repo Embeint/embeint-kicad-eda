@@ -13,7 +13,7 @@ use kicad_text_eval::{
 use serde_json::{json, Value};
 type Result<T> = core::result::Result<T, &'static str>;
 const INVALID: &str = "invalid text evaluation input";
-fn fields(v: &Value, names: &[&str]) -> Result<()> {
+pub fn fields(v: &Value, names: &[&str]) -> Result<()> {
     let o = v.as_object().ok_or(INVALID)?;
     if o.len() != names.len() || names.iter().any(|k| !o.contains_key(*k)) {
         Err(INVALID)
@@ -21,17 +21,17 @@ fn fields(v: &Value, names: &[&str]) -> Result<()> {
         Ok(())
     }
 }
-fn integer(v: &Value) -> Result<i32> {
+pub fn integer(v: &Value) -> Result<i32> {
     let n = v.as_i64().ok_or(INVALID)?;
     i32::try_from(n).map_err(|_| INVALID)
 }
 fn boolean(v: &Value) -> Result<bool> {
     v.as_bool().ok_or(INVALID)
 }
-fn text(v: &Value) -> Result<&str> {
+pub fn text(v: &Value) -> Result<&str> {
     v.as_str().ok_or(INVALID)
 }
-fn bytes(v: &Value) -> Result<Vec<u8>> {
+pub fn bytes(v: &Value) -> Result<Vec<u8>> {
     let s = text(v)?;
     if s.len() > 32768
         || s.len() % 2 != 0
@@ -51,10 +51,10 @@ fn bytes(v: &Value) -> Result<Vec<u8>> {
         })
         .collect()
 }
-fn hex(s: &[u8]) -> String {
+pub fn hex(s: &[u8]) -> String {
     s.iter().map(|b| format!("{b:02x}")).collect()
 }
-fn scalar(v: &Value) -> Result<f64> {
+pub fn scalar(v: &Value) -> Result<f64> {
     let s = text(v)?;
     if s.len() != 16
         || !s
@@ -67,7 +67,7 @@ fn scalar(v: &Value) -> Result<f64> {
         u64::from_str_radix(s, 16).map_err(|_| INVALID)?,
     ))
 }
-fn bits(v: f64) -> String {
+pub fn bits(v: f64) -> String {
     format!("{:016x}", v.to_bits())
 }
 fn value(v: &Value) -> Result<CalcValue> {
@@ -94,7 +94,7 @@ fn outcome(v: CalcResult<CalcValue>) -> Value {
 fn double(v: &CalcValue) -> Value {
     outcome(v::to_double(v).map(CalcValue::Number))
 }
-fn collector(c: &ErrorCollector) -> Value {
+pub fn collector(c: &ErrorCollector) -> Value {
     json!({"errors":c.errors().iter().map(|s| hex(s)).collect::<Vec<_>>(),"warnings":c.warnings().iter().map(|s|hex(s)).collect::<Vec<_>>(),"has_errors":c.has_errors(),"has_warnings":c.has_warnings(),"messages":hex(&c.all_messages())})
 }
 fn list(v: &Value) -> Result<&[Value]> {
@@ -152,7 +152,7 @@ fn node(v: &Value, depth: usize, budget: &mut usize) -> Result<Option<Box<Node>>
     };
     Ok(Some(n))
 }
-fn encode_node(n: &Option<Box<Node>>) -> Value {
+pub fn encode_node(n: &Option<Box<Node>>) -> Value {
     let Some(n) = n else {
         return Value::Null;
     };
