@@ -46,6 +46,17 @@ fn binary_compare(a: &BigUint, ae: i64, b: u64, be: i64) -> core::cmp::Ordering 
     let e = ae.min(be);
     (a << ((ae - e) as usize)).cmp(&(BigUint::from(b) << ((be - e) as usize)))
 }
+// glibc 2.39 loses the initial 53-bit rounding bit when it shifts a tiny
+// significand again. An otherwise exact subnormal plus only that bit therefore
+// returns without ERANGE. Preserve the target behavior, including decimal inputs
+// that encode this dyadic value exactly; newer glibc versions fixed this.
+fn lost_half_word(bits: u64) -> Option<(u64, i64)> {
+    if bits == 0 || bits >= 1 << 52 {
+        return None;
+    }
+    let shift = 53 - (63 - bits.leading_zeros());
+    Some(((bits << shift) + 1, -1074 - i64::from(shift)))
+}
 fn binary(n: BigUint, exp: i64) -> core::result::Result<f64, ConversionError> {
     if n.is_zero() {
         return Ok(0.0);
@@ -73,7 +84,10 @@ fn binary(n: BigUint, exp: i64) -> core::result::Result<f64, ConversionError> {
         if m == 0 {
             return Err(ConversionError);
         }
+        let lost_half = lost_half_word(m)
+            .is_some_and(|(word, power)| binary_compare(&n, exp, word, power).is_eq());
         if !exact
+            && !lost_half
             && !(m == 1 << 52
                 && binary_compare(&n, exp, (1 << 54) - 1, -1076) != core::cmp::Ordering::Less)
         {
@@ -170,15 +184,24 @@ pub fn stod(bytes: &[u8]) -> core::result::Result<f64, ConversionError> {
                     // glibc accepts the parenthesized identifier, but uses its
                     // payload only when strtoull consumes every byte. BigUint's
                     // parser permits underscores, so validate digits first.
-                    let valid = !p.is_empty()
-                        && p.iter().all(|b| match base {
+                    let consumed = p
+                        .iter()
+                        .take_while(|b| match base {
                             16 => b.is_ascii_hexdigit(),
                             8 => matches!(b, b'0'..=b'7'),
                             _ => b.is_ascii_digit(),
-                        });
-                    if valid {
-                        if let Some(n) = BigUint::parse_bytes(p, base) {
-                            payload = n.to_u64().unwrap_or(u64::MAX);
+                        })
+                        .count();
+                    if consumed != 0 {
+                        let n =
+                            BigUint::parse_bytes(p.get(..consumed).ok_or(ConversionError)?, base)
+                                .ok_or(ConversionError)?
+                                .to_u64()
+                                .ok_or(ConversionError)?;
+                        // Even an incompletely consumed overflowing prefix leaves
+                        // ERANGE on glibc 2.39; std::stod throws in either case.
+                        if consumed == p.len() {
+                            payload = n;
                         }
                     }
                 }
@@ -257,7 +280,13 @@ pub fn stod(bytes: &[u8]) -> core::result::Result<f64, ConversionError> {
             (coefficient, BigUint::from(10u8).pow((-power) as u32))
         };
         if n < f64::MIN_POSITIVE {
-            if (&a << 1074usize) != BigUint::from(n.to_bits()) * &b {
+            let lost_half = lost_half_word(n.to_bits()).is_some_and(|(word, power)| {
+                // The decimal reader truncates beyond its 2^-1076 precision
+                // budget and sets more_bits. A half bit below that budget is
+                // therefore retained as inexact rather than lost by the shift.
+                power >= -1076 && (&a << (-power as usize)) == BigUint::from(word) * &b
+            });
+            if (&a << 1074usize) != BigUint::from(n.to_bits()) * &b && !lost_half {
                 return Err(ConversionError);
             }
         } else if (&a << 1076usize) < BigUint::from((1u64 << 54) - 1) * &b {
@@ -311,11 +340,53 @@ mod tests {
             (&b"nan(1_2)"[..], 0x7ff8_0000_0000_0000),
             (&b"nan(09)"[..], 0x7ff8_0000_0000_0000),
             (&b"nan(123abc)"[..], 0x7ff8_0000_0000_0000),
-            (&b"nan(18446744073709551616)"[..], 0x7fff_ffff_ffff_ffff),
-            (&b"-nan(0xfffffffffffffffff)"[..], 0xffff_ffff_ffff_ffff),
+            (&b"nan(18446744073709551615)"[..], 0x7fff_ffff_ffff_ffff),
         ] {
             assert_eq!(bits(text), Ok(expected), "{text:?}");
         }
+    }
+
+    #[test]
+    fn target_nan_overflow_retains_erange_even_with_unconsumed_payload_suffix() {
+        for text in [
+            b"nan(18446744073709551616)".as_slice(),
+            b"-nan(0xfffffffffffffffff)",
+            b"nan(18446744073709551616x)",
+            b"nan(02000000000000000000000_)",
+        ] {
+            assert_eq!(bits(text), Err(ConversionError), "{text:?}");
+        }
+        // A character outside the payload grammar prevents integer conversion.
+        assert_eq!(bits(b"nan(18446744073709551616-)"), Ok(0x7ff8000000000000));
+    }
+
+    #[test]
+    fn target_tiny_rounding_discards_only_the_initial_half_bit() {
+        for (text, expected) in [
+            (b"0x1.00000000000008p-1074".as_slice(), 1),
+            (b"-0x1.00000000000008p-1073", 0x8000000000000002),
+            (b"-0x1.00000000000008p-1023", 0x8008000000000000),
+        ] {
+            assert_eq!(bits(text), Ok(expected), "{text:?}");
+        }
+        for text in [
+            b"0x1.00000000000008001p-1074".as_slice(),
+            b"0x1.0000000000001p-1074",
+            b"0x1.00000000000007ffp-1074",
+        ] {
+            assert_eq!(bits(text), Err(ConversionError), "{text:?}");
+        }
+        // The same value in exact decimal notation must take the same source path.
+        let coefficient = ((num_bigint::BigUint::from(1u64) << 53usize) + 1u8)
+            * num_bigint::BigUint::from(5u8).pow(1076);
+        let decimal = format!("{coefficient}e-1076");
+        assert_eq!(bits(decimal.as_bytes()), Ok(0x0008000000000000));
+        let below_budget = ((num_bigint::BigUint::from(1u8) << 53usize) + 1u8)
+            * num_bigint::BigUint::from(5u8).pow(1127);
+        assert_eq!(
+            bits(format!("{below_budget}e-1127").as_bytes()),
+            Err(ConversionError)
+        );
     }
 
     #[test]

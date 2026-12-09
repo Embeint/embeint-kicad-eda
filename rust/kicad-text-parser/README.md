@@ -33,9 +33,12 @@ interface is not an ABI-compatible memory allocator. The shim bounds each progra
 to 512 operations and token input to 16384 bytes before the source's 1023-byte
 truncation. Native request isolation bounds the original reset leaks.
 
-Number conversion implements bounded C-locale `std::stod`, including consumed
+Number conversion implements bounded target glibc2.39 C-locale `std::stod`, including consumed
 prefixes, hexadecimal rounding, NaN integer payloads and exact/inexact tiny errno
-handling. Rust's decimal parser provides rounding; exact boundary arithmetic uses
+handling. This includes the target's retained NaN-payload overflow errno and
+its lost initial rounding bit during tiny shifts. The decimal reader's precision
+budget differs from the hexadecimal reader; newer glibc versions fixed these
+behaviors. Rust's decimal parser provides rounding; exact boundary arithmetic uses
 `num-bigint` 0.4.6, `num-integer` 0.1.47 and `num-traits` 0.2.19, all dual
 MIT/Apache-2.0 and GPLv3 compatible. The code forbids unsafe operations and builds
 on Rust 1.85 and `wasm32-unknown-unknown`.
