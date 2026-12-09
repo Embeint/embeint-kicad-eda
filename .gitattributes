@@ -198,4 +198,6 @@ port/goldens/evidence/include.text_eval.application.pure.p001-initial.json text 
 port/cases/build.common.text_eval.generated.pure.p001.jsonl text eol=lf
 port/goldens/build.common.text_eval.generated.pure.p001.jsonl text eol=lf
 port/goldens/evidence/build.common.text_eval.generated.pure.p001-initial.json text eol=lf
+port/goldens/evidence/build.common.text_eval.generated.pure.p001-glibc239-correction.json text eol=lf
+port/goldens/evidence/build.common.text_eval.generated.pure.p001-target-initial.json text eol=lf
 rust/kicad-text-parser/src/tables.rs text eol=lf
