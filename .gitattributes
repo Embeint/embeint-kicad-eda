@@ -188,3 +188,5 @@ rust/kicad-cadstar-shim/src/codec.rs text eol=lf
 port/cases/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001.jsonl text eol=lf
 port/controls/ray-box3d.jsonl text eol=lf
 rust/kicad-ray-box3d/src/branches.rs text eol=lf
+port/goldens/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001.jsonl text eol=lf
+port/goldens/evidence/3d.viewer.3d_rendering.raytracing.shapes3d.application.pure.p001-initial.json text eol=lf
