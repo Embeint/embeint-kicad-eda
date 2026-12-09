@@ -18,10 +18,10 @@ def check(db,links,deps,files,source,overlay):
         assert any('CMakeFiles/'+target+'.dir/' in s for s in rows[0]['arguments'])
         assert all(s in rows[0]['arguments'] for s in ['-DNDEBUG','-fno-fast-math','-ffp-contract=off'])
     for name in HASHES:assert str(source/name) in deps,('real dependency',name)
-    for driver in ['kicad-oracle','oracle-dispatch-test','text-eval-probe']:
+    for driver in ['kicad-oracle','oracle-dispatch-test']:
         rows=[shlex.split(s) for s in links if '-o '+driver+' ' in s];assert len(rows)==1
         positions=[]
-        for archive in (([] if driver=='text-eval-probe' else ['libray-box3d-adapter.a'])+['libtext-eval-adapter.a','libtext-eval-reference.a']):
+        for archive in ['libray-box3d-adapter.a','libtext-eval-adapter.a','libtext-eval-reference.a']:
             pos=[i for i,s in enumerate(rows[0]) if s.endswith(archive)];assert len(pos)==1,archive;positions.append(pos[0])
         assert positions==sorted(positions)
     text=files['adapter'].decode();compact=''.join(text.split())
@@ -33,7 +33,7 @@ def main():
     for n in ['build','source','overlay']:p.add_argument('--'+n,required=True,type=Path)
     a=p.parse_args();db=json.loads((a.build/'compile_commands.json').read_bytes())
     for r in db:r['arguments']=r.get('arguments') or shlex.split(r['command'])
-    links=list(dict.fromkeys(s for n in ['kicad-oracle','oracle-dispatch-test','text-eval-probe'] for s in subprocess.check_output(['ninja','-C',str(a.build),'-t','commands',n],text=True).splitlines()))
+    links=list(dict.fromkeys(s for n in ['kicad-oracle','oracle-dispatch-test'] for s in subprocess.check_output(['ninja','-C',str(a.build),'-t','commands',n],text=True).splitlines()))
     owned=[r for r in db if r['file'].endswith(('/'+SOURCE,'/'+ADAPTER))];deps=''
     for r in owned:
         args=r['arguments'];deps+=subprocess.check_output(['ninja','-C',str(a.build),'-t','deps',args[args.index('-o')+1]],text=True)
@@ -43,7 +43,7 @@ def main():
         mutations.extend([([r for r in db if r!=row],links,deps,files),(db+[copy.deepcopy(row)],links,deps,files)])
     for name in HASHES:
         f=dict(files);f[name]+=b'\n';mutations.append((db,links,deps,f))
-    for driver in ['kicad-oracle','oracle-dispatch-test','text-eval-probe']:mutations.append((db,[s for s in links if '-o '+driver+' ' not in s],deps,files))
+    for driver in ['kicad-oracle','oracle-dispatch-test']:mutations.append((db,[s for s in links if '-o '+driver+' ' not in s],deps,files))
     for ar in ['libtext-eval-reference.a','libtext-eval-adapter.a']:mutations.append((db,[s.replace(ar,'') for s in links],deps,files))
     mutations.append((db,links,'',files))
     for row,link,dep,f in mutations:

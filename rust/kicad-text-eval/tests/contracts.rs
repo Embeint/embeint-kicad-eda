@@ -89,7 +89,7 @@ fn document_retains_nulls_and_accept_forwards_custom_visitor() {
 }
 
 #[test]
-fn remainder_keeps_the_target_glibc_left_nan_priority() {
+fn remainder_keeps_the_compiled_x87_nan_selection() {
     let a = Value::Number(f64::from_bits(0x7ff0000000000056));
     let b = Value::Number(f64::from_bits(0xfff8000000001234));
     let got = v::arithmetic(&a, &b, b'%');

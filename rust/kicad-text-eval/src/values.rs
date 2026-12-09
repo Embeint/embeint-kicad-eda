@@ -184,6 +184,24 @@ pub(crate) fn arithmetic_result(a: f64, b: f64, n: f64) -> f64 {
         n
     }
 }
+// GCC 13.3 emits x87 FPREM for std::fmod and retains its result even when
+// calling libm for errno. FLD quiets signaling NaNs; dual NaNs select the larger
+// significand, with positive sign on ties. This differs from SSE2 arithmetic.
+fn remainder(a: f64, b: f64) -> f64 {
+    if a.is_nan() && b.is_nan() {
+        let x = a.to_bits() | 0x8000000000000;
+        let y = b.to_bits() | 0x8000000000000;
+        let mask = 0x7fffffffffffffff;
+        let selected = match (x & mask).cmp(&(y & mask)) {
+            core::cmp::Ordering::Greater => x,
+            core::cmp::Ordering::Less => y,
+            core::cmp::Ordering::Equal => x.min(y),
+        };
+        f64::from_bits(selected)
+    } else {
+        arithmetic_result(a, b, a % b)
+    }
+}
 pub fn arithmetic(left: &Value, right: &Value, op: u8) -> CalcResult<Value> {
     // Both conversions precede the left-error check in the source.
     let l = to_double(left);
@@ -202,7 +220,7 @@ pub fn arithmetic(left: &Value, right: &Value, op: u8) -> CalcResult<Value> {
             })
         }
         b'/' => arithmetic_result(a, b, a / b),
-        b'%' => arithmetic_result(a, b, a % b),
+        b'%' => remainder(a, b),
         b'^' => kicad_math::reference_libm::pow(a, b),
         b'<' => f64::from(a < b),
         b'>' => f64::from(a > b),
