@@ -44,8 +44,14 @@ between genuine GCC13 C++, Windows Rust, Linux Rust and import-free wasm:
 2,137 exact successful protocol results and 24 exact refusals, zero deferrals or
 mismatches. Successful protocol results include genuine parse exceptions and
 partial models; they do not assert all input libraries are valid. Six semantic
-tests, generator checks, current/MSRV builds and Clippy pass. Full raw-export native
-closure/CTest and hosted GCC13.3/glibc2.39/wx3.2.4 evidence are separate gates.
+tests, generator checks, current/MSRV builds and Clippy pass. The raw-Git native
+build at `663d83d3496957ba0eb3be042b5fdff1b6b21c6b` passes all 95 CTests,
+including 19 CADSTAR closure mutations. Independent review found no source parity
+defect in all 75 definitions and 3,852 further requests. Those requests also pass
+fresh Linux Rust and import-free wasm: the complete 6,013-request stream has 5,989
+exact protocol results and 24 exact refusals. The review's CI test-filename finding
+is corrected in both the source and generated shared workflows. Hosted
+GCC13.3/glibc2.39/wx3.2.4 qualification remains the merge gate.
 
 ## Complete operation and definition audit
 
