@@ -102,3 +102,19 @@ fn scope_drop_restores_state_without_an_explicit_leave_call() -> kicad_render_va
     assert!(!ctx.active());
     Ok(())
 }
+
+#[test]
+fn vector_add_keeps_the_inlined_x_nan_destination() -> kicad_render_values::Result<()> {
+    let a = f64::from_bits(0xfff8123456789abc);
+    let b = f64::from_bits(0x7ff123456789abcd);
+    let mut m = Memory::new(vec![a, a, a, b, b, b, a, a, a, a])?;
+    m.binary(0, 3, 6, false)?;
+    assert_eq!(
+        m.values()[6..9]
+            .iter()
+            .map(|v| v.to_bits())
+            .collect::<Vec<_>>(),
+        [0x7ff923456789abcd, 0xfff8123456789abc, 0xfff8123456789abc]
+    );
+    Ok(())
+}

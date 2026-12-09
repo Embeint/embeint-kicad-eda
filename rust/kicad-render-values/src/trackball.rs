@@ -190,7 +190,18 @@ impl Memory {
         for j in 0..3 {
             let x = self.read(a + j)?;
             let y = self.read(b + j)?;
-            self.write(d + j, if subtract { sub(x, y) } else { add(x, y) })?;
+            // The adapter's inlined X add uses the second input as destination;
+            // its separately evaluated Y/Z adds keep the first input.
+            self.write(
+                d + j,
+                if subtract {
+                    sub(x, y)
+                } else if j == 0 {
+                    add(y, x)
+                } else {
+                    add(x, y)
+                },
+            )?;
         }
         Ok(())
     }
