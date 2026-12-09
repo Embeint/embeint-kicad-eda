@@ -592,13 +592,12 @@ impl Camera {
             .right_x
             .get(xy[0] + 1)
             .ok_or(Error::Undefined("next horizontal ray sample"))?;
-        let v = m::add(
-            m::add(
-                m::add(m::scale(u0, fs(1.0, dy)), m::scale(u1, dy)),
-                m::scale(r0, fs(1.0, dx)),
-            ),
-            m::scale(r1, dx),
-        );
+        let a = m::scale(u0, fs(1.0, dy));
+        let b = m::scale(u1, dy);
+        // The target packs X/Y into one SSE2 add with the next up sample as
+        // its destination; the separately evaluated Z add keeps the first.
+        let up = Vec3::new(fa(b.x, a.x), fa(b.y, a.y), fa(a.z, b.z));
+        let v = m::add(m::add(up, m::scale(r0, fs(1.0, dx))), m::scale(r1, dx));
         let origin = m::add(v, self.frustum.nc);
         Ok(origin)
     }

@@ -144,3 +144,25 @@ fn ray_fraction_keeps_the_sign_of_the_floating_floor() {
         [0x80000000; 3]
     );
 }
+
+#[test]
+fn floating_ray_xy_and_z_keep_distinct_nan_operand_order() {
+    let mut c = camera();
+    c.window = [1, 1];
+    c.projection_type = 0;
+    c.frustum.nc = Vec3::new(0.0, 0.0, 0.0);
+    let n = f32::from_bits(0x7fc12345);
+    c.up_y = vec![
+        Vec3::new(n, n, n),
+        Vec3::new(f32::INFINITY, f32::INFINITY, f32::INFINITY),
+    ];
+    c.right_x = vec![Vec3::new(0.0, 0.0, 0.0); 2];
+    let (origin, _) = match c.make_ray_float([-0.0, -0.0]) {
+        Ok(v) => v,
+        Err(e) => panic!("ray: {e:?}"),
+    };
+    assert_eq!(
+        [origin.x.to_bits(), origin.y.to_bits(), origin.z.to_bits()],
+        [0xffc00000, 0xffc00000, 0x7fc12345]
+    );
+}
