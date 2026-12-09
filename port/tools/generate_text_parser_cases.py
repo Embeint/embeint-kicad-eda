@@ -155,6 +155,27 @@ def inputs():
     for _ in range(450):
         seq = [feed(rng.randrange(24), rng.choice([b'1', b'x', b'', b'invalid']), collector=rng.choice([-1, 0, 1, 2]), slot=rng.randrange(3)) for _ in range(rng.randrange(1, 29))]
         yield program(seq, eof=bool(rng.randrange(2)))
+    # Appended target-glibc regressions preserve every original case identity.
+    payloads = [b'18446744073709551615', b'18446744073709551616', b'18446744073709551616x',
+                b'0xffffffffffffffff', b'0x10000000000000000', b'0x10000000000000000_',
+                b'01777777777777777777777', b'02000000000000000000000', b'020000000000000000000008',
+                b'18446744073709551616-', b'1_2', b'0x', b'9'*100]
+    texts = [sign + b'nan(' + payload + b')' for sign in [b'', b'-', b'+'] for payload in payloads]
+    for exp in [-1075, -1074, -1073, -1050, -1023, -1022]:
+        for mantissa in ['1', '1.00000000000007ff', '1.00000000000008', '1.00000000000008001', '1.0000000000001', '1.8']:
+            texts += [(sign+'0x'+mantissa+'p'+str(exp)).encode() for sign in ['', '-']]
+    # Exact decimal representations of a tiny value with only the initial
+    # normal-precision half bit, plus its immediate decimal neighbors.
+    for word in [1, 2, (1<<20)+1, 1<<51, (1<<52)-2]:
+        shift = 53 - (word.bit_length()-1)
+        scale = 1074 + shift
+        coefficient = ((word << shift)+1) * 5**scale
+        for delta in [-1, 0, 1]:
+            texts += [(sign+str(coefficient+delta)+'e-'+str(scale)).encode() for sign in ['', '-']]
+    for text in texts:
+        for collector in [-1, 0, 2]:
+            yield program([feed(AT, collector=collector), feed(NUMBER, text, collector=collector),
+                           feed(CLOSE, collector=collector), feed(0, collector=collector)], eof=False)
 
 
 def generated():

@@ -45,6 +45,7 @@ jobs:
           python3 port/tools/generate_text_parser_sources.py --check
           python3 port/tools/test_generate_text_parser_sources.py -v
           python3 port/tools/generate_text_parser_cases.py --check
+          python3 port/tools/test_generate_text_parser_cases.py -v
           cargo build --locked --manifest-path rust/Cargo.toml -p kicad-text-parser-shim -p kicad-difftest -j2
       - name: Build genuine pinned own-library oracle
         if: inputs.oracle_artifact == ''
