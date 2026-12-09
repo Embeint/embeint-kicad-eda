@@ -1890,6 +1890,7 @@ name = "kicad-sexpr"
 version = "0.1.0"
 dependencies = [
  "kicad-math",
+ "kicad-string-utils",
  "kicad-wx-stl-compat",
 ]
 
@@ -1899,6 +1900,8 @@ version = "0.1.0"
 dependencies = [
  "kicad-difftest",
  "kicad-sexpr",
+ "kicad-string-utils",
+ "kicad-string-utils-shim",
  "serde_json",
 ]
 

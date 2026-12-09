@@ -16,6 +16,8 @@ portable = false
 kicad-sexpr = { path = "../kicad-sexpr" }
 kicad-difftest = { path = "../kicad-difftest" }
 serde_json.workspace = true
+kicad-string-utils = { path = "../kicad-string-utils" }
+kicad-string-utils-shim = { path = "../kicad-string-utils-shim" }
 
 [features]
 # Replays the corpora and controls in wasm32 against native replies supplied at build time.
@@ -23,4 +25,8 @@ live-wasm = []
 
 [[example]]
 name = "corpus_parity"
+required-features = ["live-wasm"]
+
+[[example]]
+name = "parser_parity"
 required-features = ["live-wasm"]

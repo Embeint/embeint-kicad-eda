@@ -473,5 +473,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "sexpr-parser": {
+    "workflow": ".github/workflows/rust-sexpr-parser-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }
