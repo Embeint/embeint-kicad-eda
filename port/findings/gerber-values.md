@@ -70,6 +70,18 @@ keeps all public APIs and output bytes unchanged; a fresh final complete replay,
 MSRV tests, wasm execution and strict golden check verify it without rewriting
 the initial evidence or any previous corpus/golden bytes.
 
+The independent integration review found a P2 at `d4ca2ee7`: changing only
+`port/oracle/gerber_values_profile.json` did not select the ordinary live consumer.
+The unconditional native closure CTest reads that profile through its overlay
+argument, which the consumer derivation does not follow. The consumer now lists
+the exact profile in its catalog `extra_paths`, and the shared workflow admits
+the file. A production-planner invocation selects only `gerber-values` for that
+profile-only change against `rust`. A regression checks workflow admission,
+actual derived planner inputs, wrong-branch rejection and a backup-file negative
+control. All 28 planner tests and all 47 filters pass. This correction changes
+only routing, its regression and this finding; all reviewed source, executable
+inputs, cases, goldens and initial evidence remain byte-identical.
+
 Local native evidence uses the genuine audited shared CMake binary with GCC13.3,
 strict floating flags, local glibc 2.43 and wx 3.2.9. It is diagnostic evidence,
 distinct from the required final-head hosted GCC13.3/glibc2.39/wx3.2.4 run.

@@ -303,6 +303,7 @@ on:
       - port/oracle/fixtures/vertex-set-source-controls.jsonl
       - port/oracle/geometry_utils_collision_guard.py
       - port/oracle/geometry_utils_outcode.py
+      - port/oracle/gerber_values_profile.json
       - port/oracle/isolation.h
       - port/oracle/kimath_log.h
       - port/oracle/properties_baseline/instance_guard.cpp

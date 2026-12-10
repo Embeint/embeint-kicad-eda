@@ -42,6 +42,15 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(any(self.select(['README.md']).values()))
         self.assertFalse(any(self.select(['rust/Cargo.lock'], branch='main').values()))
 
+    def test_gerber_profile_only_change_admits_the_native_closure_check(self):
+        path = 'port/oracle/gerber_values_profile.json'
+        central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
+        patterns = [entry for entry, _ in t.filter_block(central.splitlines(keepends=True))[2]]
+        self.assertTrue(any(t.matches(pattern, path) for pattern in patterns))
+        self.assertTrue(self.select([path])['gerber-values'])
+        self.assertFalse(self.select([path], branch='main')['gerber-values'])
+        self.assertFalse(self.select([path + '.bak'])['gerber-values'])
+
     def test_numeric_generated_inputs_admit_workflow_and_select_consumer(self):
         central = (ROOT / '.github/workflows/rust-shared-oracle-live.yml').read_text()
         patterns = [path for path, _ in t.filter_block(central.splitlines(keepends=True))[2]]

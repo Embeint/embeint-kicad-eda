@@ -542,6 +542,8 @@
     "branches": [
       "rust"
     ],
-    "extra_paths": []
+    "extra_paths": [
+      "port/oracle/gerber_values_profile.json"
+    ]
   }
 }
