@@ -9,7 +9,9 @@
 )]
 pub mod camera;
 pub mod float;
+pub mod header;
 pub mod matrix;
 pub mod sse2;
 pub const UNIT: &str = "common.gal.3d.application.ui.p001";
+pub const HEADER_UNIT: &str = "include.gal.3d.application.thin.replacement.p001";
 pub type Vec3 = kicad_math::vector::Vector3<f32>;

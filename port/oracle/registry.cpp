@@ -2,6 +2,7 @@
 #include "registry.h"
 #include "shims/text_parser.h"
 #include "shims/camera_source.h"
+#include "shims/camera_header.h"
 #include "shims/render_values.h"
 
 namespace oracle
@@ -169,6 +170,7 @@ REGISTRY MakeRegistry()
     RegisterUtilBox( registry );
     RegisterTextParser( registry );
     RegisterCameraSource( registry );
+    RegisterCameraHeader( registry );
     RegisterRenderValues( registry );
     RegisterGeometryHeaders( registry );
     RegisterExample( registry );
