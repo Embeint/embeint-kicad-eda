@@ -536,5 +536,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "gerber-values": {
+    "workflow": ".github/workflows/rust-gerber-values-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

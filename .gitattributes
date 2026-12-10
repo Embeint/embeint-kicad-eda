@@ -213,3 +213,8 @@ port/cases/include.gal.3d.application.thin.replacement.p001.jsonl text eol=lf
 port/fixtures/camera_header/*.jsonl text eol=lf
 port/goldens/include.gal.3d.application.thin.replacement.p001.jsonl text eol=lf
 port/goldens/evidence/include.gal.3d.application.thin.replacement.p001-*.json text eol=lf
+
+port/cases/gerbview.application.pure.p001.jsonl text eol=lf
+port/fixtures/gerber_values/*.jsonl text eol=lf
+port/goldens/gerbview.application.pure.p001.jsonl text eol=lf
+port/goldens/evidence/gerbview.application.pure.p001-*.json text eol=lf

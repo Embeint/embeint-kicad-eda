@@ -1,0 +1,12 @@
+{"unit":"gerbview.application.pure.p001","case":"undefined-param-enum-0","input":{"action":"eval_type","type":-2147483648}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-item-enum-0","input":{"action":"item","constructor":"int","type":-2147483648,"value":0,"set":[]}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-param-enum-1","input":{"action":"eval_type","type":-1}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-item-enum-1","input":{"action":"item","constructor":"int","type":-1,"value":0,"set":[]}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-param-enum-2","input":{"action":"eval_type","type":16}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-item-enum-2","input":{"action":"item","constructor":"int","type":16,"value":0,"set":[]}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-param-enum-3","input":{"action":"eval_type","type":2147483647}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-item-enum-3","input":{"action":"item","constructor":"int","type":2147483647,"value":0,"set":[]}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-primitive-enum-0","input":{"action":"primitive","metric":false,"id":-2147483648,"indices":[],"level":0}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-primitive-enum-1","input":{"action":"primitive","metric":false,"id":-33,"indices":[],"level":0}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-primitive-enum-2","input":{"action":"primitive","metric":false,"id":32,"indices":[],"level":0}}
+{"unit":"gerbview.application.pure.p001","case":"undefined-primitive-enum-3","input":{"action":"primitive","metric":false,"id":2147483647,"indices":[],"level":0}}
