@@ -82,6 +82,20 @@ control. All 28 planner tests and all 47 filters pass. This correction changes
 only routing, its regression and this finding; all reviewed source, executable
 inputs, cases, goldens and initial evidence remain byte-identical.
 
+The first hosted run `48468738338` at `97d57992` stopped before comparisons:
+`gerber-values-reference` lacked the pinned JSON include directory required by
+`am_param.h -> dcode.h -> color4d.h -> nlohmann/json_fwd.hpp`. A distribution JSON
+installation had masked this missing target dependency in the diagnostic build.
+The reference library now links `nlohmann_json` publicly. The closure check
+requires the pinned JSON include directory and actual pinned `json_fwd.hpp`
+dependency for both the constructor and adapter objects. Four new mutations
+exercise the two missing include paths and two missing actual-header bindings,
+bringing the closure controls to 48. The updated audit rejects the original real
+constructor command, and the corrected native rebuild, input controls, full
+13,409-request replay and strict golden check pass. Every input, result and
+immutable initial evidence entry remains unchanged. Full new-head hosted
+qualification is still required.
+
 Local native evidence uses the genuine audited shared CMake binary with GCC13.3,
 strict floating flags, local glibc 2.43 and wx 3.2.9. It is diagnostic evidence,
 distinct from the required final-head hosted GCC13.3/glibc2.39/wx3.2.4 run.
