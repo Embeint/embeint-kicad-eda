@@ -2130,7 +2130,7 @@ set_tests_properties( oracle-render-values-source-closure PROPERTIES TIMEOUT 180
 add_library( gerber-values-reference STATIC "${KICAD_REFERENCE_SOURCE}/gerbview/am_param.cpp" )
 target_include_directories( gerber-values-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/gerbview" )
 target_compile_options( gerber-values-reference PRIVATE -ffunction-sections -fdata-sections )
-target_link_libraries( gerber-values-reference PUBLIC kimath ${wxWidgets_LIBRARIES} )
+target_link_libraries( gerber-values-reference PUBLIC kimath nlohmann_json ${wxWidgets_LIBRARIES} )
 add_library( gerber-values-adapter STATIC "${ORACLE_OVERLAY}/shims/gerber_values.cpp" )
 target_include_directories( gerber-values-adapter PRIVATE "${ORACLE_OVERLAY}" )
 target_link_libraries( gerber-values-adapter PUBLIC gerber-values-reference nlohmann_json )
