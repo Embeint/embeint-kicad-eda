@@ -413,6 +413,7 @@ file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/text_parser.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/camera_source.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/camera_header.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/gerber_values.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/render_values.cpp" )
 # Preserve accepted direct-object and weak-template selection order.
 set( TRACK_WIDTH_SHIM "${ORACLE_OVERLAY}/shims/track_width.cpp" )
@@ -2123,3 +2124,19 @@ add_test( NAME oracle-render-values-inputs COMMAND "${Python3_EXECUTABLE}" "${OR
 set_tests_properties( oracle-render-values-inputs PROPERTIES TIMEOUT 180 )
 add_test( NAME oracle-render-values-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_render_values_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-render-values-source-closure PROPERTIES TIMEOUT 180 )
+
+# Include the genuine constructor source in its own compilation. Other aperture
+# parsing/evaluation functions are retained in source and discarded if uncalled.
+add_library( gerber-values-reference STATIC "${KICAD_REFERENCE_SOURCE}/gerbview/am_param.cpp" )
+target_include_directories( gerber-values-reference PUBLIC "${KICAD_REFERENCE_SOURCE}/gerbview" )
+target_compile_options( gerber-values-reference PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( gerber-values-reference PUBLIC kimath ${wxWidgets_LIBRARIES} )
+add_library( gerber-values-adapter STATIC "${ORACLE_OVERLAY}/shims/gerber_values.cpp" )
+target_include_directories( gerber-values-adapter PRIVATE "${ORACLE_OVERLAY}" )
+target_link_libraries( gerber-values-adapter PUBLIC gerber-values-reference nlohmann_json )
+target_link_libraries( kicad-oracle PRIVATE gerber-values-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE gerber-values-adapter )
+add_test( NAME oracle-gerber-values-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_gerber_values_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-gerber-values-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-gerber-values-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_gerber_values_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-gerber-values-source-closure PROPERTIES TIMEOUT 180 )

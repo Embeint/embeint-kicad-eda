@@ -1189,6 +1189,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kicad-gerber-values"
+version = "0.1.0"
+dependencies = [
+ "kicad-math",
+]
+
+[[package]]
+name = "kicad-gerber-values-shim"
+version = "0.1.0"
+dependencies = [
+ "kicad-difftest",
+ "kicad-gerber-values",
+ "serde_json",
+]
+
+[[package]]
 name = "kicad-grid-geometry-shim"
 version = "0.1.0"
 dependencies = [

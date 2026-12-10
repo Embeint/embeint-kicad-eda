@@ -1,0 +1,25 @@
+{
+  "kicad_pin": "4cf939778df04d2b747bb2c4714fc5014a7565c7",
+  "source": {
+    "gerbview/am_param.h": "e22b81e8c7a30877c7523661b4f42b5b23aa4d00ebb7873ce1f695a3feaad662",
+    "gerbview/am_primitive.h": "e3688a6b99abf222a9fadc78b4d10c35a1954b612c73407fc33d5d50719ae6ea",
+    "gerbview/excellon_defaults.h": "f268e9cbc1dc7d2edd1590c77754cd94371b8f402d7320c115adc90a423dc0ef",
+    "gerbview/gerber_diff.h": "551997fcd8a01d2d9fba39afb4e61deabd24cb7e5449f2bc65d8e128bc1c2fb9",
+    "gerbview/gerber_to_polyset.h": "e9559b904c6f8b39027151ec673204f036d0176c92c981fdd0ed8e08831b7367",
+    "gerbview/gerbview.h": "fc8fb48b442df6abbe203f7bcd94640794c29db45319e971a4a6d8dcec20a19d",
+    "gerbview/gerbview_id.h": "ed2137cafebf06549f69a6133d7e71d24c3e86da30a0b50caebd4f6320e17594",
+    "gerbview/gerbview_jobs_handler.h": "ab0a020a3b12d1394e5a2e54c86d70b8d5fd33e0ed97c84e1d9ae58f40afe946",
+    "gerbview/gerbview_printout.h": "ac8a654b3c94130a155fffd1a606dcdccb8f62ba0c75a1e7efa3af82480d2abd",
+    "gerbview/am_param.cpp": "284b74e7044d0386336c3bd1aa13126d137a46645a9fa355c65ec49ba85b2a6d",
+    "gerbview/dcode.h": "24af690610141d81914db0fc38a71d63e029639b45c9a6a258266dbcc8838d49",
+    "gerbview/aperture_macro.h": "56f81d8b2378b52fcd2d04196c5cd04617fe9dc309bddd4922cd9bba5c92987a"
+  },
+  "parm_enum": [
+    0,
+    15
+  ],
+  "primitive_enum": [
+    -32,
+    31
+  ]
+}
