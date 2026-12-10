@@ -1,0 +1,4 @@
+{"unit":"include.gal.3d.application.thin.replacement.p001","case":"undefined-focal-0","input":{"action":"camera","init":{"distance":"41200000"},"ops":[{"op":"focal"}]}}
+{"unit":"include.gal.3d.application.thin.replacement.p001","case":"undefined-focal-1","input":{"action":"camera","init":{"distance":"41200000"},"ops":[{"op":"projection","value":0},{"op":"window","xy":[3,4]},{"op":"focal"}]}}
+{"unit":"include.gal.3d.application.thin.replacement.p001","case":"undefined-focal-2","input":{"action":"camera","init":{"distance":"41200000"},"ops":[{"op":"window","xy":[0,5]},{"op":"focal"}]}}
+{"unit":"include.gal.3d.application.thin.replacement.p001","case":"undefined-focal-3","input":{"action":"camera","init":{"distance":"41200000"},"ops":[{"op":"projection","value":0},{"op":"window","xy":[3,4]},{"op":"projection","value":1},{"op":"window","xy":[3,4]},{"op":"focal"}]}}

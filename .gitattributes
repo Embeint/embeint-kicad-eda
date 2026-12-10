@@ -207,3 +207,9 @@ port/cases/common.gal.3d.application.ui.p001.jsonl text eol=lf
 port/fixtures/camera_source/*.jsonl text eol=lf
 port/goldens/common.gal.3d.application.ui.p001.jsonl text eol=lf
 port/goldens/evidence/common.gal.3d.application.ui.p001-*.json text eol=lf
+
+# Exact camera header corpus and evidence use the same canonical LF convention.
+port/cases/include.gal.3d.application.thin.replacement.p001.jsonl text eol=lf
+port/fixtures/camera_header/*.jsonl text eol=lf
+port/goldens/include.gal.3d.application.thin.replacement.p001.jsonl text eol=lf
+port/goldens/evidence/include.gal.3d.application.thin.replacement.p001-*.json text eol=lf

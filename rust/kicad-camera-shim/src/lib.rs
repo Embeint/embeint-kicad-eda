@@ -13,6 +13,7 @@ use kicad_camera::{
     Vec3, UNIT,
 };
 use serde_json::{json, Value};
+mod header;
 const INVALID: &str = "invalid camera input";
 type Result<T> = core::result::Result<T, &'static str>;
 fn fields(v: &Value, names: &[&str]) -> Result<()> {
@@ -377,10 +378,15 @@ pub fn dispatch(line: &str) -> Value {
             "expected unit, case, input object",
         );
     }
-    if unit != UNIT {
+    if unit != UNIT && unit != kicad_camera::HEADER_UNIT {
         return error(unit, case, "unknown_unit", "unit has no registered shim");
     }
-    match run(&req["input"]) {
+    let output = if unit == kicad_camera::HEADER_UNIT {
+        header::run(&req["input"])
+    } else {
+        run(&req["input"])
+    };
+    match output {
         Ok(v) => json!({"unit":unit,"case":case,"result":v}),
         Err(_) => error(unit, case, "invalid_input", INVALID),
     }

@@ -529,5 +529,12 @@
       "rust"
     ],
     "extra_paths": []
+  },
+  "camera-header": {
+    "workflow": ".github/workflows/rust-camera-header-check.yml",
+    "branches": [
+      "rust"
+    ],
+    "extra_paths": []
   }
 }

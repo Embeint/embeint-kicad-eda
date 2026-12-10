@@ -412,6 +412,7 @@ target_link_libraries( common-io-bucket-reference PUBLIC array-options-reference
 file( GLOB ORACLE_SHIMS CONFIGURE_DEPENDS "${ORACLE_OVERLAY}/shims/*.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/text_parser.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/camera_source.cpp" )
+list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/camera_header.cpp" )
 list( REMOVE_ITEM ORACLE_SHIMS "${ORACLE_OVERLAY}/shims/render_values.cpp" )
 # Preserve accepted direct-object and weak-template selection order.
 set( TRACK_WIDTH_SHIM "${ORACLE_OVERLAY}/shims/track_width.cpp" )
@@ -2082,12 +2083,24 @@ target_compile_definitions( camera-source-adapter PRIVATE
     KICAD_CAMERA_SOURCE="${KICAD_REFERENCE_SOURCE}/common/gal/3d/camera.cpp" )
 target_compile_options( camera-source-adapter PRIVATE -ffunction-sections -fdata-sections )
 target_link_libraries( camera-source-adapter PUBLIC glm::glm nlohmann_json ${wxWidgets_LIBRARIES} )
-target_link_libraries( kicad-oracle PRIVATE camera-source-adapter )
-target_link_libraries( oracle-dispatch-test PRIVATE camera-source-adapter )
+# Both final drivers receive this archive once through camera-header-adapter.
 add_test( NAME oracle-camera-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_camera_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
 set_tests_properties( oracle-camera-inputs PROPERTIES TIMEOUT 180 )
 add_test( NAME oracle-camera-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_camera_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
 set_tests_properties( oracle-camera-source-closure PROPERTIES TIMEOUT 180 )
+
+# Header inline bodies have their own real compilation; camera.cpp is owned
+# solely by camera-source-adapter, shared by both units without an amalgamation.
+add_library( camera-header-adapter STATIC "${ORACLE_OVERLAY}/shims/camera_header.cpp" )
+target_include_directories( camera-header-adapter PRIVATE "${ORACLE_OVERLAY}" "${CMAKE_BINARY_DIR}" )
+target_compile_options( camera-header-adapter PRIVATE -ffunction-sections -fdata-sections )
+target_link_libraries( camera-header-adapter PUBLIC camera-source-adapter )
+target_link_libraries( kicad-oracle PRIVATE camera-header-adapter )
+target_link_libraries( oracle-dispatch-test PRIVATE camera-header-adapter )
+add_test( NAME oracle-camera-header-inputs COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_camera_header_inputs.py" "$<TARGET_FILE:kicad-oracle>" )
+set_tests_properties( oracle-camera-header-inputs PROPERTIES TIMEOUT 180 )
+add_test( NAME oracle-camera-header-source-closure COMMAND "${Python3_EXECUTABLE}" "${ORACLE_OVERLAY}/test_camera_header_closure.py" --build "${CMAKE_BINARY_DIR}" --source "${KICAD_REFERENCE_SOURCE}" --overlay "${ORACLE_OVERLAY}" )
+set_tests_properties( oracle-camera-header-source-closure PROPERTIES TIMEOUT 180 )
 
 # Complete genuine color and IMAGE construction sources. Trackball is included
 # exactly once in its adapter to expose the two TU-local helpers as well.
