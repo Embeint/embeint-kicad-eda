@@ -182,12 +182,18 @@ static bool legacyLibraryTables( const wxString& aSrcDir, const wxString& aDestD
                 if( std::string( key ) == "type" && value.empty() )
                     continue;
 
-                if( std::string( key ) == "uri" && !aDestDir.IsEmpty() )
+                // Only an absolute path inside the project follows it to the copy.  A relative or
+                // variable-based path (such as ${KIPRJMOD}/...) already does, and wxFileName would
+                // resolve it against the working directory instead.
+                if( std::string( key ) == "uri" && !aDestDir.IsEmpty() && value.find( "${" ) == std::string::npos )
                 {
                     wxFileName rel( value );
 
-                    if( rel.MakeRelativeTo( aSrcDir ) )
+                    if( rel.IsAbsolute() && rel.MakeRelativeTo( aSrcDir )
+                        && !rel.GetFullPath().StartsWith( wxS( ".." ) ) )
+                    {
                         value = aDestDir + wxFileName::GetPathSeparator() + rel.GetFullPath();
+                    }
                 }
 
                 std::string quoted;
