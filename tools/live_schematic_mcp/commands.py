@@ -16,6 +16,8 @@ J = "kiapi.schematic.jobs."
 B = "kiapi.board.commands."
 BJ = "kiapi.board.jobs."
 T = "kiapi.common.types."
+# Cross-probe messages, which upstream KiCad keeps in its internal package
+I = "kiapi.internal."
 EMPTY = "google.protobuf.Empty"
 
 COMMANDS = {
@@ -59,9 +61,9 @@ COMMANDS = {
     C + "AddToSelection": (C + "SelectionResponse", "view"),
     C + "RemoveFromSelection": (C + "SelectionResponse", "view"),
     C + "FocusOnItems": (EMPTY, "view"),
-    C + "HighlightNets": (C + "HighlightNetsResponse", "view"),
-    C + "SyncSelection": (C + "SyncSelectionResponse", "view"),
-    C + "CrossProbeAnnounce": (C + "CrossProbeAnnounceResponse", "view"),
+    I + "HighlightNets": (I + "HighlightNetsResponse", "view"),
+    I + "SyncSelection": (I + "SyncSelectionResponse", "view"),
+    I + "CrossProbeAnnounce": (I + "CrossProbeAnnounceResponse", "view"),
     # Page, title block, variables, net classes
     C + "GetPageSettings": (T + "PageSettings", "read"),
     C + "SetPageSettings": (T + "PageSettings", "edit"),

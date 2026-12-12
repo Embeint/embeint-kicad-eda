@@ -25,7 +25,7 @@ try:
     from common import envelope_pb2 as envelope
     from common import tasks_pb2 as tasks
     from common.commands import base_commands_pb2 as base
-    from common.commands import cross_probe_commands_pb2 as cross_probe
+    from internal import cross_probe_commands_pb2 as cross_probe
     from common.commands import editor_commands_pb2 as editor
     from common.commands import library_commands_pb2 as library
     from common.commands import project_commands_pb2 as project

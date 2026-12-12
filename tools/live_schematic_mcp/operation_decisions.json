@@ -1823,17 +1823,6 @@
       "offline_tests": [],
       "notes": "Schematic GUI uses variant proxy undo outside client commit; PCB path directly mutates variants with no commit. Headless behavior is not qualified."
     },
-    "API_HANDLER_PCB/kiapi.common.commands.CrossProbeAnnounce": {
-      "decision": "supported",
-      "implementation": "implemented",
-      "document": "No document specifier; request-specific identifiers or current session context.",
-      "registration_condition": "Unconditional in owning constructor.",
-      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
-      "undo": "not_applicable",
-      "typed_tools": [],
-      "offline_tests": [],
-      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
-    },
     "API_HANDLER_PCB/kiapi.common.commands.DeleteVariant": {
       "decision": "supported",
       "implementation": "implemented",
@@ -1902,17 +1891,6 @@
       "decision": "supported",
       "implementation": "implemented",
       "document": "document: matching document/project identity for this surface.",
-      "registration_condition": "Unconditional in owning constructor.",
-      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
-      "undo": "not_applicable",
-      "typed_tools": [],
-      "offline_tests": [],
-      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
-    },
-    "API_HANDLER_PCB/kiapi.common.commands.HighlightNets": {
-      "decision": "supported",
-      "implementation": "implemented",
-      "document": "No document specifier; request-specific identifiers or current session context.",
       "registration_condition": "Unconditional in owning constructor.",
       "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
       "undo": "not_applicable",
@@ -2016,7 +1994,40 @@
       "offline_tests": [],
       "notes": "Schematic GUI uses variant proxy undo outside client commit; PCB path directly mutates variants with no commit. Headless behavior is not qualified."
     },
-    "API_HANDLER_PCB/kiapi.common.commands.SyncSelection": {
+    "API_HANDLER_PCB/kiapi.common.commands.UpdateBoardFromSchematic": {
+      "decision": "deferred",
+      "implementation": "implemented",
+      "document": "board and schematic: both documents must be open in this KiCad.",
+      "registration_condition": "Unconditional in owning constructor.",
+      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
+      "undo": "editor_commit",
+      "typed_tools": [],
+      "offline_tests": [],
+      "notes": "Upstream forward annotation: asks the schematic editor for its netlist over KIWAY and applies it to the board; refuses while a commit is open. live_pcb_update_from_schematic keeps its own netlist export/import path. Live behavior unqualified."
+    },
+    "API_HANDLER_PCB/kiapi.internal.CrossProbeAnnounce": {
+      "decision": "supported",
+      "implementation": "implemented",
+      "document": "No document specifier; request-specific identifiers or current session context.",
+      "registration_condition": "Unconditional in owning constructor.",
+      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
+      "undo": "not_applicable",
+      "typed_tools": [],
+      "offline_tests": [],
+      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
+    },
+    "API_HANDLER_PCB/kiapi.internal.HighlightNets": {
+      "decision": "supported",
+      "implementation": "implemented",
+      "document": "No document specifier; request-specific identifiers or current session context.",
+      "registration_condition": "Unconditional in owning constructor.",
+      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
+      "undo": "not_applicable",
+      "typed_tools": [],
+      "offline_tests": [],
+      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
+    },
+    "API_HANDLER_PCB/kiapi.internal.SyncSelection": {
       "decision": "supported",
       "implementation": "implemented",
       "document": "No document specifier; request-specific identifiers or current session context.",
@@ -2074,17 +2085,6 @@
       "typed_tools": [],
       "offline_tests": [],
       "notes": "Schematic GUI uses variant proxy undo outside client commit; PCB path directly mutates variants with no commit. Headless behavior is not qualified."
-    },
-    "API_HANDLER_SCH/kiapi.common.commands.CrossProbeAnnounce": {
-      "decision": "supported",
-      "implementation": "implemented",
-      "document": "No document specifier; request-specific identifiers or current session context.",
-      "registration_condition": "Unconditional in owning constructor.",
-      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
-      "undo": "not_applicable",
-      "typed_tools": [],
-      "offline_tests": [],
-      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
     },
     "API_HANDLER_SCH/kiapi.common.commands.DeleteVariant": {
       "decision": "supported",
@@ -2203,19 +2203,6 @@
       "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
       "undo": "not_applicable",
       "typed_tools": [],
-      "offline_tests": [],
-      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
-    },
-    "API_HANDLER_SCH/kiapi.common.commands.HighlightNets": {
-      "decision": "supported",
-      "implementation": "implemented",
-      "document": "No document specifier; request-specific identifiers or current session context.",
-      "registration_condition": "Unconditional in owning constructor.",
-      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
-      "undo": "not_applicable",
-      "typed_tools": [
-        "live_schematic_highlight_nets"
-      ],
       "offline_tests": [],
       "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
     },
@@ -2348,7 +2335,42 @@
       "offline_tests": [],
       "notes": "Schematic GUI uses variant proxy undo outside client commit; PCB path directly mutates variants with no commit. Headless behavior is not qualified."
     },
-    "API_HANDLER_SCH/kiapi.common.commands.SyncSelection": {
+    "API_HANDLER_SCH/kiapi.common.commands.UpdateSchematicFromBoard": {
+      "decision": "deferred",
+      "implementation": "implemented",
+      "document": "schematic and board: both documents must be open in this KiCad.",
+      "registration_condition": "Unconditional in owning constructor.",
+      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
+      "undo": "editor_commit",
+      "typed_tools": [],
+      "offline_tests": [],
+      "notes": "Upstream back annotation: asks the board editor for its netlist over KIWAY and applies it to the schematic; refuses while a commit is open. No typed tool. Live behavior unqualified."
+    },
+    "API_HANDLER_SCH/kiapi.internal.CrossProbeAnnounce": {
+      "decision": "supported",
+      "implementation": "implemented",
+      "document": "No document specifier; request-specific identifiers or current session context.",
+      "registration_condition": "Unconditional in owning constructor.",
+      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
+      "undo": "not_applicable",
+      "typed_tools": [],
+      "offline_tests": [],
+      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
+    },
+    "API_HANDLER_SCH/kiapi.internal.HighlightNets": {
+      "decision": "supported",
+      "implementation": "implemented",
+      "document": "No document specifier; request-specific identifiers or current session context.",
+      "registration_condition": "Unconditional in owning constructor.",
+      "disk_effects": "No explicit persistent write in this handler; reads/cache or UI effects may occur.",
+      "undo": "not_applicable",
+      "typed_tools": [
+        "live_schematic_highlight_nets"
+      ],
+      "offline_tests": [],
+      "notes": "Native path registered; generic adapter only unless a typed entry point is recorded. Live behavior unqualified."
+    },
+    "API_HANDLER_SCH/kiapi.internal.SyncSelection": {
       "decision": "supported",
       "implementation": "implemented",
       "document": "No document specifier; request-specific identifiers or current session context.",

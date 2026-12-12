@@ -565,7 +565,10 @@ bool SCH_EDIT_FRAME::OpenProjectFiles( const std::vector<wxString>& aFileSet, in
         catch( const IO_CANCELLED& )
         {
             newSchematic->CreateDefaultScreens();
-            progressReporter.Hide();
+
+            // An API open has no progress reporter
+            if( progressReporter )
+                progressReporter->Hide();
 
             failedLoad = true;
             cancelledLoad = true;

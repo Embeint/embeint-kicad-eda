@@ -18,6 +18,8 @@ use prost_reflect::{DynamicMessage, Value};
 use serde_json::{json, Map, Value as Json};
 
 const C: &str = "kiapi.common.commands.";
+/// Cross-probe messages, which upstream KiCad keeps in its internal package
+const I: &str = "kiapi.internal.";
 const T: &str = "kiapi.common.types.";
 const S: &str = "kiapi.schematic.commands.";
 const SCH: &str = "kiapi.schematic.types.";
@@ -1366,9 +1368,9 @@ pub async fn select(
 
 /// `highlight_nets(doc, nets)`: the document is not part of the request.
 pub async fn highlight_nets(client: &mut Client, nets: &[String]) -> Result<Json, Error> {
-    let request = build(&format!("{C}HighlightNets"), json!({"net_name": nets}));
+    let request = build(&format!("{I}HighlightNets"), json!({"net_name": nets}));
     let response = client
-        .send(&request, &format!("{C}HighlightNetsResponse"))
+        .send(&request, &format!("{I}HighlightNetsResponse"))
         .await?;
     reply_json(&response)
 }
@@ -1411,10 +1413,11 @@ mod tests {
             "ClearSelection",
             "AddToSelection",
             "SelectionResponse",
-            "HighlightNets",
-            "HighlightNetsResponse",
         ] {
             proto::descriptor(&format!("{C}{name}"));
+        }
+        for name in ["HighlightNets", "HighlightNetsResponse"] {
+            proto::descriptor(&format!("{I}{name}"));
         }
         for name in [
             "PlaceSymbolFromLibrary",

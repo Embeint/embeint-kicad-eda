@@ -247,22 +247,22 @@
       "project_edit": false
     },
     {
-      "command": "kiapi.common.commands.HighlightNets",
-      "returns": "kiapi.common.commands.HighlightNetsResponse",
+      "command": "kiapi.internal.HighlightNets",
+      "returns": "kiapi.internal.HighlightNetsResponse",
       "kind": "view",
       "batchable": true,
       "project_edit": false
     },
     {
-      "command": "kiapi.common.commands.SyncSelection",
-      "returns": "kiapi.common.commands.SyncSelectionResponse",
+      "command": "kiapi.internal.SyncSelection",
+      "returns": "kiapi.internal.SyncSelectionResponse",
       "kind": "view",
       "batchable": true,
       "project_edit": false
     },
     {
-      "command": "kiapi.common.commands.CrossProbeAnnounce",
-      "returns": "kiapi.common.commands.CrossProbeAnnounceResponse",
+      "command": "kiapi.internal.CrossProbeAnnounce",
+      "returns": "kiapi.internal.CrossProbeAnnounceResponse",
       "kind": "view",
       "batchable": true,
       "project_edit": false
