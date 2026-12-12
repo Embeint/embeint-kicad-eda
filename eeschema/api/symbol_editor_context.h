@@ -62,6 +62,13 @@ public:
      */
     virtual bool SaveSymbol() = 0;
 
+    /**
+     * Why saving the current symbol's library would make the editor ask the user first, or an empty
+     * string when it would not.  An API save is refused with this reason instead, since no client can
+     * answer a dialog.
+     */
+    virtual wxString SavePromptReason() { return wxEmptyString; }
+
     /// Save a copy of the current symbol to the given library file, without user interaction
     virtual bool SaveSymbolCopy( const wxString& aFileName, bool aOverwrite ) = 0;
 

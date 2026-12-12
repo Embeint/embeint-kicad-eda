@@ -266,6 +266,20 @@ HANDLER_RESULT<Empty> API_HANDLER_FOOTPRINT::handleSaveDocument(
     if( !footprint )
         return tl::unexpected( footprint.error() );
 
+    // A library footprint is saved over its file, where the editor may stop to ask first; refuse instead
+    const LIB_ID& fpid = ( *footprint )->GetFPID();
+
+    if( ( *footprint )->GetLink() == niluuid && !fpid.GetLibNickname().empty() && !fpid.GetLibItemName().empty() )
+    {
+        if( wxString why = footprintContext()->SavePromptReason( *footprint, fpid ); !why.IsEmpty() )
+        {
+            ApiResponseStatus e;
+            e.set_status( ApiStatusCode::AS_BAD_REQUEST );
+            e.set_error_message( why.ToUTF8() );
+            return tl::unexpected( e );
+        }
+    }
+
     if( !footprintContext()->SaveFootprint( *footprint ) )
     {
         ApiResponseStatus e;
@@ -311,6 +325,15 @@ HANDLER_RESULT<Empty> API_HANDLER_FOOTPRINT::handleSaveCopyOfDocument(
     // Clone the footprint so we don't modify the one being edited
     std::unique_ptr<FOOTPRINT> copy( static_cast<FOOTPRINT*>( ( *footprint )->Clone() ) );
     copy->SetFPID( LIB_ID( libraryName, newName ) );
+
+    // Saving a copy over a released part would stop to tell the user; refuse instead
+    if( wxString why = footprintContext()->SavePromptReason( copy.get(), copy->GetFPID() ); !why.IsEmpty() )
+    {
+        ApiResponseStatus e;
+        e.set_status( ApiStatusCode::AS_BAD_REQUEST );
+        e.set_error_message( why.ToUTF8() );
+        return tl::unexpected( e );
+    }
 
     if( !footprintContext()->SaveFootprintInLibrary( copy.get(), libraryName ) )
     {
@@ -612,6 +635,10 @@ HANDLER_RESULT<kiapi::board::commands::LibraryFootprintResponse> API_HANDLER_FOO
         setMountingStyle( *footprint, aCtx.Request.mounting_style() );
 
     frame()->AddFootprintToBoard( footprint );
+
+    // No file exists yet, so a baseline would read as a footprint changed on disk, as the New Footprint
+    // tool notes
+    frame()->DiscardLoadBaseline();
 
     // Nets and netclasses must exist before pads can be drawn, as the New Footprint tool does
     board()->BuildListOfNets();

@@ -269,6 +269,15 @@ HANDLER_RESULT<Empty> API_HANDLER_SYMBOL::handleSaveDocument( const HANDLER_CONT
     if( std::optional<ApiResponseStatus> busy = checkForBusy() )
         return tl::unexpected( *busy );
 
+    // The editor asks before saving over a library file that changed on disk; refuse instead
+    if( wxString why = context()->SavePromptReason(); !why.IsEmpty() )
+    {
+        ApiResponseStatus e;
+        e.set_status( ApiStatusCode::AS_BAD_REQUEST );
+        e.set_error_message( why.ToUTF8() );
+        return tl::unexpected( e );
+    }
+
     if( !context()->SaveSymbol() )
     {
         ApiResponseStatus e;

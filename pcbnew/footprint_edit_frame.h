@@ -141,6 +141,13 @@ public:
     bool RefuseReleasedChange( const LIB_ID& aId );
 
     /**
+     * Why saving @p aFootprint as @p aId would stop to ask the user, or an empty string when it would not:
+     * the part is released, or (for the open footprint) its library file changed or became unreadable since
+     * it was opened.  Never prompts, so an API client can be refused instead of meeting a dialog.
+     */
+    wxString SavePromptReason( const FOOTPRINT* aFootprint, const LIB_ID& aId );
+
+    /**
      * Prompt to save each dirty tab that meets the requirements.  Returns false if the user
      * cancels so the window close can be vetoed.
      */
@@ -601,6 +608,21 @@ private:
     /// Ask before saving aFootprint into aLibrary replaces a change made to its file since the baseline was read,
     /// and refuse while that file cannot be read. aReplaces is set when the user agreed to replace such a change.
     bool confirmSaveOverChangedFootprint( const FOOTPRINT* aFootprint, const wxString& aLibrary, bool& aReplaces );
+
+    enum class FOOTPRINT_DISK_STATE
+    {
+        UNCHANGED,
+        CHANGED,
+        UNREADABLE
+    };
+
+    /// Whether the library file aFootprint would be saved over in aLibrary changed or became unreadable since the
+    /// baseline was read (aReadError then says why).  Footprints with no baseline or file are UNCHANGED.
+    FOOTPRINT_DISK_STATE footprintDiskState( const FOOTPRINT* aFootprint, const wxString& aLibrary,
+                                             wxString& aReadError );
+
+    /// The released state of the library footprint aId, the open part's own state when aId is open
+    std::optional<MDW_PART_STATE> releasedState( const LIB_ID& aId );
 
     /// True when aOnDisk, the footprint as its library file holds it now, is not what aLoaded was read as.
     static bool footprintChangedOnDisk( const FOOTPRINT& aLoaded, const FOOTPRINT* aOnDisk );

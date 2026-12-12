@@ -98,6 +98,24 @@ def main():
         check(stored["datasheet"] == DATASHEET and stored["models"] == ["kicad-embed://" + step_copy.name]
               and stored["mounting"] == "FMS_SMD", f"library serves the footprint with its model: {stored['models']}")
 
+        # A library file changed behind the editor is refused with a reason, never met with the editor's
+        # "changed on disk" dialog, which no client can answer.  The edit comes first: the editor reloads
+        # only unedited tabs whose files change.
+        client.footprint_set_properties(doc, keywords="SOIC SO mcptest edited")
+        mod_file = fp_path / "SOIC-8_TEST.kicad_mod"
+        on_disk = mod_file.read_bytes()
+        mod_file.write_bytes(on_disk.replace(b"(MCP test)", b"(changed on disk)"))
+        try:
+            client.footprint_save(doc)
+            refusal = "saved"
+        except Exception as error:  # noqa: BLE001 - the refusal's text is what is checked
+            refusal = str(error)
+        check("AS_BAD_REQUEST" in refusal and "changed since it was opened" in refusal,
+              f"save over a footprint file changed on disk is refused: {refusal}")
+        mod_file.write_bytes(on_disk)
+        client.footprint_save(doc)
+        check("mcptest edited" in mod_file.read_text(), "saves again once the file is back as it was opened")
+
         # A symbol that links the new footprint and the datasheet, placed in the schematic
         client.add_library(sym_lib, str(sym_path), scope="global", description="MCP footprint test")
         sym_doc = symbol_document(client.new_symbol(sym_lib, "TESTAMP", reference_prefix="U",

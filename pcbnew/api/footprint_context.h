@@ -38,6 +38,15 @@ public:
     virtual bool SaveFootprint( FOOTPRINT* aFootprint ) = 0;
 
     virtual bool SaveFootprintInLibrary( FOOTPRINT* aFootprint, const wxString& aLibraryName ) = 0;
+
+    /**
+     * Why saving @p aFootprint as @p aId would make the editor ask the user first, or an empty string when
+     * it would not.  An API save is refused with this reason instead, since no client can answer a dialog.
+     */
+    virtual wxString SavePromptReason( const FOOTPRINT* aFootprint, const LIB_ID& aId )
+    {
+        return wxEmptyString;
+    }
 };
 
 

@@ -197,6 +197,29 @@ bool PackSymbol( kiapi::schematic::types::SchematicSymbolInstance* aOutput, cons
         item->mutable_body_style()->set_style( pin->GetBodyStyle() );
         item->set_is_private( pin->IsPrivate() );
         pin->Serialize( *item->mutable_item() );
+
+        // The definition describes the library pin.  A placed pin inherits its number display and
+        // stack icon from it and would pack them unset, so a definition rebuilt from this one would
+        // no longer match its library.
+        if( const SCH_PIN* libPin = pin->GetLibPin() )
+        {
+            kiapi::schematic::types::SchematicPin packed;
+            kiapi::schematic::types::SchematicPin library;
+            google::protobuf::Any                 libraryAny;
+
+            libPin->Serialize( libraryAny );
+
+            if( item->item().UnpackTo( &packed ) && libraryAny.UnpackTo( &library ) )
+            {
+                packed.clear_number_display();
+
+                if( library.has_number_display() )
+                    packed.set_number_display( library.number_display() );
+
+                packed.set_stack_icon_on_name( library.stack_icon_on_name() );
+                item->mutable_item()->PackFrom( packed );
+            }
+        }
     }
 
     // Also include the pins from non-placed units

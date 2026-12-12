@@ -73,6 +73,11 @@ public:
         return m_frame->SaveFootprintInLibrary( aFootprint, aLibraryName );
     }
 
+    wxString SavePromptReason( const FOOTPRINT* aFootprint, const LIB_ID& aId ) override
+    {
+        return m_frame->SavePromptReason( aFootprint, aId );
+    }
+
 private:
     FOOTPRINT_EDIT_FRAME* m_frame;
 };

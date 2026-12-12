@@ -1033,24 +1033,25 @@ std::optional<MDW_PART_TARGET> FOOTPRINT_EDIT_FRAME::resolveTeamPart( PROJECT& a
 }
 
 
-bool FOOTPRINT_EDIT_FRAME::RefuseReleasedChange( const LIB_ID& aId )
+std::optional<MDW_PART_STATE> FOOTPRINT_EDIT_FRAME::releasedState( const LIB_ID& aId )
 {
-    FOOTPRINT*                    open = GetBoard() ? GetBoard()->GetFirstFootprint() : nullptr;
-    std::optional<MDW_PART_STATE> released;
+    FOOTPRINT* open = GetBoard() ? GetBoard()->GetFirstFootprint() : nullptr;
 
     // The open part's own state is newer than any listing. Save As renames the open footprint before asking,
     // so the controller must still describe aId
     if( open && !IsCurrentFPFromBoard() && m_teamPart.IsTeamPart() && open->GetFPID() == aId
         && m_teamPart.Key() == aId.Format().wx_str() )
     {
-        released = m_teamPart.ReadOnlyState();
-    }
-    else
-    {
-        released = MDW_PART_CONTROLLER::ReleasedState( resolveTeamPart( Prj(), aId ) );
+        return m_teamPart.ReadOnlyState();
     }
 
-    return MDW_PART_CONTROLLER::RefuseReleased( this, released, aId.GetUniStringLibItemName() );
+    return MDW_PART_CONTROLLER::ReleasedState( resolveTeamPart( Prj(), aId ) );
+}
+
+
+bool FOOTPRINT_EDIT_FRAME::RefuseReleasedChange( const LIB_ID& aId )
+{
+    return MDW_PART_CONTROLLER::RefuseReleased( this, releasedState( aId ), aId.GetUniStringLibItemName() );
 }
 
 

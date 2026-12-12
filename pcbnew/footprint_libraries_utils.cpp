@@ -915,38 +915,81 @@ bool FOOTPRINT_EDIT_FRAME::SaveFootprint( FOOTPRINT* aFootprint )
 }
 
 
-bool FOOTPRINT_EDIT_FRAME::confirmSaveOverChangedFootprint( const FOOTPRINT* aFootprint, const wxString& aLibrary,
-                                                            bool& aReplaces )
+FOOTPRINT_EDIT_FRAME::FOOTPRINT_DISK_STATE
+FOOTPRINT_EDIT_FRAME::footprintDiskState( const FOOTPRINT* aFootprint, const wxString& aLibrary, wxString& aReadError )
 {
     // The baseline belongs to the open footprint, and a footprint never saved has no file to have changed
     if( !m_originalFootprintCopy || aFootprint != GetBoard()->GetFirstFootprint() || !m_activeTab
         || m_activeTab->IsUnsaved() || m_originalFootprintCopy->GetFPID().GetLibNickname().wx_str() != aLibrary )
     {
-        return true;
+        return FOOTPRINT_DISK_STATE::UNCHANGED;
     }
-
-    bool changed = false;
 
     try
     {
         FOOTPRINT_LIBRARY_ADAPTER* adapter = PROJECT_PCB::FootprintLibAdapter( &Prj() );
         std::unique_ptr<FOOTPRINT> onDisk = adapter->FootprintOnDisk( aLibrary, m_footprintNameWhenLoaded );
 
-        changed = footprintChangedOnDisk( *m_originalFootprintCopy, onDisk.get() );
+        return footprintChangedOnDisk( *m_originalFootprintCopy, onDisk.get() ) ? FOOTPRINT_DISK_STATE::CHANGED
+                                                                                 : FOOTPRINT_DISK_STATE::UNCHANGED;
     }
     catch( const IO_ERROR& ioe )
     {
+        aReadError = ioe.What();
+        return FOOTPRINT_DISK_STATE::UNREADABLE;
+    }
+}
+
+
+wxString FOOTPRINT_EDIT_FRAME::SavePromptReason( const FOOTPRINT* aFootprint, const LIB_ID& aId )
+{
+    const wxString name = UnescapeString( aId.GetUniStringLibItemName() );
+
+    if( std::optional<MDW_PART_STATE> released = releasedState( aId ) )
+        return released->EditRefusal( aId.GetUniStringLibItemName() );
+
+    wxString readError;
+
+    switch( footprintDiskState( aFootprint, aId.GetUniStringLibNickname(), readError ) )
+    {
+    case FOOTPRINT_DISK_STATE::UNCHANGED:
+        return wxEmptyString;
+
+    case FOOTPRINT_DISK_STATE::CHANGED:
+        return wxString::Format( wxS( "the library file of footprint '%s' changed since it was opened; reopen it "
+                                      "to pick up those changes before saving" ),
+                                 name );
+
+    case FOOTPRINT_DISK_STATE::UNREADABLE:
+        return wxString::Format( wxS( "the library file of footprint '%s' cannot be read: %s" ), name, readError );
+    }
+
+    return wxEmptyString;
+}
+
+
+bool FOOTPRINT_EDIT_FRAME::confirmSaveOverChangedFootprint( const FOOTPRINT* aFootprint, const wxString& aLibrary,
+                                                            bool& aReplaces )
+{
+    wxString readError;
+
+    switch( footprintDiskState( aFootprint, aLibrary, readError ) )
+    {
+    case FOOTPRINT_DISK_STATE::UNCHANGED:
+        return true;
+
+    case FOOTPRINT_DISK_STATE::UNREADABLE:
         // A file that no longer parses, such as one left with conflict markers, must not be saved over unseen
         DisplayErrorMessage( this,
                              wxString::Format( _( "Footprint '%s' was not saved because its library file could "
                                                   "not be read." ),
                                                UnescapeString( m_footprintNameWhenLoaded ) ),
-                             ioe.What() );
+                             readError );
         return false;
-    }
 
-    if( !changed )
-        return true;
+    case FOOTPRINT_DISK_STATE::CHANGED:
+        break;
+    }
 
     aReplaces = ConfirmSaveOverChangedParts( this, { m_footprintNameWhenLoaded } );
     return aReplaces;

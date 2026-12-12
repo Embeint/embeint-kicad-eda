@@ -21,11 +21,14 @@
 
 #include <lib_id.h>
 #include <lib_symbol.h>
+#include <libraries/library_manager.h>
+#include <libraries/symbol_library_adapter.h>
 #include <pgm_base.h>
 #include <project.h>
 #include <project_sch.h>
 #include <sch_io/sch_io.h>
 #include <sch_io/sch_io_mgr.h>
+#include <string_utils.h>
 #include <symbol_edit_frame.h>
 #include <symbol_editor/lib_symbol_library_manager.h>
 #include <wildcards_and_files_ext.h>
@@ -85,6 +88,54 @@ public:
 
         MDW_SILENT_SAVE silent;
         return m_frame->SaveLibraryHeadless( libName );
+    }
+
+    wxString SavePromptReason() override
+    {
+        LIB_SYMBOL* symbol = m_frame->GetCurSymbol();
+
+        if( !symbol )
+            return wxEmptyString;
+
+        const wxString          libName = symbol->GetLibId().GetLibNickname();
+        SYMBOL_LIBRARY_ADAPTER* adapter = PROJECT_SCH::SymbolLibAdapter( &m_frame->Prj() );
+
+        if( libName.IsEmpty() || !adapter )
+            return wxEmptyString;
+
+        std::optional<LIBRARY_TABLE_ROW*> row = adapter->GetRow( libName );
+
+        if( !row )
+            return wxEmptyString;
+
+        // The file and plugin the editor's save compares against (SYMBOL_EDIT_FRAME::saveLibrary)
+        const wxString         uri = LIBRARY_MANAGER::GetFullURI( *row, true );
+        SCH_IO_MGR::SCH_FILE_T fileType = SCH_IO_MGR::GuessPluginTypeFromLibPath( uri );
+
+        if( fileType == SCH_IO_MGR::SCH_FILE_UNKNOWN )
+            fileType = SCH_IO_MGR::SCH_KICAD;
+
+        wxFileName fn;
+
+        if( wxFileName::DirExists( uri ) )
+            fn.SetPath( uri );
+        else
+            fn = uri;
+
+        std::vector<wxString> changed =
+                m_frame->GetLibManager().SymbolsChangedOnDisk( libName, fn.GetFullPath(), fileType );
+
+        if( changed.empty() )
+            return wxEmptyString;
+
+        wxString names;
+
+        for( const wxString& name : changed )
+            names << ( names.IsEmpty() ? wxS( "" ) : wxS( ", " ) ) << UnescapeString( name );
+
+        return wxString::Format( wxS( "symbol library '%s' changed on disk since it was opened (%s); reopen "
+                                      "it to pick up those changes before saving" ),
+                                 libName, names );
     }
 
     bool SaveSymbolCopy( const wxString& aFileName, bool aOverwrite ) override
