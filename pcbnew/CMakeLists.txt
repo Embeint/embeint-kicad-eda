@@ -448,6 +448,8 @@ set( PCBNEW_CLASS_SRCS
     pcb_io/kicad_sexpr/writers/pcb_writer_v9.cpp
     pcb_io/kicad_sexpr/writers/pcb_writer_v10.cpp
     edit_track_width.cpp
+    embedded_files_undo_item.cpp
+    embedded_model_extractor.cpp
     files.cpp
     footprint_info_impl.cpp
     footprint_wizard.cpp
@@ -500,7 +502,6 @@ set( PCBNEW_CLASS_SRCS
     tracks_cleaner.cpp
     undo_group_state.cpp
     undo_redo.cpp
-    zone_filler.cpp
     zone_settings_bag.cpp
     edit_zone_helpers.cpp
 
@@ -511,6 +512,7 @@ set( PCBNEW_CLASS_SRCS
     api/api_handler_pcb_tasks.cpp
     api/footprint_context.cpp
     api/headless_pcb_context.cpp
+    api/api_pcb_annotation.cpp
     api/headless_footprint_context.cpp
     api/pcb_context.cpp
 
@@ -600,6 +602,7 @@ set( PCBNEW_GIT_SRCS
 set( PCBNEW_DIFF_MERGE_SRCS
     diff_merge/pcb_differ.cpp
     diff_merge/pcb_merge_applier.cpp
+    diff_merge/fp_digest.cpp
     diff_merge/fp_lib_differ.cpp
     diff_merge/pcb_geometry_extractor.cpp
     diff_merge/pcb_diff_canvas_context.cpp
@@ -630,9 +633,10 @@ endif()
 function(callMrkdn2C inFile outFile)
     add_custom_command(
         OUTPUT "${outFile}"
-        COMMAND ${CMAKE_COMMAND} -DinputFile="${inFile}" -DoutputFile="${outFile}" -P "${KICAD_CMAKE_MODULE_PATH}/BuildSteps/markdown2C.cmake"
+        COMMAND ${CMAKE_COMMAND} "-DinputFile=${inFile}" "-DoutputFile=${outFile}" -P "${KICAD_CMAKE_MODULE_PATH}/BuildSteps/markdown2C.cmake"
         DEPENDS "${inFile}" "${KICAD_CMAKE_MODULE_PATH}/BuildSteps/markdown2C.cmake"
         COMMENT "Generating header: ${outFile}"
+        VERBATIM
     )
 endfunction()
 
@@ -718,6 +722,7 @@ if( APPLE )
 endif()
 
 
+add_subdirectory( exporters/step )
 add_subdirectory( pcb_io/pcad )
 add_subdirectory( pcb_io/allegro )
 add_subdirectory( pcb_io/altium )

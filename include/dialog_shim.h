@@ -115,6 +115,12 @@ public:
 
     bool Show( bool show ) override;
 
+    /**
+     * Raise the dialog, without presenting an already shown dialog where presenting can unmap
+     * it (see KIPLATFORM::UI::ActivateWithoutPresenting()).
+     */
+    void Raise() override;
+
     bool Enable( bool enable ) override;
 
     void OnPaint( wxPaintEvent &event );
@@ -324,6 +330,21 @@ private:
 
     void onChildSetFocus( wxFocusEvent& aEvent );
 
+    void onParentActivate( wxActivateEvent& aEvent );
+
+    /**
+     * Start listening for activation on the disabled quasi-modal parent, if not already bound.
+     */
+    void bindParentActivate();
+
+    /**
+     * Stop listening for activation on the disabled parent, if currently bound.
+     *
+     * @param aForget also drops the stored parent so the binding cannot be restored; pass false
+     *                to only suspend the binding across a true-modal sub-dialog.
+     */
+    void unbindParentActivate( bool aForget = true );
+
     void onInitDialog( wxInitDialogEvent& aEvent );
 
     /**
@@ -382,6 +403,8 @@ protected:
     wxGUIEventLoop*        m_qmodal_loop;  // points to nested event_loop, NULL means not qmodal
                                            // and dismissed
     bool                   m_qmodal_showing;
+    wxWindow*              m_qmodal_parent;
+    bool                   m_qmodal_parent_activate_bound;
     WINDOW_DISABLER*       m_qmodal_parent_disabler;
 
     EDA_BASE_FRAME*        m_parentFrame;

@@ -35,6 +35,7 @@
 #include <dialogs/dialog_autosave_recovery.h>
 #include <dialogs/git/panel_git_repos.h>
 #include <dialogs/panel_common_settings.h>
+#include <dialogs/panel_workspace_settings.h>
 #include <dialogs/panel_mouse_settings.h>
 #include <dialogs/panel_spacemouse.h>
 #include <dialogs/panel_data_collection.h>
@@ -88,6 +89,10 @@
 #include <functional>
 #include <kiface_ids.h>
 
+
+
+// How long input must pause before an autosave may freeze the frame
+static constexpr long AUTOSAVE_INPUT_IDLE_MS = 2000;
 
 
 // Minimum window size
@@ -649,7 +654,11 @@ bool EDA_BASE_FRAME::doAutoSave()
     // rescheduled timer tick will pick the work up once the operation completes.  To avoid
     // starving the snapshot when the user parks in an interactive tool, the deferral is bounded
     // and the save is forced once it has been outstanding for longer than the cap.
-    if( !canRunAutoSave() )
+    // Saving a large document takes a second or more, so wait for a pause in the user's input
+    bool inputActive = m_toolDispatcher
+                       && wxGetLocalTimeMillis() - m_toolDispatcher->GetLastInputTime() < AUTOSAVE_INPUT_IDLE_MS;
+
+    if( !canRunAutoSave() || inputActive )
     {
         wxDateTime now = wxDateTime::Now();
 
@@ -876,7 +885,7 @@ void EDA_BASE_FRAME::RecreateToolbars()
 {
     wxWindowUpdateLocker dummy( this );
 
-    wxASSERT( m_toolbarSettings );
+    wxCHECK2( m_toolbarSettings, return );
 
     if( m_tbRight )
         m_tbRight->ClearToolbar();
@@ -1590,7 +1599,7 @@ void EDA_BASE_FRAME::UpdateFileHistory( const wxString& FullFileName, FILE_HISTO
     if( !aFileHistory )
         aFileHistory = m_fileHistory;
 
-    wxASSERT( aFileHistory );
+    wxCHECK2( aFileHistory, return );
 
     aFileHistory->AddFileToHistory( FullFileName );
 
@@ -1608,7 +1617,7 @@ wxString EDA_BASE_FRAME::GetFileFromHistory( int cmdId, const wxString& type, FI
     if( !aFileHistory )
         aFileHistory = m_fileHistory;
 
-    wxASSERT( aFileHistory );
+    wxCHECK( aFileHistory, wxEmptyString );
 
     int baseId = aFileHistory->GetBaseId();
 
@@ -1645,7 +1654,7 @@ wxString EDA_BASE_FRAME::GetFileFromHistory( int cmdId, const wxString& type, FI
 
 void EDA_BASE_FRAME::ClearFileHistory()
 {
-    wxASSERT( m_fileHistory );
+    wxCHECK2( m_fileHistory, return );
 
     m_fileHistory->ClearFileHistory();
 
@@ -1725,6 +1734,12 @@ void EDA_BASE_FRAME::ShowPreferences( const wxString& aStartPage, const wxString
                 {
                     return new PANEL_GIT_REPOS( aParent );
                 }, _( "Version Control" ) );
+
+        book->AddLazyPage(
+                []( wxWindow* aParent ) -> wxWindow*
+                {
+                    return new PANEL_WORKSPACE_SETTINGS( aParent );
+                }, _( "Design Workspace" ) );
 
 #ifdef KICAD_USE_SENTRY
         book->AddLazyPage(
@@ -2086,6 +2101,13 @@ void EDA_BASE_FRAME::ChangeUserUnits( EDA_UNITS aUnits )
     e.SetInt( static_cast<int>( aUnits ) );
     e.SetClientData( this );
     ProcessEventLocally( e );
+}
+
+
+void EDA_BASE_FRAME::Raise()
+{
+    if( !KIPLATFORM::UI::ActivateWithoutPresenting( this ) )
+        wxFrame::Raise();
 }
 
 
